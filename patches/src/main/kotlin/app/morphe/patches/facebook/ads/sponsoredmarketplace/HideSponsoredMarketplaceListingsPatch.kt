@@ -6,9 +6,11 @@ package app.morphe.patches.facebook.ads.sponsoredmarketplace
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -22,7 +24,6 @@ import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -62,7 +63,7 @@ val hideSponsoredMarketplaceListingsPatch = patch(
     dependsOn(facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val sends = classDefByStrings(NETWORKING_TAG, StringComparisonType.EQUALS)
             .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
             .flatMap { owner -> owner.methods.filter(::isSendRequest) }
@@ -209,7 +210,7 @@ internal fun MutableMethod.handTheRestOver(end: AnswerEnd, emitter: MethodRefere
     val live = liveAcrossInjection(end.call)
     val first = (0..minOf(localRegisterCount(), 256) - 8).firstOrNull { start -> (start until start + 8).none { it in live } }
         ?: throw PatchException("$PATCH: $definingClass->$name has no eight locals in a row free before instruction ${end.call}")
-    addInstructionsWithLabels(
+    addInstructions(
         end.call,
         """
             invoke-static/range { v${end.state} .. v${end.state} }, $RESPONSE_END

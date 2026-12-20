@@ -11,8 +11,12 @@ package app.morphe.patches.facebook.ads.affiliate
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -34,7 +38,6 @@ import app.morphe.patches.facebook.shared.readsMobileConfig
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -176,7 +179,7 @@ val hideAffiliateLinksPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val anchors = findAffiliateAnchors()
         val label = findCommissionLabel()
         for (read in label.readers) {
@@ -317,7 +320,7 @@ private fun idRegister(read: Instruction): Int? = when (read) {
 }
 
 /** The label's render and check, each sure to read the flag once. Changes nothing. */
-internal fun BytecodePatchContext.findCommissionLabel(): CommissionLabelAnchors {
+internal fun findCommissionLabel(): CommissionLabelAnchors {
     val tables = classDefByStrings(COMMISSION_IMPRESSION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.associateBy { it.type }
     val resolve: (MethodReference) -> Method? = { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
@@ -439,7 +442,7 @@ internal fun isProfileEntryReader(method: Method): Boolean {
  * The one method that tags a profile's bundle with [PROFILE_ENTRY_POINT] (up to 586), or else the one
  * that reads it back to pick the profile's shop banner (587). Changes nothing.
  */
-internal fun BytecodePatchContext.findProfileEntry(): Method {
+internal fun findProfileEntry(): Method {
     val holders = classDefByStrings(PROFILE_ENTRY_POINT, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val writers = holders.flatMap { classDef -> classDef.methods.filter { profileEntryWrites(it).isNotEmpty() } }
@@ -708,7 +711,7 @@ internal fun isCommentCardCheck(method: Method): Boolean =
         method.parameterTypes.all { it.startsWith("L") } && method.implementation != null
 
 /** Finds all three anchors, each exactly once, in the app's classes. Changes nothing. */
-internal fun BytecodePatchContext.findAffiliateAnchors(): AffiliateAnchors {
+internal fun findAffiliateAnchors(): AffiliateAnchors {
     val overlay = findOverlayEnum()
     val eyebrow = enumConstant(overlay, AFFILIATE_EYEBROW) ?: refuse("${overlay.type} stores no $AFFILIATE_EYEBROW constant")
 
@@ -803,7 +806,7 @@ internal fun floatingCardCases(classDef: ClassDef): List<Pair<Method, Int>> {
 }
 
 /** Every app class's [floatingCardCases]: on 586, the one case the comment sheet's plugin gate keeps for the card. */
-internal fun BytecodePatchContext.commentCardCases(): List<Pair<Method, Int>> {
+internal fun commentCardCases(): List<Pair<Method, Int>> {
     val found = mutableListOf<Pair<Method, Int>>()
     classDefForEachReferencing(types = listOf(FLOATING_CARD_PLUGIN)) { classDef: ClassDef ->
         if (classDef.type != FLOATING_CARD_PLUGIN && !classDef.type.startsWith(EXTENSION_CLASSES)) {

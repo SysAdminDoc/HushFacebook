@@ -194,7 +194,7 @@ class DownloadReelFixtureTest {
                 // The config dump that names the layout flag, which the reader is found by (#316).
                 FixtureDex.classesHolding(bundle, VERTICAL_UFI_FLAG).forEach { classes.putIfAbsent(it.type, it) }
                 val context = PatchContexts.of(classes.values)
-                val sheet = context.moreSheet("the fixture")
+                val sheet = moreSheet("the fixture")
 
                 downloadReelPatch.execute(context)
 
@@ -283,7 +283,7 @@ class DownloadReelFixtureTest {
                     it.name == render.name && it.parameterTypes.map(CharSequence::toString) == render.parameterTypes.map(CharSequence::toString)
                 }
                 // 588's Android 9 build reads the flag in the builder (LX/09wQ;->A01), which its render only calls.
-                val layoutInBuilder = !renderIsBuilder && context.sidebarLayoutMethod(render, builder) === builder
+                val layoutInBuilder = !renderIsBuilder && sidebarLayoutMethod(render, builder) === builder
                 if (layoutInBuilder) {
                     assertEquals("${bundle.name}: the render is Facebook's own", unpadded(render.body()), unpadded(ownRender.implementation!!.instructions.toList()))
                 }
@@ -306,7 +306,7 @@ class DownloadReelFixtureTest {
                 )
                 assertEquals(
                     "${bundle.name}: through the reader the config dump names the flag by",
-                    context.verticalUfiReader().toString(),
+                    verticalUfiReader().toString(),
                     renderOriginal[layoutOriginal - 5].called().toString(),
                 )
                 assertEquals(

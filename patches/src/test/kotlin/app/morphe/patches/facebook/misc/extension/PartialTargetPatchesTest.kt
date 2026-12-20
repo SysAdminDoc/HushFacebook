@@ -213,7 +213,7 @@ class PartialTargetPatchesTest {
         val context = PatchContexts.of(kept.map(::unit))
 
         var infos = emptyList<String>()
-        val warnings = PatchLogCapture.warnings { infos = PatchLogCapture.infos { context.requireSuggestedUnits() } }
+        val warnings = PatchLogCapture.warnings { infos = PatchLogCapture.infos { requireSuggestedUnits() } }
 
         val total = SUGGESTED_FEED_UNITS.size
         val missing = SUGGESTED_FEED_UNITS - kept.toSet()
@@ -238,7 +238,7 @@ class PartialTargetPatchesTest {
 
         // The declared build's own case: the six dropped units missing and nothing else is one plain line, no warning.
         val declared = PatchContexts.of((SUGGESTED_FEED_UNITS - DROPPED_SUGGESTED_FEED_UNITS).map(::unit))
-        val declaredWarnings = PatchLogCapture.warnings { infos = PatchLogCapture.infos { declared.requireSuggestedUnits() } }
+        val declaredWarnings = PatchLogCapture.warnings { infos = PatchLogCapture.infos { requireSuggestedUnits() } }
         assertEquals(emptyList<String>(), declaredWarnings)
         assertEquals(
             listOf(
@@ -251,10 +251,10 @@ class PartialTargetPatchesTest {
         assertEquals(
             "the positive control logs nothing",
             emptyList<String>(),
-            PatchLogCapture.warnings { infos = PatchLogCapture.infos { PatchContexts.of(SUGGESTED_FEED_UNITS.map(::unit)).requireSuggestedUnits() } },
+            PatchLogCapture.warnings { infos = PatchLogCapture.infos { PatchContexts.of(SUGGESTED_FEED_UNITS.map(::unit)).run { requireSuggestedUnits() } } },
         )
         assertEquals(emptyList<String>(), infos)
-        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).requireSuggestedUnits() }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).run { requireSuggestedUnits() } }
         assertTrue(refused.message, refused.message.orEmpty().contains("none of the $total suggested feed unit classes"))
     }
 }

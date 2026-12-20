@@ -98,18 +98,18 @@ class ReelCaptionRowFixtureTest {
                 classes[CAPTION_HANDLER] = ExtensionDex.classDef(CAPTION_HANDLER)
 
                 val context = PatchContexts.of(classes.values)
-                val sheet = context.moreSheet("the fixture")
+                val sheet = moreSheet("the fixture")
                 val icons = sheet.iconWrap.parameterTypes.single().toString()
                 FixtureDex.classes(bundle, setOf(icons)).values.single().let { classes.putIfAbsent(it.type, it) }
                 val withIcons = PatchContexts.of(classes.values)
-                val caption = withIcons.captionRender("the fixture")
+                val caption = captionRender("the fixture")
                 val render = caption.render
                 val lambda = caption.lambda
                 assertEquals("$name: the reel is the lambda's", "$lambda->\$shortFormVideoUnit", caption.unit.toString().substringBefore(':'))
                 assertEquals("$name: the caption is the lambda's whole text",
                     "$lambda->\$baseDescriptionText:Ljava/lang/CharSequence;", caption.caption.toString())
 
-                withIcons.rememberCaptions("the fixture")
+                rememberCaptions("the fixture")
                 val patchedRender = withIcons.mutableClassDefBy(render.definingClass).methods
                     .single { it.name == render.name && it.parameterTypes == render.parameterTypes }
                 val instructions = patchedRender.implementation!!.instructions.toList()
@@ -132,8 +132,8 @@ class ReelCaptionRowFixtureTest {
                 assertEquals("$name: and hands them to remember",
                     listOf("$CAPTION_HANDLER->remember(Ljava/lang/Object;Ljava/lang/CharSequence;)V"), rememberer.calls())
 
-                val sheetAgain = withIcons.moreSheet("the fixture")
-                withIcons.addCaptionRow("the fixture", sheetAgain)
+                val sheetAgain = moreSheet("the fixture")
+                addCaptionRow("the fixture", sheetAgain)
                 val patchedClass = withIcons.mutableClassDefBy(holder.type)
                 val body = patchedClass.methods.single { it.name == builder.name && it.parameterTypes.size == builder.parameterTypes.size }
                     .implementation!!.instructions.toList()

@@ -51,7 +51,7 @@ class NotificationFooterFixtureTest {
                 val classes = FixtureDex.classesHolding(bundle, NOTIFICATION_FOOTER_FLAG)
                     .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
                 val context = PatchContexts.of(classes)
-                val holders = context.footerFlagHolders()
+                val holders = footerFlagHolders()
                 assertEquals("$name: methods setting \"$NOTIFICATION_FOOTER_FLAG\"", 1, holders.size)
                 val method = holders.single()
                 // Positive control: this is the single-post query a notification's post is fetched with.
@@ -69,7 +69,7 @@ class NotificationFooterFixtureTest {
                 // the places are counted without them.
                 val code = stock.unpadded()
                 val places = answers.map { answer -> answer - stock.take(answer).count { it.opcode == Opcode.NOP } }
-                context.hookNotificationFooter()
+                hookNotificationFooter()
                 val patched = context.mutableClassDefBy(method.definingClass).methods
                     .single { patchedMethod ->
                         patchedMethod.name == method.name &&

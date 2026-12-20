@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.search
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.layout.theme.branchTargets
@@ -138,7 +140,7 @@ internal data class PreSearchSite(
  * The entry class of the pre-search list: the `const-class` loaded right before the
  * [PRE_SEARCH_LIST] name in a method handing both to [PAGINABLE_LIST_READER]. Null unless there's one.
  */
-internal fun BytecodePatchContext.preSearchEntryType(): String? =
+internal fun preSearchEntryType(): String? =
     classDefByStrings(PRE_SEARCH_LIST, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .distinctBy { it.type }
@@ -162,7 +164,7 @@ private fun listEntryType(method: Method): String? {
 }
 
 /** The classes outside the extension whose constructor names itself [PRE_SEARCH_SECTION]. */
-internal fun BytecodePatchContext.preSearchSections(): List<ClassDef> =
+internal fun preSearchSections(): List<ClassDef> =
     classDefByStrings(PRE_SEARCH_SECTION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .distinctBy { it.type }
@@ -248,7 +250,7 @@ private fun nodeSiteAt(method: Method, code: List<Instruction>, index: Int, node
  * keep the answer as the node instead. Refuses unless the section, its entry class and one site are
  * found, and nothing jumps past the call.
  */
-internal fun BytecodePatchContext.hookPreSearchSections() {
+internal fun hookPreSearchSections() {
     val entry = preSearchEntryType() ?: throw PatchException("no single entry class for \"$PRE_SEARCH_LIST\"")
     val sections = preSearchSections()
     val section = sections.singleOrNull()
@@ -264,7 +266,7 @@ internal fun BytecodePatchContext.hookPreSearchSections() {
 }
 
 /** The classes outside the extension with a method naming them [PRE_SEARCH_HEAD]. */
-internal fun BytecodePatchContext.preSearchHeads(): List<ClassDef> =
+internal fun preSearchHeads(): List<ClassDef> =
     classDefByStrings(PRE_SEARCH_HEAD, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .distinctBy { it.type }
@@ -275,7 +277,7 @@ internal fun BytecodePatchContext.preSearchHeads(): List<ClassDef> =
  * for null, so it's found by the section's own sites and hands over the node the same way. Refuses
  * unless the builder, the entry class and one such site are found.
  */
-internal fun BytecodePatchContext.hookPreSearchHead() {
+internal fun hookPreSearchHead() {
     val entry = preSearchEntryType() ?: throw PatchException("no single entry class for \"$PRE_SEARCH_LIST\"")
     val heads = preSearchHeads()
     val head = heads.singleOrNull()
@@ -298,7 +300,7 @@ internal data class PreSearchQuerySite(val method: Method, val test: Int, val no
  * inlines it into the result callbacks. The entry class's own accessor isn't one, since the section
  * and the head read that.
  */
-internal fun BytecodePatchContext.preSearchQuerySites(entry: String): List<PreSearchQuerySite> {
+internal fun preSearchQuerySites(entry: String): List<PreSearchQuerySite> {
     val sites = mutableListOf<PreSearchQuerySite>()
     val accessors = mutableListOf<Method>()
     classDefForEachReferencing(names = listOf(CONCRETE_READER)) { classDef ->
@@ -384,7 +386,7 @@ private val QUERY_CALLS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_INTERFACE)
  * answer cast back to what was there, so a null leaves the entry out. Refuses unless the entry class
  * and a query site are found. Sites in one method go in from the last up, so each index still holds.
  */
-internal fun BytecodePatchContext.hookPreSearchQuery() {
+internal fun hookPreSearchQuery() {
     val entry = preSearchEntryType() ?: throw PatchException("no single entry class for \"$PRE_SEARCH_LIST\"")
     val sites = preSearchQuerySites(entry)
     if (sites.isEmpty()) throw PatchException("the null-state query reads an entry's node in 0 places, expected one or more")
@@ -397,7 +399,7 @@ internal fun BytecodePatchContext.hookPreSearchQuery() {
  * Adds [hand] at [at] in [method], its answer kept in [kept] and cast back to [type]. Refuses a
  * register past v15 among [registers], or a jump onto [at], which would skip the call.
  */
-private fun BytecodePatchContext.handOver(method: Method, at: Int, registers: List<Int>, kept: Int, type: String, hand: String) {
+private fun handOver(method: Method, at: Int, registers: List<Int>, kept: Int, type: String, hand: String) {
     if (registers.any { it > 15 }) {
         throw PatchException("${method.definingClass}->${method.name} keeps an entry past v15")
     }
@@ -444,7 +446,7 @@ internal data class PreSearchListSite(
  * hasNextPage and underlyingList but no withoutPaging, which the section now asks for instead
  * (`LX/0E9k;->A0r`). PaginableList is kept by name, so its superclass is found through it.
  */
-internal fun BytecodePatchContext.preSearchListTypes(): Set<String> =
+internal fun preSearchListTypes(): Set<String> =
     setOfNotNull(PRE_SEARCH_PAGINABLE, classDefByOrNull(PRE_SEARCH_PAGINABLE)?.superclass?.takeIf { it != "Ljava/lang/Object;" })
 
 /**
@@ -480,7 +482,7 @@ internal fun preSearchListSites(section: ClassDef, listTypes: Set<String> = setO
  * next page (#235). From 588 this lands ahead of the section's own null test, and a null list comes
  * back null. Refuses unless the section and one site are found.
  */
-internal fun BytecodePatchContext.hookPreSearchList() {
+internal fun hookPreSearchList() {
     val entry = preSearchEntryType() ?: throw PatchException("no single entry class for \"$PRE_SEARCH_LIST\"")
     val sections = preSearchSections()
     val section = sections.singleOrNull()

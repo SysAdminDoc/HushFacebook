@@ -6,10 +6,13 @@ package app.morphe.patches.facebook.feed.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -29,7 +32,6 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -107,7 +109,7 @@ val hideFeedReelsPatch = patch(
     dependsOn(feedFilterHookPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val names = categoryNames(classDefBy(FEED_STORY_CATEGORY))
         val missing = REELS_CATEGORIES.filterNot(names::contains)
         if (missing.isNotEmpty()) {
@@ -144,7 +146,7 @@ val hideFeedReelsPatch = patch(
  * answers the showcase type name, it declares exactly one story type accessor, the enum it answers
  * builds every reels story type, and the renderer reads the row's type through it.
  */
-private fun BytecodePatchContext.showcaseStoryTypeAccessor(): Method {
+private fun showcaseStoryTypeAccessor(): Method {
     val units = unitClassesNamed(classDefByStrings(SHOWCASE_FEED_UNIT, StringComparisonType.EQUALS), SHOWCASE_FEED_UNIT)
     val unit = units.singleOrNull() ?: throw PatchException(
         "Expected one feed unit class answering getTypeName() with \"$SHOWCASE_FEED_UNIT\", found " +
@@ -190,7 +192,7 @@ private fun BytecodePatchContext.showcaseStoryTypeAccessor(): Method {
  * the tail adder is `addNewEdgeToCollection`, which the feed guard covers, or from 583 on the body
  * it only wraps (a static method on 583, a private instance one on 585).
  */
-private fun BytecodePatchContext.preEofInjector(): Method {
+private fun preEofInjector(): Method {
     val adders = classDefByStrings(ADD_ELEMENT_AT_TAIL, StringComparisonType.EQUALS).flatMap(::tailAdders)
     val adder = adders.singleOrNull() ?: throw PatchException(
         "Expected one (GraphQLFeedUnitEdge)Z method holding \"$ADD_ELEMENT_AT_TAIL\", found ${adders.size}",
@@ -227,7 +229,7 @@ private fun BytecodePatchContext.preEofInjector(): Method {
  */
 private fun MutableMethod.skipWhenPreEofReelsHidden() {
     requireLocals("Hide Reels in the feed", 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $HIDE_PRE_EOF_REELS
@@ -266,7 +268,7 @@ private fun MutableMethod.skipWhenPreEofReelsHidden() {
 internal class ReelsRowTitle(val render: Method, val title: Int, val hookAt: Int, val icon: Int?, val slot: Int? = null)
 
 /** The Reels row header's title and icon reads. Changes nothing. */
-internal fun BytecodePatchContext.findReelsRowTitle(): ReelsRowTitle {
+internal fun findReelsRowTitle(): ReelsRowTitle {
     val header = findReelsRowHeader()
     val models = header.methods.filter { it.name == "<init>" }
         .flatMap { init -> init.parameterTypes.map(CharSequence::toString) }.toSet()
@@ -354,7 +356,7 @@ private fun landsOn(method: Method, at: Int): Boolean {
  * later index first so the earlier ones still hold. The newer layout's icon is cast back to the
  * slot's icon type, since the extension hands back an Object.
  */
-internal fun BytecodePatchContext.hideReelsRowTitle() {
+internal fun hideReelsRowTitle() {
     val row = findReelsRowTitle()
     val render = mutableClassDefBy(row.render.definingClass).findMutableMethodOf(row.render)
     val hooks = mutableListOf(row.hookAt to Triple(render.getInstruction<TwoRegisterInstruction>(row.title).registerA, REELS_ROW_TITLE, null as String?))

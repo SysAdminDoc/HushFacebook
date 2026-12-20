@@ -5,8 +5,8 @@
 package app.morphe.patches.facebook.downloads.file
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.posttext.methodsWithString
 import app.morphe.patches.facebook.layout.theme.branchTargets
@@ -16,7 +16,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -68,7 +67,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * a call whose registers the hook can't name, and one whose next instruction something jumps to,
  * which would go around the hook. Reads only.
  */
-internal fun BytecodePatchContext.findFileRequest(): FileRequest {
+internal fun findFileRequest(): FileRequest {
     val methods = methodsWithString(NON_HTTP_FILE)
     val method = methods.singleOrNull()
         ?: refuse("expected one method logging \"$NON_HTTP_FILE\", found ${methods.size}")
@@ -94,7 +93,7 @@ internal fun BytecodePatchContext.findFileRequest(): FileRequest {
 }
 
 /** Right after [file]'s request is made, hands it and its address to [TO_DOWNLOADS]. */
-internal fun BytecodePatchContext.hookFileRequest(file: FileRequest) {
+internal fun hookFileRequest(file: FileRequest) {
     val call = if (file.request <= 15 && file.uri <= 15) {
         "invoke-static { v${file.request}, v${file.uri} }, $TO_DOWNLOADS"
     } else {
@@ -115,7 +114,7 @@ val saveFilesToDownloadsPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val file = findFileRequest()
         requireStatusMethod("fileDownloads")
         hookFileRequest(file)

@@ -5,10 +5,12 @@
 package app.morphe.patches.facebook.comments.summaries
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -21,7 +23,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -93,7 +94,7 @@ val hideMetaAiCommentSummariesPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Everything is found before anything changes, so a build missing one part is left as it was.
         val sheet = pluginSocket(SHEET_SOCKET, SHEET_DEEP_DIVE, listOf(SHEET_SUMMARY))
         val post = pluginSocket(POST_SOCKET, POST_SUMMARY)
@@ -118,11 +119,11 @@ internal fun MethodReference.descriptor() = "$definingClass->$name(${parameterTy
 /** A socket: its name table and its per-plugin check. */
 internal class PluginSocket(val table: Method, val check: Method)
 
-private fun BytecodePatchContext.holders(string: String) =
+private fun holders(string: String) =
     classDefByStrings(string, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
 
 /** Finds the socket named [socket] whose name table names [plugin] and [alsoNamed]. [patch] names who refuses. */
-internal fun BytecodePatchContext.pluginSocket(
+internal fun pluginSocket(
     socket: String,
     plugin: String,
     alsoNamed: List<String> = emptyList(),
@@ -202,7 +203,7 @@ internal fun socketCheck(table: Method, owner: ClassDef, sockets: List<Method>, 
 internal fun MutableMethod.holdSummaries(table: Method, hook: String = HOLDS, patch: String = PATCH) {
     requireLocals(patch, 1)
     val number = implementation!!.registerCount - 1
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { v$number .. v$number }, ${table.descriptor()}

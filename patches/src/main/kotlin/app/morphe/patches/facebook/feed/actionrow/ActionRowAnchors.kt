@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.facebook.feed.actionrow
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patches.facebook.downloads.video.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.methodsNaming
@@ -79,7 +80,7 @@ internal class ActionRow(
 )
 
 /** Finds the [ActionRow] of this build. Throws naming what moved. */
-internal fun BytecodePatchContext.actionRow(): ActionRow {
+internal fun actionRow(): ActionRow {
     // "Save" is a common literal, so the row builder is the static holder of it that makes a tag of
     // it, then an item holding the tag, and calls a static List method of its own class.
     val rows = methodsNaming(SAVE_TAG) {

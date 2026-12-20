@@ -65,7 +65,7 @@ class UploadPhotosInHdFixtureTest {
 
         val context = PatchContexts.of(resizerClasses + owner + ExtensionDex.classDef(SETTINGS_STATUS))
         assertEquals("${bundle.name}: the patch finds the same builder", builder.definingClass,
-            context.findSizeBuilder().definingClass)
+            findSizeBuilder().definingClass)
         uploadPhotosInHdPatch.execute(context)
 
         val body = context.mutableClassDefBy(builder.definingClass).methods.single { same(it, builder) }

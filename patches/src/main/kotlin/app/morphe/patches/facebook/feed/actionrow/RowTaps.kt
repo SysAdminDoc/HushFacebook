@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.feed.actionrow
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -77,7 +78,7 @@ internal fun isFlyoutLauncher(classDef: ClassDef): Boolean = classDef.methods.an
  * The wrapper's layout asks the extension first, at its check of the row's type, and on a yes goes
  * to the key, past the tap and the label.
  */
-internal fun BytecodePatchContext.ignoreRowTaps() {
+internal fun ignoreRowTaps() {
     val launchers = classDefByStrings(FLYOUT_LAUNCHER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }.filter(::isFlyoutLauncher)
     val launcher = launchers.singleOrNull() ?: throw PatchException(

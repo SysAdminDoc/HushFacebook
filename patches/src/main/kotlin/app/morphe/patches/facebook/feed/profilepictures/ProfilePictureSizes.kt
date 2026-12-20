@@ -8,8 +8,10 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
@@ -142,14 +144,14 @@ private fun FieldReference.same(other: FieldReference) =
 private fun FieldReference.smali() = "$definingClass->$name:$type"
 
 /** The one method of the app holding every one of [strings]. */
-private fun BytecodePatchContext.methodHoldingAll(what: String, vararg strings: String): Method {
+private fun methodHoldingAll(what: String, vararg strings: String): Method {
     val found = classDefByStrings(strings.first(), StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { classDef -> classDef.methods.filter { method -> strings.all { holdsString(method, it) } } }
     return found.singleOrNull() ?: refuse("expected one $what holding \"${strings.joinToString("\", \"")}\", found ${found.size}")
 }
 
-private fun BytecodePatchContext.classOf(type: String, what: String): ClassDef =
+private fun classOf(type: String, what: String): ClassDef =
     classDefByOrNull(type) ?: refuse("$type, $what, isn't in this APK")
 
 /**
@@ -173,7 +175,7 @@ internal data class PostPhotoSite(
     val ringFields: List<FieldReference>,
 )
 
-internal fun BytecodePatchContext.postPhotoSite(builder: Method): PostPhotoSite {
+internal fun postPhotoSite(builder: Method): PostPhotoSite {
     val code = builder.code()
     val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
     val returnAt = returns.singleOrNull() ?: refuse("the post header's photo builder returns ${returns.size} times, not once")
@@ -260,7 +262,7 @@ private fun Method.sameAs(other: Method) = definingClass == other.definingClass 
  * which the header's kind and its models each have. The header reads it for the picture's slot and
  * for measuring the name beside it, the builder for the photo, so all of them go through the hook.
  */
-internal fun BytecodePatchContext.actorSizeReaders(sizeType: String): List<ActorSizeReader> {
+internal fun actorSizeReaders(sizeType: String): List<ActorSizeReader> {
     val found = mutableListOf<ActorSizeReader>()
     classDefForEachReferencing(names = listOf(ACTOR_SIZE)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
@@ -323,7 +325,7 @@ internal data class CommentPhotoSite(
     val dpIndex: Int,
 )
 
-internal fun BytecodePatchContext.commentPhotoSite(photo: Method): CommentPhotoSite {
+internal fun commentPhotoSite(photo: Method): CommentPhotoSite {
     val code = photo.code()
     val makes = code.indices.filter { code[it].opcode == Opcode.NEW_INSTANCE && (code[it] as ReferenceInstruction).reference.toString() == photo.returnType }
     val at = makes.singleOrNull() ?: refuse("the comment's picture is made ${makes.size} times, not once")
@@ -350,14 +352,14 @@ internal fun BytecodePatchContext.commentPhotoSite(photo: Method): CommentPhotoS
 /** The methods the size and shape hooks change: the post header's photo builder, the comment styling resolver and the comment's picture. */
 internal data class PictureSizeMethods(val postPhoto: Method, val commentStyling: Method, val commentPhoto: Method)
 
-internal fun BytecodePatchContext.pictureSizeMethods() = PictureSizeMethods(
+internal fun pictureSizeMethods() = PictureSizeMethods(
     methodHoldingAll("post header photo builder", POST_PHOTO_CALLER, POST_PHOTO_TRACE),
     methodHoldingAll("comment styling resolver", REPLY_SIZE_FAILURE),
     methodHoldingAll("comment picture", COMMENT_PHOTO_TRACE),
 )
 
 /** Finds every place first, so a build without one refuses before any code changes. */
-internal fun BytecodePatchContext.sizeProfilePictures() {
+internal fun sizeProfilePictures() {
     val (postPhoto, styling, commentPhoto) = pictureSizeMethods()
     val post = postPhotoSite(postPhoto)
     val readers = actorSizeReaders(post.sizeType)
@@ -498,7 +500,7 @@ private fun Instruction.registers(): List<Int> = when (this) {
  * a shape enum) and the first call after it taking the builder's type. Throws unless that call passes the
  * builder's register, nothing between them puts something else in it, and it's within the hook's reach.
  */
-internal fun BytecodePatchContext.friendPhotoSite(row: Method): FriendPhotoSite {
+internal fun friendPhotoSite(row: Method): FriendPhotoSite {
     val code = row.code()
     val makes = code.indices.mapNotNull { index ->
         if (code[index].opcode != Opcode.NEW_INSTANCE) return@mapNotNull null
@@ -525,7 +527,7 @@ internal fun BytecodePatchContext.friendPhotoSite(row: Method): FriendPhotoSite 
 }
 
 /** The friends list row's render: the one method holding [FRIEND_ROW] that isn't the row's constructor. */
-internal fun BytecodePatchContext.friendRow(): Method {
+internal fun friendRow(): Method {
     val found = classDefByStrings(FRIEND_ROW, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { classDef -> classDef.methods.filter { it.name != "<init>" && holdsString(it, FRIEND_ROW) } }
@@ -533,7 +535,7 @@ internal fun BytecodePatchContext.friendRow(): Method {
 }
 
 /** Squares the friends list's pictures with the posts' switch. Finds the place first, so a build without one changes nothing. */
-internal fun BytecodePatchContext.squareFriendPictures() {
+internal fun squareFriendPictures() {
     val row = friendRow()
     val site = friendPhotoSite(row)
     val free = try {
@@ -580,7 +582,7 @@ internal fun isActorShape(enum: ClassDef?): Boolean = enum != null && enum.super
     enum.methods.any { it.name == "<clinit>" && holdsString(it, SQUARE_SHAPE) } && enum.fields.none { it.name == SHAPE_TYPE }
 
 /** Each load of the actor shape enum in [render]: its index, the register it lands in and the enum's type. */
-internal fun BytecodePatchContext.friendTileShapeLoads(render: Method): List<Triple<Int, Int, String>> {
+internal fun friendTileShapeLoads(render: Method): List<Triple<Int, Int, String>> {
     val code = render.code()
     return code.indices.filter { index ->
         code[index].opcode == Opcode.SGET_OBJECT && isActorShape(classDefByOrNull(code[index].field().type))
@@ -588,7 +590,7 @@ internal fun BytecodePatchContext.friendTileShapeLoads(render: Method): List<Tri
 }
 
 /** The profile Friends tile's render: the one method holding [FRIEND_TILE] that loads the actor shape enum. */
-internal fun BytecodePatchContext.friendTileRender(): Method {
+internal fun friendTileRender(): Method {
     val found = classDefByStrings(FRIEND_TILE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { classDef -> classDef.methods.filter { holdsString(it, FRIEND_TILE) } }
@@ -598,7 +600,7 @@ internal fun BytecodePatchContext.friendTileRender(): Method {
 }
 
 /** Squares a profile page's Friends tiles with the posts' switch. Checks every load first, so a build missing one changes nothing. */
-internal fun BytecodePatchContext.squareFriendTiles() {
+internal fun squareFriendTiles() {
     val render = friendTileRender()
     val loads = friendTileShapeLoads(render)
     val landings = jumpTargets(render)
@@ -669,7 +671,7 @@ internal fun reelAuthorSite(render: Method): ReelAuthorSite {
  * A reel's author line takes the typed picture size and, with the reels switch on, Facebook's own
  * layout for no picture, which also drops the gap the picture kept from the name (#633).
  */
-internal fun BytecodePatchContext.sizeReelPictures() {
+internal fun sizeReelPictures() {
     val render = methodHoldingAll("reel author line", REEL_BLANK_PICTURE)
     val site = reelAuthorSite(render)
     val landings = jumpTargets(render)
@@ -765,7 +767,7 @@ internal data class ReelPictureSite(
 )
 
 /** Whether [type] is the design system's corner token enum, whose setup names a person's and a Page's picture corner. */
-private fun BytecodePatchContext.isCornerTokens(type: String): Boolean {
+private fun isCornerTokens(type: String): Boolean {
     val setup = classDefByOrNull(type)?.methods?.firstOrNull { it.name == "<clinit>" } ?: return false
     return holdsString(setup, ROUND_CORNER_TOKEN) && holdsString(setup, SQUARE_CORNER_TOKEN)
 }
@@ -774,7 +776,7 @@ private fun BytecodePatchContext.isCornerTokens(type: String): Boolean {
  * The picture [render] makes lazily: the one Function0 it makes whose invoke puts an enum holding the
  * fdsShapeType, the one put of it, and the one read of the corner token enum there. Throws otherwise.
  */
-internal fun BytecodePatchContext.reelPictureSite(render: Method): ReelPictureSite {
+internal fun reelPictureSite(render: Method): ReelPictureSite {
     val found = newInstances(render).mapNotNull { type ->
         val classDef = classDefByOrNull(type) ?: return@mapNotNull null
         if (FUNCTION0 !in classDef.interfaces) return@mapNotNull null
@@ -809,7 +811,7 @@ private fun Instruction.callsCanvas(name: String) =
  * The story ring [render] wraps a picture in: of the drawables the components it makes make, the one
  * whose draw calls the canvas's drawCircle and drawArc, each once. Throws otherwise.
  */
-internal fun BytecodePatchContext.reelStoryRingSite(render: Method): StoryRingSite {
+internal fun reelStoryRingSite(render: Method): StoryRingSite {
     val drawables = newInstances(render).flatMap { type ->
         classDefByOrNull(type)?.methods?.flatMap { newInstances(it) } ?: emptyList()
     }.distinct().filter { classDefByOrNull(it)?.superclass == DRAWABLE }
@@ -862,7 +864,7 @@ internal data class LiveRingSite(
  * per id), and "live_ring" is one of its names: a method holding the origin that is its own way in
  * counts only when nothing else does.
  */
-internal fun BytecodePatchContext.reelLiveRingSite(render: Method): LiveRingSite {
+internal fun reelLiveRingSite(render: Method): LiveRingSite {
     val calls = render.code().filter { it.opcode in STATIC_CALLS }.map { it.method() }.distinctBy { it.smali() }
     val entries = calls.mapNotNull { call ->
         val classDef = classDefByOrNull(call.definingClass) ?: return@mapNotNull null
@@ -953,7 +955,7 @@ private fun inlineCorner(slice: List<Instruction>, builder: String): Pair<Method
  * corner as LX/02nb;->A00(F) stored into the builder's LX/02nW;->A0M, the build as LX/02nR;'s
  * constructor taking the builder. The hook then does the same inline.
  */
-internal fun BytecodePatchContext.reelGroupPictureSite(): GroupPictureSite {
+internal fun reelGroupPictureSite(): GroupPictureSite {
     val setups = classDefByStrings(GROUP_REEL_AUTHOR, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .mapNotNull { classDef -> classDef.methods.singleOrNull { it.name == "<clinit>" && holdsString(it, GROUP_REEL_AUTHOR) } }
@@ -1000,7 +1002,7 @@ internal fun BytecodePatchContext.reelGroupPictureSite(): GroupPictureSite {
  * the picture and its border, then each ring around it and a group reel's member picture where this
  * build has them. Throws when the picture isn't there; answers what else wasn't, each as a sentence.
  */
-internal fun BytecodePatchContext.squareReelPictures(): List<String> {
+internal fun squareReelPictures(): List<String> {
     val render = methodHoldingAll("reel author line", REEL_BLANK_PICTURE)
     val picture = reelPictureSite(render)
     val missing = mutableListOf<String>()

@@ -236,9 +236,9 @@ class PostMenuItemsFixtureTest {
                 val pool = (loggerClasses + ExtensionDex.classDef(SETTINGS_STATUS)).associateByTo(mutableMapOf()) { it.type }
                 pool += FixtureDex.classes(bundle, setOf(render.definingClass, titles.single()))
                 val context = PatchContexts.of(pool.values)
-                val header = context.findReelPreferenceHeader()
+                val header = findReelPreferenceHeader()
                 assertEquals("$name: the patch finds the same render", "${render.definingClass}->render", "${header.render.definingClass}->${header.render.name}")
-                context.hookReelPreferenceHeader(header)
+                hookReelPreferenceHeader(header)
 
                 val patched = context.mutableClassDefBy(render.definingClass).methods
                     .single { readsBothTitles(it, titles.single()) }.code()
@@ -283,10 +283,10 @@ class PostMenuItemsFixtureTest {
                 val pool = (loggerClasses + ExtensionDex.classDef(SETTINGS_STATUS)).associateByTo(mutableMapOf()) { it.type }
                 pool += FixtureDex.classes(bundle, setOf(builder.definingClass, sheet.model))
                 val context = PatchContexts.of(pool.values)
-                val found = context.findReelRowBuilder(sheet)
+                val found = findReelRowBuilder(sheet)
                 assertEquals("$name: the patch finds the same builder", "${builder.definingClass}->${builder.name}",
                     "${found.definingClass}->${found.name}")
-                context.hookReelRowBuilder(found, sheet)
+                hookReelRowBuilder(found, sheet)
 
                 val original = builder.code()
                 val patched = context.mutableClassDefBy(builder.definingClass).method(builder).code()
@@ -333,11 +333,11 @@ class PostMenuItemsFixtureTest {
                 val pool = (loggerClasses + ExtensionDex.classDef(SETTINGS_STATUS)).associateByTo(mutableMapOf()) { it.type }
                 pool += FixtureDex.classes(bundle, setOf(builder.definingClass, sheet.model, layout.definingClass))
                 val context = PatchContexts.of(pool.values)
-                val rowBuilder = context.findReelRowBuilder(sheet)
-                val found = context.findReelSheetLayout(sheet, rowBuilder)
+                val rowBuilder = findReelRowBuilder(sheet)
+                val found = findReelSheetLayout(sheet, rowBuilder)
                 assertEquals("$name: the patch finds the same layout", "${layout.definingClass}->${layout.name}",
                     "${found.definingClass}->${found.name}")
-                context.hookReelSheetLayout(found, rowBuilder, sheet)
+                hookReelSheetLayout(found, rowBuilder, sheet)
 
                 val original = layout.code()
                 val patched = context.mutableClassDefBy(layout.definingClass).method(layout).code()

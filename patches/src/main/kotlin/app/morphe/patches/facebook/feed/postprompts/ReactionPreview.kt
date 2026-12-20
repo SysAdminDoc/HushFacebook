@@ -6,10 +6,12 @@ package app.morphe.patches.facebook.feed.postprompts
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.methodsHolding
@@ -65,7 +67,7 @@ internal fun facepileTypes(component: ClassDef, isDrawable: (String) -> Boolean)
  */
 internal fun MutableMethod.skipDrawWhen(ask: String) {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             $ask
@@ -81,7 +83,7 @@ internal fun MutableMethod.skipDrawWhen(ask: String) {
  * Finds the facepile through FDSInlineReactions and the bling bar by its kept class name, and has
  * each draw method return early while the switch is on. Refuses unless each step finds one.
  */
-internal fun BytecodePatchContext.hideReactionPreview() {
+internal fun hideReactionPreview() {
     val components = classDefByStrings(INLINE_REACTIONS, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     val component = components.singleOrNull() ?: throw PatchException(
@@ -163,7 +165,7 @@ internal fun MutableMethod.askAboutCountAt(call: Int) {
 }
 
 /** Finds the summary's text component and has its text asked about. Refuses unless each step finds one. */
-internal fun BytecodePatchContext.hideReactionCount() {
+internal fun hideReactionCount() {
     val holders = classDefByStrings(FEEDBACK_HEADER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     val renders = holders.flatMap { methodsHolding(it, FEEDBACK_HEADER) }
@@ -233,7 +235,7 @@ internal fun MutableMethod.askAboutBlingBarCountAt(call: Int) {
 }
 
 /** Finds the FDS bling bar's reaction count elements and has each one's text asked about. Refuses unless it finds them. */
-internal fun BytecodePatchContext.hideBlingBarCount() {
+internal fun hideBlingBarCount() {
     val holders = classDefByStrings(FDS_BLING_BAR, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     val renders = holders.flatMap { methodsHolding(it, FDS_BLING_BAR) }

@@ -80,7 +80,7 @@ class MarketplaceStorageFixtureTest {
                 assertTrue("$name: the key comes from the ReadableArray", calls(stock[stored - 2], ARRAY_STRING))
 
                 val context = PatchContexts.of(listOf(module, reader))
-                assertNull("$name: what couldn't be hooked", context.holdAsyncStorageHomes())
+                assertNull("$name: what couldn't be hooked", holdAsyncStorageHomes())
                 val after = context.mutableClassDefBy(type).methods
                     .single { it.name == "run" && it.parameterTypes.isEmpty() }.body()
                 assertTrue("$name: asks right before the key is stored", calls(after[stored], STORED_KEY))
@@ -123,7 +123,7 @@ class MarketplaceStorageFixtureTest {
                 val stock = method.body()
                 val key = method.implementation!!.registerCount - 1
                 val context = PatchContexts.of(listOf(module, store))
-                assertNull("$name: what couldn't be hooked", context.holdPrimedHomes())
+                assertNull("$name: what couldn't be hooked", holdPrimedHomes())
                 val after = context.mutableClassDefBy(type).methods.single {
                     it.name == method.name && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
                 }.body()

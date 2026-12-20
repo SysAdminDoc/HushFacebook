@@ -265,7 +265,7 @@ class CommentReactionRowFixtureTest {
             FixtureDex.forEach(bundle) { dex -> classes.addAll(dex.classes) }
             val context = PatchContexts.of(classes)
             var read = 0
-            val naming: ClassesNaming = { types, strings -> context.appClassesNaming(types, strings).also { read += it.size } }
+            val naming: ClassesNaming = { types, strings -> appClassesNaming(types, strings).also { read += it.size } }
 
             val spots = topReactionSpots(naming) { context.classDefByOrNull(it) }
             val typers = findIncomingTyperCount(naming)

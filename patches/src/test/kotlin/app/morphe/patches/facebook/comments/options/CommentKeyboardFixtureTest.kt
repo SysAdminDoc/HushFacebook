@@ -65,7 +65,7 @@ class CommentKeyboardFixtureTest {
                 )
                 assertNull("$name: a flag found with no toString", keyboardField(bare))
                 val untouched = PatchContexts.of(listOf(bare))
-                untouched.keepCommentKeyboardClosed("test")
+                keepCommentKeyboardClosed("test")
                 val write = keyboardWrite(params, field) { error("$name: $it") }!!
                 val stock = write.init.implementation!!.instructions.toList()
                 assertEquals("$name: the patch changed params it couldn't read", stock.map { it.opcode },
@@ -81,7 +81,7 @@ class CommentKeyboardFixtureTest {
                 assertEquals("$name: Parcel constructors writing the skip flag", 1, fromParcel.count { writes(suppress, it) == 1 })
 
                 val context = PatchContexts.of(listOf(params))
-                context.keepCommentKeyboardClosed("test")
+                keepCommentKeyboardClosed("test")
                 val patched = context.mutableClassDefBy(params.type).methods
                     .single { it.name == "<init>" && parameterTypeNames(it) == parameterTypeNames(write.init) }
                     .implementation!!.instructions.toList()

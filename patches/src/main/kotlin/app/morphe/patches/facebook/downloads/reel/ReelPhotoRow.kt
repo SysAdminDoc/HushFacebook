@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.downloads.reel
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.media.pip.sheetContext
 import app.morphe.patches.facebook.misc.extension.parameterRegister
@@ -34,7 +35,7 @@ internal const val PHOTO_ROW_HELPER = "hushfacebookReelPhotoRow"
 internal const val PHOTO_ICON = "PHOTO_DOWNLOAD"
 
 internal const val LENS_HANDLER = "Lapp/morphe/extension/facebook/download/PhotoSearch;"
-internal fun BytecodePatchContext.addLensRow(patch: String, sheet: MoreSheet) =
+internal fun addLensRow(patch: String, sheet: MoreSheet) =
     addPhotoAction(patch, sheet, LENS_HANDLER, "hushfacebookLensRow", "hushfacebook_copy_text_lens", "COPY")
 
 private const val CONTEXT = "Landroid/content/Context;"
@@ -53,10 +54,10 @@ private const val OBJECT = "Ljava/lang/Object;"
  * Added after Copy caption's helper call and before Download's, so it runs between them and lands
  * between them: Download, Save photo, Copy caption.
  */
-internal fun BytecodePatchContext.addReelPhotoRow(patch: String, sheet: MoreSheet) =
+internal fun addReelPhotoRow(patch: String, sheet: MoreSheet) =
     addPhotoAction(patch, sheet, PHOTO_ROW_HANDLER, PHOTO_ROW_HELPER, PHOTO_ROW_ID, PHOTO_ICON)
 
-private fun BytecodePatchContext.addPhotoAction(
+private fun addPhotoAction(
     patch: String, sheet: MoreSheet, handler: String, helperName: String, rowId: String, iconName: String,
 ) {
     // Checked before anything changes, so a class set without the extension leaves the sheet as it was.

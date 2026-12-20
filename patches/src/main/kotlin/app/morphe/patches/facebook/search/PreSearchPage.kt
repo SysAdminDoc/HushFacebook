@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.search
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.findMutableMethodOf
@@ -96,7 +97,7 @@ internal fun preSearchPageSite(supplier: ClassDef): PreSearchPageSite? {
  * Hands the supplier's pick of the server page to the extension right after it's read. Refuses
  * unless the app job, its one supplier, the one read and a test no jump lands on are all found.
  */
-internal fun BytecodePatchContext.hookPreSearchPage() {
+internal fun hookPreSearchPage() {
     val job = classDefByOrNull(SEARCH_GLOBAL_JOB) ?: throw PatchException("no $SEARCH_GLOBAL_JOB")
     val type = preSearchSupplierType(job) ?: throw PatchException("$SEARCH_GLOBAL_JOB builds no one null-state supplier")
     val supplier = classDefByOrNull(type) ?: throw PatchException("no class $type for the null-state supplier")

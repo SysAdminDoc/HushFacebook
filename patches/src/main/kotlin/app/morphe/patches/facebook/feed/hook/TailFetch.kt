@@ -7,8 +7,9 @@ package app.morphe.patches.facebook.feed.hook
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -20,7 +21,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -142,7 +142,7 @@ internal fun tailFetchSite(owner: ClassDef): TailFetchSite? {
  * [tailFetchSite]. Without it the hook would have nowhere to go, and with two it could go on the
  * wrong one, so either stops the patch.
  */
-internal fun BytecodePatchContext.tailFetchSite(): TailFetchSite {
+internal fun tailFetchSite(): TailFetchSite {
     val holders = classDefByStrings(SCROLL_FETCHER_TRACE, StringComparisonType.EQUALS)
     val sites = holders.mapNotNull(::tailFetchSite)
     return sites.singleOrNull() ?: throw PatchException(
@@ -223,7 +223,7 @@ internal fun MutableClass.letScrollAgain(onScroll: MutableMethod) {
 internal val homeTailFetchPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         val site = tailFetchSite()
         val fetcher = mutableClassDefBy(site.method.definingClass)
         val onScroll = fetcher.methods.single {

@@ -5,9 +5,10 @@
 package app.morphe.patches.facebook.feed.feedsheader
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -17,7 +18,6 @@ import app.morphe.patches.facebook.shared.redexOriginalName
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.literalReads
 import app.morphe.util.namedRegisters
@@ -92,7 +92,7 @@ val hideFeedsHeaderPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val fragment = classDefByOrNull(FEED_FILTERS_FRAGMENT) ?: refuse("this build has no $FEED_FILTERS_FRAGMENT")
         val answers = navBarAnswers(fragment)
         val handOver = filtersHandOver(fragment)
@@ -265,7 +265,7 @@ private fun passesAs(call: Instruction, callee: MethodReference, register: Int, 
 internal fun MutableMethod.hookFiltersHandOver(handOver: FiltersHandOver) {
     val container = handOver.containerRegister
     val controller = handOver.controllerRegister
-    addInstructionsWithLabels(
+    addInstructions(
         handOver.index,
         """
             invoke-static { v$container }, $HIDES_FILTERS

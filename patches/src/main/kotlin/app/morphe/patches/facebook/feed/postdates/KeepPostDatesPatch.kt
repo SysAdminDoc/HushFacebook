@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.feed.postdates
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -16,7 +17,6 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.firstAfterRewrite
 import app.morphe.util.firstHolding
@@ -68,7 +68,7 @@ val keepPostDatesPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val choice = findCyclingChoice()
         mutableClassDefBy(choice.method.definingClass).findMutableMethodOf(choice.method).hookCyclingChoice(choice)
         addSubtitlePieces { patchLog.warning(it) }
@@ -152,7 +152,7 @@ internal fun cyclingChoice(method: Method): CyclingChoice {
 }
 
 /** The one method that loads both [CYCLING_LOG] and [CYCLING_COUNT_LOG], read as the choice. Changes nothing. */
-internal fun BytecodePatchContext.findCyclingChoice(): CyclingChoice {
+internal fun findCyclingChoice(): CyclingChoice {
     val methods = classDefByStrings(CYCLING_LOG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter { holdsString(it, CYCLING_LOG) && holdsString(it, CYCLING_COUNT_LOG) } }

@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.downloads.reel
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.methodsNaming
@@ -78,7 +80,7 @@ internal class CaptionRender(
     val caption: FieldReference,
 )
 
-internal fun BytecodePatchContext.captionRender(patch: String): CaptionRender {
+internal fun captionRender(patch: String): CaptionRender {
     // Each type built once looked up: the table route below reads every method of many classes.
     val lambdas = HashMap<String, ClassDef?>()
     fun lambdaBuilt(method: Method): ClassDef? = method.implementation?.instructions?.asSequence()
@@ -129,7 +131,7 @@ private fun Instruction.firstRegister(): Int = when (this) {
  * after the render builds the caption's tap lambda: a helper on the lambda's class reads both off it.
  * The extension keeps the text by the reel's video id for the row below.
  */
-internal fun BytecodePatchContext.rememberCaptions(patch: String) {
+internal fun rememberCaptions(patch: String) {
     val caption = captionRender(patch)
     val lambda = caption.lambda
     if (caption.caption.type != CHAR_SEQUENCE) {
@@ -181,7 +183,7 @@ internal fun BytecodePatchContext.rememberCaptions(patch: String) {
  * which it does only when a caption was seen for that very video. The handler class is made to
  * implement the row's click interface, with the interface's one method calling its `run()`.
  */
-internal fun BytecodePatchContext.addCaptionRow(patch: String, sheet: MoreSheet) {
+internal fun addCaptionRow(patch: String, sheet: MoreSheet) {
     val builder = sheet.builder
     val parameters = builder.parameterTypes.map(CharSequence::toString)
     val context = sheetContext(sheet)

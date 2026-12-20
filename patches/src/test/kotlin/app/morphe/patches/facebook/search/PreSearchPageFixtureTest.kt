@@ -61,7 +61,7 @@ class PreSearchPageFixtureTest {
                 val stock = site!!.method.implementation!!.instructions.toList()
 
                 val context = PatchContexts.of(listOf(job, supplier))
-                context.hookPreSearchPage()
+                hookPreSearchPage()
                 val code = context.mutableClassDefBy(type).methods.single { it.smali() == site.method.smali() }
                     .implementation!!.instructions.toList()
                 val hook = site.read + 1

@@ -5,7 +5,9 @@
 package app.morphe.patches.facebook.downloads.photo
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -182,7 +184,7 @@ internal const val PHOTO_WITHOUT_PAGES = "Download under a big album's post save
  * asks for a page, and Download under a big album's post saves what the post sent, with the toast
  * saying the rest are in the album.
  */
-internal fun BytecodePatchContext.fillAlbumPages(patch: String = PHOTO_PATCH) {
+internal fun fillAlbumPages(patch: String = PHOTO_PATCH) {
     val fetches = mutableListOf<Method>()
     val factories = mutableListOf<Method>()
     classDefForEachReferencing(strings = listOf(ONGOING_FETCHES, QUERY_REQUEST)) { classDef ->

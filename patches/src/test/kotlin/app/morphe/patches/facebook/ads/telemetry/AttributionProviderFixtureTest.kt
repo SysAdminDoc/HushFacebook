@@ -40,7 +40,7 @@ class AttributionProviderFixtureTest {
 
                 // The hook goes in on the real class and answers before the query's own first instruction.
                 val context = PatchContexts.of(listOf(provider))
-                assertNull("${bundle.name}: the hook's reason", context.answerNoAdIdOrReason())
+                assertNull("${bundle.name}: the hook's reason", answerNoAdIdOrReason())
                 val patched = context.mutableClassDefBy(ATTRIBUTION_PROVIDER).methods.single(::isProviderQuery)
                     .implementation!!.instructions.toList()
                 val original = query.implementation!!.instructions.toList()

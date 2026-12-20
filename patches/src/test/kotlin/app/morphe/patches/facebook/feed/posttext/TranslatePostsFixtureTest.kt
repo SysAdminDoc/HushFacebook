@@ -299,7 +299,7 @@ class TranslatePostsFixtureTest {
                 }
                 val classes = FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet() + builder.definingClass + cutters)
                 val context = PatchContexts.of(classes.values.toList())
-                context.addPlainText(builder)
+                addPlainText(builder)
 
                 val builderCode = builder.code()
                 val builderPatched = context.mutableClassDefBy(builder.definingClass).methods.single {

@@ -68,32 +68,32 @@ class PostToggleShapesTest {
     @Test
     fun `585's toggle names the class straight after its name`() {
         val sender = direct()
-        assertEquals(listOf(component), PatchContexts.of(listOf(classOf("Lfixture/Direct;", sender))).toggled(sender))
+        assertEquals(listOf(component), PatchContexts.of(listOf(classOf("Lfixture/Direct;", sender))).run { toggled(sender) })
     }
 
     @Test
     fun `586's toggle asked of a string table names the class after the table's answer`() {
         val sender = asking()
         val context = PatchContexts.of(listOf(classOf("Lfixture/Asker;", sender), stringTable()))
-        assertEquals(listOf(component), context.toggled(sender))
+        assertEquals(listOf(component), toggled(sender))
         // Another entry of the table isn't the toggle.
         val other = asking(index = "0x1e9d")
-        assertEquals(emptyList<String>(), PatchContexts.of(listOf(classOf("Lfixture/Asker;", other), stringTable())).toggled(other))
+        assertEquals(emptyList<String>(), PatchContexts.of(listOf(classOf("Lfixture/Asker;", other), stringTable())).run { toggled(other) })
     }
 
     @Test
     fun `a toggle naming no class after it is refused`() {
         val sender = asking(after = "const/4 v0, 0x0")
         val context = PatchContexts.of(listOf(classOf("Lfixture/Asker;", sender), stringTable()))
-        assertThrows(PatchException::class.java) { context.toggled(sender) }
+        assertThrows(PatchException::class.java) { toggled(sender) }
         val loaded = direct(after = "const/4 v0, 0x0")
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(classOf("Lfixture/Direct;", loaded))).toggled(loaded) }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(classOf("Lfixture/Direct;", loaded))).run { toggled(loaded) } }
     }
 
     @Test
     fun `the toggle's senders are its loaders and the table's askers, never the table`() {
         val context = PatchContexts.of(listOf(classOf("Lfixture/Direct;", direct()), classOf("Lfixture/Asker;", asking()), stringTable()))
-        assertEquals(setOf("Lfixture/Direct;", "Lfixture/Asker;"), context.sendersOf(TOGGLE).map { it.definingClass }.toSet())
-        assertEquals(setOf(component), context.sendersOf(TOGGLE).flatMap { context.toggled(it) }.toSet())
+        assertEquals(setOf("Lfixture/Direct;", "Lfixture/Asker;"), sendersOf(TOGGLE).map { it.definingClass }.toSet())
+        assertEquals(setOf(component), sendersOf(TOGGLE).flatMap { toggled(it) }.toSet())
     }
 }

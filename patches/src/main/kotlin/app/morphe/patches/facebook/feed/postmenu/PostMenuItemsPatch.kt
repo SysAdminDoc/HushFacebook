@@ -11,7 +11,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 
 /**
  * Lets people pick which rows a post's, a reel's or a story's three-dot menu shows (#475), such as
@@ -39,7 +38,7 @@ val postMenuItemsPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch, postMenuSheetHookPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         postMenuSheetMissing?.let { throw PatchException(it) }
         val sheet = try {
             findReelMenuSheet().also { hookReelMenuSheet(it) }

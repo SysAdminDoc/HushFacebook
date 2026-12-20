@@ -4,10 +4,12 @@
  */
 package app.morphe.patches.facebook.feed.refresh
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.isStringTable
@@ -150,7 +152,7 @@ internal fun screenReference(method: Method, screenTypes: Set<String>): ScreenRe
  * handing it the screen and the name of its relationship getter, and a yes returns with the screen
  * as it was. Every anchor is found before anything changes. Throws naming what differs.
  */
-internal fun BytecodePatchContext.keepProfilesOnPictureSync() {
+internal fun keepProfilesOnPictureSync() {
     val profile = classDefByOrNull(PROFILE_FRAGMENT) ?: throw PatchException("$WHAT: this build has no $PROFILE_FRAGMENT")
     val getters = profile.methods.filter(::isRelationshipGetter)
     val getter = getters.singleOrNull() ?: throw PatchException(
@@ -186,7 +188,7 @@ internal fun BytecodePatchContext.keepProfilesOnPictureSync() {
  */
 internal fun MutableMethod.keepProfileFirst(screen: ScreenReference, getter: String) {
     requireLocals(WHAT, 3)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             iget-object v0, p0, ${screen.holder}

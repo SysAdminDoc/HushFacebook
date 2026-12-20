@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.feed.upload
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -18,7 +19,6 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -101,7 +101,7 @@ internal fun isSizeBuilder(method: Method, settings: String): Boolean {
 internal fun Method.modeRegister() = implementation!!.registerCount - 11 + 2
 
 /** Finds the resizer entry, then the one builder of its settings. */
-internal fun BytecodePatchContext.findSizeBuilder(): Method {
+internal fun findSizeBuilder(): Method {
     val resizers = classDefByStrings(TRANSCODING_SKIPPED, StringComparisonType.EQUALS)
         .filter { it.type == SPECTRUM_RESIZER }
         .flatMap { owner -> owner.methods.filter(::isResizerEntry) }
@@ -152,7 +152,7 @@ val uploadPhotosInHdPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("photoUploadHd")
         val builder = findSizeBuilder()
         mutableClassDefBy(builder.definingClass).findMutableMethodOf(builder).askBeforeSizing()

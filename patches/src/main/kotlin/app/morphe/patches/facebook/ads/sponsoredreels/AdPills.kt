@@ -5,10 +5,10 @@
 package app.morphe.patches.facebook.ads.sponsoredreels
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -64,7 +64,7 @@ private fun Method.asksFirst(table: String): Boolean {
  * button. Each ad patch puts its own question in front, so a second call goes before the first and
  * both are asked. Throws when the table or the check has moved, which the patch logs and goes on.
  */
-internal fun BytecodePatchContext.holdAdPills(patch: String = SPONSORED_REELS_PATCH, holds: String = HOLDS_AD_PILL) {
+internal fun holdAdPills(patch: String = SPONSORED_REELS_PATCH, holds: String = HOLDS_AD_PILL) {
     val names = AdPillNamesFingerprint.methodOrNull
         ?: throw PatchException("$patch: no comment pill table names $REELS_AD_PILL")
     // Another ad patch may have asked first already, and then the check opens with its question.
@@ -75,7 +75,7 @@ internal fun BytecodePatchContext.holdAdPills(patch: String = SPONSORED_REELS_PA
     )
     check.requireLocals(patch, 1)
     val plugin = check.implementation!!.registerCount - 1
-    check.addInstructionsWithLabels(
+    check.addInstructions(
         0,
         """
             invoke-static/range { v$plugin .. v$plugin }, $table

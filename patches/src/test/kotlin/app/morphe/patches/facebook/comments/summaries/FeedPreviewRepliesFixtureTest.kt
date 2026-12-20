@@ -143,14 +143,14 @@ class FeedPreviewRepliesFixtureTest {
                 assertTrue("$name: a check found with no answer",
                     previewReplySites(bareByType.getValue(preview.type)) { bareByType[it] }.isEmpty())
                 val untouched = PatchContexts.of(bareWorld)
-                untouched.hideFeedPreviewReplies("test")
+                hideFeedPreviewReplies("test")
                 assertEquals("$name: the patch changed a render it couldn't read",
                     bare.methods.single { it.sameAs(render) }.implementation!!.instructions.map { it.opcode },
                     untouched.mutableClassDefBy(holder.type).methods.single { it.sameAs(render) }
                         .implementation!!.instructions.map { it.opcode })
 
                 val context = PatchContexts.of(world)
-                context.hideFeedPreviewReplies("test")
+                hideFeedPreviewReplies("test")
                 val patched = context.mutableClassDefBy(holder.type).methods.single { it.sameAs(render) }
                     .implementation!!.instructions.toList()
                 assertEquals("$name: the hook's two instructions", stock.size + 2, patched.size)

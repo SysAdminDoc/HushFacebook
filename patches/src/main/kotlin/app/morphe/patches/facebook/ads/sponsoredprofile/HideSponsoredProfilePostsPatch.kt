@@ -5,10 +5,13 @@
 package app.morphe.patches.facebook.ads.sponsoredprofile
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -24,7 +27,6 @@ import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
@@ -64,7 +66,7 @@ val hideSponsoredProfilePostsPatch = patch(
     dependsOn(facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val story = timelineStory()
         fillStoryModelStub(PROFILE_AD_FILTER, SPONSORED_DATA_STUB, story.sponsoredData)
         mutableRender(story).skipSponsoredStories(story.unit)
@@ -73,7 +75,7 @@ val hideSponsoredProfilePostsPatch = patch(
 }
 
 /** The render method [story] found, as the method a patch can add to. */
-internal fun BytecodePatchContext.mutableRender(story: TimelineStory): MutableMethod =
+internal fun mutableRender(story: TimelineStory): MutableMethod =
     mutableClassDefBy(story.render.definingClass).methods.single {
         it.name == story.render.name && it.returnType == story.render.returnType &&
             it.parameterTypes.map(Any::toString) == story.render.parameterTypes.map(Any::toString)
@@ -86,7 +88,7 @@ internal fun BytecodePatchContext.mutableRender(story: TimelineStory): MutableMe
  * exactly one place typed as an interface GraphQLStory implements: a field of its class that it
  * reads, or (585) one of its own parameters.
  */
-internal fun BytecodePatchContext.timelineStory(): TimelineStory {
+internal fun timelineStory(): TimelineStory {
     val renders = classDefByStrings(SPONSORED_TEST_KEY, StringComparisonType.EQUALS)
         .flatMap { methodsHolding(it, SPONSORED_TEST_KEY) }
     if (renders.size != 1) {
@@ -136,7 +138,7 @@ internal fun BytecodePatchContext.timelineStory(): TimelineStory {
 }
 
 /** Every interface GraphQLStory implements, through its superclasses and the interfaces' own. */
-private fun BytecodePatchContext.storyInterfaces(): Set<String> {
+private fun storyInterfaces(): Set<String> {
     val found = mutableSetOf<String>()
     val pending = ArrayDeque<String>()
     var type: String? = GRAPHQL_STORY
@@ -181,7 +183,7 @@ internal fun MutableMethod.skipSponsoredStories(unit: StoryUnit, judge: String =
         }
     }
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             $load

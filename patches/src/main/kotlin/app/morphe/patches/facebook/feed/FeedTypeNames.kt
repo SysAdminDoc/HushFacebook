@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.feed
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.readOnly
@@ -46,7 +47,7 @@ internal fun typeNameFingerprint(typeName: String) = Fingerprint(
 )
 
 /** Stops the patch when no model answers [typeName], so a rename fails here, not silently. */
-internal fun BytecodePatchContext.requireFeedTypeName(typeName: String) {
+internal fun requireFeedTypeName(typeName: String) {
     if (typeNameFingerprint(typeName).methodOrNull == null) {
         throw PatchException("No feed unit answers getTypeName() with \"$typeName\" in this APK")
     }
@@ -174,7 +175,7 @@ internal fun isStringTable(method: Method): Boolean =
  * `bookmarks_menu` and share footer anchor are in `LX/6zX;` and `LX/mDc;`), and a caller of a
  * table holds no literal of its own, so only that case sweeps every class.
  */
-internal fun BytecodePatchContext.methodsNaming(literal: String, wanted: (Method) -> Boolean): List<Method> {
+internal fun methodsNaming(literal: String, wanted: (Method) -> Boolean): List<Method> {
     val holders = classDefByStrings(literal, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.associateBy { it.type }
     val found = holders.values.flatMapTo(mutableListOf()) { owner -> owner.methods.filter { wanted(it) && holdsString(it, literal) } }
@@ -264,7 +265,7 @@ internal fun answersTaggedTypeName(method: Method, typeName: String, resolve: (M
  * model class with others, whose `getTypeName()` answers it through a string table rather than a
  * literal of its own, which [requireFeedTypeName] can't see.
  */
-internal fun BytecodePatchContext.requireTaggedFeedTypeName(typeName: String) {
+internal fun requireTaggedFeedTypeName(typeName: String) {
     val tag = treeTypeTag(typeName)
     val resolve = { call: MethodReference -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
     val fingerprint = Fingerprint(

@@ -43,7 +43,7 @@ class FeedEndHintFixtureTest {
                 val classes = FixtureDex.classesHolding(bundle, END_VISIBLE_TRACE)
                     .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
                 val context = PatchContexts.of(classes)
-                val methods = context.endVisibleMethods()
+                val methods = endVisibleMethods()
                 assertEquals("$name: static methods opening \"$END_VISIBLE_TRACE\" with a visible flag", 1, methods.size)
                 val method = methods.single()
                 val code = method.code()
@@ -61,7 +61,7 @@ class FeedEndHintFixtureTest {
                 })
                 val visible = method.implementation!!.registerCount - 1
 
-                context.hookFeedEndHint()
+                hookFeedEndHint()
                 val patched = context.mutableClassDefBy(method.definingClass).methods
                     .single { patchedMethod ->
                         patchedMethod.name == method.name &&

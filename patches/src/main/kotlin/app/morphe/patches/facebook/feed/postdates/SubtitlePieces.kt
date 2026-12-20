@@ -4,10 +4,11 @@
  */
 package app.morphe.patches.facebook.feed.postdates
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.feed.posttext.methodsWithString
@@ -40,7 +41,7 @@ private const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
  * the subtitle's model, the one the piece's own text method calls with that model. The piece asks it
  * whether it's needed too, and with no song it isn't, so the line under the name closes up.
  */
-internal fun BytecodePatchContext.findSongLookup(): Method {
+internal fun findSongLookup(): Method {
     // 589 asks a string table for the log's name (LX/01B8;->A00(I)).
     val texts = methodsNaming(SONG_LOG) { it.returnType == CHAR_SEQUENCE && it.parameterTypes.size == 1 }
     val text = texts.singleOrNull() ?: refuse("expected one subtitle text method logging \"$SONG_LOG\", found ${texts.size}")
@@ -62,9 +63,9 @@ internal fun BytecodePatchContext.findSongLookup(): Method {
 }
 
 /** Answers "no song" from the start of [lookup] while the switch is on; otherwise its code runs as it was. */
-internal fun BytecodePatchContext.hideSongs(lookup: Method) {
+internal fun hideSongs(lookup: Method) {
     val mutable = mutableClassDefBy(lookup.definingClass).findMutableMethodOf(lookup)
-    mutable.addInstructionsWithLabels(
+    mutable.addInstructions(
         0,
         """
             invoke-static { }, $HIDE_SONG
@@ -82,7 +83,7 @@ internal fun BytecodePatchContext.hideSongs(lookup: Method) {
  * right before it throws [TIME_MISSING]. Each method throwing it has to read one such field, the read
  * nearest before the throw's message followed by a branch on what it read, and all of them the same.
  */
-internal fun BytecodePatchContext.findTimeText(): FieldReference {
+internal fun findTimeText(): FieldReference {
     val holders = methodsWithString(TIME_MISSING)
     if (holders.isEmpty()) refuse("nothing throws \"$TIME_MISSING\"")
     val fields = holders.map { method ->
@@ -102,7 +103,7 @@ internal fun BytecodePatchContext.findTimeText(): FieldReference {
 }
 
 /** Puts the time text through the extension right before each write of [time] in its class, at the write's own label. */
-internal fun BytecodePatchContext.boldTimes(time: FieldReference) {
+internal fun boldTimes(time: FieldReference) {
     val owner = classDefByOrNull(time.definingClass) ?: refuse("no ${time.definingClass} to hold the time text")
     val writes = owner.methods.flatMap { method ->
         method.implementation?.instructions?.withIndex()?.filter { (_, it) ->
@@ -128,7 +129,7 @@ internal fun BytecodePatchContext.boldTimes(time: FieldReference) {
 }
 
 /** The song and the time under a post's name (#533), each its own switch's; one that can't be found leaves the rest. */
-internal fun BytecodePatchContext.addSubtitlePieces(warn: (String) -> Unit) {
+internal fun addSubtitlePieces(warn: (String) -> Unit) {
     val extension = classDefByOrNull(POST_DATES)?.methods?.map { it.name }?.toSet().orEmpty()
     try {
         if ("songsInBuild" !in extension) refuse("the extension has no $POST_DATES->songsInBuild()")

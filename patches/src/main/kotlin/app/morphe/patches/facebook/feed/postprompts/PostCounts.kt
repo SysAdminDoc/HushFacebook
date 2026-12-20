@@ -4,10 +4,11 @@
  */
 package app.morphe.patches.facebook.feed.postprompts
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
@@ -121,7 +122,7 @@ internal fun isCountTextBuilder(method: Method): Boolean =
  */
 internal fun MutableMethod.hideCountsWhen(hook: String) {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook
@@ -138,7 +139,7 @@ internal fun MutableMethod.hideCountsWhen(hook: String) {
  * Finds the count builder through the Share button plugin, holds it to its empty answer and plural
  * lookup, and has it answer the empty text while the switch is on. Refuses unless each step finds one.
  */
-internal fun BytecodePatchContext.hidePostCounts() {
+internal fun hidePostCounts() {
     val plugin = classDefByOrNull(REPOST_BUTTON_PLUGIN)
         ?: throw PatchException("$PATCH: $REPOST_BUTTON_PLUGIN isn't in this build")
     val calls = countTextCalls(plugin) { classDefByOrNull(it) }

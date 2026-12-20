@@ -98,9 +98,9 @@ class PhotoSizeFixtureTest {
                     found.resize.parameterTypes[1].toString() == found.options.definingClass)
 
                 val context = PatchContexts.of(listOf(owner, ExtensionDex.classDef(PHOTO_SAVE)))
-                context.fillCdnResize()
+                fillCdnResize()
                 // Download any story fills it too (#38): the second of the two leaves it as it is.
-                context.fillCdnResize()
+                fillCdnResize()
 
                 val helper = context.mutableClassDefBy(owner.type).methods.single { it.name == CDN_RESIZE_HELPER }
                 assertTrue("$name: the helper is public and static",

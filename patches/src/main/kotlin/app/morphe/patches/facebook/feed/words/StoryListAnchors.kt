@@ -5,10 +5,12 @@
 package app.morphe.patches.facebook.feed.words
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
@@ -68,7 +70,7 @@ internal class StoryComponent(
  *   a getter of a list type whose own getter answers an enum holding every name of
  *   [LIST_NAME_MARKERS] (FeedListName).
  */
-internal fun BytecodePatchContext.storyComponent(): StoryComponent {
+internal fun storyComponent(): StoryComponent {
     val components = classDefByStrings(STORY_COMPONENT_NAME, StringComparisonType.EQUALS)
         .filter { classDef -> methodsHolding(classDef, STORY_COMPONENT_NAME).any { it.name == "<init>" } }
         .distinctBy { it.type }
@@ -106,7 +108,7 @@ internal fun BytecodePatchContext.storyComponent(): StoryComponent {
 }
 
 /** The render method [found] names, as the method a patch can add to. */
-internal fun BytecodePatchContext.mutableStoryRender(found: StoryComponent): MutableMethod =
+internal fun mutableStoryRender(found: StoryComponent): MutableMethod =
     mutableClassDefBy(found.render.definingClass).methods.single {
         it.name == found.render.name && it.returnType == found.render.returnType &&
             it.parameterTypes.map(Any::toString) == found.render.parameterTypes.map(Any::toString)
@@ -145,7 +147,7 @@ private fun readsField(method: Method, field: Field): Boolean =
  * interfaces, with the list type's getter of the list's name: null unless there's exactly one of
  * each. A getter declared on two of the interfaces counts once.
  */
-private fun BytecodePatchContext.listGetters(type: String, enums: MutableMap<String, Boolean>): Pair<Method, Method>? {
+private fun listGetters(type: String, enums: MutableMap<String, Boolean>): Pair<Method, Method>? {
     if (!type.startsWith("L")) return null
     val found = linkedMapOf<String, Pair<Method, Method>>()
     for (classDef in closure(type)) {
@@ -164,7 +166,7 @@ private fun BytecodePatchContext.listGetters(type: String, enums: MutableMap<Str
 }
 
 /** [type], its superclasses and every interface any of them implements, those the app carries. */
-private fun BytecodePatchContext.closure(type: String): List<ClassDef> {
+private fun closure(type: String): List<ClassDef> {
     val seen = linkedMapOf<String, ClassDef>()
     val pending = ArrayDeque(listOf(type))
     while (pending.isNotEmpty()) {
@@ -179,7 +181,7 @@ private fun BytecodePatchContext.closure(type: String): List<ClassDef> {
 }
 
 /** Whether [type] is an enum whose static initializer holds every name of [LIST_NAME_MARKERS], kept in [seen]. */
-private fun BytecodePatchContext.isListNameEnum(type: String, seen: MutableMap<String, Boolean>): Boolean =
+private fun isListNameEnum(type: String, seen: MutableMap<String, Boolean>): Boolean =
     seen.getOrPut(type) {
         val classDef = classDefByOrNull(type)
         val init = classDef?.takeIf { it.superclass == "Ljava/lang/Enum;" }?.methods?.firstOrNull { it.name == "<clinit>" }
@@ -199,7 +201,7 @@ internal fun MutableMethod.judgeStoryRows(found: StoryComponent) {
     val environment = found.environment
     val story = found.story
     requireLocals(PATCH, 2)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, p0

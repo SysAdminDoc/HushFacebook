@@ -372,7 +372,7 @@ class GenAiReelShapesTest {
     /** The filled stub's body, and the registers its range call hands the finder. */
     private fun filled(classes: List<ClassDef>): Pair<List<Instruction>, IntRange> {
         val context = PatchContexts.of(classes)
-        context.fillFinderStub(GEN_AI_REEL_FILTER, ATTRIBUTION_STUB, attributionFinder(listOf(handsTo(finder))).call!!)
+        fillFinderStub(GEN_AI_REEL_FILTER, ATTRIBUTION_STUB, attributionFinder(listOf(handsTo(finder))).call!!)
         val method = context.mutableClassDefBy(GEN_AI_REEL_FILTER).methods.single { it.name == ATTRIBUTION_STUB }
         val body = method.implementation!!.instructions.toList()
         val range = body[1] as RegisterRangeInstruction
@@ -424,7 +424,7 @@ class GenAiReelShapesTest {
     fun `a stub without the name parameter stops the patch`() {
         val context = PatchContexts.of(listOf(stub(registers = 2, parameters = listOf("Ljava/lang/Object;"))))
         val refused = assertThrows(PatchException::class.java) {
-            context.fillFinderStub(GEN_AI_REEL_FILTER, ATTRIBUTION_STUB, attributionFinder(listOf(handsTo(finder))).call!!)
+            fillFinderStub(GEN_AI_REEL_FILTER, ATTRIBUTION_STUB, attributionFinder(listOf(handsTo(finder))).call!!)
         }
         assertTrue(refused.message, refused.message.orEmpty().contains("(Object, String)"))
     }

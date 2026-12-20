@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.feed.suggested
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -37,7 +38,7 @@ internal fun isEndVisibleMethod(method: Method): Boolean =
         method.returnType == "V" && method.parameterTypes.size >= 2 && method.parameterTypes.last() == "Z"
 
 /** The methods outside the extension opening [END_VISIBLE_TRACE] that take the visible flag. */
-internal fun BytecodePatchContext.endVisibleMethods(): List<Method> =
+internal fun endVisibleMethods(): List<Method> =
     classDefByStrings(END_VISIBLE_TRACE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .distinctBy { it.type }
@@ -49,7 +50,7 @@ internal fun BytecodePatchContext.endVisibleMethods(): List<Method> =
  * as it comes into view and leaves. The method is static, so the flag, its last parameter, is its last
  * register. Refuses unless one method fits.
  */
-internal fun BytecodePatchContext.hookFeedEndHint() {
+internal fun hookFeedEndHint() {
     val methods = endVisibleMethods()
     val method = methods.singleOrNull()
         ?: throw PatchException("expected one method opening \"$END_VISIBLE_TRACE\" with a visible flag, found ${methods.size}")

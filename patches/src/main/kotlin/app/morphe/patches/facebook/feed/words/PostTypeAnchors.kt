@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.facebook.feed.words
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patches.facebook.feed.BASE_MODEL_WITH_TREE
 import app.morphe.patches.facebook.feed.aidetected.GRAPHQL_STORY_ATTACHMENT
 import app.morphe.patches.facebook.feed.fillStoryModelStub
@@ -104,7 +104,7 @@ internal fun textFormatAccessors(story: ClassDef): List<Method> =
  * when either is missing or doubled, or the enum lacks a style the extension sorts by, before
  * anything is filled in.
  */
-internal fun BytecodePatchContext.findPostTypeAccessors(story: ClassDef): PostTypeAccessors {
+internal fun findPostTypeAccessors(story: ClassDef): PostTypeAccessors {
     val formats = textFormatAccessors(story)
     val format = formats.singleOrNull() ?: throw PatchException(
         "$PATCH: GraphQLStory has ${formats.size} accessors of $TEXT_FORMAT_FIELD as $TEXT_FORMAT_TYPE, expected one: " +
@@ -129,7 +129,7 @@ internal fun BytecodePatchContext.findPostTypeAccessors(story: ClassDef): PostTy
 }
 
 /** Fills in PostTypes' two stubs with the accessors [findPostTypeAccessors] found. */
-internal fun BytecodePatchContext.fillPostTypeStubs(found: PostTypeAccessors) {
+internal fun fillPostTypeStubs(found: PostTypeAccessors) {
     fillStoryModelStub(POST_TYPES, STYLE_LIST_STUB, found.styles)
     fillStoryModelStub(POST_TYPES, TEXT_FORMAT_STUB, found.format)
 }

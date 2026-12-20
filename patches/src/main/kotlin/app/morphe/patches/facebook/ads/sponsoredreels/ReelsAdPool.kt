@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.ads.sponsoredreels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -60,7 +61,7 @@ internal fun isPoolVend(method: Method): Boolean {
 }
 
 /** The pool's vends, from the one class holding [POOL_NO_AD]. */
-internal fun BytecodePatchContext.reelsAdPoolVends(): List<MutableMethod> {
+internal fun reelsAdPoolVends(): List<MutableMethod> {
     val pools = classDefByStrings(POOL_NO_AD, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val pool = pools.singleOrNull()
@@ -81,7 +82,7 @@ internal fun BytecodePatchContext.reelsAdPoolVends(): List<MutableMethod> {
  * leaves alone gets an override here that calls the base, and every route into the pool has a vend
  * to hold.
  */
-internal fun BytecodePatchContext.fbShortsAdPoolVends(reelVends: List<Method>): List<MutableMethod> {
+internal fun fbShortsAdPoolVends(reelVends: List<Method>): List<MutableMethod> {
     val pools = classDefByStrings(FB_SHORTS_POOL, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val pool = pools.singleOrNull()
@@ -138,7 +139,7 @@ private fun callingBase(pool: MutableClass, base: String, vend: Method): Mutable
  */
 internal fun MutableMethod.holdPoolAdFirst(hook: String = HOLD_POOL_AD) {
     requireLocals(SPONSORED_REELS_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook

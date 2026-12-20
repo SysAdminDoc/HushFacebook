@@ -5,8 +5,10 @@
 package app.morphe.patches.facebook.ads.sponsoredreels
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.ads.sponsoredprofile.SPONSORED_DATA_FIELD
 import app.morphe.patches.facebook.ads.sponsoredprofile.SPONSORED_DATA_TYPE
@@ -43,7 +45,7 @@ internal class ReelItemStory(
 )
 
 /** The item interface [adBase] answers its story through, and the story's sponsored data accessor. */
-internal fun BytecodePatchContext.reelItemStory(adBase: String): ReelItemStory {
+internal fun reelItemStory(adBase: String): ReelItemStory {
     val own = classDefBy(adBase).methods.filter(::isStoryGetter)
     val getter = own.singleOrNull() ?: throw PatchException(
         "$SPONSORED_REELS_PATCH: the ad item base $adBase has ${own.size} no-argument GraphQLStory methods, expected one",
@@ -70,7 +72,7 @@ private fun isStoryGetter(method: Method) = method.parameterTypes.isEmpty() && m
     !AccessFlags.STATIC.isSet(method.accessFlags)
 
 /** Every superclass and interface of [type], the interfaces' own included. */
-private fun BytecodePatchContext.supertypesOf(type: String): Set<String> {
+private fun supertypesOf(type: String): Set<String> {
     val found = linkedSetOf<String>()
     val pending = ArrayDeque(listOf(type))
     while (pending.isNotEmpty()) {
@@ -85,7 +87,7 @@ private fun BytecodePatchContext.supertypesOf(type: String): Set<String> {
  * sponsored data. Each uses only its parameter register, so the stub's own register count doesn't
  * matter; the extension asks whether an object is an item before it asks for its story.
  */
-internal fun BytecodePatchContext.fillReelItemStubs(item: ReelItemStory) {
+internal fun fillReelItemStubs(item: ReelItemStory) {
     val filter = mutableClassDefBy(REELS_AD_FILTER)
     fun stub(name: String, returnType: String): MutableMethod = filter.methods.singleOrNull {
         it.name == name && it.returnType == returnType && AccessFlags.STATIC.isSet(it.accessFlags) &&

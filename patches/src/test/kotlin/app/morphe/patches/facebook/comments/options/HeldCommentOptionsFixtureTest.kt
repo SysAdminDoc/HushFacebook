@@ -93,14 +93,14 @@ class HeldCommentOptionsFixtureTest {
 
                 // Negative control: without the enum nothing is found, and neither method changes.
                 val bare = PatchContexts.of((holders + helperClass).distinctBy { it.type })
-                bare.holdHeldCommentParts("test")
+                holdHeldCommentParts("test")
                 assertEquals("$name: the patch changed the handler without the option kinds", stockHandler.map { it.opcode },
                     bare.mutableClassDefBy(handlerClass.type).method(handler).implementation!!.instructions.map { it.opcode })
                 assertEquals("$name: the patch changed the helper without the option kinds", stockHelper.map { it.opcode },
                     bare.mutableClassDefBy(helperClass.type).method(helper).implementation!!.instructions.map { it.opcode })
 
                 val context = PatchContexts.of(classes)
-                context.holdHeldCommentParts("test")
+                holdHeldCommentParts("test")
 
                 val row = context.mutableClassDefBy(helperClass.type).method(helper).implementation!!.instructions.toList()
                 assertEquals("$name: the option hook's instructions",

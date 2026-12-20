@@ -5,10 +5,10 @@
 package app.morphe.patches.facebook.feed.postmenu
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -144,7 +144,7 @@ internal fun reelSheetOf(logger: Method, resolve: (MethodReference) -> Method? =
  * Finds the reel More sheet's section rows method and the names the extension reads a row's id by.
  * Refuses unless exactly one impression logger names them and the rows method has code to hook.
  */
-internal fun BytecodePatchContext.findReelMenuSheet(): ReelMenuSheet {
+internal fun findReelMenuSheet(): ReelMenuSheet {
     val resolve: (MethodReference) -> Method? = { call -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
     val found = methodsNaming(REEL_INTERESTED) { !isStringTable(it) }
         .mapNotNull { reelSheetOf(it, resolve) }
@@ -172,7 +172,7 @@ internal fun BytecodePatchContext.findReelMenuSheet(): ReelMenuSheet {
  * Adds the helper to the rows method's class and runs each list the method answers through it, at
  * each return's control flow label, so every branch to a return runs it.
  */
-internal fun BytecodePatchContext.hookReelMenuSheet(sheet: ReelMenuSheet) {
+internal fun hookReelMenuSheet(sheet: ReelMenuSheet) {
     val owner = mutableClassDefBy(sheet.rows.definingClass)
     val rows = owner.methods.single { it.name == sheet.rows.name && it.parameterTypes.isEmpty() && it.returnType == LIST }
     val helper = ImmutableMethod(
@@ -321,7 +321,7 @@ private fun handedToColumn(code: List<Instruction>, from: Int, list: Int): Boole
  * Finds the render of the reel More sheet's Interested and Not interested header through the sheet
  * logger's title holder. Refuses unless exactly one render reads both titles and hands two rows on.
  */
-internal fun BytecodePatchContext.findReelPreferenceHeader(): ReelPreferenceHeader {
+internal fun findReelPreferenceHeader(): ReelPreferenceHeader {
     val resolve: (MethodReference) -> Method? = { call -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
     val titles = methodsNaming(REEL_INTERESTED) { !isStringTable(it) }
         .filter { reelSheetOf(it, resolve) != null }
@@ -347,7 +347,7 @@ internal fun BytecodePatchContext.findReelPreferenceHeader(): ReelPreferenceHead
  * Runs the header's two rows through the extension before their column, then asks it first thing
  * in the render whether to draw nothing, as when both rows are picked.
  */
-internal fun BytecodePatchContext.hookReelPreferenceHeader(header: ReelPreferenceHeader) {
+internal fun hookReelPreferenceHeader(header: ReelPreferenceHeader) {
     val render = mutableClassDefBy(header.render.definingClass).findMutableMethodOf(header.render)
     val rows = render.getInstruction<OneRegisterInstruction>(header.rowsAt - 1).registerA
     render.addInstructions(
@@ -357,7 +357,7 @@ internal fun BytecodePatchContext.hookReelPreferenceHeader(header: ReelPreferenc
             move-result-object v$rows
         """,
     )
-    render.addInstructionsWithLabels(
+    render.addInstructions(
         0,
         """
             invoke-static { }, $POST_MENU_REEL_PREFERENCES_HIDDEN
@@ -382,7 +382,7 @@ internal fun buildsReelRow(method: Method, model: String): Boolean {
  * Finds the one method turning a reel More sheet row model into its row. Refuses unless exactly one
  * does and it has three registers of its own for the patch's question.
  */
-internal fun BytecodePatchContext.findReelRowBuilder(sheet: ReelMenuSheet): Method {
+internal fun findReelRowBuilder(sheet: ReelMenuSheet): Method {
     val builders = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(sheet.model)) { owner ->
         if (owner.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -398,9 +398,9 @@ internal fun BytecodePatchContext.findReelRowBuilder(sheet: ReelMenuSheet): Meth
 }
 
 /** Asks the extension first thing in [builder] whether its row is of a picked kind, and answers no row on a yes. */
-internal fun BytecodePatchContext.hookReelRowBuilder(builder: Method, sheet: ReelMenuSheet) {
+internal fun hookReelRowBuilder(builder: Method, sheet: ReelMenuSheet) {
     val method = mutableClassDefBy(builder.definingClass).findMutableMethodOf(builder)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             move-object/from16 v2, p1
@@ -438,7 +438,7 @@ internal fun laysOutReelSheet(method: Method, sheet: ReelMenuSheet, builder: Met
  * Finds the method laying the reel More sheet out in its cards. Refuses unless exactly one reads the
  * sections' rows and builds rows with [builder], with two registers of its own for the model's names.
  */
-internal fun BytecodePatchContext.findReelSheetLayout(sheet: ReelMenuSheet, builder: Method): Method {
+internal fun findReelSheetLayout(sheet: ReelMenuSheet, builder: Method): Method {
     val layouts = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(builder.definingClass)) { owner ->
         if (owner.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -457,7 +457,7 @@ internal fun BytecodePatchContext.findReelSheetLayout(sheet: ReelMenuSheet, buil
  * Tells the extension when [layout] starts, with the names it reads a row's model by, hands it each
  * row [builder] answers, and tells it when [layout] ends, at each return's control flow label.
  */
-internal fun BytecodePatchContext.hookReelSheetLayout(layout: Method, builder: Method, sheet: ReelMenuSheet) {
+internal fun hookReelSheetLayout(layout: Method, builder: Method, sheet: ReelMenuSheet) {
     val rows = mutableClassDefBy(builder.definingClass).findMutableMethodOf(builder)
     val built = rows.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }
     for (index in built.asReversed()) {

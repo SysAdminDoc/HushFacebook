@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.comments
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.resolveStatic
@@ -102,7 +102,7 @@ private fun variableLoads(code: List<Instruction>, variable: String, resolve: (M
  * The string tables among the classes holding the request variables' names, for [requestFields]
  * and [storyOrderField]: 586's Android 9 build asks them for the names.
  */
-internal fun BytecodePatchContext.variableTables(): (MethodReference) -> Method? {
+internal fun variableTables(): (MethodReference) -> Method? {
     val holders = listOf(ORDER_VARIABLE, FEEDBACK_ID_VARIABLE, FOCUSED_COMMENT_VARIABLE)
         .flatMap { classDefByStrings(it, StringComparisonType.EQUALS) }
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.associateBy { it.type }

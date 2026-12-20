@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.ads.sponsoredsearch
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
@@ -19,7 +21,6 @@ import app.morphe.patches.facebook.search.isPageConstructor
 import app.morphe.patches.facebook.search.pageConstructorOf
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.singleOrPatchException
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -66,7 +67,7 @@ val hideSponsoredSearchResultsPatch = patch(
     dependsOn(facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val search = searchPages()
         fillModuleStubs(search)
         val page = mutableClassDefBy(search.page)
@@ -84,7 +85,7 @@ val hideSponsoredSearchResultsPatch = patch(
  * answer, and their calls of its page-shaped constructor fill exactly one parameter with the module
  * converter's answer.
  */
-internal fun BytecodePatchContext.searchPages(): SearchPages {
+internal fun searchPages(): SearchPages {
     val roles = classDefByStrings(AD_ROLES.first { it !in FACEBOOK_AD_ROLES }, StringComparisonType.EQUALS)
         .filter(::isRoleEnum)
     val role = roles.singleOrNull() ?: throw PatchException(
@@ -153,7 +154,7 @@ private fun requirePublic(classDef: ClassDef, what: String) {
  * Fills the extension's two stubs: whether an item is a search module, and a module's role. Each
  * uses only its parameter register, so the stub's own register count doesn't matter.
  */
-private fun BytecodePatchContext.fillModuleStubs(search: SearchPages) {
+private fun fillModuleStubs(search: SearchPages) {
     val filter = mutableClassDefBy(SEARCH_AD_FILTER)
     fun stub(name: String, returnType: String) = filter.methods.singleOrNull {
         it.name == name && it.returnType == returnType && AccessFlags.STATIC.isSet(it.accessFlags) &&

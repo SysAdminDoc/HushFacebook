@@ -4,7 +4,6 @@
  */
 package app.morphe.patches.facebook.feed.words
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.aidetected.ATTACHMENTS_FIELD
@@ -43,7 +42,7 @@ internal fun actorsAccessors(story: ClassDef): List<Method> =
  * Either one missing or doubled throws, and nothing is filled in, so the rule keeps every post and
  * the report names the accessor it lacks.
  */
-internal fun BytecodePatchContext.fillPostSourceStubs(story: ClassDef) {
+internal fun fillPostSourceStubs(story: ClassDef) {
     val actorLists = actorsAccessors(story)
     val actors = actorLists.singleOrNull() ?: throw PatchException(
         "$PATCH: GraphQLStory has ${actorLists.size} accessors of $ACTORS_FIELD as $ACTOR_TYPE, expected one: " +

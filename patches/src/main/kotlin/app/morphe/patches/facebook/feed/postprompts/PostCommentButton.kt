@@ -5,9 +5,9 @@
 package app.morphe.patches.facebook.feed.postprompts
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.reels.CAN_VIEWER_COMMENT
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
@@ -159,7 +159,7 @@ internal fun canCommentCalls(method: Method, classOf: (String) -> ClassDef?): Li
  * before it, and one static List builder calls the check and takes one parameter of that field's
  * class, with a register below its parameters.
  */
-internal fun BytecodePatchContext.showPostCommentButton() {
+internal fun showPostCommentButton() {
     val checks = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(COMMENT_BUTTON_PLUGIN)) { classDef ->
         classDef.methods.filterTo(checks) { method ->
@@ -204,5 +204,5 @@ internal fun BytecodePatchContext.showPostCommentButton() {
     returns.sortedByDescending { it.index }.forEach { (at, instruction) ->
         list.addInstructionsAtControlFlowLabel(at, footerListHook((instruction as OneRegisterInstruction).registerA))
     }
-    list.addInstructionsWithLabels(0, footerPostHook(story, field, canComment))
+    list.addInstructions(0, footerPostHook(story, field, canComment))
 }

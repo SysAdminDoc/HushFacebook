@@ -50,7 +50,7 @@ class FindFriendsCardFixtureTest {
                 val classes = FixtureDex.classesHolding(bundle, FRIENDS_CARD_SECTION)
                     .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
                 val context = PatchContexts.of(classes)
-                val builders = context.friendsCardBuilders()
+                val builders = friendsCardBuilders()
                 assertEquals("$name: methods building \"$FRIENDS_CARD_SECTION\" behind a string", 1, builders.size)
                 val method = builders.single()
                 val code = method.code()
@@ -70,7 +70,7 @@ class FindFriendsCardFixtureTest {
                         ((it as ReferenceInstruction).reference as FieldReference).definingClass == card
                 })
 
-                context.hookFindFriendsCard()
+                hookFindFriendsCard()
                 val patched = context.mutableClassDefBy(method.definingClass).methods
                     .single { patchedMethod ->
                         patchedMethod.name == method.name &&

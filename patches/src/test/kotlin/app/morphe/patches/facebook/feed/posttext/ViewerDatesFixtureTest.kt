@@ -140,7 +140,7 @@ class ViewerDatesFixtureTest {
                 val tables = FixtureDex.classesHolding(bundle, TRAY_NAME_KEY)
                     .filter { owner -> owner.methods.any { isStringTable(it) && holdsString(it, TRAY_NAME_KEY) } }
                     .filterNot { it.type in anchors.keys }.associateBy { it.type }
-                val tray = PatchContexts.of(anchors.values.toList() + tables.values + extension).findTrayNames()
+                val tray = PatchContexts.of(anchors.values.toList() + tables.values + extension).run { findTrayNames() }
                 val builderType = tray.text.definingClass
                 val chain = hierarchy(bundle, builderType)
                 val shaped = FixtureDex.methodsWhere(bundle, { true }) {
@@ -170,7 +170,7 @@ class ViewerDatesFixtureTest {
 
                 // What the open story's title calls statically, and the hierarchies of what those give back.
                 val base = made + backgrounds + styles + chain + tables + anchors
-                val openStory = PatchContexts.of(base.values.toList() + extension).findOpenStoryNames(tray.text)
+                val openStory = PatchContexts.of(base.values.toList() + extension).run { findOpenStoryNames(tray.text) }
                 val calls = staticCalls(openStory.map { it.method }.distinct())
                 val callees = FixtureDex.classes(bundle, calls.map { it.definingClass }.filter { it.startsWith("LX/") }.toSet() - base.keys)
                 val returned = calls.map { it.returnType }.filter { it.startsWith("LX/") }.toSet()
@@ -187,11 +187,11 @@ class ViewerDatesFixtureTest {
                 val classes = callees + returned + dateChain + viewers + alignClasses + base
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
-                val style = context.findBoxStyle(builderType)
+                val style = findBoxStyle(builderType)
                 val styleType = style.background.substringAfterLast(')')
-                val stories = context.findOpenStoryNames(tray.text)
-                val wrap = context.findStyleWrap(stories, styleType)
-                val dates = context.findViewerDates(caption, wrap)
+                val stories = findOpenStoryNames(tray.text)
+                val wrap = findStyleWrap(stories, styleType)
+                val dates = findViewerDates(caption, wrap)
                 expected[version]?.get(abi)?.let { found ->
                     assertEquals("$name: where the details take a date and how it's wrapped", found,
                         Found(dates.map { it.toString() }.toSet(), wrap.call.toString(), wrap.maker.toString()))
@@ -210,19 +210,21 @@ class ViewerDatesFixtureTest {
                 // Negative controls: without the date's own class the details make no date the patch
                 // knows, and without the wrap's class an open story's title gives no wrap.
                 assertThrows("$name: a date was found without its class", PatchException::class.java) {
-                    PatchContexts.of(classes.filterKeys { it !in dateTypes }.values.toList() + extension).findViewerDates(caption, wrap)
+                    PatchContexts.of(classes.filterKeys { it !in dateTypes }.values.toList() + extension).run { findViewerDates(caption, wrap) }
                 }
                 val wrapOwner = wrap.call.definingClass
                 assertThrows("$name: a wrap was found without its class", PatchException::class.java) {
                     PatchContexts.of(classes.filterKeys { it != wrapOwner }.values.toList() + extension).let {
-                        it.findStyleWrap(it.findOpenStoryNames(tray.text), styleType)
+                        findStyleWrap(findOpenStoryNames(tray.text), styleType)
                     }
                 }
 
                 val original = viewer.code()
                 val host = viewer.definingClass
-                val align = context.findAlignSelf(styleType, host)
-                context.addViewerDateBoxes(dates, wrap, style, align)
+                PatchContexts.within(context) {
+                    val align = findAlignSelf(styleType, host)
+                    addViewerDateBoxes(dates, wrap, style, align)
+                }
 
                 // The helper asks the extension and, given a box, wraps the date in a style made from it.
                 val helper = context.mutableClassDefBy(host).methods.singleOrNull { it.name == VIEWER_DATE_HELPER }

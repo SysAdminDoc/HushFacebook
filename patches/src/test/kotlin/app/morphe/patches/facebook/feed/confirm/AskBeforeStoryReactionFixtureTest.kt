@@ -203,7 +203,7 @@ class AskBeforeStoryReactionFixtureTest {
                 val slice = slice(bundle)
                 val all = slice.handlers + slice.reason + slice.naming + slice.reached
                 val context = contextOf(all)
-                val handlers = context.storyReactionHandlers()
+                val handlers = storyReactionHandlers()
                 assertEquals("$name: not one handler per kind", listOf(STORY_REACTION, STORY_SINGLE_REACTION), handlers.map { it.kind })
                 val before = handlers.associate { it.kind to it.method.stock() }
 
@@ -231,7 +231,7 @@ class AskBeforeStoryReactionFixtureTest {
                     single.arm!!.field.startsWith(single.method.definingClass + "->") && single.arm!!.field.endsWith(":I"))
                 val key = caseKeyOf(before.getValue(STORY_SINGLE_REACTION), single.arm!!.field, SINGLE_REACTION, "$name: the lambda")
 
-                val route = context.storyPauseRoute()
+                val route = storyPauseRoute()
                 val toggles = slice.naming.flatMap { it.methods }.filter { isDialogPauseToggle(it, slice.alert) }
                 assertTrue("$name: no dialog pause toggle to read the route off", toggles.isNotEmpty())
                 assertEquals("$name: the route pauses under another reason", slice.alert, route.reason)
@@ -257,7 +257,7 @@ class AskBeforeStoryReactionFixtureTest {
                 assertTrue("$name: the resume doesn't take its reason out", "remove(Ljava/lang/Object;)Z" in body(route.resume))
                 assertNotEquals("$name: pause and resume are one", route.pause, route.resume)
 
-                context.askBeforeStoryReaction()
+                askBeforeStoryReaction()
 
                 handlers.forEach { handler ->
                     val method = handler.method
@@ -373,7 +373,7 @@ class AskBeforeStoryReactionFixtureTest {
                 assertEquals("$name: no bar handler kept to watch", 1, stock.size)
                 val missing = contextOf(kept + slice.reason + slice.naming + slice.reached)
                 try {
-                    missing.askBeforeStoryReaction()
+                    askBeforeStoryReaction()
                     fail("$name: a build without the single reaction lambda was patched")
                 } catch (expected: PatchException) {
                     assertTrue("$name: ${expected.message}", expected.message!!.contains(SINGLE_REACTION))
@@ -386,8 +386,8 @@ class AskBeforeStoryReactionFixtureTest {
 
                 // No toggles: both handlers ask, over a playing story.
                 val playing = contextOf(slice.handlers + slice.reason)
-                val found = playing.storyReactionHandlers()
-                playing.askBeforeStoryReaction()
+                val found = storyReactionHandlers()
+                askBeforeStoryReaction()
                 found.forEach { handler ->
                     assertTrue("$name: kind ${handler.kind} wasn't hooked without the pause",
                         playing.patched(handler.method).any { it.opcode == Opcode.INVOKE_STATIC && it.reference() == HOLD })

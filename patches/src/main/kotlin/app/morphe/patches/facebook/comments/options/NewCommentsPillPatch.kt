@@ -5,13 +5,12 @@
 package app.morphe.patches.facebook.comments.options
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.util.ControlFlow
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -70,7 +69,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 internal val newCommentsPillPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         val naming = appClasses()
         hookNewCommentsPill(pillTextClasses(naming))
         hookNewCommentsPillData(pillDataClasses(naming))
@@ -93,7 +92,7 @@ internal data class PillText(val method: Method, val index: Int, val register: I
 internal data class PillData(val method: Method, val returns: List<Pair<Int, Int>>, val type: String)
 
 /** The older pill's text goes through the extension, found among [classes]. */
-internal fun BytecodePatchContext.hookNewCommentsPill(classes: Iterable<ClassDef>) {
+internal fun hookNewCommentsPill(classes: Iterable<ClassDef>) {
     val text = newCommentsPillText(classes)
     val method = mutableClassDefBy(text.method.definingClass).findMutableMethodOf(text.method)
     method.addInstructions(
@@ -109,7 +108,7 @@ internal fun BytecodePatchContext.hookNewCommentsPill(classes: Iterable<ClassDef
  * The newer pill's data goes through the extension before each return, found among [classes], and
  * is cast back to the data's own type so the verifier sees the type the builder declares.
  */
-internal fun BytecodePatchContext.hookNewCommentsPillData(classes: Iterable<ClassDef>) {
+internal fun hookNewCommentsPillData(classes: Iterable<ClassDef>) {
     val data = newCommentsPillData(classes)
     val method = mutableClassDefBy(data.method.definingClass).findMutableMethodOf(data.method)
     // Last return first, so the earlier indexes still hold.

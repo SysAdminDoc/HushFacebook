@@ -6,10 +6,12 @@ package app.morphe.patches.facebook.search
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -23,7 +25,6 @@ import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -59,7 +60,7 @@ val hideMetaAiInSearchPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val answerBuilder = answerPageBuilder()
         val role = resultRoleEnum()
 
@@ -120,7 +121,7 @@ val hideMetaAiInSearchPatch = patch(
 }
 
 /** The one method loading [ANSWER_PAGE] with the answer page builder's shape. */
-private fun BytecodePatchContext.answerPageBuilder(): Method {
+private fun answerPageBuilder(): Method {
     val builders = classDefByStrings(ANSWER_PAGE, StringComparisonType.EQUALS)
         .flatMap { methodsHolding(it, ANSWER_PAGE) }
         .filter(::isAnswerPageBuilder)
@@ -135,7 +136,7 @@ private fun BytecodePatchContext.answerPageBuilder(): Method {
  * the one class loaded where Facebook logs [ROLE_PARSE_FAILURE], or on a build that logs it nowhere
  * (590) the one enum building every role the extension leaves out.
  */
-private fun BytecodePatchContext.resultRoleEnum(): String {
+private fun resultRoleEnum(): String {
     val parsers = classDefByStrings(ROLE_PARSE_FAILURE, StringComparisonType.EQUALS)
         .flatMap { methodsHolding(it, ROLE_PARSE_FAILURE) }
     val role = if (parsers.isEmpty()) {
@@ -161,7 +162,7 @@ private fun BytecodePatchContext.resultRoleEnum(): String {
 }
 
 /** The question every caller of the answer builder asks first, held to being one question in one method. */
-private fun BytecodePatchContext.answerQuestionOf(callers: List<Method>, builder: Method): MethodReference {
+private fun answerQuestionOf(callers: List<Method>, builder: Method): MethodReference {
     if (callers.isEmpty()) {
         throw PatchException("$PATCH: nothing calls ${builder.definingClass}->${builder.name}, the \"$ANSWER_PAGE\" builder")
     }
@@ -201,7 +202,7 @@ private fun resultModule(modules: List<ClassDef>, role: String): ClassDef {
  * constructor copies that field from one builder field, and the parser stores that builder field
  * from the server's tree (on 585 through the suggestion model's own accessor) in exactly one place.
  */
-private fun BytecodePatchContext.suggestionRouteStore(): Pair<Method, RouteStore> {
+private fun suggestionRouteStore(): Pair<Method, RouteStore> {
     val questions = classDefByStrings(META_AI_TAB, StringComparisonType.EQUALS)
         .flatMap { classDef -> classDef.methods.mapNotNull(::routeQuestion) }
         .distinctBy { it.name }
@@ -237,7 +238,7 @@ private fun BytecodePatchContext.suggestionRouteStore(): Pair<Method, RouteStore
  */
 internal fun MutableMethod.answerNoWhileMetaAiHidden() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $HIDE_ANSWER

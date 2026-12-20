@@ -7,10 +7,13 @@ package app.morphe.patches.facebook.feed.carousel
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
@@ -29,7 +32,6 @@ import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -84,7 +86,7 @@ internal const val CAROUSEL_PHOTO_KEY = "multi_media_photo"
  * asks that table for the name (`LX/01Ay;`), so a render naming it through a table counts too, and
  * since 587 the render asks a table for its key as well, so the key counts the same way.
  */
-internal fun BytecodePatchContext.carouselPhotoRenders(): List<Method> {
+internal fun carouselPhotoRenders(): List<Method> {
     val key = TableAsker(
         CAROUSEL_PHOTO_KEY,
         classDefByStrings(CAROUSEL_PHOTO_KEY, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) },
@@ -128,7 +130,7 @@ internal fun isRowDraw(method: Method) =
  * goes over a row's photos and anything its decorations drew. Litho's row inherits that draw, and a
  * scroll draws it again. The names are Android's and androidx's, so Redex keeps them.
  */
-internal fun BytecodePatchContext.hookRowDraw() {
+internal fun hookRowDraw() {
     val recycler = mutableClassDefByOrNull(RECYCLER_VIEW) ?: throw PatchException("$PATCH: this build has no $RECYCLER_VIEW")
     val draws = recycler.methods.filter(::isRowDraw)
     val draw = draws.singleOrNull()
@@ -148,7 +150,7 @@ internal fun BytecodePatchContext.hookRowDraw() {
 }
 
 /** Fills in PhotoCarousel.photoClass with the class name of the row's photo. */
-internal fun BytecodePatchContext.fillPhotoClass(photo: String) {
+internal fun fillPhotoClass(photo: String) {
     val stub = mutableClassDefBy(PHOTO_CAROUSEL).methods.singleOrNull {
         it.name == "photoClass" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
     } ?: throw PatchException("$PATCH: PhotoCarousel has no photoClass() for the photo count")
@@ -220,7 +222,7 @@ internal fun photoTake(plugin: ClassDef, classOf: (String) -> ClassDef?): Pair<M
  * a post that brought every photo gets no end card. At the take's label, so a branch to it goes
  * through the hook too.
  */
-internal fun BytecodePatchContext.hookPhotoLimit() {
+internal fun hookPhotoLimit() {
     val render = photoTake(classDefBy(CAROUSEL_PLUGIN_TYPE)) { classDefByOrNull(it) }.first
     val mutable = mutableClassDefBy(render.definingClass).methods.single { MethodUtil.methodSignaturesMatch(it, render) }
     // Read again off the method that's changed, in case another patch moved its instructions.
@@ -305,7 +307,7 @@ val photoCarouselPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val names = AlbumLayoutNamesFingerprint.method
         val layouts = albumLayouts(names, classDefBy(names.definingClass))
         val applies = mutableClassDefBy(names.definingClass).methods.single {
@@ -324,7 +326,7 @@ val photoCarouselPatch = patch(
 
         applies.requireLocals(PATCH, 1)
         val layout = applies.parameterRegisterNumber(1)
-        applies.addInstructionsWithLabels(
+        applies.addInstructions(
             0,
             """
                 invoke-static/range { v$layout .. v$layout }, ${names.definingClass}->${names.name}(I)Ljava/lang/String;

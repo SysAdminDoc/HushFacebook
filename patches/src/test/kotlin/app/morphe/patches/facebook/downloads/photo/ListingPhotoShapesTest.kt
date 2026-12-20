@@ -147,7 +147,7 @@ class ListingPhotoShapesTest {
     @Test
     fun `setSource and setSrc each hand their view and sources over first`() {
         val context = PatchContexts.of(listOf(manager(typedSetter("setSource"), typedSetter("setSrc", locals = 3), bridgeSetSource()), imageView()))
-        context.listingPhotoSave()()
+        listingPhotoSave()()
 
         // One local, then p0 = v1, so the view and the sources are v2 and v3.
         handsOver(context, "setSource", 2)
@@ -162,27 +162,27 @@ class ListingPhotoShapesTest {
     @Test
     fun `one typed setter is enough`() {
         val context = PatchContexts.of(listOf(manager(typedSetter("setSrc")), imageView()))
-        context.listingPhotoSave()()
+        listingPhotoSave()()
         handsOver(context, "setSrc", 2)
     }
 
     @Test
     fun `nothing changes before the step runs`() {
         val context = PatchContexts.of(listOf(manager(typedSetter("setSource")), imageView()))
-        context.listingPhotoSave()
+        listingPhotoSave()
         assertEquals(Opcode.CONST_4, code(context, "setSource", view).first().opcode)
     }
 
     @Test
     fun `a missing manager or typed setter is refused`() {
         assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(imageView())).listingPhotoSave()
+            PatchContexts.of(listOf(imageView())).run { listingPhotoSave() }
         }
         assertThrows("only the bridge", PatchException::class.java) {
-            PatchContexts.of(listOf(manager(bridgeSetSource()), imageView())).listingPhotoSave()
+            PatchContexts.of(listOf(manager(bridgeSetSource()), imageView())).run { listingPhotoSave() }
         }
         assertThrows("no view class", PatchException::class.java) {
-            PatchContexts.of(listOf(manager(typedSetter("setSource")))).listingPhotoSave()
+            PatchContexts.of(listOf(manager(typedSetter("setSource")))).run { listingPhotoSave() }
         }
     }
 
@@ -191,21 +191,21 @@ class ListingPhotoShapesTest {
         val other = "Lfixture/OtherImageView;"
         assertThrows(PatchException::class.java) {
             PatchContexts.of(listOf(manager(typedSetter("setSource"), typedSetter("setSource", viewType = other)), imageView(), imageView(other)))
-                .listingPhotoSave()
+                .run { listingPhotoSave() }
         }
     }
 
     @Test
     fun `a view that isn't an ImageView is refused`() {
         assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(manager(typedSetter("setSource")), imageView(superclass = "Landroid/view/View;"))).listingPhotoSave()
+            PatchContexts.of(listOf(manager(typedSetter("setSource")), imageView(superclass = "Landroid/view/View;"))).run { listingPhotoSave() }
         }
     }
 
     @Test
     fun `a jump back to the first instruction is refused`() {
         assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(manager(typedSetter("setSource"), typedSetter("setSrc", loopToStart = true)), imageView())).listingPhotoSave()
+            PatchContexts.of(listOf(manager(typedSetter("setSource"), typedSetter("setSrc", loopToStart = true)), imageView())).run { listingPhotoSave() }
         }
     }
 
@@ -215,7 +215,7 @@ class ListingPhotoShapesTest {
     fun `the touch dispatcher hands every touch over first`() {
         val context = PatchContexts.of(listOf(dispatcherClass(handleTouchEvent()), stringTable()))
         val before = dispatcherCode(context).map { it.opcode }
-        val step = context.listingPhotoTouches()
+        val step = listingPhotoTouches()
         assertEquals("nothing changes before the step runs", before, dispatcherCode(context).map { it.opcode })
         step()
 
@@ -233,7 +233,7 @@ class ListingPhotoShapesTest {
     @Test
     fun `the touch is read from the dispatcher's own registers`() {
         val context = PatchContexts.of(listOf(dispatcherClass(handleTouchEvent(locals = 20))))
-        context.listingPhotoTouches()()
+        listingPhotoTouches()()
         val call = dispatcherCode(context).first()
         assertEquals(Opcode.INVOKE_STATIC_RANGE, call.opcode)
         // Past v15, so only a range call can hand it over.
@@ -243,25 +243,25 @@ class ListingPhotoShapesTest {
     @Test
     fun `no touch dispatcher or two are refused`() {
         assertThrows("none", PatchException::class.java) {
-            PatchContexts.of(listOf(stringTable())).listingPhotoTouches()
+            PatchContexts.of(listOf(stringTable())).run { listingPhotoTouches() }
         }
         assertThrows("two", PatchException::class.java) {
             PatchContexts.of(listOf(dispatcherClass(handleTouchEvent()), classOf("Lfixture/Other;", "Ljava/lang/Object;", handleTouchEvent("Lfixture/Other;"))))
-                .listingPhotoTouches()
+                .run { listingPhotoTouches() }
         }
     }
 
     @Test
     fun `a dispatcher that doesn't take the touch first is refused`() {
         assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(dispatcherClass(handleTouchEvent(first = "Landroid/view/KeyEvent;")))).listingPhotoTouches()
+            PatchContexts.of(listOf(dispatcherClass(handleTouchEvent(first = "Landroid/view/KeyEvent;")))).run { listingPhotoTouches() }
         }
     }
 
     @Test
     fun `a jump back to the dispatcher's first instruction is refused`() {
         assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(dispatcherClass(handleTouchEvent(loopToStart = true)))).listingPhotoTouches()
+            PatchContexts.of(listOf(dispatcherClass(handleTouchEvent(loopToStart = true)))).run { listingPhotoTouches() }
         }
     }
 }

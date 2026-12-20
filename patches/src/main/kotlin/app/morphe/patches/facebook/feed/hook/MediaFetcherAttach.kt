@@ -4,10 +4,10 @@
  */
 package app.morphe.patches.facebook.feed.hook
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
@@ -32,7 +32,7 @@ private const val MEDIA_ATTACH = "Feed filter (media listener)"
  * same test, leaving both detach callbacks intact. Detach removes a listener even after close,
  * which just finds an empty list. The fetcher's own checks still apply to every other caller.
  */
-internal fun BytecodePatchContext.guardMediaFetcherAttach() {
+internal fun guardMediaFetcherAttach() {
     val register = methodsNaming(CLOSED_FETCHER) { method ->
         method.returnType == "V" && method.parameterTypes.size == 1 &&
             method.readOnly().implementation?.instructions?.any {
@@ -74,7 +74,7 @@ internal fun BytecodePatchContext.guardMediaFetcherAttach() {
     val receiver = (code[at] as FiveRegisterInstruction).registerC
     val (current, sentinel) = effect.freeLocalsAt(MEDIA_ATTACH, at, 2, targets = listOf(at + 1))
     mutableClassDefBy(effect.definingClass).findMutableMethodOf(effect).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             at,
             """
                 iget-object v$current, v$receiver, $status

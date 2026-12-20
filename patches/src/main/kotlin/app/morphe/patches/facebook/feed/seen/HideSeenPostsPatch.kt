@@ -7,8 +7,10 @@ package app.morphe.patches.facebook.feed.seen
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -20,7 +22,6 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.navigation.bottomtabbar.REELS_SHELF_TRACE
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -81,7 +82,7 @@ val hideSeenPostsPatch = patch(
     dependsOn(settingsPatch, feedFilterHookPatch, videoStartsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val gate = findDwellGate(findSeenMethod())
         hookReelShelf()
         mutableClassDefBy(gate.runner.definingClass).findMutableMethodOf(gate.runner).addInstructions(
@@ -102,7 +103,7 @@ private const val ARRAY_LIST = "Ljava/util/ArrayList;"
  * copy, so one watched reel doesn't take its remaining neighbors below the minimum, and a later
  * render after Pause can still see the original row. The same list feeds the cells and their taps.
  */
-private fun BytecodePatchContext.hookReelShelf() {
+private fun hookReelShelf() {
     val owner = methodsHolding(REELS_SHELF_TRACE).singleOrNull()?.definingClass
         ?: refuse("expected one Home Reels shelf")
     val render = classDefBy(owner).methods.singleOrNull { it.name == "render" }
@@ -190,7 +191,7 @@ internal class DwellGate(val runner: Method, val index: Int, val unitRegister: I
  * every surface. Refuses when that instruction is a branch target (a jump could skip the call) or
  * when anything between it and the call writes the unit's register. Changes nothing.
  */
-internal fun BytecodePatchContext.findDwellGate(seen: Method): DwellGate {
+internal fun findDwellGate(seen: Method): DwellGate {
     val runners = classDefByStrings(DWELL_TRACE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter { isDwellRunner(it, seen) } }
@@ -252,7 +253,7 @@ private fun readsCacheId(method: Method): Boolean = method.implementation?.instr
 } == true
 
 /** The one method that saves the seen state. Changes nothing. */
-internal fun BytecodePatchContext.findSeenMethod(): Method {
+internal fun findSeenMethod(): Method {
     val holders = classDefByStrings(SEEN_TRACE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val methods = holders.flatMap { classDef -> classDef.methods.filter(::isSeenMethod) }

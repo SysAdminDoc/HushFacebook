@@ -9,8 +9,10 @@
 package app.morphe.patches.facebook.feed.postprompts
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -19,7 +21,6 @@ import app.morphe.patches.facebook.misc.extension.filterBooleanReturns
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -91,7 +92,7 @@ val hidePostPromptsPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         hidePromptChecks()
         hidePostJoinButton()
         try {
@@ -118,7 +119,7 @@ val hidePostPromptsPatch = patch(
 }
 
 /** Sends every answer of the bumper check and the follow text check through the extension. */
-internal fun BytecodePatchContext.hidePromptChecks() {
+internal fun hidePromptChecks() {
     val check = findBumperCheck()
     mutableClassDefBy(check.definingClass).findMutableMethodOf(check).filterBooleanReturns(PATCH, KEEP)
     val follow = findFollowLinkCheck()
@@ -146,7 +147,7 @@ internal fun isFollowLinkCheck(method: Method): Boolean =
         method.parameterTypes.any { it.toString() == STORY_MODEL }
 
 /** The follow text plugin's check. Changes nothing. */
-internal fun BytecodePatchContext.findFollowLinkCheck(): Method {
+internal fun findFollowLinkCheck(): Method {
     val plugin = classDefByOrNull(FOLLOW_TEXT_PLUGIN) ?: refuse("$FOLLOW_TEXT_PLUGIN isn't in this build")
     val checks = plugin.methods.filter(::isFollowLinkCheck)
     return checks.singleOrNull()
@@ -154,7 +155,7 @@ internal fun BytecodePatchContext.findFollowLinkCheck(): Method {
 }
 
 /** The bumper component's has-bumper predicate. Changes nothing. */
-internal fun BytecodePatchContext.findBumperCheck(): Method {
+internal fun findBumperCheck(): Method {
     val components = classDefByStrings(BUMPER_COMPONENT, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter(::isBumperComponent)

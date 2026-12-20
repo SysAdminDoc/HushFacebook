@@ -49,8 +49,8 @@ class PostJoinButtonFixtureTest {
                 assertFalse("$name: no class holds \"$VIDEO_JOIN_TRACE\"", bars.isEmpty())
                 val classes = (headers + bars).distinctBy { it.type }
                 val context = PatchContexts.of(classes)
-                val entry = context.findJoinButtonEntry()
-                val bar = context.findVideoJoinBar()
+                val entry = findJoinButtonEntry()
+                val bar = findVideoJoinBar()
                 val barCode = bar.implementation!!.instructions.toList()
                 // Positive control: the provider already answers null itself (a const/4 0 handed to a return-object).
                 val nulls = barCode.filter { it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 0 }
@@ -67,7 +67,7 @@ class PostJoinButtonFixtureTest {
                 assertEquals("$name: more than one entry on the class", 1, owner.methods.count(::isJoinButtonEntry))
                 // Positive control: nothing in the original jumps back to instruction 0, so every call runs the hook.
                 assertNotNull(original.first())
-                context.hidePostJoinButton()
+                hidePostJoinButton()
                 val patched = context.mutableClassDefBy(entry.definingClass).methods
                     .single { it.name == entry.name && it.parameterTypes.size == 5 && it.returnType == "V" && isJoinButtonEntry(it) }
                     .implementation!!.instructions.toList()
@@ -134,7 +134,7 @@ class PostJoinButtonFixtureTest {
                 val classes = FixtureDex.classesHolding(bundle, GROUP_AUTHOR)
                 assertFalse("$name: no class holds \"$GROUP_AUTHOR\"", classes.isEmpty())
                 val context = PatchContexts.of(classes)
-                val line = context.findReelJoinLine()
+                val line = findReelJoinLine()
                 val code = line.implementation!!.instructions.toList()
                 val gate = reelJoinGate(line)
                 val flag = (code[gate] as OneRegisterInstruction).registerA
@@ -153,7 +153,7 @@ class PostJoinButtonFixtureTest {
                 // Negative control: nothing jumps onto the gate, so every way to the button passes the hook.
                 assertFalse("$name: something jumps onto the gate", gate in jumpTargets(line))
 
-                context.hideReelJoinButton()
+                hideReelJoinButton()
                 val patched = context.mutableClassDefBy(line.definingClass).methods
                     .single { it.name == line.name && it.parameterTypes.map(CharSequence::toString) == line.parameterTypes.map(CharSequence::toString) }
                 val after = patched.implementation!!.instructions.toList()

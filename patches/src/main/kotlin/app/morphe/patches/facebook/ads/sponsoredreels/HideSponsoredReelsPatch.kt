@@ -7,6 +7,9 @@
  */
 package app.morphe.patches.facebook.ads.sponsoredreels
 
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -14,19 +17,16 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
 import app.morphe.util.singleOrPatchException
 import app.morphe.util.superclassChain
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -63,7 +63,7 @@ val hideSponsoredReelsPatch = patch(
     compatibleWith(*AppCompatibilities.facebook())
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         // The server inlines the ads into each fetched page, so the page arriving at the
         // collection is where they come out: see ReelPages.kt for how the three methods and the
         // ad item base are found. Replace the incoming page with one that has no ads in it, at
@@ -143,7 +143,7 @@ val hideSponsoredReelsPatch = patch(
  * SettableFuture isn't, so that query is held at its executor call instead. AdBreakFixtureTest
  * runs this on every declared build.
  */
-internal fun BytecodePatchContext.holdAdBreakFetches() {
+internal fun holdAdBreakFetches() {
     val adBreakFetch = AdBreakFetchFingerprint.method.instructions()
 
     // The banner helper. All banner requests go through it. From 590 the fetch hands the banner
@@ -215,7 +215,7 @@ internal fun BytecodePatchContext.holdAdBreakFetches() {
  * other states. There the state is the type tested just before the literal, and the tick answers
  * -1 only for an instance of it, so the other states keep their own behaviour.
  */
-internal fun BytecodePatchContext.stopDeferredCardPoller() {
+internal fun stopDeferredCardPoller() {
     val nameMethod = UnresolvedAdStateFingerprint.method
     val instructions = nameMethod.instructions()
     val literal = instructions.indexOfFirst { it.string == DEFERRED_CARD_STATE }
@@ -243,7 +243,7 @@ internal fun BytecodePatchContext.stopDeferredCardPoller() {
     // Shared with sibling states: answer -1 only for the deferred-card one. Index 0, where no
     // local holds anything yet; this is copied down because instance-of takes 4-bit registers.
     tick.requireLocals("Hide sponsored reels", 2)
-    tick.addInstructionsWithLabels(
+    tick.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -279,7 +279,7 @@ private const val FAILED_FUTURE = "failedAdFetch"
 private const val HELD_AD_BREAK_FETCH = "${REELS_AD_FILTER}->heldAdBreakFetch()V"
 
 /** Adds, once per class, a static method that returns a failed future. */
-private fun BytecodePatchContext.failedFutureOn(classType: String): String {
+private fun failedFutureOn(classType: String): String {
     val reference = "$classType->$FAILED_FUTURE()$SETTABLE_FUTURE"
     val classDef = mutableClassDefBy(classType)
     if (classDef.methods.any { it.name == FAILED_FUTURE }) return reference
@@ -314,7 +314,7 @@ private fun BytecodePatchContext.failedFutureOn(classType: String): String {
 }
 
 /** Makes [method] return the failed future. It can write v0, because it returns at once. */
-private fun BytecodePatchContext.returnFailedFuture(method: MutableMethod) =
+private fun returnFailedFuture(method: MutableMethod) =
     method.addInstructions(
         0,
         """
@@ -444,7 +444,7 @@ internal val EXTENDED_BREAK_FUTURES = setOf(SETTABLE_FUTURE, LISTENABLE_FUTURE)
  * one void method of the idle state (`LX/06Nk;->A0E`); 590 in two that answer the query's future
  * (`LX/085B;->A02` and `LX/0AMA;->BOw`). A string table holding the name makes no such call.
  */
-internal fun BytecodePatchContext.reelsVideoAdQueries(): List<MutableMethod> {
+internal fun reelsVideoAdQueries(): List<MutableMethod> {
     val found = classDefByStrings(REELS_VIDEO_AD_QUERY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { owner -> owner.methods.filter(::buildsReelsVideoAdQuery).map { owner.type to it } }

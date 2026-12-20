@@ -125,7 +125,7 @@ class AlbumPagesFixtureTest {
                     run.callbacks != null)
 
                 val context = PatchContexts.of(listOf(owner, factoryOwner, paginated!!, ExtensionDex.classDef(ALBUM_PAGES)))
-                context.fillAlbumPages()
+                fillAlbumPages()
 
                 val helper = context.mutableClassDefBy(owner.type).methods.single { it.name == ALBUM_PAGE_HELPER }
                 assertTrue("$name: the helper is public and static", isPublic(helper.accessFlags) && isStatic(helper.accessFlags))

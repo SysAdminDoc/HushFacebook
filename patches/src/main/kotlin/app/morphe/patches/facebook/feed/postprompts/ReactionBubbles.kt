@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.feed.postprompts
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.reels.returnNullWhen
@@ -52,7 +53,7 @@ internal fun answersNullItself(method: Method): Boolean {
 }
 
 /** The bubble row's render: the one method loading [BUBBLE_ROW]. Changes nothing. */
-internal fun BytecodePatchContext.findBubbleRow(): Method {
+internal fun findBubbleRow(): Method {
     val holders = classDefByStrings(BUBBLE_ROW, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     val renders = holders.flatMap { methodsHolding(it, BUBBLE_ROW) }
@@ -67,7 +68,7 @@ internal fun BytecodePatchContext.findBubbleRow(): Method {
 }
 
 /** Has the bubble row's render answer null first thing while the switch is on. */
-internal fun BytecodePatchContext.hideReactionBubbles() {
+internal fun hideReactionBubbles() {
     val render = findBubbleRow()
     mutableClassDefBy(render.definingClass).findMutableMethodOf(render).returnNullWhen(HIDE_REACTION_BUBBLES, PATCH)
 }

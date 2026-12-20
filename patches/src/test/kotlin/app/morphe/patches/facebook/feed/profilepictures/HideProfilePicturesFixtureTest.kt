@@ -85,7 +85,7 @@ class HideProfilePicturesFixtureTest {
                 val holders = (lambdas + making(bundle, lambdas.single().type) + holding(bundle, COMMENT_PICTURE_TAG))
                     .distinctBy { it.type }
                 val context = PatchContexts.of(holders + ExtensionDex.classDef(SETTINGS_STATUS))
-                val (shells, header, comment) = context.profilePictureMethods()
+                val (shells, header, comment) = profilePictureMethods()
                 val headerSite = headerSite(header, shells)
                 val commentSite = commentSite(comment)
                 val headerBefore = header.code()
@@ -123,7 +123,7 @@ class HideProfilePicturesFixtureTest {
                 }
                 assertEquals("$name: the comment row's own null picture doesn't jump to its add", 1, nullPaths.size)
 
-                context.hideProfilePictures()
+                hideProfilePictures()
                 enableStatus("profilePictures")
 
                 val headerAfter = context.patched(header)

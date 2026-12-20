@@ -7,8 +7,11 @@ package app.morphe.patches.facebook.feed.suggested
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.BASE_MODEL_WITH_TREE
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.TREE_JNI
@@ -107,7 +110,7 @@ internal class GroupJoinAccessors(val target: Method, val targetGroup: Method?, 
  * the story declares one, and it has to answer the class `to` does, since the join state stub casts
  * to it. Throws a [PatchException] otherwise.
  */
-internal fun BytecodePatchContext.groupJoinAccessors(): GroupJoinAccessors {
+internal fun groupJoinAccessors(): GroupJoinAccessors {
     val story = classDefBy(GRAPHQL_STORY)
     val targets = storyTargetAccessors(story)
     val target = targets.singleOrNull() ?: throw PatchException(
@@ -150,7 +153,7 @@ internal fun BytecodePatchContext.groupJoinAccessors(): GroupJoinAccessors {
  * `target_group` one only when the build declares it. Answers what it found, so a caller can say
  * when a build has no `target_group`.
  */
-internal fun BytecodePatchContext.fillGroupJoinStubs(): GroupJoinAccessors {
+internal fun fillGroupJoinStubs(): GroupJoinAccessors {
     val found = groupJoinAccessors()
     fillStoryModelStub(GROUP_POSTS, STORY_TARGET_STUB, found.target)
     found.targetGroup?.let { fillStoryModelStub(GROUP_POSTS, STORY_TARGET_GROUP_STUB, it) }
@@ -206,7 +209,7 @@ private fun one(found: List<Method>, owner: String, field: String, type: String)
  * title class's ranges list, the range class's entity, and the attachment class's target. Throws a
  * [PatchException] when a class or an accessor is missing or ambiguous.
  */
-internal fun BytecodePatchContext.storyShapeAccessors(): StoryShapeAccessors {
+internal fun storyShapeAccessors(): StoryShapeAccessors {
     val story = classDefBy(GRAPHQL_STORY)
     val title = one(modelAccessors(story, STORY_TITLE_FIELD, STORY_TITLE_TYPE), GRAPHQL_STORY, STORY_TITLE_FIELD, STORY_TITLE_TYPE)
     val shareable = one(
@@ -239,7 +242,7 @@ internal fun BytecodePatchContext.storyShapeAccessors(): StoryShapeAccessors {
 }
 
 /** Fills in the extension's five shape stubs on GroupPosts with the accessors [storyShapeAccessors] finds. */
-internal fun BytecodePatchContext.fillStoryShapeStubs() {
+internal fun fillStoryShapeStubs() {
     val found = storyShapeAccessors()
     fillStoryModelStub(GROUP_POSTS, STORY_TITLE_STUB, found.title)
     fillStoryModelStub(GROUP_POSTS, STORY_SHAREABLE_STUB, found.shareable)
@@ -272,7 +275,7 @@ internal fun hasPublicReinterpret(tree: ClassDef): Boolean = tree.methods.any {
  * `to` accessor answers. Throws a [PatchException] when TreeJNI has no public reinterpret, the story
  * has no single `to` accessor, its class isn't in the build or the stub is missing.
  */
-internal fun BytecodePatchContext.fillStoryTargetClassStub() {
+internal fun fillStoryTargetClassStub() {
     val tree = classDefByOrNull(TREE_JNI) ?: throw PatchException("$TREE_JNI isn't in this Facebook build")
     if (!hasPublicReinterpret(tree)) throw PatchException("TreeJNI has no public $TREE_REINTERPRET(Class, int)")
     val targets = storyTargetAccessors(classDefBy(GRAPHQL_STORY))
@@ -324,7 +327,7 @@ internal fun joinStateFlagAnswer(method: Method): Int? {
 }
 
 /** The methods outside the extension holding [JOIN_STATE_QUERY_FLAG]. */
-internal fun BytecodePatchContext.joinStateFlagHolders(): List<Method> =
+internal fun joinStateFlagHolders(): List<Method> =
     classDefByStrings(JOIN_STATE_QUERY_FLAG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .distinctBy { it.type }
@@ -335,7 +338,7 @@ internal fun BytecodePatchContext.joinStateFlagHolders(): List<Method> =
  * register. Refuses unless one method sets the flag, once, from a boolean answer, and nothing jumps
  * to the name past the hook.
  */
-internal fun BytecodePatchContext.askForJoinState() {
+internal fun askForJoinState() {
     val holders = joinStateFlagHolders()
     val method = holders.singleOrNull()
         ?: throw PatchException("expected one method setting \"$JOIN_STATE_QUERY_FLAG\", found ${holders.size}")

@@ -5,8 +5,8 @@
 package app.morphe.patches.facebook.search.savedbutton
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -16,7 +16,6 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.extendsClass
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -61,7 +60,7 @@ val searchSavedButtonPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("searchSavedButton")
         val bars = searchBars()
         val bar = bars.singleOrNull()
@@ -84,7 +83,7 @@ val searchSavedButtonPatch = patch(
 }
 
 /** Every class Facebook ships that [isSearchBar] picks. */
-internal fun BytecodePatchContext.searchBars(): List<ClassDef> {
+internal fun searchBars(): List<ClassDef> {
     val found = mutableListOf<ClassDef>()
     classDefForEachReferencing(types = listOf(GRAPH_SEARCH_QUERY)) { classDef ->
         if (isSearchBar(classDef)) found += classDef

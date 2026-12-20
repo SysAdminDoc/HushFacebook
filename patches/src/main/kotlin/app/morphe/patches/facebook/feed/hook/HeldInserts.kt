@@ -5,11 +5,13 @@
 package app.morphe.patches.facebook.feed.hook
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -18,7 +20,6 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.util.ControlFlow
-import app.morphe.util.executeBytecode
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -339,7 +340,7 @@ internal fun droppedLayoutSite(owner: ClassDef, tree: ClassDef): DroppedLayoutSi
  * [APPLY_READY_BATCHES] has to answer [heldInsertSites]; anything else stops the patch, as a hook in
  * the wrong place could hold rows that Facebook would have let in.
  */
-internal fun BytecodePatchContext.heldInsertSites(): Pair<List<HeldInsertSite>, LaidOutParts> {
+internal fun heldInsertSites(): Pair<List<HeldInsertSite>, LaidOutParts> {
     val tree = classDefByOrNull(COMPONENT_TREE) ?: throw PatchException("$HELD_ROWS: $COMPONENT_TREE isn't in the app")
     val holders = classDefByStrings(APPLY_READY_BATCHES, StringComparisonType.EQUALS)
     val found = holders.mapNotNull { heldInsertSites(heldInsertCandidates(it), { type -> classDefByOrNull(type) }, tree) }
@@ -355,7 +356,7 @@ internal fun BytecodePatchContext.heldInsertSites(): Pair<List<HeldInsertSite>, 
  * anything else stops the patch, as a call swapped in the wrong place could keep layouts Litho is
  * right to drop.
  */
-internal fun BytecodePatchContext.droppedLayoutSite(): DroppedLayoutSite {
+internal fun droppedLayoutSite(): DroppedLayoutSite {
     val tree = classDefByOrNull(COMPONENT_TREE) ?: throw PatchException("$HELD_LAYOUTS: $COMPONENT_TREE isn't in the app")
     val owners = classDefByStrings(LAYOUT_DROPPED, StringComparisonType.EQUALS)
     val sites = owners.mapNotNull { droppedLayoutSite(it, tree) }
@@ -380,7 +381,7 @@ internal fun laidOutHelper(parts: LaidOutParts) = ImmutableMethod(
     null,
     MutableMethodImplementation(5),
 ).toMutable().apply {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             iget-object v0, p0, ${parts.tree}
@@ -419,7 +420,7 @@ internal fun MutableMethod.askAboutHeldRows(site: HeldInsertSite, parts: LaidOut
     val answer = site.answer
     if (answer > 15 || site.op > 15) throw PatchException("$HELD_ROWS: v$answer or v${site.op} is above v15")
     val helper = "${parts.holder}->$LAID_OUT_HELPER(${parts.holder})Z"
-    addInstructionsWithLabels(
+    addInstructions(
         site.index,
         """
             if-nez v$answer, :checked
@@ -453,7 +454,7 @@ internal fun committableHelper(site: DroppedLayoutSite) = ImmutableMethod(
     null,
     MutableMethodImplementation(5),
 ).toMutable().apply {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { p0, p1, p2, p3 }, ${site.test}
@@ -496,7 +497,7 @@ internal fun MutableMethod.keepHeldLayouts(site: DroppedLayoutSite) {
 internal val heldInsertsPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         val (sites, parts) = heldInsertSites()
         val dropped = droppedLayoutSite()
         guardMediaFetcherAttach()

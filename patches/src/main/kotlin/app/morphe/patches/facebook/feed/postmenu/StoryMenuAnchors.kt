@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.facebook.feed.postmenu
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.downloads.story.STORY_VIEWER_MORE_MENU
 import app.morphe.patches.facebook.feed.methodsHolding
@@ -108,7 +109,7 @@ internal fun storyMenuMeets(builder: Method): List<StoryMenuMeet> {
  * The story menu's builder and its meet, read from the class as it is now, so a patch that changed
  * the builder first moves nothing under the hook.
  */
-internal fun BytecodePatchContext.findStoryMenu(): StoryMenu {
+internal fun findStoryMenu(): StoryMenu {
     val menu = classDefByOrNull(STORY_VIEWER_MORE_MENU) ?: refuseStoryMenu("this Facebook build has no $STORY_VIEWER_MORE_MENU")
     val immutableList = classDefByOrNull(IMMUTABLE_LIST)
     if (immutableList == null || !definesImmutableCopy(immutableList)) {

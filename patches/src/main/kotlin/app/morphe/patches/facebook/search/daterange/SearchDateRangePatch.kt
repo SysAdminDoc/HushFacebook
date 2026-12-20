@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.search.daterange
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -29,7 +30,6 @@ import app.morphe.patches.facebook.shared.readsMobileConfig
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -152,7 +152,7 @@ val searchDateRangePatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Everything is found before anything changes, so a build missing one part is left as it was.
         requireStatusMethod("searchDateRange")
         val holders = classDefByStrings(TAP_FILTER, StringComparisonType.EQUALS)
@@ -240,7 +240,7 @@ internal class KindRead(
  * A type Facebook doesn't define, such as String, is looked up as no class: as a patch class it threw
  * and stopped patching.
  */
-internal fun BytecodePatchContext.kindReads(holders: List<ClassDef>) =
+internal fun kindReads(holders: List<ClassDef>) =
     holders.flatMap { holder -> methodsHolding(holder, TAP_FILTER) }
         .mapNotNull { method -> kindRead(method) { type -> classDefByOrNull(type) }?.let { method to it } }
 
@@ -483,7 +483,7 @@ internal fun readsCalendarGet(helper: Method): Boolean {
 internal fun MutableMethod.hookPickerMonths(months: PickerMonths) {
     val free = months.free
     val self = months.self
-    addInstructionsWithLabels(
+    addInstructions(
         months.after,
         """
             invoke-static {}, $OPENS_ON_TODAY
@@ -679,7 +679,7 @@ private fun FieldReference.smali() = "$definingClass->$name:$type"
  * becomes the incoming one, and with none Facebook's list goes on as it came.
  */
 internal fun MutableMethod.hookStatesReset(kept: FieldReference) {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             iget-object v0, p0, ${kept.smali()}
@@ -694,7 +694,7 @@ internal fun MutableMethod.hookStatesReset(kept: FieldReference) {
 }
 
 /** Makes [FILTER_STATE] a [STATE_BRIDGE], its two methods answering the state's name and value fields. */
-internal fun BytecodePatchContext.bridgeFilterState(fields: StateFields) {
+internal fun bridgeFilterState(fields: StateFields) {
     val state = mutableClassDefBy(FILTER_STATE)
     if (STATE_BRIDGE !in state.interfaces) state.interfaces.add(STATE_BRIDGE)
     listOf(STATE_NAME to fields.name, STATE_VALUE to fields.value).forEach { (name, field) ->

@@ -5,10 +5,12 @@
 package app.morphe.patches.facebook.comments.options
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.downloads.photo.COMMENT_SHEET_SOCKET
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -165,7 +167,7 @@ internal fun sheetReactions(render: Method, pickers: Set<String>): SheetReaction
  * its own. A build where one can't be found keeps the others, with a warning naming the switches
  * left doing nothing there.
  */
-internal fun BytecodePatchContext.holdHeldCommentSheet(patch: String) {
+internal fun holdHeldCommentSheet(patch: String) {
     fun skip(what: String, why: String) = patchLog.warning("$patch: $why. $what does nothing on the older comment sheet in this build")
     val all = "Hide reactions, Reply, Copy, Report and Hide comment on a held comment"
     val holders = classDefByStrings(COMMENT_SHEET_SOCKET, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
@@ -184,7 +186,7 @@ internal fun BytecodePatchContext.holdHeldCommentSheet(patch: String) {
         else -> {
             val method = mutableClassDefBy(owner.type).findMutableMethodOf(check)
             val id = check.parameterRegister(check.parameterTypes.size - 1)
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 0,
                 """
                     invoke-static/range { $id .. $id }, ${name.smali()}
@@ -212,7 +214,7 @@ internal fun BytecodePatchContext.holdHeldCommentSheet(patch: String) {
         else -> {
             val method = mutableClassDefBy(builder.definingClass).findMutableMethodOf(builder)
             val icon = builder.parameterRegister(builder.parameterTypes.size - 1)
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 0,
                 """
                     invoke-static/range { $icon .. $icon }, $DROPS_SHEET_ROW
@@ -242,7 +244,7 @@ internal fun BytecodePatchContext.holdHeldCommentSheet(patch: String) {
     } catch (failure: PatchException) {
         return skip(reactions, failure.message ?: "no free register past the reaction row's flag")
     }
-    sheetRender.addInstructionsWithLabels(
+    sheetRender.addInstructions(
         after,
         """
             invoke-static { }, $DROPS_SHEET_REACTIONS

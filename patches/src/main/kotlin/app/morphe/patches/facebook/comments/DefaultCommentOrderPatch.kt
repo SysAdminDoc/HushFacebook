@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.comments
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -17,7 +19,6 @@ import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -41,7 +42,7 @@ val defaultCommentOrderPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // 586's Android 9 build's builder asks a string table for each variable's name.
         val resolve = variableTables()
         val builders = methodsNaming(ORDER_VARIABLE) { requestFields(it, resolve) != null }
@@ -100,7 +101,7 @@ val defaultCommentOrderPatch = patch(
  * constructs the page's request params, the order the link names goes to the extension and its
  * answer takes that parameter's place. See CommentOrderAnchors.kt for the shapes.
  */
-internal fun BytecodePatchContext.hookPostPage() {
+internal fun hookPostPage() {
     val resolve = variableTables()
     val storyBuilders = methodsNaming(ORDER_VARIABLE) { storyOrderField(it, resolve) != null }
         .mapNotNull { method -> storyOrderField(method, resolve)?.let { method to it } }
@@ -129,7 +130,7 @@ internal fun BytecodePatchContext.hookPostPage() {
 }
 
 /** The interface getters whose models name [literal], held or asked of a string table ([interfaceGetters]). */
-private fun BytecodePatchContext.sheetGetters(literal: String): Set<String> {
+private fun sheetGetters(literal: String): Set<String> {
     val getters = methodsNaming(literal, ::isSheetGetter)
     val models = getters.map { it.definingClass }.distinct().mapNotNull { classDefByOrNull(it) }
     return interfaceGetters(models, getters)

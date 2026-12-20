@@ -123,7 +123,7 @@ class AskBeforeFollowFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
                 val context = contextOf(markers.values.toSet().flatMap { holding(bundle, it) })
-                val handlers = context.followHandlers()
+                val handlers = followHandlers()
                 assertEquals("$name: not one handler per kind",
                     listOf(REEL_FOLLOW, REEL_COLLAB_FOLLOW, POST_FOLLOW, POST_ATTACHMENT_FOLLOW), handlers.map { it.kind })
                 val before = handlers.associate { it.kind to it.method.code() }
@@ -156,7 +156,7 @@ class AskBeforeFollowFixtureTest {
                 assertTrue("$name: the collaborator row's dispatcher doesn't switch on its event id",
                     guards.getValue(REEL_COLLAB_FOLLOW).key != null)
 
-                context.askBeforeFollow()
+                askBeforeFollow()
 
                 handlers.forEach { handler ->
                     val method = handler.method
@@ -238,7 +238,7 @@ class AskBeforeFollowFixtureTest {
                 }
                 assertTrue("$name: no Follow handler kept to watch", stock.isNotEmpty())
                 try {
-                    context.askBeforeFollow()
+                    askBeforeFollow()
                     fail("$name: a build without the attachment's Follow was patched")
                 } catch (expected: PatchException) {
                     assertTrue("$name: ${expected.message}", expected.message!!.contains(FOLLOW_LINK))

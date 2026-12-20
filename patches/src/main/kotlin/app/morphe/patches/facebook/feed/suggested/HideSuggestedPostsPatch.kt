@@ -21,10 +21,13 @@
 package app.morphe.patches.facebook.feed.suggested
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -63,7 +66,6 @@ import app.morphe.patches.facebook.search.hookPreSearchPage
 import app.morphe.patches.facebook.search.hookPreSearchQuery
 import app.morphe.patches.facebook.search.hookPreSearchSections
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -150,7 +152,7 @@ val hideSuggestedPostsPatch = patch(
     dependsOn(feedFilterHookPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireSuggestedUnits()
         requireFeedTypeName(PEOPLE_YOU_MAY_KNOW_TYPE)
         requireTaggedFeedTypeName(GROUPS_YOU_SHOULD_JOIN_TYPE)
@@ -355,7 +357,7 @@ val hideSuggestedPostsPatch = patch(
  * plain line between them, and the patch log names any other missing one with a warning. None of
  * them stops the patch: that is a renamed model package, not a smaller feed.
  */
-internal fun BytecodePatchContext.requireSuggestedUnits() {
+internal fun requireSuggestedUnits() {
     handleTargets(PATCH, "suggested feed unit classes", SUGGESTED_FEED_UNITS, DROPPED_SUGGESTED_FEED_UNITS) { type ->
         if (classDefByOrNull(type) != null) null else "${javaName(type)} isn't in this Facebook build"
     }
@@ -371,7 +373,7 @@ internal class ProfileSuggestionSection(val builder: Method, val children: Strin
  * through and setChildren taking what the builder answers, and that Children type can be built
  * empty. See ProfileSuggestionAnchors.kt.
  */
-internal fun BytecodePatchContext.profileSuggestionSection(): ProfileSuggestionSection {
+internal fun profileSuggestionSection(): ProfileSuggestionSection {
     val builders = classDefByStrings(PROFILE_PYMK_SECTION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap(::profileSuggestionBuilders)
@@ -404,11 +406,11 @@ internal fun BytecodePatchContext.profileSuggestionSection(): ProfileSuggestionS
 }
 
 /** The superclasses of [classDef] this APK carries, nearest first. */
-private fun BytecodePatchContext.superclasses(classDef: ClassDef): List<ClassDef> =
+private fun superclasses(classDef: ClassDef): List<ClassDef> =
     generateSequence(classDef.superclass?.let(::classDefByOrNull)) { it.superclass?.let(::classDefByOrNull) }.toList()
 
 /** Hooks your profile's People you may know section. */
-internal fun BytecodePatchContext.hideProfileSuggestions() {
+internal fun hideProfileSuggestions() {
     val found = profileSuggestionSection()
     mutableClassDefBy(found.builder.definingClass).findMutableMethodOf(found.builder)
         .buildNoChildrenWhenHidden(found.children)
@@ -421,7 +423,7 @@ internal fun BytecodePatchContext.hideProfileSuggestions() {
  */
 internal fun MutableMethod.buildNoChildrenWhenHidden(children: String) {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { p0 .. p0 }, $HIDE_PROFILE_SECTION
@@ -443,7 +445,7 @@ internal fun MutableMethod.buildNoChildrenWhenHidden(children: String) {
  * `()Z` accessor whose implementation reads it. If Facebook stops reading it there, the flag may
  * have changed meaning, and the patch stops.
  */
-internal fun BytecodePatchContext.requireUnconnectedStoriesFlag() {
+internal fun requireUnconnectedStoriesFlag() {
     requireFeedTypeName(DISCOVER_FEED_UNIT_TYPE)
     val layout = classDefByOrNull(DISCOVER_UNIT_LAYOUT)
         ?: throw PatchException("$DISCOVER_UNIT_LAYOUT isn't in this Facebook build")

@@ -103,8 +103,8 @@ class SubtitlePiecesFixtureTest {
                 assertEquals("$name: whether the song text asks a string table: $askers", version in songTableBuilds, askers.isNotEmpty())
                 val holders = (songHolders + FixtureDex.classesHolding(bundle, TIME_MISSING) + FixtureDex.classes(bundle, askers).values)
                     .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.associateBy { it.type }
-                val lookup = PatchContexts.of(holders.values.toList() + extension).findSongLookup()
-                val time = PatchContexts.of(holders.values.toList() + extension).findTimeText()
+                val lookup = PatchContexts.of(holders.values.toList() + extension).run { findSongLookup() }
+                val time = PatchContexts.of(holders.values.toList() + extension).run { findTimeText() }
                 val model = FixtureDex.classes(bundle, setOf(time.definingClass) - holders.keys)
                 val classes = holders + model
                 val lookupName = "${lookup.definingClass}->${lookup.name}(${lookup.parameterTypes.joinToString("")})${lookup.returnType}"
@@ -114,7 +114,7 @@ class SubtitlePiecesFixtureTest {
                 }
                 // Negative control: without the model that stores the time there's nothing to make bold.
                 assertThrows("$name: the time was made bold without its model", PatchException::class.java) {
-                    PatchContexts.of(holders.filterKeys { it != time.definingClass }.values.toList() + extension).boldTimes(time)
+                    PatchContexts.of(holders.filterKeys { it != time.definingClass }.values.toList() + extension).run { boldTimes(time) }
                 }
 
                 val owner = classes.getValue(time.definingClass)
@@ -131,7 +131,7 @@ class SubtitlePiecesFixtureTest {
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
                 val warnings = mutableListOf<String>()
-                context.addSubtitlePieces { warnings += it }
+                addSubtitlePieces { warnings += it }
                 assertEquals("$name: warnings", emptyList<String>(), warnings)
 
                 val patchedLookup = context.mutableClassDefBy(lookup.definingClass).methods.single {

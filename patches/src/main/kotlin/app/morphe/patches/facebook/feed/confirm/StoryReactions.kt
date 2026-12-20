@@ -6,9 +6,10 @@ package app.morphe.patches.facebook.feed.confirm
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.methodsNaming
@@ -97,7 +98,7 @@ internal fun isOneArgLambda(method: Method) =
  * moved "story_reaction" into a string table (`LX/0Det;->A00`, index 0x48f), which its bar handler
  * (`LX/0BJa;->Jjk`) asks, so the bar is any bar-shaped method naming it ([methodsNaming]).
  */
-internal fun BytecodePatchContext.storyReactionHandlers(): List<LikeHandler> {
+internal fun storyReactionHandlers(): List<LikeHandler> {
     val bars = methodsNaming(STORY_REACTION_NAME, ::isStoryReactionBar)
         .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }
     val bar = bars.singleOrNull()
@@ -199,7 +200,7 @@ internal fun dialogPauseRouteOf(toggle: Method, alert: String): StoryPauseRoute?
  * The route every dialog pause toggle agrees on, found by Facebook's own enum constant names.
  * Throws naming what's missing, or what the extension couldn't reach.
  */
-internal fun BytecodePatchContext.storyPauseRoute(): StoryPauseRoute {
+internal fun storyPauseRoute(): StoryPauseRoute {
     val reasons = classDefByStrings(ALERT_DIALOG_OPEN, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .filter { AccessFlags.ENUM.isSet(it.accessFlags) && enumConstant(it, PAUSE_BUTTON) != null }
@@ -245,7 +246,7 @@ internal fun BytecodePatchContext.storyPauseRoute(): StoryPauseRoute {
 }
 
 /** Fills AskBeforeLike's story stubs with [route]. */
-internal fun BytecodePatchContext.fillStoryPauseStubs(route: StoryPauseRoute) {
+internal fun fillStoryPauseStubs(route: StoryPauseRoute) {
     val extension = mutableClassDefBy(ASK_BEFORE_LIKE)
     // D8 builds each stub in the registers its parameter needs, so each is rebuilt with a second to work in.
     fun rebuilt(name: String): MutableMethod {
@@ -260,7 +261,7 @@ internal fun BytecodePatchContext.fillStoryPauseStubs(route: StoryPauseRoute) {
         return method
     }
     // Anything but the story viewer's environment answers null, which leaves the story playing, rather than throwing.
-    rebuilt(STORY_PAUSER_OF).addInstructionsWithLabels(
+    rebuilt(STORY_PAUSER_OF).addInstructions(
         0,
         """
             instance-of v0, p0, ${route.environment}
@@ -293,7 +294,7 @@ internal fun BytecodePatchContext.fillStoryPauseStubs(route: StoryPauseRoute) {
  * a handler refuses before any code changes. A build whose pause route can't be read still asks,
  * over a playing story, and warns.
  */
-internal fun BytecodePatchContext.askBeforeStoryReaction() {
+internal fun askBeforeStoryReaction() {
     val handlers = storyReactionHandlers()
     val route = try {
         storyPauseRoute()

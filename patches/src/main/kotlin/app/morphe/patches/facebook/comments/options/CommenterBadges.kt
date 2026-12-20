@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.comments.options
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -178,7 +178,7 @@ internal fun commenterBadgeCheck(holders: List<ClassDef>, socket: String, plugin
 /** First thing in a badge socket's check: on the badge's [number], answer no while the extension says so. */
 internal fun MutableMethod.holdCommenterBadge(number: Int) {
     val last = implementation!!.registerCount - 1
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             rsub-int/lit8 v0, v$last, $number

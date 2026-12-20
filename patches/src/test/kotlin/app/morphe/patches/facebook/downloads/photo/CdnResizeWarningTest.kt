@@ -22,7 +22,7 @@ class CdnResizeWarningTest {
 
     @Test
     fun `the story path's warning names Download any story and what its save does instead`() {
-        val warnings = PatchLogCapture.warnings { PatchContexts.of(emptyList()).fillCdnResize(STORY_PATCH, STORY_WITHOUT_CDN) }
+        val warnings = PatchLogCapture.warnings { PatchContexts.of(emptyList()).run { fillCdnResize(STORY_PATCH, STORY_WITHOUT_CDN) } }
         assertEquals(warnings.toString(), 1, warnings.size)
         val warning = warnings.single()
         assertTrue(warning, warning.startsWith("$STORY_PATCH: "))
@@ -32,7 +32,7 @@ class CdnResizeWarningTest {
 
     @Test
     fun `Download any photo's own warning still names Download any photo`() {
-        val warnings = PatchLogCapture.warnings { PatchContexts.of(emptyList()).fillCdnResize() }
+        val warnings = PatchLogCapture.warnings { PatchContexts.of(emptyList()).run { fillCdnResize() } }
         assertEquals(warnings.toString(), 1, warnings.size)
         val warning = warnings.single()
         assertTrue(warning, warning.startsWith("$PHOTO_PATCH: "))

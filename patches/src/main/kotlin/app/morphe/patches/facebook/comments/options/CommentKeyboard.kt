@@ -4,7 +4,8 @@
  */
 package app.morphe.patches.facebook.comments.options
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.comments.summaries.descriptor
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.patchLog
@@ -115,7 +116,7 @@ internal fun keyboardWrite(params: ClassDef, field: FieldReference, why: (String
  * value, and the same for the flag that skips the keyboard on a post with no comments. A build
  * missing the second keeps the first, with a warning saying why.
  */
-internal fun BytecodePatchContext.keepCommentKeyboardClosed(patch: String) {
+internal fun keepCommentKeyboardClosed(patch: String) {
     fun skip(why: String) = patchLog.warning("$patch: $why. Keep the keyboard closed when comments open does nothing in this build")
     fun skipEmpty(why: String) = patchLog.warning(
         "$patch: $why. Keep the keyboard closed when comments open still lets it up on a post with no comments in this build",

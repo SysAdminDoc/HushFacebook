@@ -5,9 +5,9 @@
 package app.morphe.patches.facebook.ads.sponsoredmarketplace
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.media.buffer.jumpTargets
@@ -132,7 +132,7 @@ internal fun prefetchRefusal(method: Method, way: PrefetchWay): String? {
  */
 internal fun MutableMethod.holdBack(way: PrefetchWay) {
     when (way) {
-        PrefetchWay.SYNC -> addInstructionsWithLabels(
+        PrefetchWay.SYNC -> addInstructions(
             0,
             """
                 invoke-static { ${parameterRegister(0)} }, $HOLDS_PREFETCH
@@ -144,7 +144,7 @@ internal fun MutableMethod.holdBack(way: PrefetchWay) {
             """,
             ExternalLabel("provide", getInstruction(0)),
         )
-        PrefetchWay.ASYNC -> addInstructionsWithLabels(
+        PrefetchWay.ASYNC -> addInstructions(
             0,
             """
                 invoke-static { ${parameterRegister(0)} }, $HOLDS_PREFETCH
@@ -176,7 +176,7 @@ internal fun MutableMethod.holdBack(way: PrefetchWay) {
  * each, for the patch to warn about: a build without one still filters the answers that pass the
  * response hooks.
  */
-internal fun BytecodePatchContext.holdBackPrefetchedHomes(): List<String> {
+internal fun holdBackPrefetchedHomes(): List<String> {
     val module = classDefByOrNull(RELAY_PREFETCHER)
         ?: return listOf("this build has no $RELAY_PREFETCHER")
     val refused = mutableListOf<String>()

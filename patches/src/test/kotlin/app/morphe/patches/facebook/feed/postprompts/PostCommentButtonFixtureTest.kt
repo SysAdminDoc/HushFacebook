@@ -93,11 +93,11 @@ class PostCommentButtonFixtureTest {
 
                 val owner = classOf(check.definingClass)!!
                 assertThrows("$name: without the can-comment check's class the patch must refuse", PatchException::class.java) {
-                    PatchContexts.of(listOf(owner)).showPostCommentButton()
+                    PatchContexts.of(listOf(owner)).run { showPostCommentButton() }
                 }
                 val builderOwner = classOf(builder.definingClass)!!
                 val context = PatchContexts.of(listOf(owner, target!!, builderOwner).distinctBy { it.type })
-                context.showPostCommentButton()
+                showPostCommentButton()
                 val patched = context.mutableClassDefBy(check.definingClass).methods.single {
                     it.name == check.name && it.parameterTypes.map(CharSequence::toString) == check.parameterTypes.map(CharSequence::toString)
                 }.implementation!!.instructions.toList()

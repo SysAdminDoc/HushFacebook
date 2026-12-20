@@ -107,7 +107,7 @@ class AskBeforeProfileActionFixtureTest {
                 val name = bundle.name
                 val classes = slice(bundle)
                 val context = contextOf(classes)
-                val handler = context.profileActionHandler()
+                val handler = profileActionHandler()
                 assertEquals("$name: the wrong kind", PROFILE_ACTION, handler.kind)
                 val method = handler.method
                 val before = method.stock()
@@ -126,7 +126,7 @@ class AskBeforeProfileActionFixtureTest {
                 assertTrue("$name: the handler doesn't switch on a hash",
                     before.any { it.opcode == Opcode.SPARSE_SWITCH })
 
-                val route = context.friendshipRoute(method)
+                val route = friendshipRoute(method)
                 assertTrue("$name: the route starts from ${route.action}, which the handler doesn't take",
                     method.parameterTypes.any { it.toString() == route.action })
                 assertEquals("$name: the route doesn't start from the action", route.action, route.getters.first().definingClass)
@@ -151,7 +151,7 @@ class AskBeforeProfileActionFixtureTest {
                     .map { it.reference }.filterIsInstance<MethodReference>().map { it.toString() }
                 route.getters.forEach { assertTrue("$name: the FRIEND arm doesn't call $it", it.toString() in read) }
 
-                context.askBeforeProfileAction()
+                askBeforeProfileAction()
 
                 val old = before.unpadded()
                 val after = context.patched(method).unpadded()
@@ -200,7 +200,7 @@ class AskBeforeProfileActionFixtureTest {
                 val gone = holding(bundle, PROFILE_ACTION_LOG).map { it.type }.toSet()
                 val context = contextOf(slice(bundle).filterNot { it.type in gone })
                 try {
-                    context.askBeforeProfileAction()
+                    askBeforeProfileAction()
                     fail("$name: a build without the profile header's handler was patched")
                 } catch (expected: PatchException) {
                     assertTrue("$name: ${expected.message}", expected.message!!.contains(PROFILE_ACTION_LOG))

@@ -10,12 +10,12 @@ package app.morphe.patches.facebook.ads.audiencenetwork
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.handleTargets
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -85,7 +85,7 @@ val disableAudienceNetworkPatch = patch(
     dependsOn(disableAudienceNetworkResourcePatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Facebook's startup task turns the ipc components on again, so its calls go through
         // the extension (see AudienceNetworkAnchors.kt).
         val setup = mutableClassDefByOrNull(REMOTE_APIS_SETUP)

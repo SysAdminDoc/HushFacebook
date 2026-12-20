@@ -96,10 +96,10 @@ class GenAiReelTreeShapesTest {
             reader(TREE_BOOLEAN_READER, publicFinal, returnType = "Z"),
             reader(TREE_FIELD_CHECK, publicFinal, returnType = "Z"),
         )
-        PatchContexts.of(listOf(treeClass(*booleans, reader(TREE_READER, publicFinal)))).requireTreeReaders()
+        PatchContexts.of(listOf(treeClass(*booleans, reader(TREE_READER, publicFinal)))).run { requireTreeReaders() }
 
         val refused = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(treeClass(*booleans))).requireTreeReaders()
+            PatchContexts.of(listOf(treeClass(*booleans))).run { requireTreeReaders() }
         }
         assertTrue(refused.message, refused.message.orEmpty().contains("$TREE_READER(int)"))
     }

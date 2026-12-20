@@ -77,12 +77,12 @@ class HeldCommentSheetFixtureTest {
 
                 // Negative control: without the reaction row's pick handler render stays Facebook's.
                 val bare = PatchContexts.of((holders + builderClass).distinctBy { it.type })
-                bare.holdHeldCommentSheet("test")
+                holdHeldCommentSheet("test")
                 assertEquals("$name: the patch changed render without the reaction row's pick handler", stockRender.map { it.opcode },
                     bare.mutableClassDefBy(owner.type).method(render).implementation!!.instructions.map { it.opcode })
 
                 val context = PatchContexts.of(classes)
-                context.holdHeldCommentSheet("test")
+                holdHeldCommentSheet("test")
 
                 val plugins = context.mutableClassDefBy(owner.type).method(check).implementation!!.instructions.toList()
                 assertEquals("$name: the plugin hook's instructions",

@@ -14,7 +14,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.handleTargets
 import app.morphe.patches.facebook.misc.settings.settingsPatch
-import app.morphe.util.executeBytecode
 
 private const val PATCH = "Block background ad prefetch"
 
@@ -55,7 +54,7 @@ val blockAdPrefetchPatch = patch(
     //
     // Each scheduler stands alone, so a build that renamed some still gets the others blocked, and
     // the patch log names each one left running. None found stops the patch.
-    executeBytecode {
+    execute {
         handleTargets(PATCH, "ad prefetch schedulers", AD_PREFETCH_SCHEDULERS) { neuterOrReason(it) }
 
         enableStatus("adPrefetch")

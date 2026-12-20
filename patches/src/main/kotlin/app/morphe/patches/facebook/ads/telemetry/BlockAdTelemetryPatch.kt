@@ -7,6 +7,8 @@
  */
 package app.morphe.patches.facebook.ads.telemetry
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.shared.neuterOrReason
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -16,10 +18,8 @@ import app.morphe.patches.facebook.misc.extension.handleTargets
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.feed.methodsNaming
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.iface.Method
@@ -116,7 +116,7 @@ val blockAdTelemetryPatch = patch(
     //
     // Each class stands alone, so a build that renamed some still gets the others stopped, and the
     // patch log names each one left running. None found stops the patch.
-    executeBytecode {
+    execute {
         handleTargets(PATCH, "ad telemetry classes", AD_TELEMETRY) { neuterOrReason(it) }
 
         // The advertising ID reporting is extra: a build without one of these still gets the
@@ -130,7 +130,7 @@ val blockAdTelemetryPatch = patch(
 }
 
 /** Null once the one void method naming exactly [marker] returns at once, or why nothing changed. */
-internal fun BytecodePatchContext.stopSenderOrReason(marker: String): String? {
+internal fun stopSenderOrReason(marker: String): String? {
     val senders = methodsNaming(marker) { it.returnType == "V" }
     val sender = senders.singleOrNull()
         ?: return "${senders.size} void methods name \"$marker\", expected 1, so that send keeps running"
@@ -148,7 +148,7 @@ internal fun isProviderQuery(method: Method) = method.returnType == "Landroid/da
     method.parameterTypes.map(Any::toString) == QUERY_PARAMETERS && method.implementation != null
 
 /** Null once the attribution provider's query answers the no-ID row at once, or why nothing changed. */
-internal fun BytecodePatchContext.answerNoAdIdOrReason(): String? {
+internal fun answerNoAdIdOrReason(): String? {
     val queries = classDefByOrNull(ATTRIBUTION_PROVIDER)?.methods?.filter(::isProviderQuery)
         ?: return "this build has no $ATTRIBUTION_PROVIDER, so other apps can still ask it for the advertising ID"
     val query = queries.singleOrNull()

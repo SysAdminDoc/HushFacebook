@@ -70,7 +70,7 @@ class NewCommentsPillFixtureTest {
                     before.drop(found.index + 1).take(3).any { it.called()?.let { call -> call.definingClass == "Ljava/lang/String;" && call.name == "length" } == true })
 
                 val context = PatchContexts.of(owners)
-                context.hookNewCommentsPill(owners)
+                hookNewCommentsPill(owners)
                 val patched = context.mutableClassDefBy(found.method.definingClass).methods.single {
                     it.name == found.method.name && it.returnType == found.method.returnType &&
                         it.parameterTypes.map(CharSequence::toString) == found.method.parameterTypes.map(CharSequence::toString)
@@ -120,7 +120,7 @@ class NewCommentsPillFixtureTest {
                     found.method.returnType == found.type || found.method.returnType == "Ljava/lang/Object;")
 
                 val context = PatchContexts.of(owners)
-                context.hookNewCommentsPillData(owners)
+                hookNewCommentsPillData(owners)
                 val patched = context.mutableClassDefBy(found.method.definingClass).methods.single {
                     it.name == found.method.name && it.returnType == found.method.returnType &&
                         it.parameterTypes.map(CharSequence::toString) == found.method.parameterTypes.map(CharSequence::toString)

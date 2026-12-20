@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.feed.metaai
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -30,7 +31,6 @@ import app.morphe.patches.facebook.misc.upsells.dropCaptionDeepDive
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.namedRegisters
 import app.morphe.util.writersReaching
@@ -128,7 +128,7 @@ val hideMetaAiQuestionsPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val socket = findPillSocket()
         val pill = defaultPill(socket.method)
         if (socket.answers.any { it >= pill.index }) {
@@ -172,7 +172,7 @@ internal class QuestionButtons(val table: Method, val check: Method, val caption
  * methods naming the selector's socket, and the caption plugin's getter. Refuses unless each is
  * found once and both have a local register for their hook. Changes nothing.
  */
-internal fun BytecodePatchContext.findQuestionButtons(): QuestionButtons {
+internal fun findQuestionButtons(): QuestionButtons {
     fun holders(string: String) = classDefByStrings(string, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
     val table = ctaTable(holders(META_AI_QUESTION_BUTTON), META_AI_QUESTION_BUTTON, PATCH)
@@ -280,7 +280,7 @@ private fun requireAnswerSpots(method: Method, answers: List<Int>) {
 }
 
 /** The one method that loads both [PILL_SOCKET] and [META_AI_PILL], read as a socket. Changes nothing. */
-internal fun BytecodePatchContext.findPillSocket(): PillSocket {
+internal fun findPillSocket(): PillSocket {
     val methods = classDefByStrings(META_AI_PILL, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter { holdsString(it, META_AI_PILL) && holdsString(it, PILL_SOCKET) } }
@@ -516,7 +516,7 @@ private fun metaAiWay(code: List<Instruction>, flow: ControlFlow, compare: TypeC
  */
 internal fun MutableMethod.hookDefaultPill(pill: DefaultPill) {
     val free = pill.freeRegister
-    addInstructionsWithLabels(
+    addInstructions(
         pill.index,
         """
             invoke-static { v${pill.typeRegister} }, $DROPS_DEFAULT_PILL

@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.ads.games
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
@@ -197,7 +196,7 @@ internal fun MutableMethod.answerAdsWithNoAd(reject: Method, resolve: Method) {
     if (locals < 3 || locals + 1 > 15) {
         throw PatchException("$PATCH: $definingClass->$name has $locals locals, the hook needs 3 to 14")
     }
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { p1 }, $HELD_PROMISE

@@ -6,7 +6,9 @@ package app.morphe.patches.facebook.comments.summaries
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.patchLog
@@ -154,7 +156,7 @@ internal fun previewReplySites(preview: ClassDef, classOf: (String) -> ClassDef?
  * build where the component or its check can't be found keeps the summaries hidden, with a warning
  * that the comment in a summary's place keeps its reply there.
  */
-internal fun BytecodePatchContext.hideFeedPreviewReplies(patch: String) {
+internal fun hideFeedPreviewReplies(patch: String) {
     fun skip(why: String) =
         patchLog.warning("$patch: $why. The comment shown under a post keeps the reply Facebook picks for it in this build")
     val previews = classDefByStrings(FEED_PREVIEW_COMMENT, StringComparisonType.EQUALS)

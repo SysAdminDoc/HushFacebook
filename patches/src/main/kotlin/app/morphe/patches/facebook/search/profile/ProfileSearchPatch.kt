@@ -5,10 +5,10 @@
 package app.morphe.patches.facebook.search.profile
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -21,7 +21,6 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.RegisterLiveness
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -91,7 +90,7 @@ val profileSearchPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("searchInsideProfiles")
         requireScopedSearchShapes()
         val screen = classDefByOrNull(PROFILE_SCREEN_TYPE)
@@ -124,7 +123,7 @@ internal fun MutableMethod.askExtensionFirst() {
     val live = RegisterLiveness.of(this).liveInto(0)
     val answer = (0 until minOf(registers, 256)).firstOrNull { it !in live }
         ?: throw PatchException("$PATCH: $definingClass->$name has no register free at its start")
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { v$self .. v$self }, $QUERY
@@ -189,7 +188,7 @@ internal fun isTwoEntryMapFactory(method: Method): Boolean =
  * the query keeps its modifiers under, both modifiers' constructors, the relationship constants and
  * ImmutableMap's two-entry factory.
  */
-internal fun BytecodePatchContext.requireScopedSearchShapes() {
+internal fun requireScopedSearchShapes() {
     fun kept(type: String) = classDefByOrNull(type) ?: throw PatchException("$PATCH: this build has no $type")
     val query = kept(QUERY_TYPE)
     val constructor = query.methods.singleOrNull(::isScopedQueryConstructor) ?: throw PatchException(

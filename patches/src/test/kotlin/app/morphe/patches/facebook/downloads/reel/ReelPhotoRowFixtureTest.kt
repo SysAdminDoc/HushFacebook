@@ -77,20 +77,20 @@ class ReelPhotoRowFixtureTest {
                 classes[CAPTION_HANDLER] = ExtensionDex.classDef(CAPTION_HANDLER)
 
                 val sheetOnly = PatchContexts.of(classes.values)
-                val icons = sheetOnly.moreSheet("the fixture").iconWrap.parameterTypes.single().toString()
+                val icons = moreSheet("the fixture").iconWrap.parameterTypes.single().toString()
                 val iconEnum = FixtureDex.classes(bundle, setOf(icons)).values.single()
                 classes.putIfAbsent(iconEnum.type, iconEnum)
                 // The build names the icon, so the row must not fall back to the download one.
                 val photoIcon = enumConstant(iconEnum, PHOTO_ICON).toString()
 
                 val context = PatchContexts.of(classes.values)
-                val sheet = context.moreSheet("the fixture")
+                val sheet = moreSheet("the fixture")
                 val parameters = builder.parameterTypes.map(CharSequence::toString)
                 assertEquals("$name: the builder takes one String, the video id", 1, parameters.count { it == string })
 
                 // As the patch adds them: Copy caption first, then Save photo.
-                context.addCaptionRow("the fixture", sheet)
-                context.addReelPhotoRow("the fixture", sheet)
+                addCaptionRow("the fixture", sheet)
+                addReelPhotoRow("the fixture", sheet)
 
                 val patchedClass = context.mutableClassDefBy(holder.type)
                 val body = patchedClass.methods.single { it.name == builder.name && it.parameterTypes.size == builder.parameterTypes.size }
@@ -125,7 +125,7 @@ class ReelPhotoRowFixtureTest {
                 assertEquals("$name: the handler takes the row's click", listOf(sheet.click), handler.interfaces.toList())
                 assertTrue("$name: the handler answers the click's one method",
                     handler.methods.any { it.name == sheet.clickMethod && it.parameterTypes.isEmpty() && it.returnType == "V" })
-                context.addLensRow("the fixture", sheet)
+                addLensRow("the fixture", sheet)
                 val lens = patchedClass.methods.singleOrNull { it.name == "hushfacebookLensRow" }
                 assertTrue("$name: no Copy text row", lens != null)
                 assertTrue("$LENS_HANDLER->forReel(Landroid/content/Context;$string)$LENS_HANDLER" in lens!!.calls())

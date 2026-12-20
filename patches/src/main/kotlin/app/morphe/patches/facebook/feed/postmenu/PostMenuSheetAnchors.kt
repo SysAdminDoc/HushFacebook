@@ -7,8 +7,10 @@ package app.morphe.patches.facebook.feed.postmenu
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.upsells.isEnumNaming
@@ -97,7 +99,7 @@ internal class PostMenuSheet(
  * Refuses unless the kind enum, exactly one such method, its kind field and its first page list
  * are there. Changes nothing.
  */
-internal fun BytecodePatchContext.findPostMenuSheet(): PostMenuSheet {
+internal fun findPostMenuSheet(): PostMenuSheet {
     val enums = classDefByStrings(SEE_MORE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .filter { isEnumNaming(it, POST_MENU_KINDS) }
@@ -184,7 +186,7 @@ internal fun javaName(type: String): String = type.removePrefix("L").removeSuffi
  * returns, handed the returned holder. The call goes in at each return's control flow label, so
  * every branch to a return runs it.
  */
-internal fun BytecodePatchContext.hookPostMenuSheet(sheet: PostMenuSheet) {
+internal fun hookPostMenuSheet(sheet: PostMenuSheet) {
     val owner = mutableClassDefBy(sheet.sorter.definingClass)
     val sorter = owner.findMutableMethodOf(sheet.sorter)
     val helper = ImmutableMethod(

@@ -89,7 +89,7 @@ class ListingPhotoFixtureTest {
 
                 val before = setters.associateWith { it.implementation!!.instructions.toList() }
                 val context = PatchContexts.of(listOf(manager, view))
-                val step = context.listingPhotoSave()
+                val step = listingPhotoSave()
                 for (setter in setters) {
                     assertEquals("$name: nothing changes before the step runs", before.getValue(setter).size, patched(context, setter).size)
                 }
@@ -164,7 +164,7 @@ class ListingPhotoFixtureTest {
 
                 val before = handler.implementation!!.instructions.toList()
                 val context = PatchContexts.of(listOf(dispatcher))
-                val step = context.listingPhotoTouches()
+                val step = listingPhotoTouches()
                 assertEquals("$name: nothing changes before the step runs", before.size, patched(context, handler).size)
                 step()
                 val after = patched(context, handler)

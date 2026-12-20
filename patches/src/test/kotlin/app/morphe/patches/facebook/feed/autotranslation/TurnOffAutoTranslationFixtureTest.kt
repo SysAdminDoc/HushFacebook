@@ -193,7 +193,7 @@ class TurnOffAutoTranslationFixtureTest {
                 // 589's link builder hands the click id on from a static of its own class (LX/07cJ;->A0Q), which
                 // no anchor holds: a first look finds that class, and the patch runs with it.
                 val idKeeper = PatchContexts.of(anchored).let { look ->
-                    val link = look.findCommentTranslationLink(look.findCommentTypeReads().first().method.definingClass) { type ->
+                    val link = findCommentTranslationLink(findCommentTypeReads().first().method.definingClass) { type ->
                         look.classDefByOrNull(type) ?: FixtureDex.classes(bundle, setOf(type))[type]
                     }
                     val keepsId = link.builder.parameterTypes.lastOrNull()?.toString() != "I"
@@ -210,8 +210,8 @@ class TurnOffAutoTranslationFixtureTest {
                         it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Ljava/lang/Boolean;")
                 }
                 val setterBefore = setterMethod.implementation!!.instructions.toList()
-                val getter = context.findTranslationTypeGetter()
-                val reads = context.findCaptionReads()
+                val getter = findTranslationTypeGetter()
+                val reads = findCaptionReads()
                 assertEquals("$name: caption reads", 2, reads.size)
                 // A read outside the footer sits in a static body one of its methods hands its work to.
                 for (read in reads.filter { it.method.definingClass != anchors.footer.type }) {
@@ -219,10 +219,10 @@ class TurnOffAutoTranslationFixtureTest {
                     assertTrue("$name: ${read.method} is handed the footer's work",
                         anchors.footer.methods.any { read.method.definingClass in handedTo(it) })
                 }
-                val comments = context.findCommentTypeReads()
+                val comments = findCommentTypeReads()
                 assertEquals("$name: comment translation type reads", 2, comments.size)
                 assertEquals("$name: the enum the comment body reads", anchors.commentEnum.type, comments.first().enumType)
-                val link = context.findCommentTranslationLink(comments.first().method.definingClass)
+                val link = findCommentTranslationLink(comments.first().method.definingClass)
                 val linkWhere = "$name ${link.body}"
                 assertEquals("$linkWhere: the render builds the handler", link.body, link.render.definingClass)
                 assertEquals("$linkWhere: the builder returns the handler", link.handler, link.builder.returnType)

@@ -198,7 +198,7 @@ class PostActionButtonsFixtureTest {
                     names.isNotEmpty() && names.all { it in stretch.check until stretch.key })
 
                 val context = PatchContexts.of(listOf(launcher))
-                context.ignoreRowTaps()
+                ignoreRowTaps()
                 val patched = context.mutableClassDefBy(launcher.type).methods
                     .single { it.name == layout.name && it.parameterTypes == layout.parameterTypes }
                     .implementation!!.instructions.toList()

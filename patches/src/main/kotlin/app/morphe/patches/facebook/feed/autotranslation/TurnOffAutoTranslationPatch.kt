@@ -6,8 +6,11 @@ package app.morphe.patches.facebook.feed.autotranslation
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -16,7 +19,6 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -142,7 +144,7 @@ val turnOffAutoTranslationPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("autoTranslation")
         val getter = findTranslationTypeGetter()
         val reads = findCaptionReads()
@@ -199,7 +201,7 @@ internal fun isTranslationTypeGetter(method: Method, enumType: String): Boolean 
  * unless there's one enum, one getter on a BaseModelWithTree model, and one return in it, which
  * hands back a register. Changes nothing.
  */
-internal fun BytecodePatchContext.findTranslationTypeGetter(): TranslationTypeGetter {
+internal fun findTranslationTypeGetter(): TranslationTypeGetter {
     val enums = classDefByStrings(AUTO_TRANSLATION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter(::isTranslatabilityEnum)
@@ -230,7 +232,7 @@ internal fun BytecodePatchContext.findTranslationTypeGetter(): TranslationTypeGe
  * the render `LX/0B94;->A15(LX/01QC;)LX/01Jx;` hands everything to. Refuses unless the method with
  * the trigger reads it once and the class reads it twice. Changes nothing.
  */
-internal fun BytecodePatchContext.findCaptionReads(): List<CaptionRead> {
+internal fun findCaptionReads(): List<CaptionRead> {
     val footers = classDefByStrings(CAPTION_TRIGGER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter { footer -> footer.methods.any { holdsString(it, CAPTION_TRIGGER) } }
@@ -258,7 +260,7 @@ internal fun BytecodePatchContext.findCaptionReads(): List<CaptionRead> {
  * The static methods of other classes [caller] hands its work to: each one [caller] calls that
  * returns what [caller] returns, never void, and takes [caller]'s first parameter first.
  */
-internal fun BytecodePatchContext.outlinedBodies(caller: Method): List<Method> {
+internal fun outlinedBodies(caller: Method): List<Method> {
     val first = caller.parameterTypes.firstOrNull()?.toString() ?: return emptyList()
     if (caller.returnType == "V") return emptyList()
     val code = caller.implementation?.instructions?.toList() ?: return emptyList()
@@ -318,7 +320,7 @@ internal fun commentTypeReads(method: Method, enumType: String): List<CommentTyp
  * enum. Refuses unless there's one such enum and one such class, which reads it once in each of two
  * methods. Changes nothing.
  */
-internal fun BytecodePatchContext.findCommentTypeReads(): List<CommentTypeRead> {
+internal fun findCommentTypeReads(): List<CommentTypeRead> {
     val enums = classDefByStrings(MACHINE_TRANSLATION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter(::isCommentTranslationEnum)
@@ -344,7 +346,7 @@ internal fun BytecodePatchContext.findCommentTypeReads(): List<CommentTypeRead> 
  * The type the getter is about to return goes through the extension, and the answer, cast back to
  * the enum, is what it returns. A range call takes any register.
  */
-internal fun BytecodePatchContext.hookTranslationType(getter: TranslationTypeGetter) {
+internal fun hookTranslationType(getter: TranslationTypeGetter) {
     val method = mutableClassDefBy(getter.method.definingClass).findMutableMethodOf(getter.method)
     val register = getter.register
     method.addInstructions(
@@ -358,7 +360,7 @@ internal fun BytecodePatchContext.hookTranslationType(getter: TranslationTypeGet
 }
 
 /** The footer's answer about the caption field goes through the extension, right after it lands. */
-internal fun BytecodePatchContext.hookCaptionRead(read: CaptionRead) {
+internal fun hookCaptionRead(read: CaptionRead) {
     val method = mutableClassDefBy(read.method.definingClass).findMutableMethodOf(read.method)
     method.addInstructions(
         read.resultIndex + 1,
@@ -380,7 +382,7 @@ internal fun queryFlagCalls(method: Method): List<MethodReference> =
         call.takeIf { it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == QUERY_FLAG_PARAMETERS }
     }
 
-private fun BytecodePatchContext.methodOf(call: MethodReference): Method =
+private fun methodOf(call: MethodReference): Method =
     classDefByOrNull(call.definingClass)?.methods?.firstOrNull { MethodUtil.methodSignaturesMatch(it, call) }
         ?: refuse("$call isn't in the APK")
 
@@ -393,7 +395,7 @@ private fun BytecodePatchContext.methodOf(call: MethodReference): Method =
  * code, and every other setter of a named Boolean those methods call hands its variable to it, so it
  * sees them all. Changes nothing.
  */
-internal fun BytecodePatchContext.findQueryFlagSetter(): Method {
+internal fun findQueryFlagSetter(): Method {
     val holders = classDefByStrings(CAPTION_TRANSLATION_PARAM, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .distinctBy { it.type }
@@ -419,7 +421,7 @@ internal fun BytecodePatchContext.findQueryFlagSetter(): Method {
 }
 
 /** The setter's name and value go through the extension first, and its answer is the value set. */
-internal fun BytecodePatchContext.hookQueryFlag(setter: Method) {
+internal fun hookQueryFlag(setter: Method) {
     val method = mutableClassDefBy(setter.definingClass).findMutableMethodOf(setter)
     method.addInstructions(
         0,
@@ -431,7 +433,7 @@ internal fun BytecodePatchContext.hookQueryFlag(setter: Method) {
 }
 
 /** The comment body's answer about a comment's translation type goes through the extension, cast back to the enum. */
-internal fun BytecodePatchContext.hookCommentTypeRead(read: CommentTypeRead) {
+internal fun hookCommentTypeRead(read: CommentTypeRead) {
     val method = mutableClassDefBy(read.method.definingClass).findMutableMethodOf(read.method)
     method.addInstructions(
         read.resultIndex + 1,

@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.facebook.feed.words
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.ads.sponsoredprofile.mutableRender
 import app.morphe.patches.facebook.ads.sponsoredprofile.skipSponsoredStories
@@ -23,7 +24,6 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 
@@ -99,7 +99,7 @@ val hidePostsByWordsPatch = patch(
     dependsOn(feedFilterHookPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val story = classDefBy(GRAPHQL_STORY)
         val message = messageAccessor(story)
         val attached = attachedStoryAccessors(story).singleOrNull() ?: throw PatchException(
@@ -195,7 +195,7 @@ val hidePostsByWordsPatch = patch(
  * stops calling it "message.text" or stops reading the `text` field of it, the words may have
  * moved, and a rule that guesses could hide the wrong posts, so the patch stops.
  */
-private fun BytecodePatchContext.messageAccessor(story: ClassDef): Method {
+private fun messageAccessor(story: ClassDef): Method {
     val accessors = messageAccessors(story)
     val accessor = accessors.singleOrNull() ?: throw PatchException(
         "$PATCH: GraphQLStory has ${accessors.size} accessors of $MESSAGE_FIELD as $TEXT_WITH_ENTITIES_TYPE, " +

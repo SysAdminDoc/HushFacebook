@@ -5,9 +5,10 @@
 package app.morphe.patches.facebook.downloads.video
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -25,7 +26,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.namedRegisters
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -99,7 +99,7 @@ val downloadVideoPatch = patch(
     // The post menu sheet's hook puts Download first's rows on the menu's first page (#603).
     dependsOn(facebookExtensionPatch, commentSheetDialogPatch, postMenuSheetHookPatch)
 
-    executeBytecode {
+    execute {
         val menu = postMenu()
         // Found before any hook goes in, so a build without the sheet fails whole.
         val addCommentVideoRow = commentSheetVideoRow()
@@ -152,7 +152,7 @@ internal class PostMenu(
 )
 
 /** Finds the [PostMenu] of this build. */
-internal fun BytecodePatchContext.postMenu(): PostMenu {
+internal fun postMenu(): PostMenu {
     // ---- the video feed's menu, and the base every post menu is filled through -----------
     val videoMenu = VideoFeedStoryMenuFingerprint.method
     val optionsType = videoMenu.definingClass
@@ -244,7 +244,7 @@ internal fun postMenuHelper(menu: PostMenu, name: String, extension: String, get
         null,
         MutableMethodImplementation(last + 1 + 3),
     ).toMutable().apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 if-eqz p2, :none
@@ -266,7 +266,7 @@ internal fun postMenuHelper(menu: PostMenu, name: String, extension: String, get
  * before it counts the rows. The extension asks the switch first, so off, paused or not ready,
  * the menu is Facebook's own.
  */
-internal fun BytecodePatchContext.callAfterMenuFill(menu: PostMenu, helper: MutableMethod) {
+internal fun callAfterMenuFill(menu: PostMenu, helper: MutableMethod) {
     val creatorClass = mutableClassDefBy(menu.creatorType)
     val creator = creatorClass.methods.single {
         it.name == menu.creatorMethod.name && it.parameters() == menu.creatorMethod.parameters() &&
@@ -284,7 +284,7 @@ internal fun BytecodePatchContext.callAfterMenuFill(menu: PostMenu, helper: Muta
  * The name of [owner]'s public getter that returns [returnType] and reads the GraphQL field whose
  * name hashes to [field]. [owner] is a kept model class; the getter's own name is Redex's.
  */
-internal fun BytecodePatchContext.graphQlGetter(owner: String, returnType: String, field: Int, what: String): String {
+internal fun graphQlGetter(owner: String, returnType: String, field: Int, what: String): String {
     val getters = classDefBy(owner).methods.filter { method ->
         method.parameterTypes.isEmpty() && method.returnType == returnType &&
             AccessFlags.PUBLIC.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags) &&

@@ -5,14 +5,13 @@
 package app.morphe.patches.facebook.comments.options
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -54,7 +53,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 internal val incomingCommentTypingPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         hookIncomingTyping()
     }
 }
@@ -62,7 +61,7 @@ internal val incomingCommentTypingPatch = patch {
 /** Where the typer count is read: the `iget`'s index and the register it fills. */
 internal data class TyperCount(val method: Method, val index: Int, val register: Int)
 
-internal fun BytecodePatchContext.hookIncomingTyping() {
+internal fun hookIncomingTyping() {
     val count = findIncomingTyperCount(appClasses())
     val method = mutableClassDefBy(count.method.definingClass).findMutableMethodOf(count.method)
     method.addInstructions(

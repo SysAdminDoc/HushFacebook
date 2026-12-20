@@ -5,8 +5,10 @@
 package app.morphe.patches.facebook.feed.aidetected
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.ads.sponsoredreels.dropItemFirst
 import app.morphe.patches.facebook.ads.sponsoredreels.filterPageFirst
@@ -25,7 +27,6 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -95,7 +96,7 @@ val hideAiDetectedPostsPatch = patch(
     dependsOn(feedFilterHookPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val story = classDefBy(GRAPHQL_STORY)
         val accessors = detectedInfoAccessors(story)
         val accessor = accessors.singleOrNull() ?: throw PatchException(
@@ -151,7 +152,7 @@ val hideAiDetectedPostsPatch = patch(
  * style_infos read AiCharacterAnchors.kt describes, so a finder that changed throws here rather than
  * the rule guessing, and both stubs are filled only once everything has been found.
  */
-private fun BytecodePatchContext.hideAiCharacterPosts(story: ClassDef) {
+private fun hideAiCharacterPosts(story: ClassDef) {
     val attachmentLists = attachmentsAccessors(story)
     val attachments = attachmentLists.singleOrNull() ?: throw PatchException(
         "$PATCH: GraphQLStory has ${attachmentLists.size} accessors of $ATTACHMENTS_FIELD as $ATTACHMENT_TYPE, " +
@@ -183,7 +184,7 @@ private fun BytecodePatchContext.hideAiCharacterPosts(story: ClassDef) {
 }
 
 /** The Reels and Watch side: the finder stub, and the page filters at both levels a page enters. */
-private fun BytecodePatchContext.hideReels() {
+private fun hideReels() {
     val holders = classDefByStrings(TRANSPARENCY_ATTRIBUTION, StringComparisonType.EQUALS)
         .flatMap { methodsHolding(it, TRANSPARENCY_ATTRIBUTION) }.toMutableList()
     // A string table holding the literal can hand it to the finder instead (582's armeabi-v7a

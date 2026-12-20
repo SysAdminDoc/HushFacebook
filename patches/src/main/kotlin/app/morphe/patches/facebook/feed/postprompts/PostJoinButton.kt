@@ -6,10 +6,10 @@ package app.morphe.patches.facebook.feed.postprompts
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -96,7 +96,7 @@ internal fun reelJoinGate(method: Method): Int {
 }
 
 /** The render of a group reel's author line: the one method of a [GROUP_AUTHOR] class with a [reelJoinGate]. Changes nothing. */
-internal fun BytecodePatchContext.findReelJoinLine(): Method {
+internal fun findReelJoinLine(): Method {
     val renders = classDefByStrings(GROUP_AUTHOR, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
         .flatMap { classDef -> classDef.methods.filter { reelJoinGate(it) >= 0 } }
@@ -106,7 +106,7 @@ internal fun BytecodePatchContext.findReelJoinLine(): Method {
 }
 
 /** Passes the group reel author line's Join flag through the extension right before the line reads it. */
-internal fun BytecodePatchContext.hideReelJoinButton() {
+internal fun hideReelJoinButton() {
     val line = findReelJoinLine()
     val method = mutableClassDefBy(line.definingClass).methods.single {
         it.name == line.name && it.parameterTypes.map(CharSequence::toString) == line.parameterTypes.map(CharSequence::toString)
@@ -131,7 +131,7 @@ internal fun isJoinButtonEntry(method: Method): Boolean =
         holdsString(method, JOIN_BUTTON_TRACE)
 
 /** The header entry on whichever class holds it. Changes nothing. */
-internal fun BytecodePatchContext.findJoinButtonEntry(): Method {
+internal fun findJoinButtonEntry(): Method {
     val classes = classDefByStrings(JOIN_BUTTON_TRACE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val entries = classes.flatMap { it.methods.filter(::isJoinButtonEntry) }
@@ -143,7 +143,7 @@ internal fun BytecodePatchContext.findJoinButtonEntry(): Method {
 /** Asks the extension first thing and returns before the dot and the button are appended when it says so. */
 internal fun MutableMethod.skipWhen(hook: String) {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook
@@ -155,7 +155,7 @@ internal fun MutableMethod.skipWhen(hook: String) {
     )
 }
 
-internal fun BytecodePatchContext.hidePostJoinButton() {
+internal fun hidePostJoinButton() {
     val entry = findJoinButtonEntry()
     mutableClassDefBy(entry.definingClass).methods.single {
         it.name == entry.name && it.parameterTypes.map(CharSequence::toString) == entry.parameterTypes.map(CharSequence::toString)
@@ -172,7 +172,7 @@ internal fun isVideoJoinBar(method: Method): Boolean =
         method.parameterTypes.size == 4 && holdsString(method, VIDEO_JOIN_TRACE)
 
 /** The Join group bar's provider on whichever class holds it. Changes nothing. */
-internal fun BytecodePatchContext.findVideoJoinBar(): Method {
+internal fun findVideoJoinBar(): Method {
     val providers = classDefByStrings(VIDEO_JOIN_TRACE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { it.methods.filter(::isVideoJoinBar) }
@@ -184,7 +184,7 @@ internal fun BytecodePatchContext.findVideoJoinBar(): Method {
 /** Asks the extension first thing and answers null, the provider's own answer for a video with no group, when it says so. */
 internal fun MutableMethod.answerNullWhen(hook: String) {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook

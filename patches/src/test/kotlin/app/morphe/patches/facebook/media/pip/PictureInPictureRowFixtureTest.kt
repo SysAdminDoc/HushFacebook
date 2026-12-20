@@ -74,7 +74,7 @@ class PictureInPictureRowFixtureTest {
                 classes[PIP_ROW_HANDLER] = ExtensionDex.classDef(PIP_ROW_HANDLER)
 
                 val context = PatchContexts.of(classes.values)
-                val sheet = context.moreSheet("the fixture")
+                val sheet = moreSheet("the fixture")
                 val scoped = sheetContext(sheet)
                 assertEquals("$name: the scoped context is the builder's own parameter", scoped.type,
                     builder.parameterTypes[scoped.parameter].toString())

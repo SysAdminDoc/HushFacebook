@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.feed.suggested
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -65,7 +66,7 @@ internal fun footerFlagAnswers(method: Method): List<Int>? {
 }
 
 /** The methods outside the extension holding [NOTIFICATION_FOOTER_FLAG]. */
-internal fun BytecodePatchContext.footerFlagHolders(): List<Method> =
+internal fun footerFlagHolders(): List<Method> =
     classDefByStrings(NOTIFICATION_FOOTER_FLAG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .distinctBy { it.type }
@@ -76,7 +77,7 @@ internal fun BytecodePatchContext.footerFlagHolders(): List<Method> =
  * in its own register. The paths with no notification source jump past the hook with false, which
  * needs nothing. Refuses unless one method sets the flag, every time in that shape.
  */
-internal fun BytecodePatchContext.hookNotificationFooter() {
+internal fun hookNotificationFooter() {
     val holders = footerFlagHolders()
     val method = holders.singleOrNull()
         ?: throw PatchException("expected one method setting \"$NOTIFICATION_FOOTER_FLAG\", found ${holders.size}")

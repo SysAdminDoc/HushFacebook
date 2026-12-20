@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.feed.posttext
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -20,7 +21,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -65,7 +65,7 @@ val translatePostsPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val builder = findPostTextBuilder(TRANSLATE_PATCH)
         val activity = classDefByOrNull(FRAGMENT_ACTIVITY)
             ?: throw PatchException("$TRANSLATE_PATCH: this build has no $FRAGMENT_ACTIVITY")
@@ -163,7 +163,7 @@ private val MEASURES = setOf("Z", "B", "S", "C", "I", "J", "F", "D") +
  * (through `LX/02xx;->A01`), so its hooks would take what the builder's own noted at its top and the
  * post would come out with no Translate line.
  */
-internal fun BytecodePatchContext.wholeTextCallers(builder: Method, step: MethodReference): List<Method> {
+internal fun wholeTextCallers(builder: Method, step: MethodReference): List<Method> {
     val found = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(step.definingClass)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing

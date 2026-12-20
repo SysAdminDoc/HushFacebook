@@ -182,7 +182,7 @@ class CaptionBackdropFixtureTest {
                 val extension = listOf(ExtensionDex.classDef(CAPTION_BACKDROP))
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
-                val backdrop = context.findCaptionBackdrop()
+                val backdrop = findCaptionBackdrop()
                 val background = backdrop.background.substringBefore("->")
                 val style = backdrop.emptyStyle.substringBefore("->")
                 expected[version]?.get(abi)?.let { place ->
@@ -207,10 +207,10 @@ class CaptionBackdropFixtureTest {
                 // Negative control: without Litho's background style, nothing is hooked.
                 val bare = PatchContexts.of(classes.filterKeys { it != background }.values.toList() + extension)
                 assertThrows("$name: a background style was found without its class", PatchException::class.java) {
-                    bare.findCaptionBackdrop()
+                    findCaptionBackdrop()
                 }
                 // Without YogaAlign the box still goes on, as wide as the reel.
-                val noAlign = PatchContexts.of(classes.filterKeys { it != align }.values.toList() + extension).findCaptionBackdrop()
+                val noAlign = PatchContexts.of(classes.filterKeys { it != align }.values.toList() + extension).run { findCaptionBackdrop() }
                 assertEquals("$name: an alignSelf was found without YogaAlign", null, noAlign.alignSelf)
                 assertEquals("$name: the box without YogaAlign", backdrop.background, noAlign.background)
                 assertEquals("$name: a folded caption was fitted without alignSelf", null, noAlign.fold)
@@ -231,7 +231,7 @@ class CaptionBackdropFixtureTest {
                 assertEquals("$name: every widest-paragraph size is fitted", measured.indices.filter { measured[it].names(DESIRED_WIDTH) },
                     fold.calls)
                 // Without the text layout build, the box still fits an open caption and a one-paragraph folded one.
-                val noMeasurer = PatchContexts.of(classes.filterKeys { it !in measurers }.values.toList() + extension).findCaptionBackdrop()
+                val noMeasurer = PatchContexts.of(classes.filterKeys { it !in measurers }.values.toList() + extension).run { findCaptionBackdrop() }
                 assertEquals("$name: a fit was found without the text layout build", null, noMeasurer.fold)
                 assertEquals("$name: alignSelf without the text layout build", alignSelf, noMeasurer.alignSelf)
                 // Facebook's switch for where it cuts the last line shown for the "more" goes to the extension (#490).
@@ -241,13 +241,13 @@ class CaptionBackdropFixtureTest {
                 expectedSwitch[version]?.get(abi)?.let { assertEquals("$name: the switch", it, keepsLast) }
                 // Without the switch's class the box still fits a folded caption, with the switch not known.
                 val noSwitch = PatchContexts.of(classes.filterKeys { it != keepsLast.substringBefore("->") }.values.toList() + extension)
-                    .findCaptionBackdrop().fold
+                    .run { findCaptionBackdrop() }.fold
                 assertNotNull("$name: no fit without the switch", noSwitch)
                 assertEquals("$name: a switch was found without its class", null, noSwitch!!.keepsLast)
 
                 val original = backdrop.builder.code()
                 val build = original[backdrop.buildIndex]
-                context.addCaptionBackdrop(backdrop)
+                PatchContexts.within(context) { addCaptionBackdrop(backdrop) }
 
                 // The helper reads the line limit, asks the extension, and sets a drawable as a background style.
                 val helper = context.mutableClassDefBy(host).methods.singleOrNull { it.name == BACKDROP_HELPER }

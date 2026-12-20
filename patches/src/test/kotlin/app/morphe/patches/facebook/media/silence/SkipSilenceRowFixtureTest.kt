@@ -77,7 +77,7 @@ class SkipSilenceRowFixtureTest {
                 classes[AUDIO_DELAY] = ExtensionDex.classDef(AUDIO_DELAY)
 
                 val context = PatchContexts.of(classes.values)
-                val sheet = context.moreSheet("the fixture")
+                val sheet = moreSheet("the fixture")
                 val parameters = builder.parameterTypes.map(CharSequence::toString)
                 assertEquals("$name: the builder takes one String, the video id", 1, parameters.count { it == string })
 

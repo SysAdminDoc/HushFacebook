@@ -5,10 +5,10 @@
 package app.morphe.patches.facebook.feed.postprompts
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.layout.theme.branchTargets
@@ -96,7 +96,7 @@ internal fun followTextBuilder(plugin: ClassDef): Method {
 }
 
 /** Sends the collab and partnership Follow texts through the extension. */
-internal fun BytecodePatchContext.hidePostFollowTexts() {
+internal fun hidePostFollowTexts() {
     for (type in listOf(COLLAB_FOLLOW_PLUGIN, DUAL_HEADER_FOLLOW_PLUGIN)) {
         val plugin = classDefByOrNull(type) ?: throw PatchException("$PATCH: $type isn't in this build")
         val builder = followTextBuilder(plugin)
@@ -137,7 +137,7 @@ internal fun followRouteStarts(method: Method, check: Method): List<Pair<Int, In
  * The header plugin picker: the one method outside the plugin that answers Z and takes a Follow route
  * after [check]. Null, with a warning, when there isn't exactly one. Changes nothing.
  */
-internal fun BytecodePatchContext.findFollowRoute(check: Method): Pair<Method, Pair<Int, Int>>? {
+internal fun findFollowRoute(check: Method): Pair<Method, Pair<Int, Int>>? {
     val routes = mutableListOf<Pair<Method, Pair<Int, Int>>>()
     classDefForEachReferencing(types = listOf(FOLLOW_TEXT_PLUGIN)) { classDef ->
         if (classDef.type == FOLLOW_TEXT_PLUGIN || classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -155,7 +155,7 @@ internal fun BytecodePatchContext.findFollowRoute(check: Method): Pair<Method, P
 }
 
 /** Sends the header plugin picker's Follow route through the extension, which can answer no from the picker. */
-internal fun BytecodePatchContext.hideFollowRoute(check: Method) {
+internal fun hideFollowRoute(check: Method) {
     val (picker, start) = findFollowRoute(check) ?: return
     val (index, answer) = start
     if (index in branchTargets(picker.implementation!!.instructions.toList())) {
@@ -166,7 +166,7 @@ internal fun BytecodePatchContext.hideFollowRoute(check: Method) {
         return
     }
     val mutable = mutableClassDefBy(picker.definingClass).findMutableMethodOf(picker)
-    mutable.addInstructionsWithLabels(
+    mutable.addInstructions(
         index,
         """
             invoke-static { }, $HIDE_FOLLOW_ROUTE

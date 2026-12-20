@@ -6,7 +6,9 @@ package app.morphe.patches.facebook.comments.options
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.patchLog
@@ -184,7 +186,7 @@ internal fun stickerPage(providers: Iterable<ClassDef>, classes: (Set<String>) -
  * drawer opens, the stickers' page flag as the drawer adds its pages, and the stickers' page frame
  * as it's made. A build missing one part keeps the others and warns.
  */
-internal fun BytecodePatchContext.plainCommentEmoji(patch: String) {
+internal fun plainCommentEmoji(patch: String) {
     fun skip(what: String, why: String) = patchLog.warning("$patch: $why. $what does nothing in this build")
     fun holders(string: String) = classDefByStrings(string, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }

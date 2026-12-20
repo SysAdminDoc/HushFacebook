@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.downloads.photo
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.ads.sponsoredmarketplace.READABLE_ARRAY
 import app.morphe.patches.facebook.feed.posttext.methodsWithString
 import app.morphe.patches.facebook.layout.theme.branchTargets
@@ -49,7 +50,7 @@ private fun isTypedSetter(method: Method): Boolean {
  * under one name, a view that isn't an ImageView, or where something jumps back to a setter's first
  * instruction, which would skip the call. Nothing changes until the step runs.
  */
-internal fun BytecodePatchContext.listingPhotoSave(): () -> Unit {
+internal fun listingPhotoSave(): () -> Unit {
     val manager = classDefByOrNull(VITO_IMAGE_MANAGER)
         ?: throw PatchException("$PHOTO_PATCH: found no React Native image manager ($VITO_IMAGE_MANAGER)")
     val setters = manager.methods.filter(::isTypedSetter)
@@ -93,7 +94,7 @@ internal fun BytecodePatchContext.listingPhotoSave(): () -> Unit {
  * something jumps back to its first instruction, which would skip the call. Nothing changes until
  * the step runs.
  */
-internal fun BytecodePatchContext.listingPhotoTouches(): () -> Unit {
+internal fun listingPhotoTouches(): () -> Unit {
     val handlers = methodsWithString(TOUCH_DOWN_TWICE).filter {
         (it.accessFlags and AccessFlags.STATIC.value) == 0 && it.returnType == "V" &&
             it.parameterShape().firstOrNull() == MOTION_EVENT

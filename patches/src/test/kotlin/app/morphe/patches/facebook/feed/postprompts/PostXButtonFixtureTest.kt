@@ -48,7 +48,7 @@ class PostXButtonFixtureTest {
                 val headers = reelsRowSlice(bundle)
                 val context = PatchContexts.of((helpers + companions + headers).distinctBy { it.type })
 
-                val check = context.findPostXCheck()
+                val check = findPostXCheck()
                 assertTrue("$name: the check doesn't read should_show_easy_hide", isPostXCheck(check))
                 assertEquals("$name: the check's answer", "Z", check.returnType)
                 val original = check.implementation!!.instructions.toList()
@@ -56,7 +56,7 @@ class PostXButtonFixtureTest {
                 assertTrue("$name: the check never returns", returns.isNotEmpty())
                 assertTrue("$name: the key isn't should_show_easy_hide's", treeFieldKey(EASY_HIDE_FIELD) == 0x452a3ca9)
 
-                context.hidePostX()
+                hidePostX()
 
                 val patched = context.mutableClassDefBy(check.definingClass).methods
                     .single { it.name == check.name && isPostXCheck(it) }.implementation!!.instructions.toList()
@@ -101,13 +101,13 @@ class PostXButtonFixtureTest {
                 val companions = FixtureDex.classes(bundle, companionTypes).values.toList()
                 val context = PatchContexts.of((headers + easyHide + companions).distinctBy { it.type })
 
-                val row = context.findReelsRowX()
+                val row = findReelsRowX()
                 val original = row.render.implementation!!.instructions.toList()
                 val answer = (original[row.check] as TwoRegisterInstruction).registerA
                 assertEquals("$name: the check", Opcode.INSTANCE_OF, original[row.check].opcode)
                 assertEquals("$name: what reads the check", Opcode.IF_EQZ, original[row.check + 1].opcode)
 
-                context.hidePostX()
+                hidePostX()
 
                 val patched = context.mutableClassDefBy(row.render.definingClass).methods
                     .single { it.name == row.render.name && it.parameterTypes == row.render.parameterTypes }
@@ -148,8 +148,8 @@ class PostXButtonFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
                 val context = PatchContexts.of(reelsRowSlice(bundle).distinctBy { it.type })
-                val main = context.findReelsRowMain()
-                val header = context.findReelsRowHeader()
+                val main = findReelsRowMain()
+                val header = findReelsRowHeader()
                 val init = main.methods.single { it.name == "<init>" && holdsString(it, REELS_ROW_MAIN) }
                 val params = init.parameterTypes.map { it.toString() }
                 val headerInits = header.methods.filter { it.name == "<init>" }.map { m -> m.parameterTypes.map { it.toString() } }

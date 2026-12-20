@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.search
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -94,7 +94,7 @@ internal fun MutableMethod.filterPageModulesFirst(patch: String) {
     listOf(PAGE_MODULES, PAGE_NAME).map(::parameterRegisterNumber).filter { it > 15 }.firstOrNull()?.let {
         throw PatchException("$patch: $definingClass-><init> keeps its modules or its name in v$it, past v15")
     }
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { $modules, $name }, $KEPT_MODULES

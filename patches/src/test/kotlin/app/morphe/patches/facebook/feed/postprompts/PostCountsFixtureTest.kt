@@ -85,7 +85,7 @@ class PostCountsFixtureTest {
                 assertFalse("$name: the builder check takes its caller", callers.any(::isCountTextBuilder))
 
                 val context = PatchContexts.of(listOf(plugin, owner) + relayClasses)
-                context.hidePostCounts()
+                hidePostCounts()
                 val patched = context.mutableClassDefBy(owner.type).methods.single { it.sameSignatureAs(call) }.code()
                 assertEquals("$name: five instructions added", original.size + 5, patched.size)
                 assertEquals("$name: the extension is asked first", HIDE_POST_COUNTS,

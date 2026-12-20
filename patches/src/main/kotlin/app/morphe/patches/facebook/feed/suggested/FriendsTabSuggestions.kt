@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.feed.suggested
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
@@ -77,18 +79,18 @@ internal class FriendsTabRowsRead(val method: Method, val index: Int, val regist
  * [FRIENDS_TAB_HEADER], of an ImmutableList field off a load result: a class that also keeps a
  * Throwable in a field of its own.
  */
-internal fun BytecodePatchContext.friendsTabRowsReads(): List<FriendsTabRowsRead> =
+internal fun friendsTabRowsReads(): List<FriendsTabRowsRead> =
     friendsTabSections()
         .flatMap { methodsHolding(it, FRIENDS_TAB_HEADER) }
         .flatMap { method -> rowsReads(method) }
 
 /** The classes naming themselves [FRIENDS_TAB_SECTION], the extension's own left out. */
-internal fun BytecodePatchContext.friendsTabSections(): List<ClassDef> =
+internal fun friendsTabSections(): List<ClassDef> =
     classDefByStrings(FRIENDS_TAB_SECTION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .distinctBy { it.type }
 
-private fun BytecodePatchContext.rowsReads(method: Method): List<FriendsTabRowsRead> {
+private fun rowsReads(method: Method): List<FriendsTabRowsRead> {
     val code = method.implementation?.instructions?.toList() ?: return emptyList()
     return code.indices.mapNotNull { index ->
         val read = code[index]
@@ -106,7 +108,7 @@ private fun BytecodePatchContext.rowsReads(method: Method): List<FriendsTabRowsR
  * Hands the Friends tab's rows to the extension right after the section reads them, and copies the
  * answer back into an ImmutableList in the same register. Refuses unless there's one such read.
  */
-internal fun BytecodePatchContext.hookFriendsTabSuggestions() {
+internal fun hookFriendsTabSuggestions() {
     val reads = friendsTabRowsReads()
     val read = reads.singleOrNull()
         ?: throw PatchException("expected one read of the Friends tab's rows in \"$FRIENDS_TAB_SECTION\", found ${reads.size}")
@@ -149,12 +151,12 @@ internal class FriendsTabPagingSite(val method: Method, val index: Int, val regi
  * naming itself [FRIENDS_TAB_PAGING_SECTION]. Nothing may jump to the instruction after it, where the
  * hook goes. The same key's list read only to check it's empty is no site.
  */
-internal fun BytecodePatchContext.friendsTabPagingSites(): List<FriendsTabPagingSite> =
+internal fun friendsTabPagingSites(): List<FriendsTabPagingSite> =
     friendsTabSections()
         .flatMap { methodsHolding(it, FRIENDS_TAB_LIST) }
         .flatMap { pagingSites(it) }
 
-private fun BytecodePatchContext.pagingSites(method: Method): List<FriendsTabPagingSite> {
+private fun pagingSites(method: Method): List<FriendsTabPagingSite> {
     val code = method.implementation?.instructions?.toList() ?: return emptyList()
     val targets = branchTargets(code)
     return code.indices.mapNotNull { at ->
@@ -197,7 +199,7 @@ internal class FriendsTabRowsAnswer(val method: Method, val index: Int, val regi
  * "has rows" boolean comes straight from a field the section's rows method (the one holding
  * [FRIENDS_TAB_HEADER]) writes a boolean into. Nothing may jump to the call, where the hook goes.
  */
-internal fun BytecodePatchContext.friendsTabRowsAnswers(): List<FriendsTabRowsAnswer> {
+internal fun friendsTabRowsAnswers(): List<FriendsTabRowsAnswer> {
     val sections = friendsTabSections()
     val written = sections.flatMap { methodsHolding(it, FRIENDS_TAB_HEADER) }
         .flatMap { it.implementation?.instructions?.toList() ?: emptyList() }
@@ -263,7 +265,7 @@ private fun fieldName(field: FieldReference) = "${field.definingClass}->${field.
  * keeps the answer, so a tab that has reached the suggestions stops paging. Refuses unless there's
  * one such place.
  */
-internal fun BytecodePatchContext.hookFriendsTabPaging() {
+internal fun hookFriendsTabPaging() {
     val sites = friendsTabPagingSites()
     val found = sites.singleOrNull() ?: throw PatchException(
         "expected one \"$FRIENDS_TAB_LIST\" list handed to \"$FRIENDS_TAB_PAGING_SECTION\" in \"$FRIENDS_TAB_SECTION\", " +
@@ -288,7 +290,7 @@ internal fun BytecodePatchContext.hookFriendsTabPaging() {
  * screen, and passes the extension's answer on, so a tab whose every row is hidden stays blank instead
  * of drawing Facebook's empty screen. Refuses unless there's one such call.
  */
-internal fun BytecodePatchContext.hookFriendsTabRowsAnswer() {
+internal fun hookFriendsTabRowsAnswer() {
     val answers = friendsTabRowsAnswers()
     val found = answers.singleOrNull() ?: throw PatchException(
         "expected one call telling the Friends tab's screen whether \"$FRIENDS_TAB_SECTION\" has rows, found ${answers.size}",

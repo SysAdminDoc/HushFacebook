@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.feed.postprompts
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.holdsString
@@ -90,7 +91,7 @@ internal fun isCommentComponent(classDef: ClassDef): Boolean =
         classDef.methods.any { holdsString(it, COMMENT_REACTION_KEY) }
 
 /** The comment component: the one class holding both of its kept strings. */
-internal fun BytecodePatchContext.findCommentComponent(): ClassDef {
+internal fun findCommentComponent(): ClassDef {
     val found = classDefByStrings(COMMENT_REACTION_KEY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .filter(::isCommentComponent)
@@ -192,7 +193,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * row's button build their FDSInlineReactions and where the lambda turns it into the Drawable. [component] is
  * FDSInlineReactions, [facepile] the Drawable its factory builds, [factory] that factory.
  */
-internal fun BytecodePatchContext.tagCommentFaces(component: ClassDef, facepile: ClassDef, factory: MethodReference) {
+internal fun tagCommentFaces(component: ClassDef, facepile: ClassDef, factory: MethodReference) {
     val comment = findCommentComponent()
     val constructions = comment.methods.mapNotNull { method ->
         componentConstructions(method, component.type).takeIf { it.isNotEmpty() }?.let { method to it }
@@ -392,7 +393,7 @@ internal fun commentCountCheck(method: Method, component: String): CountCheck? {
  * that asks the extension with the component's comment flag, and keeps the answer in the length's
  * register before Facebook's if-lez. Needs the flag tagCommentFaces adds.
  */
-internal fun BytecodePatchContext.hideCommentCounts(component: ClassDef) {
+internal fun hideCommentCounts(component: ClassDef) {
     val checks = component.methods.mapNotNull { method -> commentCountCheck(method, component.type)?.let { method to it } }
     val (render, check) = checks.singleOrNull() ?: refuse(
         "expected one method of ${component.type} testing its count text's length right after taking it, found ${checks.size}",

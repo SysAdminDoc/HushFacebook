@@ -7,8 +7,10 @@ package app.morphe.patches.facebook.feed.postprompts
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.treeFieldKey
@@ -52,7 +54,7 @@ internal fun isPostXCheck(method: Method): Boolean {
 }
 
 /** The X check, on the companion a static field of the easy-hide helper holds. Changes nothing. */
-internal fun BytecodePatchContext.findPostXCheck(): Method {
+internal fun findPostXCheck(): Method {
     val helpers = classDefByStrings(EASY_HIDE_TAG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val companions = helpers.flatMap { helper -> helper.staticFields.mapNotNull { classDefByOrNull(it.type) } }
@@ -87,7 +89,7 @@ internal const val SHOW_REELS_ROW_X = "$POST_PROMPTS->showReelsRowX(I)Z"
 private const val SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
 
 /** The Reels row's main component: the one class whose constructor loads [REELS_ROW_MAIN]. Changes nothing. */
-internal fun BytecodePatchContext.findReelsRowMain(): ClassDef {
+internal fun findReelsRowMain(): ClassDef {
     val mains = classDefByStrings(REELS_ROW_MAIN, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .distinctBy { it.type }
@@ -122,7 +124,7 @@ internal fun reelsRowHeaderType(main: ClassDef): String? {
 }
 
 /** The Reels row's header class, found through its main component. Changes nothing. */
-internal fun BytecodePatchContext.findReelsRowHeader(): ClassDef {
+internal fun findReelsRowHeader(): ClassDef {
     val main = findReelsRowMain()
     val type = reelsRowHeaderType(main)
         ?: throw PatchException("$PATCH: ${main.type} doesn't build one (session, row model, *, hide handler) header")
@@ -133,7 +135,7 @@ internal fun BytecodePatchContext.findReelsRowHeader(): ClassDef {
 internal class ReelsRowX(val render: Method, val check: Int)
 
 /** The Reels row header's X check. Changes nothing. */
-internal fun BytecodePatchContext.findReelsRowX(): ReelsRowX {
+internal fun findReelsRowX(): ReelsRowX {
     val header = findReelsRowHeader()
     val checks = header.methods.flatMap { method ->
         method.implementation?.instructions?.toList().orEmpty().withIndex()
@@ -151,7 +153,7 @@ internal fun BytecodePatchContext.findReelsRowX(): ReelsRowX {
 }
 
 /** Sends every answer of the X check, and the Reels row header's, through the extension. */
-internal fun BytecodePatchContext.hidePostX() {
+internal fun hidePostX() {
     val check = findPostXCheck()
     mutableClassDefBy(check.definingClass).findMutableMethodOf(check).filterBooleanReturns(PATCH, SHOW_POST_X)
     val row = findReelsRowX()

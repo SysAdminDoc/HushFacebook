@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.feed.suggested
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -70,7 +71,7 @@ internal fun friendsCardGuard(method: Method): Int? {
 }
 
 /** The methods outside the extension holding [FRIENDS_CARD_SECTION] that build the card behind a guard. */
-internal fun BytecodePatchContext.friendsCardBuilders(): List<Method> =
+internal fun friendsCardBuilders(): List<Method> =
     classDefByStrings(FRIENDS_CARD_SECTION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .distinctBy { it.type }
@@ -82,7 +83,7 @@ internal fun BytecodePatchContext.friendsCardBuilders(): List<Method> =
  * register, so a null answer takes Facebook's own jump past the card. Refuses unless one method
  * builds the card that way.
  */
-internal fun BytecodePatchContext.hookFindFriendsCard() {
+internal fun hookFindFriendsCard() {
     val builders = friendsCardBuilders()
     val method = builders.singleOrNull()
         ?: throw PatchException("expected one method building \"$FRIENDS_CARD_SECTION\" behind a string, found ${builders.size}")

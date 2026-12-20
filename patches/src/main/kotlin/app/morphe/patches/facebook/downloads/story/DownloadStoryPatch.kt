@@ -7,6 +7,9 @@
  */
 package app.morphe.patches.facebook.downloads.story
 
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.downloads.photo.fillCdnResize
 import app.morphe.patches.facebook.feed.resolveStatic
@@ -16,14 +19,11 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -106,7 +106,7 @@ val downloadStoryPatch = patch(
     //
     // Both halves stay because they are different limits. The first still has to be answered, or
     // there is no item to tap.
-    executeBytecode {
+    execute {
         // The class of the action that the menu creates. The patch finds it through the event that
         // the action reports, because Redex gives the class a new name on every Facebook release.
         val saveAction = run {
@@ -213,7 +213,7 @@ val downloadStoryPatch = patch(
         // The label binds to a real instruction. A label written inside an injected block is
         // resolved against the addresses of the block, and it branches into the middle of an
         // earlier instruction.
-        handler.addInstructionsWithLabels(
+        handler.addInstructions(
             0,
             """
                 iget-object v0, p0, $saveAction->$contextField:Landroid/content/Context;
@@ -255,7 +255,7 @@ val downloadStoryPatch = patch(
  * The video patch records through the same code under its own [helperName] and [recorder], so
  * each call asks its own patch's switch. Both in, each constructor calls the two helpers in turn.
  */
-internal fun BytecodePatchContext.rememberPlayerSources(
+internal fun rememberPlayerSources(
     helperName: String = REMEMBER_HELPER,
     recorder: String = REMEMBER_SOURCE,
 ) {
@@ -344,7 +344,7 @@ internal fun addSavePhotoItem(builder: MutableMethod, action: ClassDef, storyCar
     val item = "v${site.itemRegister}"
 
     fun itemRow(ask: String, remember: String) {
-        builder.addInstructionsWithLabels(
+        builder.addInstructions(
             site.addIndex + 1,
             """
                 iget-object $title, v${site.actionRegister}, ${action.type}->$storyCardField:$STORY_CARD

@@ -5,7 +5,9 @@
 package app.morphe.patches.facebook.downloads.photo
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.patchLog
@@ -142,7 +144,7 @@ internal const val PHOTO_WITHOUT_CDN = "photos save at the largest size their mo
  * (#38), so whichever of the two runs second finds it filled and leaves it. A warning names [patch],
  * the patch filling it, and says what that patch's save does instead ([without]).
  */
-internal fun BytecodePatchContext.fillCdnResize(patch: String = PHOTO_PATCH, without: String = PHOTO_WITHOUT_CDN) {
+internal fun fillCdnResize(patch: String = PHOTO_PATCH, without: String = PHOTO_WITHOUT_CDN) {
     val filled = mutableClassDefByOrNull(PHOTO_SAVE)?.methods?.singleOrNull { it.name == CDN_RESIZE_STUB }
         ?.implementation?.instructions?.any {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == CDN_RESIZE_HELPER

@@ -5,8 +5,10 @@
 package app.morphe.patches.facebook.feed.actionrow
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.comments.summaries.descriptor
 import app.morphe.patches.facebook.comments.summaries.holdSummaries
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -40,7 +42,7 @@ internal class SendMessageCheck(val table: Method, val check: Method)
  * chips. Refuses unless each is found once and the check has a local register for the hook.
  * Changes nothing.
  */
-internal fun BytecodePatchContext.findSendMessageCheck(): SendMessageCheck {
+internal fun findSendMessageCheck(): SendMessageCheck {
     fun holders(string: String) = classDefByStrings(string, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
     val table = ctaTable(holders(SEND_MESSAGE_PLUGIN), SEND_MESSAGE_PLUGIN, NAME)
@@ -57,7 +59,7 @@ internal fun BytecodePatchContext.findSendMessageCheck(): SendMessageCheck {
  * same shape, each answering no on its own yes and otherwise running on into the next. A build it
  * doesn't fit keeps the rest of the patch, with a warning saying the switch does nothing.
  */
-internal fun BytecodePatchContext.hideSendMessage() {
+internal fun hideSendMessage() {
     val found = try {
         findSendMessageCheck()
     } catch (failure: PatchException) {

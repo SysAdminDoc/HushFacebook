@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.comments.options
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -37,7 +38,6 @@ import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.namedRegisters
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -437,7 +437,7 @@ val commentSheetOptionsPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch, incomingCommentTypingPatch, newCommentsPillPatch, commentBlockPatch, reactorBlockPatch, postBlockPatch, commentReactionRowPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Everything is found before anything changes, so a build missing one part is left as it was.
         requireStatusMethod("commentSheetOptions")
         val buttons = buttonSocket(
@@ -636,7 +636,7 @@ internal fun emojiRowCheck(holders: List<ClassDef>): Method? {
 
 /** First thing in the pre-input socket's applies check: for plugin 0, the emoji row, answer no while the extension says so. */
 internal fun MutableMethod.holdEmojiRow() {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             if-nez p1, :check
@@ -779,7 +779,7 @@ internal fun MutableMethod.flattenSocketLine(found: SocketBackground) {
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
-private fun BytecodePatchContext.holders(string: String) =
+private fun holders(string: String) =
     classDefByStrings(string, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
 
 private fun calls(method: Method): List<MethodReference> =
@@ -1034,7 +1034,7 @@ internal fun reactionPicker(holders: List<ClassDef>): Method {
  */
 internal fun MutableMethod.holdButtons(table: Method, hook: String = HOLDS_BUTTON) {
     val number = implementation!!.registerCount - 1
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { v$number .. v$number }, ${table.descriptor()}
@@ -1054,7 +1054,7 @@ internal fun MutableMethod.holdButtons(table: Method, hook: String = HOLDS_BUTTO
  * extension's [call] says so, return nothing.
  */
 internal fun MutableMethod.holdBuild(call: String) {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $call
@@ -1090,7 +1090,7 @@ internal fun MutableMethod.holdDislike(build: DislikeBuild) {
 }
 
 /** The static methods of the classes naming FeedbackLoggingParams, where 589 builds the thumbs-down in a switch. */
-internal fun BytecodePatchContext.dislikeSwitches(): List<Method> = buildList {
+internal fun dislikeSwitches(): List<Method> = buildList {
     classDefForEachReferencing(types = listOf(DISLIKE_COMPONENT_PARAMS[0]!!)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
         classDef.methods.filterTo(this) { AccessFlags.STATIC.isSet(it.accessFlags) && inlinedDislike(it) != null }
@@ -1099,7 +1099,7 @@ internal fun BytecodePatchContext.dislikeSwitches(): List<Method> = buildList {
 
 /** First thing where the reaction picker opens: while the extension says so, return before it does. */
 internal fun MutableMethod.skipPicker() {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $SKIP_PICKER
@@ -1377,7 +1377,7 @@ internal fun commentDraw(sections: List<ClassDef>): CommentDraw {
 internal fun MutableMethod.hideComments(drawn: CommentDraw) {
     val props = drawn.props.let { "${it.definingClass}->${it.name}:${it.type}" }
     val comment = drawn.comment.let { "${it.definingClass}->${it.name}:${it.type}" }
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -2408,7 +2408,7 @@ internal fun hideRepliesParts(
 /** Puts [insertions] in, the last place first so the others' places stay good. */
 internal fun MutableMethod.insertAll(insertions: List<Insertion>) {
     insertions.sortedByDescending { it.at }.forEach { insertion ->
-        addInstructionsWithLabels(insertion.at, insertion.smali, ExternalLabel("keep", getInstruction(insertion.at)))
+        addInstructions(insertion.at, insertion.smali, ExternalLabel("keep", getInstruction(insertion.at)))
     }
 }
 
@@ -2434,7 +2434,7 @@ internal fun isStickerLabel(method: Method): Boolean =
  * The classes outside the extension that may call a sticker label ([isStickerLabel]) among
  * [holders], the classes loading [VIEWER_STICKER]; empty when none of them has one.
  */
-internal fun BytecodePatchContext.stickerLabelCallers(holders: List<ClassDef>): List<ClassDef> {
+internal fun stickerLabelCallers(holders: List<ClassDef>): List<ClassDef> {
     val owners = holders.filter { owner -> owner.methods.any(::isStickerLabel) }.map { it.type }.toSet()
     if (owners.isEmpty()) return emptyList()
     val found = mutableListOf<ClassDef>()
@@ -2561,7 +2561,7 @@ internal fun viewerButtons(holders: List<ClassDef>, gifAction: String? = null, c
  */
 internal fun MutableMethod.holdViewerButtons(buttons: ViewerButtons) {
     fun clear(register: Int) = if (register < 16) "const/4 v$register, 0x0" else "const/16 v$register, 0x0"
-    addInstructionsWithLabels(
+    addInstructions(
         buttons.at,
         """
             invoke-static {}, $HOLDS_VIEWER_BUTTONS
@@ -2685,7 +2685,7 @@ private fun barCalls(method: Method, builders: Map<String, Method>): List<Inline
 internal fun MutableMethod.hideVideoCommentComposer() {
     if (!returnType.startsWith("L")) refuse("${descriptor()} doesn't return an object")
     if (localRegisterCount() < 1) refuse("${descriptor()} has no local register for the hook")
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $HIDES_VIDEO_COMMENT_COMPOSER
@@ -2706,7 +2706,7 @@ internal fun MutableMethod.hideVideoCommentComposer() {
  */
 internal fun MutableMethod.hideInlineCommentBar(bar: InlineCommentBar) {
     val clear = if (bar.bar < 16) "const/4 v${bar.bar}, 0x0" else "const/16 v${bar.bar}, 0x0"
-    addInstructionsWithLabels(
+    addInstructions(
         bar.at,
         """
             invoke-static {}, $HIDES_VIDEO_COMMENT_COMPOSER

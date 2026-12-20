@@ -8,10 +8,10 @@
  */
 package app.morphe.patches.facebook.ads.sponsoredstories
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -23,13 +23,12 @@ import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.iface.Method
 
 private const val SWITCH = "$EXTENSION_PACKAGE/feed/FeedFilter;->hideSponsoredStories()Z"
 
 /** The bucket source that hands its ads to [placement], read from the mutable class. */
-internal fun BytecodePatchContext.adBucketDataSource(placement: Method): MutableMethod {
+internal fun adBucketDataSource(placement: Method): MutableMethod {
     val found = mutableListOf<Pair<String, Method>>()
     classDefForEachReferencing(types = listOf(placement.definingClass)) { classDef ->
         classDef.methods.filter { isBucketSource(it) && handsOffTo(it, placement) }
@@ -69,7 +68,7 @@ val hideSponsoredStoriesPatch = patch(
     // All four sources are neutered, not just one. They sit in the same chain, a factory picks
     // between two of them by flag, and one of them only fetches once the viewer is already open --
     // which is the ad that survives into a session and disappears on the next cold start.
-    executeBytecode {
+    execute {
         listOf(
             InorganicClashResolverFingerprint.method,
             adBucketDataSource(AdBucketPlacementFingerprint.method),
@@ -86,7 +85,7 @@ val hideSponsoredStoriesPatch = patch(
             // Index 0: no local holds anything yet, so v0 is free to take the switch's answer.
             method.requireLocals("Hide sponsored stories", 1)
 
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 0,
                 """
                     invoke-static { }, $SWITCH

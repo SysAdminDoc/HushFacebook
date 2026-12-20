@@ -5,8 +5,10 @@
 package app.morphe.patches.facebook.feed
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -172,7 +174,7 @@ internal fun hasPublicTypeTag(tree: ClassDef): Boolean = tree.fields.any {
 }
 
 /** Stops the patch unless the members every story flag is read through are there and public. */
-internal fun BytecodePatchContext.requireStoryFlagReaders() {
+internal fun requireStoryFlagReaders() {
     if (!hasPublicBooleanReader(classDefBy(BASE_MODEL_WITH_TREE))) {
         throw PatchException("BaseModelWithTree has no public getCachedBoolean(int)")
     }
@@ -190,7 +192,7 @@ internal fun BytecodePatchContext.requireStoryFlagReaders() {
  * An accessor an interface declares (a feed environment's getter, #458) is called through the
  * interface.
  */
-internal fun BytecodePatchContext.fillStoryModelStub(stubClass: String, stubName: String, accessor: Method) {
+internal fun fillStoryModelStub(stubClass: String, stubName: String, accessor: Method) {
     if (accessor.parameterTypes.isNotEmpty() || AccessFlags.STATIC.isSet(accessor.accessFlags) ||
         !accessor.returnType.startsWith("L")
     ) {

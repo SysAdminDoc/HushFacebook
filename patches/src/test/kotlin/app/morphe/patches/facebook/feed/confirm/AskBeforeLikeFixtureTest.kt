@@ -152,7 +152,7 @@ class AskBeforeLikeFixtureTest {
                     (holders + FixtureDex.classes(bundle, clickOwners).values).distinctBy { it.type } +
                         ExtensionDex.classDef(SETTINGS_STATUS),
                 )
-                val handlers = context.likeHandlers()
+                val handlers = likeHandlers()
                 assertEquals("$name: not one handler per kind",
                     listOf(POST_FOOTER, POST_PLUGIN, REEL, COMMENT, POST_TOUCH, POST_CLICK, COMMENT_INLINE), handlers.map { it.kind })
                 val before = handlers.associate { it.kind to it.method.code() }
@@ -204,7 +204,7 @@ class AskBeforeLikeFixtureTest {
                 assertTrue("$name: the inline comment lambda got no arm guard", COMMENT_INLINE in likeCases)
                 likeCases.forEach { (kind, cases) -> assertEquals("$name: not one case of kind $kind's lambda likes", 1, cases.size) }
 
-                context.askBeforeLike()
+                askBeforeLike()
                 enableStatus("askBeforeLike")
 
                 handlers.forEach { handler ->
@@ -288,7 +288,7 @@ class AskBeforeLikeFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) for (trace in COMMENT_REACTION_TRACES) {
                 val name = "${bundle.name} ${trace.substringBefore('.')}"
                 val context = PatchContexts.of(holding(bundle, trace))
-                val handler = context.commentReactionHandler(trace)
+                val handler = commentReactionHandler(trace)
                 val method = handler.method
                 assertEquals("$name: the reaction lambda isn't invoke(Object)", listOf("Ljava/lang/Object;"),
                     method.parameterTypes.map { it.toString() })
@@ -304,7 +304,7 @@ class AskBeforeLikeFixtureTest {
                 val window = before.subList(traceAt, minOf(before.size, traceAt + sendsWithin.getValue(trace)))
                 if (trace == SHEET_REACTION_TRACE && version in sheetListenerSends) {
                     val senderClasses = holding(bundle, REACTION_MUTATE)
-                    val sender = PatchContexts.of(senderClasses).commentReactionSender().method
+                    val sender = PatchContexts.of(senderClasses).run { commentReactionSender() }.method
                     val listeners = senderClasses.single { it.type == sender.definingClass }.interfaces.toSet()
                     assertTrue("$name: the arm hands the pick to no listener ${sender.definingClass} implements", window.any {
                         val call = (it as? ReferenceInstruction)?.reference as? MethodReference
@@ -319,7 +319,7 @@ class AskBeforeLikeFixtureTest {
                     })
                 }
 
-                context.askBeforeCommentReaction(trace)
+                PatchContexts.within(context) { askBeforeCommentReaction(trace) }
 
                 val old = before.unpadded()
                 val after = context.patched(method).unpadded()
@@ -364,7 +364,7 @@ class AskBeforeLikeFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
                 val context = PatchContexts.of(holding(bundle, REACTION_MUTATE))
-                val handler = context.commentReactionSender()
+                val handler = commentReactionSender()
                 val method = handler.method
                 assertEquals("$name: not a comment reaction", COMMENT_REACTION, handler.kind)
                 assertEquals("$name: the sender doesn't return void", "V", method.returnType)
@@ -382,7 +382,7 @@ class AskBeforeLikeFixtureTest {
                         "Lcom/facebook/graphql/model/GraphQLComment;"
                 })
 
-                context.askBeforeCommentReactionSend()
+                askBeforeCommentReactionSend()
 
                 val old = before.unpadded()
                 val after = context.patched(method).unpadded()

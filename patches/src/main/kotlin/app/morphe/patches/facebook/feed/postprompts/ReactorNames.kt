@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.facebook.feed.postprompts
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.reels.returnFalseWhen
 import app.morphe.patches.facebook.reels.returnNullWhen
@@ -118,7 +119,7 @@ private fun Method.calls(target: Method): Boolean =
  * asks after building the row. Refuses unless the model, the builder, the check and a gate asking both
  * are each there once. Changes nothing.
  */
-internal fun BytecodePatchContext.findServerReactorRowCheck(): Method {
+internal fun findServerReactorRowCheck(): Method {
     val models = mutableListOf<String>()
     classDefForEachReferencing(types = listOf(REACTOR_FEEDBACK)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
@@ -167,7 +168,7 @@ internal fun isReactorRowGate(method: Method): Boolean =
         } == true
 
 /** The row's gate. Refuses unless the app has exactly one. Changes nothing. */
-internal fun BytecodePatchContext.findReactorRowGate(): Method {
+internal fun findReactorRowGate(): Method {
     val found = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(REACTOR_FEEDBACK)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
@@ -178,7 +179,7 @@ internal fun BytecodePatchContext.findReactorRowGate(): Method {
 }
 
 /** The row's gate, then the bar's sentence check. Refuses unless each is there once. Changes nothing. */
-internal fun BytecodePatchContext.findReactorChecks(): List<Method> {
+internal fun findReactorChecks(): List<Method> {
     val plugin = classDefByOrNull(SOCIAL_SENTENCE) ?: throw PatchException("$PATCH: $SOCIAL_SENTENCE isn't in this build")
     val sentence = sentenceCheck(plugin)
         ?: throw PatchException("$PATCH: $SOCIAL_SENTENCE has no single check of the expected shape")
@@ -186,7 +187,7 @@ internal fun BytecodePatchContext.findReactorChecks(): List<Method> {
 }
 
 /** The sentence builder [gate] calls, as a method of its class. Refuses unless the gate calls one. Changes nothing. */
-internal fun BytecodePatchContext.findReactorSentenceBuilder(gate: Method): Method {
+internal fun findReactorSentenceBuilder(gate: Method): Method {
     val called = gate.implementation?.instructions?.toList().orEmpty()
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .filter(::buildsSentence)
@@ -206,7 +207,7 @@ internal fun BytecodePatchContext.findReactorSentenceBuilder(gate: Method): Meth
  * Has the server row's config check and every other check answer no, and the app's sentence builder
  * answer nothing, first thing while the switch is on.
  */
-internal fun BytecodePatchContext.hideReactorNames() {
+internal fun hideReactorNames() {
     val serverCheck = findServerReactorRowCheck()
     val checks = findReactorChecks()
     val builder = findReactorSentenceBuilder(checks.first())

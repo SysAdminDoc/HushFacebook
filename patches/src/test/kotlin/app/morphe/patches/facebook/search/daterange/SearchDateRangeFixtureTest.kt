@@ -66,7 +66,7 @@ class SearchDateRangeFixtureTest {
                 }
         }.filter { it.startsWith("L") }.toSet()
         val found = PatchContexts.of((holders + FixtureDex.classes(bundle, named).values).distinctBy { it.type })
-            .kindReads(holders)
+            .run { kindReads(holders) }
         assertEquals("${bundle.name}: one method reads a filter's kind and then the flag, found ${found.map { it.first.descriptor() }}",
             1, found.size)
         val (method, read) = found.single()
@@ -377,8 +377,8 @@ class SearchDateRangeFixtureTest {
         val holder = FixtureDex.classes(bundle, setOf(FILTER_STATE)).values.single()
         val fields = stateFields(holder.methods.single(::isStateConstructor))!!
         val context = PatchContexts.of(listOf(holder))
-        context.bridgeFilterState(fields)
-        context.bridgeFilterState(fields)
+        bridgeFilterState(fields)
+        bridgeFilterState(fields)
         val state = context.mutableClassDefBy(FILTER_STATE)
         assertTrue("${bundle.name}: $FILTER_STATE is made a $STATE_BRIDGE", STATE_BRIDGE in state.interfaces)
         for ((name, field) in listOf(STATE_NAME to fields.name, STATE_VALUE to fields.value)) {

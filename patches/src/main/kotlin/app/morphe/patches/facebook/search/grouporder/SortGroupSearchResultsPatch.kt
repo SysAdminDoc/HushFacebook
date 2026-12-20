@@ -5,9 +5,12 @@
 package app.morphe.patches.facebook.search.grouporder
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.ads.sponsoredsearch.IMMUTABLE_LIST
@@ -29,7 +32,6 @@ import app.morphe.patches.facebook.search.filterPageModulesFirst
 import app.morphe.patches.facebook.search.pageConstructorOf
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -186,7 +188,7 @@ val sortGroupSearchResultsPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("groupSearchOrder")
         sortGroupRows(groupLines())
         enableStatus("groupSearchOrder")
@@ -198,7 +200,7 @@ val sortGroupSearchResultsPatch = patch(
  * converter is gone (590), the entity card's ([entityGroupRows]). Throws, with both reasons, when
  * neither is there.
  */
-internal fun BytecodePatchContext.groupLines(): GroupLines {
+internal fun groupLines(): GroupLines {
     val converter = try {
         return groupRows()
     } catch (moved: PatchException) {
@@ -216,7 +218,7 @@ internal fun BytecodePatchContext.groupLines(): GroupLines {
  * constructor, which the extension then runs GroupSearchOrder in. The hook goes in once whichever
  * search patches ask for it.
  */
-internal fun BytecodePatchContext.sortGroupRows(rows: GroupLines) {
+internal fun sortGroupRows(rows: GroupLines) {
     fillGroupLine(rows)
     val page = mutableClassDefBy(rows.pages.page)
     val constructor = pageConstructorOf(page.methods, page.superclass, PATCH)
@@ -314,7 +316,7 @@ private class Walk(val method: Method) {
  * to the next row key. The converter has to switch on [GROUP_TYPE_NAME]'s hash, and every class,
  * field and method the stub reaches has to be public. Throws when any of it has moved.
  */
-internal fun BytecodePatchContext.groupRows(): GroupRows {
+internal fun groupRows(): GroupRows {
     val pages = searchPages()
     val module = pages.module
     val converters = classDefByStrings(GROUP_ROW_KEY, StringComparisonType.EQUALS)
@@ -469,7 +471,7 @@ private fun entityRead(card: ClassDef, result: String): List<MethodReference>? {
 }
 
 /** Whether [type] is a class of the app declaring `[name]()String`. */
-private fun BytecodePatchContext.declaresString(type: String, name: String): Boolean =
+private fun declaresString(type: String, name: String): Boolean =
     classDefByOrNull(type)?.methods?.any { it.name == name && it.parameterTypes.isEmpty() && it.returnType == STRING } == true
 
 /**
@@ -481,7 +483,7 @@ private fun BytecodePatchContext.declaresString(type: String, name: String): Boo
  * the order the entity declares them. Every class the stub reaches, and the tree, has to be public.
  * Throws when any of it has moved, or when it isn't exactly one way.
  */
-internal fun BytecodePatchContext.entityGroupRows(): EntityGroupRows {
+internal fun entityGroupRows(): EntityGroupRows {
     val pages = searchPages()
     val module = classDefBy(pages.module)
     val cards = classDefByStrings(SEARCH_CARD_KEY, StringComparisonType.EQUALS)
@@ -537,7 +539,7 @@ internal fun BytecodePatchContext.entityGroupRows(): EntityGroupRows {
 }
 
 /** How the stub calls a method of [type]: through the interface when it's one. */
-private fun BytecodePatchContext.invokeOf(type: String): String =
+private fun invokeOf(type: String): String =
     if (AccessFlags.INTERFACE.isSet(classDefBy(type).accessFlags)) "invoke-interface" else "invoke-virtual"
 
 private val LIST_TYPES = setOf(IMMUTABLE_LIST, "Ljava/util/List;")
@@ -583,7 +585,7 @@ private fun listedResults(method: Method, result: MethodReference, view: MethodR
 }
 
 /** Throws unless [type] is a public class of the app, which the stub may cast to and call through. */
-private fun BytecodePatchContext.requirePublicType(type: String, what: String) {
+private fun requirePublicType(type: String, what: String) {
     val classDef = classDefByOrNull(type) ?: throw PatchException("$PATCH: $type, $what, isn't in the app")
     if (!AccessFlags.PUBLIC.isSet(classDef.accessFlags)) {
         throw PatchException("$PATCH: $type, $what, isn't public, so the extension can't reach it")
@@ -591,7 +593,7 @@ private fun BytecodePatchContext.requirePublicType(type: String, what: String) {
 }
 
 /** Throws unless [field] is a public field of a public class, static when [static] says so. */
-private fun BytecodePatchContext.requireReadable(field: FieldReference, what: String, static: Boolean) {
+private fun requireReadable(field: FieldReference, what: String, static: Boolean) {
     requirePublicType(field.definingClass, what)
     val declared = classDefBy(field.definingClass).fields.singleOrNull { it.name == field.name && it.type == field.type }
         ?: throw PatchException("$PATCH: ${smali(field)}, $what, isn't declared there")
@@ -604,7 +606,7 @@ private fun BytecodePatchContext.requireReadable(field: FieldReference, what: St
  * Throws unless [call] names a public class and resolves to a public method, declared there or in
  * one of its superclasses, as the runtime finds it.
  */
-private fun BytecodePatchContext.requireCallable(call: MethodReference, what: String) {
+private fun requireCallable(call: MethodReference, what: String) {
     requirePublicType(call.definingClass, what)
     var type: String? = call.definingClass
     while (type != null && type != OBJECT) {
@@ -816,7 +818,7 @@ internal fun entityGroupLineSmali(rows: EntityGroupRows, tail: String): String {
  * Groups tab draws every one (#683). D8 builds the stub's `return null` in two registers, so it's
  * replaced by one with [GROUP_LINE_REGISTERS].
  */
-internal fun BytecodePatchContext.fillGroupLine(rows: GroupLines) {
+internal fun fillGroupLine(rows: GroupLines) {
     val tail = templateTailSmali(rows.pages, templateRows(rows.pages))
     val order = mutableClassDefBy(GROUP_SEARCH_ORDER_CLASS)
     val stubbed = order.methods.singleOrNull {
@@ -829,7 +831,7 @@ internal fun BytecodePatchContext.fillGroupLine(rows: GroupLines) {
     ).toMutable()
     if (!order.methods.remove(stubbed)) throw PatchException("$GROUP_SEARCH_ORDER_CLASS->$GROUP_LINE_STUB couldn't be replaced")
     order.methods.add(line)
-    line.addInstructionsWithLabels(
+    line.addInstructions(
         0,
         when (rows) {
             is GroupRows -> groupLineSmali(rows, tail)

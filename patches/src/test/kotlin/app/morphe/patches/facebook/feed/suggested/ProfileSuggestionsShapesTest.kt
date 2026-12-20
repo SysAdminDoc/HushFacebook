@@ -209,7 +209,7 @@ class ProfileSuggestionsShapesTest {
     fun `the patch finds the section and has its builder answer an empty Children while the carousel goes`() {
         val original = builder()
         val context = PatchContexts.of(listOf(baseClass(), childrenClass(), sectionClass(constructor(), original)))
-        context.hideProfileSuggestions()
+        hideProfileSuggestions()
         val hooked = context.mutableClassDefBy(section).methods.single { it.name == "A1S" }
         val own = original.implementation!!.instructions.map { it.opcode }
 
@@ -243,11 +243,11 @@ class ProfileSuggestionsShapesTest {
         val extension = sectionClass(builder(definingClass = "Lapp/morphe/extension/facebook/feed/Stand;"),
             type = "Lapp/morphe/extension/facebook/feed/Stand;")
         val context = PatchContexts.of(listOf(baseClass(), childrenClass(), sectionClass(constructor(), builder()), extension))
-        assertEquals(section, context.profileSuggestionSection().builder.definingClass)
+        assertEquals(section, profileSuggestionSection().builder.definingClass)
     }
 
     private fun refusal(vararg classes: ClassDef): String =
-        assertThrows(PatchException::class.java) { PatchContexts.of(classes.toList()).profileSuggestionSection() }.message!!
+        assertThrows(PatchException::class.java) { PatchContexts.of(classes.toList()).run { profileSuggestionSection() } }.message!!
 
     @Test
     fun `the patch stops when the evidence isn't all there`() {

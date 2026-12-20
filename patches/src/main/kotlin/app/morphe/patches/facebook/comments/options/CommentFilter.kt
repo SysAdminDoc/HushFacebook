@@ -5,9 +5,8 @@
 package app.morphe.patches.facebook.comments.options
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -368,7 +367,7 @@ private fun refreshListMethod(filter: CommentFilter, registers: Int, build: Stri
     null,
     MutableMethodImplementation(registers),
 ).toMutable().apply {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             const/4 v0, 0x0
@@ -410,7 +409,7 @@ internal fun redrawsHelper(filter: CommentFilter): MutableMethod {
         null,
         MutableMethodImplementation(6),
     ).toMutable().apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 const/4 v0, 0x0
@@ -446,7 +445,7 @@ internal fun MutableMethod.handOverList() {
 
 /** First thing in the state's apply: the filter's update returns at once, and any other goes on to Facebook's code. */
 internal fun MutableMethod.skipRefreshUpdate(filter: CommentFilter) {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, p1
@@ -468,7 +467,7 @@ internal fun MutableMethod.holdPaging(filter: CommentFilter) {
     val field = filter.autoPaging.smali()
     val read = implementation!!.instructions.indexOfFirst { it.opcode == Opcode.IGET_BOOLEAN && it.field()?.smali() == field }
     val value = getInstruction<TwoRegisterInstruction>(read).registerA
-    addInstructionsWithLabels(
+    addInstructions(
         read + 1,
         """
             if-eqz v$value, :keep
@@ -492,7 +491,7 @@ internal fun redrawsHelperCall(filter: CommentFilter) = "${filter.equal.defining
  * a range, and a yes answers "not equal". A no goes on to Facebook's code.
  */
 internal fun MutableMethod.askRedraws(ask: String) {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { p0 .. p1 }, $ask
@@ -506,7 +505,7 @@ internal fun MutableMethod.askRedraws(ask: String) {
 }
 
 /** Every hook and helper of the filter, each on its method as the patch found it. */
-internal fun BytecodePatchContext.filterComments(filter: CommentFilter) {
+internal fun filterComments(filter: CommentFilter) {
     fun mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single { it.descriptor() == method.descriptor() }
     mutable(filter.build).holdPaging(filter)
     mutable(filter.build).handOverList()

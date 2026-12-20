@@ -7,10 +7,11 @@ package app.morphe.patches.facebook.comments.options
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.comments.summaries.descriptor
@@ -557,7 +558,7 @@ private fun chainedCommentBar(owner: ClassDef, render: Method, at: Int): Chained
  * and the list reads that same band height exactly once. Every register the hooks name is checked
  * here, so a refusal leaves Facebook's code untouched.
  */
-internal fun BytecodePatchContext.videoCommentBand(): VideoCommentBand {
+internal fun videoCommentBand(): VideoCommentBand {
     val bars = classDefByStrings(VIDEO_COMMENT_BAR, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.map { it.type }.toSet()
     if (bars.isEmpty()) refuse("no class names \"$VIDEO_COMMENT_BAR\"")
@@ -683,7 +684,7 @@ internal fun BytecodePatchContext.videoCommentBand(): VideoCommentBand {
  * extension first thing that a render starts, and right after the pick which bar it got back for
  * which config, so a viewer whose pick keeps another bar keeps its band.
  */
-internal fun BytecodePatchContext.dropVideoCommentBand(band: VideoCommentBand) {
+internal fun dropVideoCommentBand(band: VideoCommentBand) {
     // Read from the untouched root, where videoCommentBand checked it.
     val free = if (band.jumps) commentBarAnswer(band.root, band.at, band.bar) else null
     if (free == null) mutableClassDefBy(band.owner.type).findMutableMethodOf(band.builder).dropVideoCommentBar(band.at)
@@ -717,7 +718,7 @@ internal fun BytecodePatchContext.dropVideoCommentBand(band: VideoCommentBand) {
  */
 internal fun MutableMethod.dropVideoCommentBar(at: Int) {
     val free = commentBarAnswer(this, at)
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             invoke-static {}, $DROPS_SHORTS_COMMENT_BAR
@@ -736,7 +737,7 @@ internal fun MutableMethod.dropVideoCommentBar(at: Int) {
  * (arm64 `LX/087O;->render` 560) brings. The answer goes in [free], which nothing reads after the goto.
  */
 internal fun MutableMethod.dropVideoCommentBarJump(at: Int, bar: Int, free: Int) {
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             invoke-static {}, $DROPS_SHORTS_COMMENT_BAR

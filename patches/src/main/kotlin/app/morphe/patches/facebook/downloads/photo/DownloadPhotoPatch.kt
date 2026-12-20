@@ -4,9 +4,9 @@
  */
 package app.morphe.patches.facebook.downloads.photo
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.downloads.video.GRAPHQL_STORY_ATTACHMENT
@@ -23,7 +23,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -121,7 +120,7 @@ val downloadPhotoPatch = patch(
         postMenuSheetHookPatch, videoStartsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // The post menu's anchors are found before either hook goes in, so a build without one
         // fails whole instead of keeping the photo hooks with no switch in settings.
         val addPostMenuItem = postMenuPhotoItem()
@@ -145,7 +144,7 @@ val downloadPhotoPatch = patch(
  * Finds the post menu's Save photo item, which the extension shows only while its switch is on.
  * Nothing changes until the step it returns runs.
  */
-internal fun BytecodePatchContext.postMenuPhotoItem(): () -> Unit {
+internal fun postMenuPhotoItem(): () -> Unit {
     val menu = postMenu()
     val subattachments = graphQlGetter(GRAPHQL_STORY_ATTACHMENT, IMMUTABLE_LIST, SUBATTACHMENTS_FIELD, "subattachments")
     val helper = postMenuHelper(
@@ -158,7 +157,7 @@ internal fun BytecodePatchContext.postMenuPhotoItem(): () -> Unit {
 }
 
 /** Puts the switch on every photo-menu read of `can_viewer_download` and wraps Save photo's action. */
-internal fun BytecodePatchContext.unlockPhotoSave() {
+internal fun unlockPhotoSave() {
     val gated = mutableListOf<Pair<String, String>>()
     val actions = mutableListOf<Pair<String, String>>()
     // Every gate checks the literal Video type. getBooleanValue is common across unrelated

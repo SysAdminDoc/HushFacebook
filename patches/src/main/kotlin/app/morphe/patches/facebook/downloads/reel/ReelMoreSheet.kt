@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.downloads.reel
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -94,7 +96,7 @@ internal class MoreSheet(
     val clearModeIcon: FieldReference,
 )
 
-internal fun BytecodePatchContext.moreSheet(patch: String): MoreSheet {
+internal fun moreSheet(patch: String): MoreSheet {
     val (rowClass, rowMethod) = classDefByStrings(CLEAR_MODE_ROW, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter { holds(it, CLEAR_MODE_ROW) }.map { classDef to it } }
@@ -230,7 +232,7 @@ internal fun rowArguments(rowParameters: List<String>, click: String, icon: Stri
  * Makes the extension class [handlerType] take the row's click interface by name, with the
  * interface's one method calling the handler's `run()`. Done once, however many patches ask.
  */
-internal fun BytecodePatchContext.implementClick(sheet: MoreSheet, handlerType: String) {
+internal fun implementClick(sheet: MoreSheet, handlerType: String) {
     val handler = mutableClassDefBy(handlerType)
     if (sheet.click !in handler.interfaces) handler.interfaces.add(sheet.click)
     if (handler.methods.none { it.name == sheet.clickMethod && it.parameterTypes.isEmpty() }) {
@@ -265,7 +267,7 @@ internal fun Method.testsForNull(index: Int): Boolean {
  * @param storyType the reel's props type the sidebar hands its handlers. The builder takes none on
  *        the builds so far, and then the handler gets null and names the file by the video id.
  */
-internal fun BytecodePatchContext.addDownloadRow(
+internal fun addDownloadRow(
     patch: String,
     sheet: MoreSheet,
     scopedType: String,

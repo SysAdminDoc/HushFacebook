@@ -8,7 +8,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
-import app.morphe.util.executeBytecode
 
 /** Why the post menu sheet hook stayed out of this build, or null when it went in. */
 internal var postMenuSheetMissing: String? = null
@@ -30,7 +29,7 @@ internal var postMenuSheetMissing: String? = null
 internal val postMenuSheetHookPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         postMenuSheetMissing = try {
             val sheet = findPostMenuSheet()
             hookPostMenuSheet(sheet)

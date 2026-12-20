@@ -5,10 +5,10 @@
 package app.morphe.patches.facebook.feed.autotranslation
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -211,7 +211,7 @@ private val LINK_VIRTUALS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_R
  * unless each part is there exactly once. Changes nothing. [classOf] reads a class of the APK, for
  * a builder that keeps the click id itself (589).
  */
-internal fun BytecodePatchContext.findCommentTranslationLink(
+internal fun findCommentTranslationLink(
     bodyType: String,
     classOf: (String) -> ClassDef? = { classDefByOrNull(it) },
 ): CommentTranslationLink {
@@ -327,7 +327,7 @@ internal fun BytecodePatchContext.findCommentTranslationLink(
  * it does for a comment with no link, and on a no it picks the wording as before. The call goes in
  * at the pick's control flow label, so both branches that land there reach it.
  */
-internal fun BytecodePatchContext.hookCommentTranslationLink(link: CommentTranslationLink) {
+internal fun hookCommentTranslationLink(link: CommentTranslationLink) {
     val body = mutableClassDefBy(link.body)
     val render = body.findMutableMethodOf(link.render)
     val code = render.implementation!!.instructions.toList()
@@ -406,7 +406,7 @@ internal fun tapHelper(link: CommentTranslationLink): MutableMethod = ImmutableM
     null,
     MutableMethodImplementation(6),
 ).toMutable().apply {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             const/4 v0, 0x0

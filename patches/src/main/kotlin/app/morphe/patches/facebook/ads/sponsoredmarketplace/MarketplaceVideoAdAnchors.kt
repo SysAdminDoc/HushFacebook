@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.ads.sponsoredmarketplace
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -50,7 +50,7 @@ internal fun draws(method: Method, drawer: VideoAdDrawer): Boolean =
 /** Asks [HIDES_VIDEO_AD] first thing and returns null, so nothing is drawn, on a yes. */
 internal fun MutableMethod.drawNothingWhenHidden() {
     if (localRegisterCount() < 1) throw PatchException("$PATCH: $definingClass->$name has no local register")
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $HIDES_VIDEO_AD

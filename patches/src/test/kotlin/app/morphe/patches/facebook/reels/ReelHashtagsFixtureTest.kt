@@ -101,7 +101,7 @@ class ReelHashtagsFixtureTest {
                 }
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
-                val caption = context.findCaptionBuild()
+                val caption = findCaptionBuild()
                 val original = caption.builder.code()
                 val put = original[caption.textIndex]
                 assertEquals("$name: the caption goes into the builder first", Opcode.IPUT_OBJECT, put.opcode)
@@ -150,7 +150,7 @@ class ReelHashtagsFixtureTest {
                     patched.filterIndexed { at, _ -> at > 1 && at != caption.textIndex + 3 }.map { it.opcode })
 
                 // The dark box behind an open caption still finds the same build, three instructions on.
-                val after = context.findCaptionBuild()
+                val after = findCaptionBuild()
                 assertEquals("$name: the caption's put", caption.textIndex + 2, after.textIndex)
                 assertEquals("$name: the caption's build", caption.buildIndex + 3, after.buildIndex)
                 checked += version
@@ -342,7 +342,7 @@ class ReelHashtagsFixtureTest {
                 // Read off the unpatched dex: the one method naming the description that puts a text into the
                 // caption builder's text field, once or twice, and labels its row once.
                 val before = PatchContexts.of(classes)
-                val text = before.findCaptionBuild().text
+                val text = findCaptionBuild().text
                 val renders = descriptions.classes.flatMap { owner ->
                     owner.methods.filter { descriptions.names(it) && textPuts(it, text).isNotEmpty() }
                 }
@@ -453,7 +453,7 @@ class ReelHashtagsFixtureTest {
 
                 // Read off the unpatched dex: the parameters the builder takes the caption (the value its text
                 // field gets) and the label (the one it reads as a string) in.
-                val caption = PatchContexts.of(classes).findCaptionBuild()
+                val caption = PatchContexts.of(classes).run { findCaptionBuild() }
                 val builderCode = caption.builder.code()
                 val put = builderCode[caption.textIndex] as TwoRegisterInstruction
                 val textParameter = parameterAt(caption.builder, builderCode, caption.textIndex, put.registerA)

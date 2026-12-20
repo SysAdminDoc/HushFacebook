@@ -59,8 +59,8 @@ class LiveCommentBarFixtureTest {
                 assertTrue("$name: the bar's constructor has no return", returns.isNotEmpty())
 
                 val context = PatchContexts.of(classes.values.toList())
-                assertEquals("$name: the patch found another bar", bar.type, context.liveBar { error("$name: $it") }!!.bar.type)
-                context.hideLiveCommentBar("test")
+                assertEquals("$name: the patch found another bar", bar.type, liveBar { error("$name: $it") }!!.bar.type)
+                hideLiveCommentBar("test")
                 val patched = context.mutableClassDefBy(bar.type).methods
                     .single { it.name == init.name && it.parameterTypes == init.parameterTypes }
                     .implementation!!.instructions.toList()

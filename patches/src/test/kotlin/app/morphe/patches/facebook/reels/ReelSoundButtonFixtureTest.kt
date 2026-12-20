@@ -382,20 +382,20 @@ class ReelSoundButtonFixtureTest {
         val renderOf = { context.mutableClassDefBy(sidebar.type).methods.single { isCalledBy(it, originalRender) } }
         // The layout's flag is read where the side column is rendered: the builder on 585, the method
         // handing it the scoped context on the Android 9 build.
-        val (layoutOwner, layoutRender) = context.sidebarRender(originalRender, name)
+        val (layoutOwner, layoutRender) = sidebarRender(originalRender, name)
         val rendersItself = layoutRender === originalRender
         assertEquals("$name: whether the builder renders itself", name !in renderedApart, rendersItself)
         val layoutBefore = unpadded(layoutRender.code()).size
         val renderedBy = { context.mutableClassDefBy(layoutOwner).methods.single { isCalledBy(it, layoutRender) } }
         // 588's Android 9 build reads the flag in the builder, which its render only hands its fields to.
-        val layoutInBuilder = !rendersItself && context.sidebarLayoutMethod(layoutRender, originalRender) === originalRender
+        val layoutInBuilder = !rendersItself && sidebarLayoutMethod(layoutRender, originalRender) === originalRender
         val layoutOf = if (layoutInBuilder) renderOf else renderedBy
 
         val controlsSite = hideReelSoundButton()
         val footerSite = hideReelFooterSoundButton()
-        if (downloadFirst) context.hookSidebarLayout(layoutOf(), VERTICAL_UFI)
+        if (downloadFirst) hookSidebarLayout(layoutOf(), VERTICAL_UFI)
         context.moveReelSpeakerAboveMenu(footerSite, controlsSite)
-        if (!downloadFirst) context.hookSidebarLayout(layoutOf(), VERTICAL_UFI)
+        if (!downloadFirst) hookSidebarLayout(layoutOf(), VERTICAL_UFI)
 
         // The layout's flag passes through both, back to back, and only through them.
         val layoutCode = layoutOf().code()

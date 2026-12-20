@@ -5,7 +5,8 @@
 package app.morphe.patches.facebook.comments.options
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.patchLog
@@ -61,7 +62,7 @@ internal fun liveBarConstructor(classDef: ClassDef, composer: String): Method? =
 internal class LiveBar(val composer: ClassDef, val bar: ClassDef, val init: Method)
 
 /** The [LiveBar], or null with why in [why]. */
-internal fun BytecodePatchContext.liveBar(why: (String) -> Unit): LiveBar? {
+internal fun liveBar(why: (String) -> Unit): LiveBar? {
     val composers = classDefByStrings(LIVE_COMPOSER_TAG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }.filter(::isLiveComposer)
     val composer = composers.singleOrNull()
@@ -76,7 +77,7 @@ internal fun BytecodePatchContext.liveBar(why: (String) -> Unit): LiveBar? {
 }
 
 /** Every return of the bar's constructor first hands the bar to the extension. */
-internal fun BytecodePatchContext.hideLiveCommentBar(patch: String) {
+internal fun hideLiveCommentBar(patch: String) {
     val found = liveBar { why -> patchLog.warning("$patch: $why. Hide the live video comment bar does nothing in this build") }
         ?: return
     val method = mutableClassDefBy(found.bar.type).findMutableMethodOf(found.init)

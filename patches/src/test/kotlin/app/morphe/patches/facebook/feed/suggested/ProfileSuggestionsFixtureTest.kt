@@ -86,7 +86,7 @@ class ProfileSuggestionsFixtureTest {
 
                 // The hook as the patch puts it in, on this build's own classes.
                 val context = PatchContexts.of(listOf(section, base, list))
-                context.hideProfileSuggestions()
+                hideProfileSuggestions()
                 val hooked = context.mutableClassDefBy(section.type).methods.single {
                     it.name == builder.name && it.returnType == builder.returnType &&
                         it.parameterTypes.map(Any::toString) == builder.parameterTypes.map(Any::toString)

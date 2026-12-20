@@ -8,10 +8,10 @@
 package app.morphe.patches.facebook.ads.sponsoredreels
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
@@ -83,7 +83,7 @@ internal class ReelPages(
 }
 
 /** The reel page methods, resolved for [patch], whose name goes in any refusal. */
-internal fun BytecodePatchContext.reelPages(patch: String): ReelPages {
+internal fun reelPages(patch: String): ReelPages {
     val adTask = SfdAdInsertFingerprint.method.definingClass
     val taken = mutableClassDefBy(adTask).methods
         .filter { it.name == "<init>" }
@@ -190,7 +190,7 @@ internal fun BytecodePatchContext.reelPages(patch: String): ReelPages {
 internal fun MutableMethod.dropItemFirst(className: String, filter: String = AD_FILTER, patch: String = SPONSORED_REELS_PATCH) {
     if (returnType != "V") throw PatchException("$patch: $definingClass->$name answers $returnType, not void")
     val (copy, label) = freeLocalsAt(patch, 0, 2)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v$copy, ${parameterRegister(0)}

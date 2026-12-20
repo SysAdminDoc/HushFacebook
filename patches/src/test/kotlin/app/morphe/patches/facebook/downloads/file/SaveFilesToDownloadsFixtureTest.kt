@@ -59,7 +59,7 @@ class SaveFilesToDownloadsFixtureTest {
                 val holders = FixtureDex.classesHolding(bundle, NON_HTTP_FILE)
                 assertTrue("$name: nothing logs \"$NON_HTTP_FILE\"", holders.isNotEmpty())
                 val context = PatchContexts.of(holders)
-                val file = context.findFileRequest()
+                val file = findFileRequest()
                 val where = "$name ${file.method.definingClass}->${file.method.name}"
                 val stock = file.method.body()
 
@@ -79,10 +79,10 @@ class SaveFilesToDownloadsFixtureTest {
                     (made as OneRegisterInstruction).registerA, file.request)
 
                 assertThrows("$name: a build with no such method must refuse the patch", PatchException::class.java) {
-                    PatchContexts.of(emptyList()).findFileRequest()
+                    PatchContexts.of(emptyList()).run { findFileRequest() }
                 }
 
-                context.hookFileRequest(file)
+                PatchContexts.within(context) { hookFileRequest(file) }
                 val after = context.mutableClassDefBy(file.method.definingClass).methods.single {
                     it.name == file.method.name && it.returnType == file.method.returnType && it.shape() == file.method.shape()
                 }.body()

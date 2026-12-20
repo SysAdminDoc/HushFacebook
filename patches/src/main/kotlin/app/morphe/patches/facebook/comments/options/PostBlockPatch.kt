@@ -5,9 +5,9 @@
 package app.morphe.patches.facebook.comments.options
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -22,7 +22,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.resignedtrust.FB_USER_SESSION
 import app.morphe.patches.facebook.misc.resignedtrust.sessionLookup
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
@@ -63,7 +62,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 internal val postBlockPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         try {
             addPostBlock()
         } catch (failure: PatchException) {
@@ -75,7 +74,7 @@ internal val postBlockPatch = patch {
     }
 }
 
-private fun BytecodePatchContext.addPostBlock() {
+private fun addPostBlock() {
     val block = blockHelper(
         blockHolders(BLOCK_SHEET_QUERY).flatMap { holder -> holder.methods.filter { holdsString(it, BLOCK_SHEET_QUERY) } },
         { type -> classDefByOrNull(type) },
@@ -137,7 +136,7 @@ internal fun postBlockHelper(menu: PostMenu, block: BlockHelper): MutableMethod 
     null,
     MutableMethodImplementation(6 + 3),
 ).toMutable().apply {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             if-eqz p2, :none

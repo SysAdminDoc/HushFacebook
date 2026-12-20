@@ -114,7 +114,7 @@ class CommentEmojiFixtureTest {
 
                 // Negative control: without the stickers' page the opener is left alone, and the flag is still hooked.
                 val partial = PatchContexts.of((openers + flags + providers).distinctBy { it.type })
-                partial.plainCommentEmoji("test")
+                plainCommentEmoji("test")
                 assertEquals("$name: the opener was hooked with no stickers' page to lay the emoji over",
                     opener.method.code().unpadded(),
                     partial.mutableClassDefBy(opener.method.definingClass).methods.single { it.same(opener.method) }.code().unpadded())
@@ -123,7 +123,7 @@ class CommentEmojiFixtureTest {
 
                 val classes: List<ClassDef> = (openers + flags + providers + page).distinctBy { it.type }
                 val context = PatchContexts.of(classes)
-                context.plainCommentEmoji("test")
+                plainCommentEmoji("test")
                 fun patched(method: Method) = context.mutableClassDefBy(method.definingClass).methods.single { it.same(method) }.code()
 
                 // The opener: the comment box goes to the extension right after the opener reads it from its manager.

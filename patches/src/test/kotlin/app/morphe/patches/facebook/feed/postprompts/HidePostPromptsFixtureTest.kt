@@ -101,7 +101,7 @@ class HidePostPromptsFixtureTest {
                 val context = PatchContexts.of(
                     listOf(component, plugin, pickerClass) + textPlugins.values + ExtensionDex.classDef(SETTINGS_STATUS),
                 )
-                context.hidePromptChecks()
+                hidePromptChecks()
                 enableStatus("postPrompts")
 
                 val pickerPatched = context.mutableClassDefBy(picker.definingClass).methods.single {

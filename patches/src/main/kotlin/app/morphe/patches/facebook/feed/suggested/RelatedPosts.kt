@@ -4,10 +4,11 @@
  */
 package app.morphe.patches.facebook.feed.suggested
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.comments.summaries.POST_SOCKET
@@ -63,23 +64,23 @@ internal const val HOLDS_RELATED_POSTS = "$EXTENSION_PACKAGE/feed/RelatedPosts;-
 internal const val KEEPS_OUT_OF_REQUEST = "$EXTENSION_PACKAGE/feed/RelatedPosts;->keepsOutOfRequest()Z"
 
 /** Hooks the check of the socket under a post's buttons, so the Related posts plugin can be left out. */
-internal fun BytecodePatchContext.hookRelatedPosts() {
+internal fun hookRelatedPosts() {
     hookSocket(POST_SOCKET, RELATED_POSTS)
 }
 
 /** Hooks the check of the comment screen's bottom socket, so its Related posts plugin can be left out. */
-internal fun BytecodePatchContext.hookRelatedPostsAfterComments() {
+internal fun hookRelatedPostsAfterComments() {
     hookSocket(COMMENT_BOTTOM_SOCKET, RELATED_AFTER_COMMENTS)
 }
 
-private fun BytecodePatchContext.hookSocket(name: String, plugin: String) {
+private fun hookSocket(name: String, plugin: String) {
     val socket = pluginSocket(name, plugin, patch = PATCH)
     mutableClassDefBy(socket.check.definingClass).methods.single { it.descriptor() == socket.check.descriptor() }
         .holdSummaries(socket.table, HOLDS_RELATED_POSTS, PATCH)
 }
 
 /** Has the request's plugin answer no while the switch is on, so the list isn't asked for. */
-internal fun BytecodePatchContext.hookRelatedPostsRequest() {
+internal fun hookRelatedPostsRequest() {
     val plugin = classDefByOrNull(RELATED_REQUEST) ?: throw PatchException("$PATCH: $RELATED_REQUEST isn't in this APK")
     val decider = requestDecider(plugin)
     mutableClassDefBy(plugin.type).methods.single { it.descriptor() == decider.descriptor() }.answerNoWhenKept()
@@ -98,7 +99,7 @@ internal fun requestDecider(plugin: ClassDef): Method {
 /** First thing in the decider: a yes from [KEEPS_OUT_OF_REQUEST] answers no, otherwise it runs as written. */
 internal fun MutableMethod.answerNoWhenKept() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $KEEPS_OUT_OF_REQUEST

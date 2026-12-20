@@ -142,7 +142,7 @@ class PreSearchSectionsShapesTest {
 
     private fun hooked(itemCase: Method, extra: List<ClassDef> = emptyList()): List<Instruction> {
         val context = PatchContexts.of(listOf(sectionClass(itemCase), listClass()) + extra)
-        context.hookPreSearchSections()
+        hookPreSearchSections()
         return context.mutableClassDefBy(section).methods.single { it.name == itemCase.name }.implementation!!.instructions.toList()
     }
 
@@ -217,7 +217,7 @@ class PreSearchSectionsShapesTest {
 
     private fun hookedHead(itemCase: Method, extra: List<ClassDef> = emptyList(), name: String = PRE_SEARCH_HEAD): List<Instruction> {
         val context = PatchContexts.of(listOf(headClass(itemCase, name), listClass()) + extra)
-        context.hookPreSearchHead()
+        hookPreSearchHead()
         return context.mutableClassDefBy(head).methods.single { it.name == "A0T" }.implementation!!.instructions.toList()
     }
 
@@ -315,7 +315,7 @@ class PreSearchSectionsShapesTest {
 
     private fun hookedQuery(classes: List<ClassDef>): List<Instruction> {
         val context = PatchContexts.of(classes + listClass())
-        context.hookPreSearchQuery()
+        hookPreSearchQuery()
         return context.mutableClassDefBy(query).methods.single().implementation!!.instructions.toList()
     }
 
@@ -330,7 +330,7 @@ class PreSearchSectionsShapesTest {
 
     @Test
     fun `584's query hands over the node it reads inline`() {
-        val site = PatchContexts.of(listOf(queryClass(queryBody(query, inlineRead())))).preSearchQuerySites(entry).single()
+        val site = PatchContexts.of(listOf(queryClass(queryBody(query, inlineRead())))).run { preSearchQuerySites(entry) }.single()
         assertEquals(listOf(4, 3, tree), listOf(site.test, site.node, site.type))
         assertQueryHook(hookedQuery(listOf(queryClass(queryBody(query, inlineRead())))), 4, tree)
         // Without a cast the call's own answer type is what goes back.
@@ -346,7 +346,7 @@ class PreSearchSectionsShapesTest {
     @Test
     fun `587's callback hands over the node at each inlined loop`() {
         val context = PatchContexts.of(listOf(queryClass(queryCallback()), accessorClass()))
-        assertEquals("both loops are sites", listOf(2, 6), context.preSearchQuerySites(entry).map { it.test }.sorted())
+        assertEquals("both loops are sites", listOf(2, 6), preSearchQuerySites(entry).map { it.test }.sorted())
         val code = hookedQuery(listOf(queryClass(queryCallback()), accessorClass()))
         // The second loop's hook went in first, so the first keeps its index and the second moved by three.
         assertQueryHook(code, 2, queryNode)
@@ -360,7 +360,7 @@ class PreSearchSectionsShapesTest {
         // builder, a body that answers something (a loop body and a result callback answer nothing),
         // the accessor being the entry class's (the section and the head read that one), and another
         // method of its interface.
-        fun sites(vararg classes: ClassDef) = PatchContexts.of(classes.toList()).preSearchQuerySites(entry).size
+        fun sites(vararg classes: ClassDef) = PatchContexts.of(classes.toList()).run { preSearchQuerySites(entry) }.size
         assertEquals(0, sites(queryClass(queryBody(query, inlineRead(key = "node".hashCode())))))
         assertEquals(0, sites(queryClass(queryBody(query, inlineRead(), list = "Ljava/util/ArrayList;"))))
         assertEquals(0, sites(queryClass(queryBody(query, inlineRead(), returns = "Ljava/lang/Object;"))))
@@ -404,7 +404,7 @@ class PreSearchSectionsShapesTest {
         val site = listSites(renderCase()).single()
         assertEquals(listOf<Any>("A0l", 1, 1, 0), listOf(site.method.name, site.read, site.list, site.scratch))
         val context = PatchContexts.of(listOf(sectionClass(accessorItemCase(), listOf(renderCase())), listClass()))
-        context.hookPreSearchList()
+        hookPreSearchList()
         val code = context.mutableClassDefBy(section).methods.single { it.name == "A0l" }.implementation!!.instructions.toList()
         assertEquals("the accessor's name in the asked register", listOf(Opcode.CONST_STRING, 0),
             listOf(code[2].opcode, (code[2] as OneRegisterInstruction).registerA))
@@ -436,7 +436,7 @@ class PreSearchSectionsShapesTest {
         val context = PatchContexts.of(listOf(
             sectionClass(accessorItemCase(), listOf(renderCase(), renderCase(name = "A0m"))), listClass(),
         ))
-        val refusal = assertThrows(PatchException::class.java) { context.hookPreSearchList() }
+        val refusal = assertThrows(PatchException::class.java) { hookPreSearchList() }
         assertTrue(refusal.message, refusal.message!!.contains("2 places"))
     }
 

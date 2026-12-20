@@ -160,7 +160,7 @@ class ReactionsOnLikeButtonFixtureTest {
                 val pool = (listOfNotNull(plugin, found.look, classOf(found.drawableIcon), rendererClass, siteClass, reactionClass) +
                     sizers + counted + glyphPool).distinctBy { it.type }
                 val context = PatchContexts.of(pool)
-                context.reactionsOnLikeButton()
+                reactionsOnLikeButton()
 
                 // The look helper: static, (look, reaction) -> look, asking whether to note the icon first.
                 val patchedPlugin = context.mutableClassDefBy(LIKE_BUTTON_PLUGIN)

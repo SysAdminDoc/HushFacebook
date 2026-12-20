@@ -5,10 +5,11 @@
 package app.morphe.patches.facebook.ads.sponsoredreels
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -52,7 +53,7 @@ internal fun callsProfileReelAdBuilder(method: Method, builder: Method): Boolean
  * Every method that sends [PROFILE_REELS_ADS]: the callers of the one method building it. Each has to
  * return nothing, since holding the query means returning before it goes out.
  */
-internal fun BytecodePatchContext.profileReelAdFetches(): List<MutableMethod> {
+internal fun profileReelAdFetches(): List<MutableMethod> {
     val holding = classDefByStrings(PROFILE_REELS_ADS, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { holder -> holder.methods.filter { holdsString(it, PROFILE_REELS_ADS) } }
@@ -81,7 +82,7 @@ internal fun BytecodePatchContext.profileReelAdFetches(): List<MutableMethod> {
  */
 internal fun MutableMethod.holdProfileReelAdsFirst() {
     requireLocals(SPONSORED_REELS_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $HOLD_PROFILE_REEL_ADS

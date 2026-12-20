@@ -65,13 +65,13 @@ class CommentTextTapFixtureTest {
                 )
                 assertNull("$name: a flyout context found in params without one", flyoutContextField(bare))
                 val untouched = PatchContexts.of(listOf(bare, host))
-                untouched.keepCommentsClosedOnTextTap("test")
+                keepCommentsClosedOnTextTap("test")
                 assertEquals("$name: the patch changed a launcher it couldn't read the params of", stock.map { it.opcode },
                     untouched.mutableClassDefBy(host.type).methods.single { isPopoverLauncher(it) }
                         .implementation!!.instructions.map { it.opcode })
 
                 val context = PatchContexts.of(listOf(params, host))
-                context.keepCommentsClosedOnTextTap("test")
+                keepCommentsClosedOnTextTap("test")
                 val patched = context.mutableClassDefBy(host.type).methods.single { isPopoverLauncher(it) }
                     .implementation!!.instructions.toList()
                 assertEquals("$name: the hook's instructions", hookOpcodes, patched.take(hookOpcodes.size).map { it.opcode })

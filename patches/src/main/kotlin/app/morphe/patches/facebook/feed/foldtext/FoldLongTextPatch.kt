@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.feed.foldtext
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.ads.affiliate.FB_USER_SESSION
@@ -36,7 +37,6 @@ import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.containsLiteralInstruction
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.readsAfter
 import app.morphe.util.writersReaching
@@ -117,7 +117,7 @@ val foldLongTextPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("foldLongText")
         // Every place is found before any is changed, so a build missing one keeps Facebook's as it is.
         val inserts = findPostFolds() + findHoistedPost() + findCommentFold() + findCaptionFolds()
@@ -170,7 +170,7 @@ internal fun lineLimitShaped(call: MethodReference) =
     call.returnType == "I" && call.parameterTypes.size >= 2 && call.parameterTypes[0].toString() == FB_USER_SESSION &&
         call.parameterTypes.any { it.toString() == GRAPHQL_STORY }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
 
 private fun where(method: Method) = "${method.definingClass}->${method.name}"
@@ -285,7 +285,7 @@ private fun fixedCutHook(method: Method, code: List<Instruction>, at: Int): Fold
  * ([postTextCutter], `LX/047J;->A06`), where both ways make their config and join at one cut.
  * 589's builder joins its own two ways at one cut the same way ([joinedCut]).
  */
-internal fun BytecodePatchContext.findPostFolds(): List<FoldInsert> {
+internal fun findPostFolds(): List<FoldInsert> {
     val found = findPostTextBuilder(FOLD_PATCH)
     val wrapped = wrappedCutOf(found) != null
     val builder = mutable(postTextCutter(found, FOLD_PATCH))
@@ -356,7 +356,7 @@ internal fun hoistedAnswers(code: List<Instruction>): List<Int> = code.indices.m
  * The hook on the one answer [hoistedAnswers] finds. An int goes back where a boolean was, so
  * everything reading it has to be a check against zero.
  */
-internal fun BytecodePatchContext.findHoistedPost(): FoldInsert {
+internal fun findHoistedPost(): FoldInsert {
     val found = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(ATTACHED_STORY_COMPONENTS)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -382,7 +382,7 @@ internal fun BytecodePatchContext.findHoistedPost(): FoldInsert {
  * extension the comment's text too. That's what the cut taking this config reads, so the register
  * has to hold it already at the factory call.
  */
-internal fun BytecodePatchContext.findCommentFold(): FoldInsert {
+internal fun findCommentFold(): FoldInsert {
     val methods = methodsNaming(COMMENT_TRACE) { it.implementation != null && !isStringTable(it) }
     val found = methods.singleOrNull() ?: refuse("expected one method naming \"$COMMENT_TRACE\", found ${methods.size}")
     val method = mutable(found)
@@ -470,7 +470,7 @@ private fun calledNumber(code: List<Instruction>, flow: ControlFlow, measure: St
  * every call of it from [owner]'s methods (588's Android 9 build moves a component's work into a spec
  * class it holds in a static field, handing it the props).
  */
-private fun BytecodePatchContext.delegatedMeasures(owner: ClassDef, component: String): Map<Method, List<Pair<Method, Int>>> {
+private fun delegatedMeasures(owner: ClassDef, component: String): Map<Method, List<Pair<Method, Int>>> {
     val calls = owner.methods.flatMap { method ->
         val code = method.code()
         code.indices.filter { index ->
@@ -544,7 +544,7 @@ private val ANY_CALLS = setOf(
  * component fills from that same field. 589's Android 9 build (`LX/09Es;->A11`) starts it as what a
  * static int helper answers for that field, its writers at 765 and 2160 meeting at 766.
  */
-internal fun BytecodePatchContext.findCaptionFolds(): List<FoldInsert> {
+internal fun findCaptionFolds(): List<FoldInsert> {
     val components = sendersOf(CAPTION_TOGGLE).flatMap { toggled(it, CAPTION_TOGGLE) }.toSet()
     val component = components.singleOrNull() ?: refuse("expected one component after \"$CAPTION_TOGGLE\", found $components")
     val owner = classDefByOrNull(component) ?: refuse("$component isn't in this build")
@@ -617,7 +617,7 @@ internal fun BytecodePatchContext.findCaptionFolds(): List<FoldInsert> {
 }
 
 /** Adds [inserts], from the last one up in each method, so each index still holds when its turn comes. */
-internal fun BytecodePatchContext.addFolds(inserts: List<FoldInsert>) {
+internal fun addFolds(inserts: List<FoldInsert>) {
     for (inMethod in inserts.groupBy { it.method.toString() }.values) {
         val method = mutable(inMethod.first().method)
         for (insert in inMethod.sortedByDescending { it.index }) {

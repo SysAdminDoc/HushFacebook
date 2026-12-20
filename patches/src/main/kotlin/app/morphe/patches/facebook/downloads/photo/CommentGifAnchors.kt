@@ -5,10 +5,9 @@
 package app.morphe.patches.facebook.downloads.photo
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.comments.options.GRAPHQL_COMMENT
@@ -20,7 +19,6 @@ import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.getFreeRegisterProvider
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -243,28 +241,28 @@ internal fun commentGifPoint(method: Method, attachmentsGetter: String): Comment
 }
 
 /** Finds the comment sheet's render and returns the step that adds Save GIF to it. */
-internal fun BytecodePatchContext.commentSheetGifRow(): () -> Unit = commentSheetRow(PHOTO_PATCH, GIF_ROW_CLICK, GIF_ROW_TITLE)
+internal fun commentSheetGifRow(): () -> Unit = commentSheetRow(PHOTO_PATCH, GIF_ROW_CLICK, GIF_ROW_TITLE)
 
 /**
  * Finds the comment sheet's render and returns the step that adds Save photo to it for a photo
  * comment (#440). Facebook's own row there shows only while a screen reader is on, and the
  * extension answers no row when it does.
  */
-internal fun BytecodePatchContext.commentSheetPhotoRow(): () -> Unit = commentSheetRow(PHOTO_PATCH, PHOTO_ROW_CLICK, PHOTO_ROW_TITLE)
+internal fun commentSheetPhotoRow(): () -> Unit = commentSheetRow(PHOTO_PATCH, PHOTO_ROW_CLICK, PHOTO_ROW_TITLE)
 
 /**
  * Finds the comment sheet's render and returns the step that adds Download any video's Save video
  * to it (#318). It goes at the same point as Save GIF, so with both patches in, whichever runs
  * second puts its row in front of the other's, and each row asks its own switch.
  */
-internal fun BytecodePatchContext.commentSheetVideoRow(): () -> Unit = commentSheetRow(VIDEO_PATCH, VIDEO_ROW_CLICK, VIDEO_ROW_TITLE)
+internal fun commentSheetVideoRow(): () -> Unit = commentSheetRow(VIDEO_PATCH, VIDEO_ROW_CLICK, VIDEO_ROW_TITLE)
 
 /**
  * The comment sheet's render, the class and the method, and the attachments getter it was read
  * through. Refuses, naming [patch], unless exactly one method outside the extension has the shape
  * [commentGifPoint] looks for.
  */
-private fun BytecodePatchContext.commentSheetRender(patch: String): Triple<String, Method, String> {
+private fun commentSheetRender(patch: String): Triple<String, Method, String> {
     val attachmentsGetter = graphQlGetter(GRAPHQL_COMMENT, IMMUTABLE_LIST, ATTACHMENTS_FIELD, "a comment's attachments")
     val found = mutableListOf<Pair<String, Method>>()
     classDefForEachReferencing(types = listOf(GRAPHQL_COMMENT), strings = listOf(COMMENT_SHEET_SOCKET)) { classDef ->
@@ -283,7 +281,7 @@ private fun BytecodePatchContext.commentSheetRender(patch: String): Triple<Strin
  * and [title] describe. Refuses, naming [patch], unless exactly one method outside the extension has
  * the shape [commentGifPoint] looks for. Nothing changes until the step runs.
  */
-private fun BytecodePatchContext.commentSheetRow(patch: String, click: String, title: String): () -> Unit {
+private fun commentSheetRow(patch: String, click: String, title: String): () -> Unit {
     val (owner, holder, attachmentsGetter) = commentSheetRender(patch)
     return {
         val method = mutableClassDefBy(owner).methods.single {
@@ -296,7 +294,7 @@ private fun BytecodePatchContext.commentSheetRow(patch: String, click: String, t
         val wrapper = registers.getFreeRegister4Bit()
         val none = registers.getFreeRegister4Bit()
         val icon = registers.getFreeRegister4Bit()
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             point.insert,
             """
                 move-object/from16 v$action, v${point.comment}
@@ -348,7 +346,7 @@ internal fun commentSheetDialogPoint(method: Method, render: String): Pair<Int, 
  * dismiss. Refuses, naming [patch], unless exactly one method outside the extension has the shape
  * [commentSheetDialogPoint] looks for. Nothing changes until the step runs.
  */
-internal fun BytecodePatchContext.commentSheetDialog(patch: String): () -> Unit {
+internal fun commentSheetDialog(patch: String): () -> Unit {
     val (render) = commentSheetRender(patch)
     val found = mutableListOf<Pair<String, Method>>()
     classDefForEachReferencing(types = listOf(render)) { classDef ->
@@ -379,5 +377,5 @@ internal fun BytecodePatchContext.commentSheetDialog(patch: String): () -> Unit 
  */
 internal val commentSheetDialogPatch = patch {
     dependsOn(facebookExtensionPatch)
-    executeBytecode { commentSheetDialog(SHEET_PATCHES)() }
+    execute { commentSheetDialog(SHEET_PATCHES)() }
 }

@@ -117,7 +117,7 @@ class ReactionPreviewFixtureTest {
                 val rowClasses = FixtureDex.classes(bundle, setOf(rowType) + rowMakers.map { it.definingClass }).values
 
                 val context = PatchContexts.of(listOf(component, facepile, bar, comment, callerClass) + rowClasses)
-                context.hideReactionPreview()
+                hideReactionPreview()
 
                 // The bling bar asks the post question; the facepile asks with its own flag.
                 val barPatched = context.mutableClassDefBy(bar.type).methods.single { isDrawMethod(it, "onDraw") }
@@ -288,7 +288,7 @@ class ReactionPreviewFixtureTest {
 
                 val owner = FixtureDex.classes(bundle, setOf(render.definingClass)).getValue(render.definingClass)
                 val context = PatchContexts.of(listOf(owner))
-                context.hideReactionCount()
+                hideReactionCount()
                 val patched = context.mutableClassDefBy(owner.type).methods.single {
                     it.name == render.name && it.parameterTypes == render.parameterTypes
                 }.implementation!!.instructions.toList()
@@ -347,7 +347,7 @@ class ReactionPreviewFixtureTest {
 
                 val owner = FixtureDex.classes(bundle, setOf(render.definingClass)).getValue(render.definingClass)
                 val context = PatchContexts.of(listOf(owner))
-                context.hideBlingBarCount()
+                hideBlingBarCount()
                 val patched = context.mutableClassDefBy(owner.type).methods.single {
                     it.name == render.name && it.parameterTypes == render.parameterTypes
                 }.implementation!!.instructions.toList()

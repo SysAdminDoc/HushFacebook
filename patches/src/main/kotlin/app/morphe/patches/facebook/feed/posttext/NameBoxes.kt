@@ -5,7 +5,9 @@
 package app.morphe.patches.facebook.feed.posttext
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.isStringTable
 import app.morphe.patches.facebook.feed.methodsNaming
@@ -186,7 +188,7 @@ private fun textPuts(method: Method, text: FieldReference): List<Place> {
  * [TRAY_NAME_KEY] (`LX/07ho;->A00`), so that one is the row ([splitTrays]) and the key it hands over
  * is the table's answer.
  */
-internal fun BytecodePatchContext.findTrayNames(): TrayNames {
+internal fun findTrayNames(): TrayNames {
     val trays = methodsWithString(TRAY_NAME_KEY).filter { loadsString(it, TRAY_TITLE_KEY) }.ifEmpty { splitTrays() }
     val tray = trays.singleOrNull()
         ?: refuse("expected one method drawing the stories row (\"$TRAY_NAME_KEY\", \"$TRAY_TITLE_KEY\"), found ${trays.size}")
@@ -226,7 +228,7 @@ internal fun BytecodePatchContext.findTrayNames(): TrayNames {
  * table for [TRAY_NAME_KEY] in a class that holds [TRAY_TITLE_KEY] in another method, where one method
  * of the class calls both.
  */
-private fun BytecodePatchContext.splitTrays(): List<Method> {
+private fun splitTrays(): List<Method> {
     val titles = methodsWithString(TRAY_TITLE_KEY)
     val hosts = titles.map { it.definingClass }.toSet()
     if (hosts.isEmpty()) return emptyList()
@@ -296,7 +298,7 @@ private fun madeBy(method: Method) = method.implementation!!.instructions.filter
  * (`A07`), hands the built lines to one container made with a Litho style. On 587 on the S22 it only
  * fills the story pager's hidden neighbour card (#490), and it's boxed in case Facebook shows it.
  */
-internal fun BytecodePatchContext.findOpenStoryNames(text: FieldReference): List<Place> {
+internal fun findOpenStoryNames(text: FieldReference): List<Place> {
     val headers = methodsWithString(STORY_TITLE_COMPONENT)
     val makers = headers.filter { loadsString(it, STORY_TITLE_SPEC) }
     if (makers.isEmpty()) refuse("no method makes an open story's title (\"$STORY_TITLE_COMPONENT\", \"$STORY_TITLE_SPEC\")")
@@ -340,7 +342,7 @@ internal fun BytecodePatchContext.findOpenStoryNames(text: FieldReference): List
  * of those header methods says whose props it builds from as it starts, and its first text put is the
  * name.
  */
-internal fun BytecodePatchContext.findReelNames(text: FieldReference): ReelNames {
+internal fun findReelNames(text: FieldReference): ReelNames {
     // 588's Android 9 build asks a string table for the header's name in its constructor (`LX/09GG;`).
     val headers = methodsWithString(POST_HEADER_COMPONENT).filter { it.name == "<init>" }.map { it.definingClass }.toSet()
         .ifEmpty { methodsNaming(POST_HEADER_COMPONENT) { it.name == "<init>" }.map { it.definingClass }.toSet() }
@@ -427,11 +429,11 @@ internal fun findReelNameCuts(reel: ReelNames): List<Place> {
  * The post header's field holding how it's drawn (#533): an enum whose constants include [ON_MEDIA],
  * the look of a header drawn over a feed post's photo or video (588 `LX/09BS;->A02:LX/02ta;`).
  */
-internal fun BytecodePatchContext.findHeaderLook(reel: ReelNames): FieldReference =
+internal fun findHeaderLook(reel: ReelNames): FieldReference =
     lookOf(reel.names.map { it.method.definingClass }.toSet().single())
 
 /** [header]'s field holding how it's drawn ([findHeaderLook]). */
-private fun BytecodePatchContext.lookOf(header: String): FieldReference {
+private fun lookOf(header: String): FieldReference {
     val enums = classDefByOrNull(header)!!.instanceFields.filter { classDefByOrNull(it.type)?.superclass == "Ljava/lang/Enum;" }
     val looks = enums.takeIf { it.size == 1 } ?: enums.filter { field ->
         classDefByOrNull(field.type)!!.methods.any { it.name == "<clinit>" && loadsAny(it, ON_MEDIA) }
@@ -447,7 +449,7 @@ private fun BytecodePatchContext.lookOf(header: String): FieldReference {
  * builder its name through a one-text setter (588 `LX/02tw;->A1s`). Each reads the props' line count
  * once (588 `LX/03GS;->A00:I`).
  */
-internal fun BytecodePatchContext.findFeedNames(text: FieldReference, reel: ReelNames): FeedNames {
+internal fun findFeedNames(text: FieldReference, reel: ReelNames): FeedNames {
     val builds = methodsWithString(FEED_TITLE_TRACE)
     val build = builds.singleOrNull()
         ?: refuse("expected one method building a feed post's name (\"$FEED_TITLE_TRACE\"), found ${builds.size}")
@@ -505,7 +507,7 @@ private fun callsOneOf(instruction: Instruction, methods: Collection<Method>): B
  * building a name into its list. A column a branch jumps straight into, or whose style is read again
  * after it's made, isn't taken: the hook right before it would be skipped, or its box would land twice.
  */
-internal fun BytecodePatchContext.findNameBlocks(reel: ReelNames, feed: FeedNames, styleType: String): List<NameBlock> {
+internal fun findNameBlocks(reel: ReelNames, feed: FeedNames, styleType: String): List<NameBlock> {
     val feedHost = feed.build.definingClass
     val feedCallers = classDefByOrNull(feedHost)!!.methods.filter { method ->
         descriptor(method) != descriptor(feed.build) && method.implementation?.instructions?.any { callsOneOf(it, listOf(feed.build)) } == true
@@ -534,7 +536,7 @@ internal fun BytecodePatchContext.findNameBlocks(reel: ReelNames, feed: FeedName
  * 642, style v97, its list holding the group's name and the row under it). A column a branch jumps
  * straight into, or whose style is read again after it's made, isn't taken.
  */
-internal fun BytecodePatchContext.findGroupNameBlock(columnType: String, styleType: String): Place {
+internal fun findGroupNameBlock(columnType: String, styleType: String): Place {
     val owners = methodsNaming(GROUP_AUTHOR_COMPONENT) { it.name == "<clinit>" }.map { it.definingClass }.toSet()
     val owner = owners.singleOrNull()
         ?: refuse("expected one group reel author line (\"$GROUP_AUTHOR_COMPONENT\"), found ${owners.size}")
@@ -637,7 +639,7 @@ private fun nameBlockIn(
  * Adds a helper to [host] that asks [ask] for a drawable and, given one, puts it on a [builderType]
  * text builder as its background.
  */
-private fun BytecodePatchContext.addBoxHelper(host: String, name: String, builderType: String, style: BoxStyle, ask: String) {
+private fun addBoxHelper(host: String, name: String, builderType: String, style: BoxStyle, ask: String) {
     val owner = mutableClassDefBy(host)
     if (owner.methods.any { it.name == name }) return
     owner.methods.add(
@@ -674,7 +676,7 @@ private fun BytecodePatchContext.addBoxHelper(host: String, name: String, builde
  * made from [ask]'s drawable on top, or as it was when [ask] answers null. A missing style becomes
  * [BoxStyle.emptyStyle] under the background.
  */
-private fun BytecodePatchContext.addStyleHelper(
+private fun addStyleHelper(
     host: String, name: String, style: BoxStyle, ask: String, flex: String? = null,
 ) {
     val owner = mutableClassDefBy(host)
@@ -722,14 +724,14 @@ private fun BytecodePatchContext.addStyleHelper(
 }
 
 /** Adds [code] after each of [places], the last of a method first so the earlier indices still hold. */
-private fun BytecodePatchContext.addAfter(places: List<Place>, code: (Place) -> String) = addAfter(places.map { it to code(it) })
+private fun addAfter(places: List<Place>, code: (Place) -> String) = addAfter(places.map { it to code(it) })
 
 /**
  * Adds each hook's code right after its place, the last of a method first so the earlier indices still
  * hold. A way that jumps to the instruction after a place skips its hook, which only takes what the
  * place itself left.
  */
-private fun BytecodePatchContext.addAfter(hooks: List<Pair<Place, String>>) {
+private fun addAfter(hooks: List<Pair<Place, String>>) {
     hooks.groupBy { it.first.method }.forEach { (method, at) ->
         val mutable = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
         at.sortedByDescending { it.first.index }.forEach { (place, code) -> mutable.addInstructions(place.index + 1, code) }
@@ -737,7 +739,7 @@ private fun BytecodePatchContext.addAfter(hooks: List<Pair<Place, String>>) {
 }
 
 /** Adds [code] right before each of [places], the last of a method first so the earlier indices still hold. */
-private fun BytecodePatchContext.addBefore(places: List<Place>, code: (Place) -> String) {
+private fun addBefore(places: List<Place>, code: (Place) -> String) {
     places.groupBy { it.method }.forEach { (method, at) ->
         val mutable = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
         at.sortedByDescending { it.index }.forEach { mutable.addInstructions(it.index, code(it)) }
@@ -754,7 +756,7 @@ private fun call(helper: String, builderType: String, register: Int, host: Strin
  * container ([openStory] from [findOpenStoryNames]), a helper on the title's class puts the box on that
  * style.
  */
-internal fun BytecodePatchContext.addStoryNameBoxes(text: FieldReference, tray: List<Place>, openStory: List<Place>) {
+internal fun addStoryNameBoxes(text: FieldReference, tray: List<Place>, openStory: List<Place>) {
     val builderType = text.definingClass
     val style = findBoxStyle(builderType)
     val styleType = style.background.substringAfterLast(')')
@@ -782,7 +784,7 @@ internal fun BytecodePatchContext.addStoryNameBoxes(text: FieldReference, tray: 
  * header asks [CAPTION_BACKDROP] for a box: a reel's, or a feed video's drawn over the video (#533).
  * Right after each of [lines] ([findNameLines]) the name's line count goes through the extension too.
  */
-internal fun BytecodePatchContext.addReelNameBoxes(
+internal fun addReelNameBoxes(
     text: FieldReference,
     reel: ReelNames,
     lines: List<Place> = emptyList(),
@@ -828,7 +830,7 @@ internal fun BytecodePatchContext.addReelNameBoxes(
  * letter limit go through [CAPTION_BACKDROP], whose answer becomes the limit. The author line may hold
  * other hooks by now (its props' marks), so the cuts are found again in the method as it is.
  */
-internal fun BytecodePatchContext.addReelNameCuts(cuts: List<Place>) {
+internal fun addReelNameCuts(cuts: List<Place>) {
     if (classDefByOrNull(CAPTION_BACKDROP)?.methods?.any { it.name == "reelNameChars" } != true) {
         refuse("the extension has no $CAPTION_BACKDROP->reelNameChars()")
     }
@@ -846,7 +848,7 @@ internal fun BytecodePatchContext.addReelNameCuts(cuts: List<Place>) {
 }
 
 /** Makes [CAPTION_BACKDROP]'s [name] answer true, once. */
-private fun BytecodePatchContext.switchOn(name: String) {
+private fun switchOn(name: String) {
     val method = mutableClassDefBy(CAPTION_BACKDROP).methods.single { it.name == name }
     val code = method.implementation!!.instructions.toList()
     val on = code.size > 1 && (code[0] as? NarrowLiteralInstruction)?.narrowLiteral == 1 && code[1].opcode == Opcode.RETURN
@@ -861,7 +863,7 @@ private fun BytecodePatchContext.switchOn(name: String) {
  * right after each line count is read it goes through the extension. The traced lambda runs inside
  * [FeedNames.build], after that start.
  */
-internal fun BytecodePatchContext.addFeedNameBoxes(text: FieldReference, feed: FeedNames) {
+internal fun addFeedNameBoxes(text: FieldReference, feed: FeedNames) {
     val builderType = text.definingClass
     val style = findBoxStyle(builderType)
     val host = feed.build.definingClass
@@ -919,7 +921,7 @@ private fun NameBlock.columnFlex(styleType: String): String? {
  * the header puts the box on the column's style. The name hooks of [addReelNameBoxes] and
  * [addFeedNameBoxes] tell the extension whose name it is, so the box follows the same two switches.
  */
-internal fun BytecodePatchContext.addNameBlockBoxes(text: FieldReference, blocks: List<NameBlock>) {
+internal fun addNameBlockBoxes(text: FieldReference, blocks: List<NameBlock>) {
     val style = findBoxStyle(text.definingClass)
     val styleType = style.background.substringAfterLast(')')
     val extension = classDefByOrNull(CAPTION_BACKDROP)?.methods?.map { it.name }?.toSet().orEmpty()
@@ -952,7 +954,7 @@ internal fun BytecodePatchContext.addNameBlockBoxes(text: FieldReference, blocks
  * right before the author line makes that column, a helper on its class puts [FOR_GROUP_NAME]'s box on
  * the column's style, so Dark box behind reel names covers group reels too.
  */
-internal fun BytecodePatchContext.addGroupNameBox(text: FieldReference, block: Place) {
+internal fun addGroupNameBox(text: FieldReference, block: Place) {
     val style = findBoxStyle(text.definingClass)
     val styleType = style.background.substringAfterLast(')')
     if (classDefByOrNull(CAPTION_BACKDROP)?.methods?.any { it.name == "forGroupName" } != true) {

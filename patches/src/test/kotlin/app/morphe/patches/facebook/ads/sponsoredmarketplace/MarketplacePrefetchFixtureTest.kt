@@ -64,7 +64,7 @@ class MarketplacePrefetchFixtureTest {
                 }
 
                 val context = PatchContexts.of(listOf(module))
-                assertEquals("$name: what couldn't be hooked", emptyList<String>(), context.holdBackPrefetchedHomes())
+                assertEquals("$name: what couldn't be hooked", emptyList<String>(), holdBackPrefetchedHomes())
                 val patched = context.mutableClassDefBy(RELAY_PREFETCHER)
                 for ((way, original) in ways) {
                     original!!

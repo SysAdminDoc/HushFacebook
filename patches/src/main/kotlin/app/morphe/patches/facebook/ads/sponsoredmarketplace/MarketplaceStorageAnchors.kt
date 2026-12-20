@@ -6,7 +6,8 @@ package app.morphe.patches.facebook.ads.sponsoredmarketplace
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.media.buffer.jumpTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -169,11 +170,11 @@ internal fun MutableMethod.askAboutPrimedKey() {
  * for the patch to warn about: a build without them still empties every home answer that passes
  * the response hooks.
  */
-internal fun BytecodePatchContext.forgetSavedHomes(): List<String> =
+internal fun forgetSavedHomes(): List<String> =
     listOfNotNull(holdAsyncStorageHomes(), holdPrimedHomes())
 
 /** Hooks AsyncStorage's key read, or answers why it couldn't. */
-internal fun BytecodePatchContext.holdAsyncStorageHomes(): String? {
+internal fun holdAsyncStorageHomes(): String? {
     val module = classDefByOrNull(ASYNC_STORAGE) ?: return "this build has no $ASYNC_STORAGE"
     val get = multiGet(module) ?: return "found no one multiGet in $ASYNC_STORAGE"
     val type = storageReader(get) ?: return "$ASYNC_STORAGE's multiGet hands its keys to no one reader"
@@ -185,7 +186,7 @@ internal fun BytecodePatchContext.holdAsyncStorageHomes(): String? {
 }
 
 /** Hooks the disk cache's getter, or answers why it couldn't. */
-internal fun BytecodePatchContext.holdPrimedHomes(): String? {
+internal fun holdPrimedHomes(): String? {
     val module = classDefByOrNull(PRIMED_STORAGE) ?: return "this build has no $PRIMED_STORAGE"
     val getItem = primedGetItem(module) ?: return "found no one getItem in $PRIMED_STORAGE"
     val getter = primedStoreGetter(getItem) ?: return "$PRIMED_STORAGE's getItem reads through no one store"

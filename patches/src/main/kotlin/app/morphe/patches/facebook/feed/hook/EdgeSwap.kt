@@ -5,10 +5,10 @@
 package app.morphe.patches.facebook.feed.hook
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
@@ -177,7 +177,7 @@ internal fun swapGuard(owner: ClassDef): SwapGuard? {
  * [swapGuard]. A build with none would leave the swap open with nothing to say so, and with two the
  * guard could go on the wrong one, so either stops the patch.
  */
-internal fun BytecodePatchContext.edgeSwapGuard(): SwapGuard {
+internal fun edgeSwapGuard(): SwapGuard {
     val holders = classDefByStrings(EDGE_SWAP_DROPPED, StringComparisonType.EQUALS)
     val guards = holders.mapNotNull(::swapGuard)
     return guards.singleOrNull() ?: throw PatchException(
@@ -211,7 +211,7 @@ internal fun MutableMethod.guardEdgeSwap(guard: SwapGuard, categoryGetter: Strin
         move-result v$category
     """
     if (guard.unit == null) {
-        addInstructionsWithLabels(
+        addInstructions(
             guard.index,
             """
                 $ask
@@ -221,7 +221,7 @@ internal fun MutableMethod.guardEdgeSwap(guard: SwapGuard, categoryGetter: Strin
             ExternalLabel("swap", getInstruction(guard.index)),
         )
     } else {
-        addInstructionsWithLabels(
+        addInstructions(
             guard.index,
             """
                 $ask

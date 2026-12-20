@@ -623,7 +623,7 @@ class CommentSheetOptionsFixtureTest {
         val context = PatchContexts.of(classes(found.map { it.definingClass }.toSet()).values.toList())
         fun patched(method: Method) =
             context.mutableClassDefBy(method.definingClass).methods.single { it.descriptor() == method.descriptor() }
-        context.filterComments(filter)
+        filterComments(filter)
 
         // The build hands over the list and its context first.
         val buildWhere = "$name: ${build.descriptor()}"

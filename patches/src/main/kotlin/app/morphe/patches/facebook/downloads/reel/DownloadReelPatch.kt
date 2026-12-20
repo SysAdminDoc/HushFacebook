@@ -8,6 +8,11 @@
 package app.morphe.patches.facebook.downloads.reel
 
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -31,14 +36,12 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.reels.REEL_SPEAKER_LAYOUT
 import app.morphe.patches.facebook.misc.extension.requireParameterIntact
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.singleOrPatchException
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.readsAfter
@@ -192,7 +195,7 @@ val downloadReelPatch = patch(
     compatibleWith(*AppCompatibilities.facebook())
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         // ---- the Kotlin type the handler runs on ------------------------------------------------
         //
         // The handler is a Java class implementing Function1, and the extension carries no Kotlin
@@ -668,7 +671,7 @@ val downloadReelPatch = patch(
  * call reads the player without borrowing a register, and the single predicate stub uses v0
  * throughout so its getter and boolean field read fit the 4-bit register formats.
  */
-internal fun BytecodePatchContext.addMissingSidebarDiagnostic() {
+internal fun addMissingSidebarDiagnostic() {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: missing-sidebar diagnostic: $detail")
     val plays = classDefByStrings(GROOT_PLAY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.flatMap(::grootPlays)
@@ -978,7 +981,7 @@ internal fun rendersThrough(method: Method, builder: Method): Boolean {
  * scoped context ([rendersThrough]): 585's Android 9 build renders LX/09f2;->A03 from LX/0B9q;->A15,
  * and that render, not the builder, reads the button layout's flag.
  */
-internal fun BytecodePatchContext.sidebarRender(sidebar: Method, patch: String): Pair<String, Method> {
+internal fun sidebarRender(sidebar: Method, patch: String): Pair<String, Method> {
     if (sidebar.parameterTypes.size == 1) return sidebar.definingClass to sidebar
     val renders = mutableListOf<Pair<String, Method>>()
     classDefForEachReferencing(types = listOf(sidebar.definingClass)) { classDef ->
@@ -1003,7 +1006,7 @@ internal fun verticalUfiReadersIn(method: Method): List<MethodReference> {
 }
 
 /** The one call the app reads [VERTICAL_UFI_FLAG] with, found by the name its config dump gives it. */
-internal fun BytecodePatchContext.verticalUfiReader(): MethodReference {
+internal fun verticalUfiReader(): MethodReference {
     val readers = classDefByStrings(VERTICAL_UFI_FLAG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.flatMap(::verticalUfiReadersIn) }
@@ -1018,7 +1021,7 @@ internal fun BytecodePatchContext.verticalUfiReader(): MethodReference {
  * so whichever comes second goes right behind the first's answer: its hook is the flag's one read now,
  * and [layoutBranch] no longer knows the shape. Refuses a render it can't read, having written nothing.
  */
-internal fun BytecodePatchContext.hookSidebarLayout(render: MutableMethod, hook: String) {
+internal fun hookSidebarLayout(render: MutableMethod, hook: String) {
     val code = render.instructions()
     val earlier = code.indexOfFirst { it.methodReference()?.toString().let { call -> call == VERTICAL_UFI || call == REEL_SPEAKER_LAYOUT } }
     if (earlier >= 0) {
@@ -1051,7 +1054,7 @@ internal fun BytecodePatchContext.hookSidebarLayout(render: MutableMethod, hook:
  * 193, called from LX/09wP;->A1A). The render when it reads the flag, or when neither does, so a
  * refusal names it.
  */
-internal fun <T : Method> BytecodePatchContext.sidebarLayoutMethod(render: T, builder: T): T {
+internal fun <T : Method> sidebarLayoutMethod(render: T, builder: T): T {
     if (render === builder) return render
     val reader = verticalUfiReader().toString()
     fun reads(method: Method) = method.instructions().any { it.methodReference()?.toString() == reader }

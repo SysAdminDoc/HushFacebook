@@ -250,7 +250,7 @@ class CommentGifFixtureTest {
                 assertEquals("$name: the dialog is the one newed up for the sheet", Opcode.NEW_INSTANCE, made.opcode)
 
                 val context = PatchContexts.of(listOf(owner, comment, fragment))
-                context.commentSheetDialog("test")()
+                commentSheetDialog("test")()
                 val code = context.mutableClassDefBy(fragment.type).methods.single {
                     it.name == method.name && it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
                 }.body()

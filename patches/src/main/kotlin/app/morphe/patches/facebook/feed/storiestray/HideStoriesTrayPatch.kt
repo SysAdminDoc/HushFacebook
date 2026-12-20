@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.feed.storiestray
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.hook.feedFilterHookPatch
@@ -16,7 +18,6 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.superclassChain
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -69,7 +70,7 @@ val hideStoriesTrayPatch = patch(
     dependsOn(settingsPatch, feedFilterHookPatch, menuSubpagesPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val legacy = classDefByStrings(ADD_STORIES_ADAPTER, StringComparisonType.EQUALS).flatMap(::legacyTrayAdapters)
         val classic = legacy.singleOrNull() ?: throw PatchException(
             "Expected one tray adapter holding \"$ADD_STORIES_ADAPTER\", found ${legacy.size}",
@@ -97,7 +98,7 @@ val hideStoriesTrayPatch = patch(
  * must not count for itself yet, and must inherit the count and the notifyDataSetChanged() the
  * extension calls when the switch changes.
  */
-private fun BytecodePatchContext.countThroughTheExtension(adapterType: String, kind: Int) {
+private fun countThroughTheExtension(adapterType: String, kind: Int) {
     val adapter = mutableClassDefBy(adapterType)
     if (!AccessFlags.FINAL.isSet(adapter.accessFlags)) {
         throw PatchException("The feed adapter $adapterType isn't final, so a subclass could count past the hook")

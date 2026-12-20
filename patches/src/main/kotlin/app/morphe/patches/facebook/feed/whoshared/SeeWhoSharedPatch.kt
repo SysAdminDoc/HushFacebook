@@ -6,8 +6,8 @@ package app.morphe.patches.facebook.feed.whoshared
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.downloads.video.GRAPHQL_STORY
 import app.morphe.patches.facebook.downloads.video.MENU
@@ -19,7 +19,6 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 
@@ -73,7 +72,7 @@ val seeWhoSharedPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val launcher = ResharesListLauncherFingerprint.method
         val menu = postMenu()
         fillOpenList(launcher)
@@ -91,7 +90,7 @@ internal fun launcherCall(launcher: Method) =
  * an answer of true. Only the parameter registers are used, so the stub's own register count
  * doesn't matter; the extension only passes a post.
  */
-internal fun BytecodePatchContext.fillOpenList(launcher: Method) {
+internal fun fillOpenList(launcher: Method) {
     val stub = mutableClassDefBy(WHO_SHARED).methods.singleOrNull {
         it.name == OPEN_LIST && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
             it.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, OBJECT, STRING)

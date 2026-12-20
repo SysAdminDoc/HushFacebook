@@ -355,26 +355,26 @@ class ShowFullPostTextFixtureTest {
                 // Negative control: without the state class that flips it, no caption state is taken.
                 val stateless = PatchContexts.of(classes.filterKeys { it !in states }.values.toList())
                 assertThrows("$name: a caption state was found with no state class flipping it", PatchException::class.java) {
-                    stateless.findCaptionStart()
+                    findCaptionStart()
                 }
                 val owner = classes.getValue(cut.method.definingClass)
                 val original = cut.method.code()
 
                 val context = PatchContexts.of((classes.values + ExtensionDex.classDef(SETTINGS_STATUS)).toList())
-                val fold = context.findFold(cut.storyField)
+                val fold = findFold(cut.storyField)
                 assertEquals("$name: where the cut and the post's state are kept",
                     expected[version]?.get(abi),
                     Place(cut.method.definingClass, cut.register, cut.story, fold.first.definingClass, fold.tap.definingClass))
                 assertEquals("$name: the story's field", "Ljava/lang/Object;", cut.storyField.type)
                 val firstOriginal = fold.first.code()
                 val tapOriginal = fold.tap.code()
-                val caption = context.findCaptionStart()
+                val caption = findCaptionStart()
                 assertEquals("$name: the caption's first state is set by its component", captionComponent, caption.method.definingClass)
                 val captionOriginal = caption.method.code()
                 val prop = captionOriginal[caption.index]
                 assertEquals("$name: the caption's prop is read", Opcode.IGET_BOOLEAN, prop.opcode)
                 assertEquals(captionComponent, ((prop as ReferenceInstruction).reference as FieldReference).definingClass)
-                val size = context.methodsWithString(STYLED_FONT).mapNotNull(::styledSize).single()
+                val size = methodsWithString(STYLED_FONT).mapNotNull(::styledSize).single()
                 val sizeOriginal = size.method.code()
 
                 showFullPostTextPatch.execute(context)

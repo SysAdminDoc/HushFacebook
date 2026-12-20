@@ -8,9 +8,9 @@
 package app.morphe.patches.facebook.feed.hook
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -23,7 +23,6 @@ import app.morphe.patches.facebook.shared.feedUnitGetter
 import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.shared.storyCategoryGetter
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
@@ -101,7 +100,7 @@ private fun hidesEdgeHelper(categoryGetter: String, feedUnit: Method) = Immutabl
 internal val feedFilterHookPatch = patch {
     dependsOn(facebookExtensionPatch, homeTailFetchPatch, heldInsertsPatch, hiddenPostsPatch)
 
-    executeBytecode {
+    execute {
         val categoryGetter = storyCategoryGetter()
         val feedUnit = feedUnitGetter()
         // Both targets are found before either changes, so a build missing one is left as it was.
@@ -118,7 +117,7 @@ internal val feedFilterHookPatch = patch {
         mutableClassDefBy(FEED_UNIT_EDGE).methods.add(hidesEdgeHelper(categoryGetter, feedUnit))
         // The edge can sit in a parameter register above v15, which only a range call reaches.
         val edge = method.parameterRegister(edgeIndex)
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-static/range { $edge .. $edge }, $HIDES_EDGE

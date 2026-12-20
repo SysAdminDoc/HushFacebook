@@ -5,8 +5,8 @@
 package app.morphe.patches.facebook.downloads.video
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -65,7 +65,7 @@ private fun makesSavePhotoAction(method: Method) =
  * builder, which takes the menu first, the post fourth and the viewer's item fifth. It's read from
  * the mutable method, since Download any photo may already have put its hooks in there.
  */
-internal fun BytecodePatchContext.viewerMenu(): ViewerMenu {
+internal fun viewerMenu(): ViewerMenu {
     val found = mutableListOf<Pair<String, Method>>()
     classDefForEachReferencing(names = listOf(SAVE_PHOTO_ACTION)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing

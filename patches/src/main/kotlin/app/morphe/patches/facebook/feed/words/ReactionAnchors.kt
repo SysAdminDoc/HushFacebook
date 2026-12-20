@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.facebook.feed.words
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patches.facebook.feed.BASE_MODEL_WITH_TREE
 import app.morphe.patches.facebook.feed.fillStoryModelStub
 import app.morphe.patches.facebook.feed.isStoryModelAccessor
@@ -89,7 +89,7 @@ internal fun hasPublicIntReader(treeModel: ClassDef): Boolean = treeModel.method
  * Both accessors the reaction ceiling reads through, with the int reader checked. Throws when either
  * is missing or doubled, or the reader is gone, before anything is filled in.
  */
-internal fun BytecodePatchContext.findReactionAccessors(story: ClassDef): ReactionAccessors {
+internal fun findReactionAccessors(story: ClassDef): ReactionAccessors {
     val feedbacks = feedbackAccessors(story)
     val feedback = feedbacks.singleOrNull() ?: throw PatchException(
         "$PATCH: GraphQLStory has ${feedbacks.size} accessors of $FEEDBACK_FIELD as $FEEDBACK_TYPE, expected one: " +
@@ -107,7 +107,7 @@ internal fun BytecodePatchContext.findReactionAccessors(story: ClassDef): Reacti
 }
 
 /** Fills in PostReactions' two stubs with the accessors [findReactionAccessors] found. */
-internal fun BytecodePatchContext.fillReactionStubs(found: ReactionAccessors) {
+internal fun fillReactionStubs(found: ReactionAccessors) {
     fillStoryModelStub(POST_REACTIONS, FEEDBACK_STUB, found.feedback)
     fillStoryModelStub(POST_REACTIONS, REACTORS_STUB, found.reactors)
 }

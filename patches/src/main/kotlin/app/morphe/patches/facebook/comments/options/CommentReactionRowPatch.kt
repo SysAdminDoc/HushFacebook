@@ -5,15 +5,15 @@
 package app.morphe.patches.facebook.comments.options
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -116,7 +116,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 internal val commentReactionRowPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         hookTopReactionPicks()
     }
 }
@@ -145,7 +145,7 @@ internal typealias ClassesNaming = (types: Collection<String>, strings: Collecti
  * no others: on a phone whose patcher has a 512 MB heap, its walks over every method of the app, one
  * after another, stalled patching with the heap full (#663).
  */
-internal fun BytecodePatchContext.appClassesNaming(
+internal fun appClassesNaming(
     types: Collection<String> = emptyList(),
     strings: Collection<String> = emptyList(),
 ): List<ClassDef> {
@@ -157,9 +157,9 @@ internal fun BytecodePatchContext.appClassesNaming(
 }
 
 /** [appClassesNaming] as a search takes it. */
-internal fun BytecodePatchContext.appClasses(): ClassesNaming = { types, strings -> appClassesNaming(types, strings) }
+internal fun appClasses(): ClassesNaming = { types, strings -> appClassesNaming(types, strings) }
 
-internal fun BytecodePatchContext.hookTopReactionPicks() {
+internal fun hookTopReactionPicks() {
     val hooks = topReactionSpots(appClasses()) { classDefByOrNull(it) }
     // Later spots first, so an earlier one's index still holds when two share a method.
     for ((read, hook) in hooks.sortedByDescending { it.first.result }) {

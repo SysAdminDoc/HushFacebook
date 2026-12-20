@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.facebook.feed.confirm
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
@@ -106,7 +107,7 @@ internal fun isProfileActionHandler(method: Method): Boolean {
 }
 
 /** The one action handler holding [PROFILE_ACTION_LOG], checked for the hook. */
-internal fun BytecodePatchContext.profileActionHandler(): LikeHandler {
+internal fun profileActionHandler(): LikeHandler {
     val found = methodsHolding(PROFILE_ACTION_LOG).filter(::isProfileActionHandler)
     val method = found.singleOrNull()
         ?: refuse("expected one profile action handler holding \"$PROFILE_ACTION_LOG\", found ${found.size}")
@@ -121,7 +122,7 @@ internal data class FriendshipRoute(val action: String, val getters: List<Method
  * ordinal, from the action the handler takes to the status enum naming CAN_REQUEST. The stub
  * calls them from the extension's package, so every class on the way has to be public.
  */
-internal fun BytecodePatchContext.friendshipRoute(handler: Method): FriendshipRoute {
+internal fun friendshipRoute(handler: Method): FriendshipRoute {
     val name = descriptorOf(handler)
     val code = handler.code()
     val friend = code.indexOfFirst { it.loads(FRIEND) }
@@ -169,7 +170,7 @@ internal fun BytecodePatchContext.friendshipRoute(handler: Method): FriendshipRo
  * Fills AskBeforeLike's friendship stub with [route]: anything but the action answers null, and
  * the action answers its status's name, or null when a getter on the way answers null.
  */
-internal fun BytecodePatchContext.fillFriendshipStub(route: FriendshipRoute) {
+internal fun fillFriendshipStub(route: FriendshipRoute) {
     val extension = mutableClassDefBy(ASK_BEFORE_LIKE)
     val stubbed = extension.methods.singleOrNull { it.name == FRIENDSHIP_OF && AccessFlags.STATIC.isSet(it.accessFlags) }
         ?: refuse("$ASK_BEFORE_LIKE has no static $FRIENDSHIP_OF")
@@ -189,7 +190,7 @@ internal fun BytecodePatchContext.fillFriendshipStub(route: FriendshipRoute) {
     }
     if (!extension.methods.remove(stubbed)) refuse("$ASK_BEFORE_LIKE->$FRIENDSHIP_OF couldn't be replaced")
     extension.methods.add(method)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             instance-of v0, p0, ${route.action}
@@ -210,7 +211,7 @@ internal fun BytecodePatchContext.fillFriendshipStub(route: FriendshipRoute) {
  * Hooks the profile header's action handler and fills the friendship stub, both found first, so a
  * build missing either refuses before any code changes.
  */
-internal fun BytecodePatchContext.askBeforeProfileAction() {
+internal fun askBeforeProfileAction() {
     val handler = profileActionHandler()
     val route = friendshipRoute(handler.method)
     hookAll(listOf(handler))

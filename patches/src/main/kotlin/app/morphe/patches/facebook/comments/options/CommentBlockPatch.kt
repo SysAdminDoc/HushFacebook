@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.comments.options
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -25,7 +26,6 @@ import app.morphe.patches.facebook.misc.extension.requireParameterIntact
 import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -305,7 +305,7 @@ internal fun blockHelper(
 internal val commentBlockPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         val sites = commentBlockSites(
             dislikeBuild(classDefByOrNull(COMMENT_DOWNVOTE)) { dislikeSwitches() },
             blockHolders(DOWNVOTE_CLICK).flatMap { holder -> holder.methods.filter { holdsString(it, DOWNVOTE_CLICK) } },
@@ -316,7 +316,7 @@ internal val commentBlockPatch = patch {
     }
 }
 
-internal fun BytecodePatchContext.blockHolders(string: String) =
+internal fun blockHolders(string: String) =
     classDefByStrings(string, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
 
 /** Puts the hooks into [sites]' methods, [mutable] reading the class to change. */
@@ -331,7 +331,7 @@ internal fun hookCommentBlock(sites: CommentBlockSites, mutable: (String) -> Cla
         """,
     )
     val after = sites.iconAt + 1
-    render.addInstructionsWithLabels(
+    render.addInstructions(
         after,
         """
             invoke-static {}, $BLOCK_ICON_CALL
@@ -357,7 +357,7 @@ internal fun hookCommentBlock(sites: CommentBlockSites, mutable: (String) -> Cla
         return-object v$r
     """
     if (sites.clickAt == 0) {
-        click.addInstructionsWithLabels(0, tap, ExternalLabel("tap", click.getInstruction(0)))
+        click.addInstructions(0, tap, ExternalLabel("tap", click.getInstruction(0)))
     } else {
         // A switch arm: the hook takes over the arm's label, so the switch lands on it.
         click.addInstructionsAtControlFlowLabel(sites.clickAt, "$tap\n:tap\nnop")

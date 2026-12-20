@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.comments.options
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.ads.sponsoredsearch.invokeRegisters
@@ -20,7 +21,6 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireFreeAt
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -202,7 +202,7 @@ private fun Method.mountsTextView(): Boolean =
 internal val reactorBlockPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         try {
             addReactorBlock()
         } catch (failure: PatchException) {
@@ -211,7 +211,7 @@ internal val reactorBlockPatch = patch {
     }
 }
 
-private fun BytecodePatchContext.addReactorBlock() {
+private fun addReactorBlock() {
     val methods = mutableListOf<Method>()
     classDefForEachReferencing(names = listOf(FRIENDING_CHANNEL)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing

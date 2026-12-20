@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.feed.aidetected
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.TREE_JNI
 import app.morphe.patches.facebook.feed.isStringTableCall
 import app.morphe.patches.facebook.feed.tableIndexAt
@@ -340,7 +341,7 @@ internal fun hasPublicTreeReader(tree: ClassDef, name: String): Boolean = tree.m
  * Stops the patch unless TreeJNI keeps the public readers the attribution's flag is read through,
  * and the one the Reels tab's items are read through.
  */
-internal fun BytecodePatchContext.requireTreeReaders() {
+internal fun requireTreeReaders() {
     val tree = classDefBy(TREE_JNI)
     if (!hasPublicIntReader(tree, TREE_BOOLEAN_READER)) {
         throw PatchException("TreeJNI has no public $TREE_BOOLEAN_READER(int)")
@@ -364,7 +365,7 @@ internal fun BytecodePatchContext.requireTreeReaders() {
  * patch on both fixture builds (2026-09-26). The call names the two as a range, which no 4-bit
  * operand limits, and the model is always right below the name.
  */
-internal fun BytecodePatchContext.fillFinderStub(stubClass: String, stubName: String, finder: MethodReference) {
+internal fun fillFinderStub(stubClass: String, stubName: String, finder: MethodReference) {
     val stub = mutableClassDefBy(stubClass).methods.singleOrNull {
         it.name == stubName && AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.returnType == OBJECT && it.parameterTypes.map { type -> type.toString() } == listOf(OBJECT, STRING)

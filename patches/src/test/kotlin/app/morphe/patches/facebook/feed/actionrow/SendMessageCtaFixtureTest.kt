@@ -62,10 +62,10 @@ class SendMessageCtaFixtureTest {
                 val pool = (tableHolders + socketHolders + listOfNotNull(calledClasses[check.definingClass]))
                     .associateBy { it.type }.values
                 val context = PatchContexts.of(pool)
-                val found = context.findSendMessageCheck()
+                val found = findSendMessageCheck()
                 assertEquals("$name: the patch's table", table.descriptor(), found.table.descriptor())
                 assertEquals("$name: the patch's check", check.descriptor(), found.check.descriptor())
-                context.hideSendMessage()
+                hideSendMessage()
 
                 val guarded = context.mutableClassDefBy(check.definingClass).methods.single {
                     it.descriptor() == check.descriptor()

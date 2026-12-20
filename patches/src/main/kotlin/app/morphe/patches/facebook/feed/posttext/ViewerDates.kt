@@ -5,7 +5,8 @@
 package app.morphe.patches.facebook.feed.posttext
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.util.ControlFlow
@@ -55,7 +56,7 @@ private fun isStatic(instruction: Instruction) =
 private fun isPublic(flags: Int) = AccessFlags.PUBLIC.isSet(flags)
 
 /** Whether [type] is [of] or a class under it. */
-private fun BytecodePatchContext.isA(type: String, of: String): Boolean =
+private fun isA(type: String, of: String): Boolean =
     generateSequence(type) { classDefByOrNull(it)?.superclass }.any { it == of }
 
 /**
@@ -66,7 +67,7 @@ private fun BytecodePatchContext.isA(type: String, of: String): Boolean =
  * static call from a component context, and giving back a component. 589's wrap takes the context itself
  * between the component and the style and makes that value inside.
  */
-internal fun BytecodePatchContext.findStyleWrap(openStory: List<Place>, styleType: String): StyleWrap {
+internal fun findStyleWrap(openStory: List<Place>, styleType: String): StyleWrap {
     fun calledAt(place: Place) =
         (place.method.implementation!!.instructions.elementAt(place.index) as? ReferenceInstruction)?.reference as? MethodReference
     // 590's title wraps its name twice through the same call (an early return and the clickable host),
@@ -119,7 +120,7 @@ internal fun BytecodePatchContext.findStyleWrap(openStory: List<Place>, styleTyp
  * and then reuses the parameter's register (588 v3 at 0, p1 written at 10), so the context is the one
  * register only that copy reaches there.
  */
-internal fun BytecodePatchContext.findViewerDates(caption: Method, wrap: StyleWrap): List<ViewerDate> {
+internal fun findViewerDates(caption: Method, wrap: StyleWrap): List<ViewerDate> {
     val target = descriptor(caption)
     val callers = mutableListOf<Method>()
     classDefForEachReferencing(types = setOf(caption.definingClass)) { classDef ->
@@ -190,7 +191,7 @@ internal fun BytecodePatchContext.findViewerDates(caption: Method, wrap: StyleWr
  * [align], the style also sets the date's alignSelf to FLEX_START, so the box hugs the date instead of
  * spanning the caption's column (#706, "1 day ago" at x37-177 in a box from x21 to x898 on the S22).
  */
-internal fun BytecodePatchContext.addViewerDateBoxes(dates: List<ViewerDate>, wrap: StyleWrap, style: BoxStyle, align: AlignSelf? = null) {
+internal fun addViewerDateBoxes(dates: List<ViewerDate>, wrap: StyleWrap, style: BoxStyle, align: AlignSelf? = null) {
     val host = dates.map { it.place.method.definingClass }.toSet().single()
     requireReachable(style, host)
     if (style.background.substringAfterLast(')') != wrap.style) refuse("the box's style isn't the one $host wraps a component in")

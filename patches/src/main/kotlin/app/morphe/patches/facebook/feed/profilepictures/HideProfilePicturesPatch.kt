@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.feed.profilepictures
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -19,7 +20,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
@@ -91,7 +91,7 @@ val hideProfilePicturesPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("profilePictures")
         hideProfilePictures()
         sizeProfilePictures()
@@ -217,7 +217,7 @@ internal fun commentSite(method: Method): CommentSite {
 }
 
 /** The one method of the app holding [string]. */
-private fun BytecodePatchContext.methodHolding(string: String, what: String): Method {
+private fun methodHolding(string: String, what: String): Method {
     val found = classDefByStrings(string, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { classDef -> classDef.methods.filter { holdsString(it, string) } }
@@ -225,7 +225,7 @@ private fun BytecodePatchContext.methodHolding(string: String, what: String): Me
 }
 
 /** The one method of the app making a new [type]. */
-private fun BytecodePatchContext.methodMaking(type: String, what: String): Method {
+private fun methodMaking(type: String, what: String): Method {
     val found = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(type)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
@@ -239,7 +239,7 @@ private fun BytecodePatchContext.methodMaking(type: String, what: String): Metho
 /** The methods the patch reads: the header's lambda body, the builder making that lambda and the comment render. */
 internal data class ProfilePictureMethods(val headerShells: Method, val headerBuilder: Method, val comment: Method)
 
-internal fun BytecodePatchContext.profilePictureMethods(): ProfilePictureMethods {
+internal fun profilePictureMethods(): ProfilePictureMethods {
     val shells = methodHolding(HEADER_TRACE, "post header lambda")
     return ProfilePictureMethods(
         shells,
@@ -249,7 +249,7 @@ internal fun BytecodePatchContext.profilePictureMethods(): ProfilePictureMethods
 }
 
 /** Finds both places first, so a build without one refuses before any code changes. */
-internal fun BytecodePatchContext.hideProfilePictures() {
+internal fun hideProfilePictures() {
     val (shells, header, comment) = profilePictureMethods()
     val headerSite = headerSite(header, shells)
     val commentSite = commentSite(comment)

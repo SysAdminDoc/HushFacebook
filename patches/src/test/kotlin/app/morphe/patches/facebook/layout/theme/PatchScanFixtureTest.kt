@@ -241,7 +241,7 @@ class PatchScanFixtureTest {
         assertEquals("${bundle.name}: Material You production counts", counts(YOU_COLOUR_CALLS, expectedYou),
             rerouteColourCalls(YOU_COLOUR_CALLS))
         assertColourOutput(context, expectedYou)
-        context.unlockPhotoSave()
+        unlockPhotoSave()
         assertPhotoOutput(context, baseline)
         // Keep the original index strongly reachable through all measurements and late mutations.
         assertSame("${bundle.name}: one retained index", index, ReferenceIndex.of(context))
