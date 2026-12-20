@@ -79,6 +79,10 @@ public class ReelHashtagsTest {
     public void aDecoratedRunCanSitInsideTextButNotInsideLinks() {
         assertEquals("Ready 💘 now", without("Ready #one 💘 #two now"));
         assertEquals("Ready 💘 now", without("Ready #one 💘 #two #three now"));
+        assertEquals("24/7❤️", without("24/7❤️#music"));
+        assertEquals("AC/DC🎵", without("AC/DC🎵#rock"));
+        assertEquals("example.org/path/❤️#top", without("example.org/path/❤️#top"));
+        assertEquals("/news/🎵#top", without("/news/🎵#top"));
         String link = "See https://example.com/🎵#top 🎉";
         assertEquals(link, without(link));
         for (String icon : new String[] {"❤️", "1️⃣", "👩‍🌾", "🕊️"}) {

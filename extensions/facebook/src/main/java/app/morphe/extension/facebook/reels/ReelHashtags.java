@@ -129,9 +129,15 @@ final class ReelHashtags {
         boolean emojiEnd = before == 0xFE0F || before == 0x200D || before == 0x20E3;
         if (!emojiEnd && word(Character.codePointBefore(text, at))) return false;
         boolean question = "?!？！".indexOf(before) >= 0;
+        // A slash in 24/7 or AC/DC is ordinary text. Keep a fragment on a root path,
+        // a scheme or a dotted host, even when an emoji comes after the last slash.
+        boolean path = false;
         for (int i = at - 1; i >= 0 && !gap(text.charAt(i)); i--) {
             char c = text.charAt(i);
-            if (c == '/' || (question && ".=:&".indexOf(c) >= 0)) return false;
+            if (c == '/') {
+                if (i == 0 || gap(text.charAt(i - 1)) || text.charAt(i - 1) == '/') return false;
+                path = true;
+            } else if ((path || question) && ".=:&".indexOf(c) >= 0) return false;
         }
         if (emojiEnd || question) return true;
         // Captions often start a run with a dot or bullet pressed against the first tag.
