@@ -902,12 +902,44 @@ public class ReelBarFollowTest {
         int gap = Math.round(4f * activity.getResources().getDisplayMetrics().density);
         assertTrue("More must not cover Unmute", bottomOnScreen(footer.more) <= topOnScreen(footer.speaker));
         assertEquals("keep the speaker fixed", 1937 - 75, topOnScreen(footer.speaker) - topOnScreen(screen));
+        View row = (View) footer.more.getParent().getParent();
+        assertTrue("keep the caption inside the touch parent", bottomOnScreen(footer.caption) <= bottomOnScreen(row));
         assertEquals(gap, topOnScreen(label) - bottomOnScreen(footer.caption));
 
         Settings.KEEP_PROGRESS_BAR.save(false);
         frame();
         assertEquals(19, bottomOnScreen(footer.more) - topOnScreen(footer.speaker));
         assertEquals(40, topOnScreen(label) - bottomOnScreen(footer.caption));
+    }
+
+    @Test
+    public void fullHeightButtonsAndAnOverhangingLineStayInTheRow() {
+        FooterColumns footer = new FooterColumns(16, 1956, 1937, 1996);
+        View buttons = (View) footer.more.getParent();
+        View row = (View) buttons.getParent();
+        buttons.layout(945, 0, 1080, 1881);
+        footer.more.layout(0, 1805, 135, 1881);
+        footer.caption.layout(0, -17, 945, 201);
+        frame();
+        frame();
+        assertTrue("buttons still take taps", topOnScreen(buttons) >= topOnScreen(row));
+        assertTrue(bottomOnScreen(footer.more) <= topOnScreen(footer.speaker));
+        assertTrue("last line fits", bottomOnScreen(footer.caption) <= bottomOnScreen(row));
+        assertTrue(bottomOnScreen(footer.caption) < topOnScreen(label));
+    }
+
+    @Test
+    public void useTheSpaceAboveTheButtonsBeforeMovingTheRow() {
+        FooterColumns footer = new FooterColumns(16, 1956, 1937, 1996);
+        View buttons = (View) footer.more.getParent();
+        View row = (View) buttons.getParent();
+        buttons.layout(945, 10, 1080, 1881);
+        footer.more.layout(0, 1795, 135, 1871);
+        frame();
+        frame();
+        assertEquals(topOnScreen(row), topOnScreen(buttons));
+        assertEquals(topOnScreen(footer.speaker), bottomOnScreen(footer.more));
+        assertEquals(bottomOnScreen(row), bottomOnScreen(footer.caption));
     }
 
     /** S22 on 590 (#690). Both columns end together, with a separate speaker below the sidebar. */

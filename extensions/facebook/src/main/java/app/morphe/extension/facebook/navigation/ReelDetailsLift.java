@@ -304,8 +304,8 @@ public final class ReelDetailsLift {
     /**
      * On 590 the two columns end together, 40 or 58 px above the time on the S22 (#690).
      * A short reel's last button also covers the first 19 px of the corner speaker. Move the
-     * caption within the spare space under its column. Lift the corner as a whole to keep the
-     * first button inside its touch parent, then put the speaker and caption back independently.
+     * caption within the spare space under its column. When the first button starts at the top
+     * of its touch parent, lift the whole corner and put the speaker back independently.
      */
     public void alignColumns(View page, int timeTop) {
         wanted.clear();
@@ -357,13 +357,19 @@ public final class ReelDetailsLift {
             if (mid < buttons.getLeft() || mid >= buttons.getRight()) continue;
             int overlap = row.getTop() + buttons.getBottom() - speaker.getTop();
             if (overlap > 0 && overlap < speaker.getHeight() / 2) {
-                lift = overlap;
-                wanted.put(corner, lift);
-                wanted.put(speaker, -lift);
+                int room = Math.min(Math.max(0, buttons.getTop()), overlap);
+                if (room > 0) wanted.put(buttons, room);
+                lift = overlap - room;
+                if (lift > 0) {
+                    wanted.put(corner, lift);
+                    wanted.put(speaker, -lift);
+                }
                 break;
             }
         }
-        if (drop + lift > 0) wanted.put(caption, -drop - lift);
+        // The row moves with the corner. Both the drop and the compensation use its spare room.
+        int withinRow = Math.min(drop + lift, row.getHeight() - end);
+        if (withinRow > 0) wanted.put(caption, -withinRow);
         return true;
     }
 
