@@ -74,6 +74,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* When you open a Reel over Home, hiding the comment box no longer leaves a strip of the next video below the seek bar. (#758)
+* The speaker stays in reach when playback controls fade. Dragging along the seek bar just under it moves the video instead of trying to unmute it. (#759)
 * A Reel you tap in a group album can play even when it falls below your minimum view or comment count. The filters still apply as you swipe. (#715)
 * Hide hashtags in reel captions now catches a row of tags right after a dot or bullet. (#594)
 * A warning from Facebook now lowers the daily limit even if you already started another countdown to delete posts. (#635)
