@@ -444,20 +444,32 @@ final class ReelBarFollow {
                 mover.setTranslationY(mover.getTranslationY() - applied + offset);
                 applied = offset;
             }
-            makeRoom(label, bar, tabletTabs);
+            makeRoom(label, bar, tabletTabs, pager);
         }
 
         /**
          * A barless reel needs room for the time too. On a regular tablet reel the speaker at the
          * right only needs to clear the seek target, even when the time shows at the left.
          */
-        private void makeRoom(View label, @Nullable View bar, boolean tabletTabs) {
-            if (!keeps()) {
+        private void makeRoom(View label, @Nullable View bar, boolean tabletTabs, ViewGroup pager) {
+            boolean kept = keeps();
+            if (!kept && !tabletTabs) {
                 footer.giveBack();
                 return;
             }
-            boolean barless = noBar.contains(label);
+            boolean barless = kept && noBar.contains(label);
             View page = heldPage == null ? null : heldPage.get();
+            if (!kept) {
+                // Facebook's paused bar stays in the window instead of following a swipe.
+                page = null;
+                for (int i = 0; i < pager.getChildCount(); i++) {
+                    View child = pager.getChildAt(i);
+                    if (Math.abs(child.getTop()) <= 1 && isPage(child, pager)) {
+                        page = child;
+                        break;
+                    }
+                }
+            }
             if (page == null || (!barless && !tabletTabs) || bar == null || !bar.isShown()) {
                 footer.room(page, 0, 0);
                 return;

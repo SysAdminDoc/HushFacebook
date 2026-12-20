@@ -363,6 +363,15 @@ public class ReelBarFollowTest {
         frame();
         assertEquals(-24f, details.getTranslationY(), 0f);
 
+        Settings.ROUNDED_TAB_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        try {
+            frame();
+            assertEquals("Facebook's paused bar also moved up", topOnScreen(target) - 8, bottomOnScreen(speaker));
+        } finally {
+            Settings.ROUNDED_TAB_BAR.resetToDefault();
+            Settings.KEEP_PROGRESS_BAR.save(true);
+        }
         speaker.setVisibility(View.GONE);
         frame();
         assertEquals("More already clears the bar", 0f, details.getTranslationY(), 0f);
