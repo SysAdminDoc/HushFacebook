@@ -74,6 +74,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* On a tablet held sideways, the first portrait reel now fits the screen like the next one. (#531)
+* Sent request warnings fit on narrow screens in seven more languages. (#746)
 * Stop now works before the first post is deleted. The daily limit tops out at 50 and drops to 25 if Facebook refuses a deletion. (#635)
 * When you turn a tablet, Reels now resizes the videos it had already loaded. (#531)
 * The seek bar stays on the first reel after you change the tab bar on Android 15 and newer. It also stays put when you come back from a Page video. (#642)
