@@ -71,6 +71,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Hiding Up next keeps the next reel from showing through behind the progress bar. (#585)
 * Saved posts can start a row of their own. Swiping follows shorter cards too, and Hide the reaction preview on posts now covers Saved. (#706)
 * Reel buttons can sit in a row and take the accent color even when More options is shorter than the other buttons. (#735)
 * When looking for places to apply a patch, the patcher skips making editable copies of methods it only needs to read.
