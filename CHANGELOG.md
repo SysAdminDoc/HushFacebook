@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* With debug logging on, reports count group feed and grid requests handed to Facebook’s network service. The count doesn’t tell you who saw a post.
 * In Facebook Lite, double tap either side of a video to skip back or ahead. Short videos get a seek bar too. (#92, #451, D#619)
 * Lite can save a video with a direct MP4 link. Hold the left third of the video and tap Download video. (#92, #451, D#619)
 * Turn on Keep story order under Stories to stop new arrivals from pushing the stories you were about to open off to the right. Pull to refresh Home for a fresh order. (#715)
@@ -71,6 +72,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* When you turn a tablet, Reels now resizes the videos it had already loaded. (#531)
 * The seek bar stays on the first reel after you change the tab bar on Android 15 and newer. It also stays put when you come back from a Page video. (#642)
 
 * Hide seen posts now skips watched reels in the row on Home. The other reels stay in order. (#754)
