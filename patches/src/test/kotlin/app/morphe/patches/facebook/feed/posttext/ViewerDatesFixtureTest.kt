@@ -221,9 +221,10 @@ class ViewerDatesFixtureTest {
 
                 val original = viewer.code()
                 val host = viewer.definingClass
-                PatchContexts.within(context) {
-                    val align = findAlignSelf(styleType, host)
-                    addViewerDateBoxes(dates, wrap, style, align)
+                val align = PatchContexts.within(context) {
+                    val alignment = findAlignSelf(styleType, host)
+                    addViewerDateBoxes(dates, wrap, style, alignment)
+                    alignment
                 }
 
                 // The helper asks the extension and, given a box, wraps the date in a style made from it.
