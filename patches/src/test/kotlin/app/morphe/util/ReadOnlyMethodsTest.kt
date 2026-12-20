@@ -6,8 +6,14 @@
 package app.morphe.util
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.feed.isStringTable
+import app.morphe.patches.facebook.layout.theme.darkBranchLiterals
+import app.morphe.patches.facebook.media.progressbar.scrubberSeekBar
+import app.morphe.patches.facebook.navigation.bottomtabbar.isSearchTabBuilder
+import app.morphe.patches.facebook.reels.callsBuilder
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -15,9 +21,11 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /**
@@ -35,6 +43,56 @@ class ReadOnlyMethodsTest {
             null,
         ),
     )
+
+    @Test
+    fun `checking a static helper for feed strings leaves its body alone`() {
+        val method = staticListBuilder()
+        assertEquals(false, isStringTable(method))
+        assertEquals(false, bodyIsBuilt(method))
+    }
+
+    @Test
+    fun `looking for dark colours leaves unrelated bodies alone`() {
+        val method = MutableMethod(stock)
+        assertEquals(emptyList<Int>(), method.darkBranchLiterals("Lapp/Theme;->dark()Z"))
+        assertEquals(false, bodyIsBuilt(method))
+    }
+
+    @Test
+    fun `looking for the scrubber leaves unrelated bodies alone`() {
+        val owner = MutableClass(
+            ImmutableClassDef("Lapp/Host;", AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(stock)),
+        )
+        assertThrows(PatchException::class.java) { scrubberSeekBar(owner, "Lapp/Host;->bar:Landroid/view/View;") }
+        assertEquals(false, bodyIsBuilt(owner.methods.single()))
+    }
+
+    @Test
+    fun `checking a list builder for the search tab leaves its body alone`() {
+        val method = staticListBuilder()
+        assertEquals(false, isSearchTabBuilder(method))
+        assertEquals(false, bodyIsBuilt(method))
+    }
+
+    private fun staticListBuilder() = MutableMethod(
+        ImmutableMethod(
+            "Lapp/Host;", "list", emptyList(), "Lcom/google/common/collect/ImmutableList;",
+            AccessFlags.STATIC.value, null, null,
+            ImmutableMethodImplementation(
+                1, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)), null, null,
+            ),
+        ),
+    )
+
+    @Test
+    fun `looking for the search pill sees an edit without copying non callers`() {
+        val method = MutableMethod(stock)
+        val builder = staticListBuilder()
+        assertEquals(false, callsBuilder(method, builder))
+        assertEquals(false, bodyIsBuilt(method))
+        method.addInstruction(0, "invoke-static { }, $builder")
+        assertEquals(true, callsBuilder(method, builder))
+    }
 
     @Test
     fun `reading through the view builds no body`() {

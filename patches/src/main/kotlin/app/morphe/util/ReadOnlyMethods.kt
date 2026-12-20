@@ -5,10 +5,12 @@
  */
 package app.morphe.util
 
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.HiddenApiRestriction
 import com.android.tools.smali.dexlib2.base.reference.BaseMethodReference
 import com.android.tools.smali.dexlib2.iface.Annotation
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.MethodImplementation
 import com.android.tools.smali.dexlib2.iface.MethodParameter
@@ -59,6 +61,25 @@ private object PatcherBodies {
     } catch (_: NoSuchMethodException) {
         null
     }
+}
+
+/**
+ * A reference walk can visit every method of a changed class, especially after losing the index.
+ * Only wrap mutable classes. Look up the methods afresh on each read so earlier edits are visible.
+ */
+internal fun ClassDef.forScan(): ClassDef =
+    if (this is MutableClass && PatcherBodies.available) ReadOnlyClass(this) else this
+
+private class ReadOnlyClass(private val owner: MutableClass) : ClassDef by owner {
+    override fun getMethods(): Iterable<Method> = owner.methods.forScan()
+    override fun getDirectMethods(): Iterable<Method> = owner.directMethods.forScan()
+    override fun getVirtualMethods(): Iterable<Method> = owner.virtualMethods.forScan()
+
+    private fun Iterable<MutableMethod>.forScan() = asSequence().map { it.readOnly() }.asIterable()
+
+    override fun equals(other: Any?) = owner == other
+    override fun hashCode() = owner.hashCode()
+    override fun toString() = owner.toString()
 }
 
 private class ReadOnlyMethod(private val method: MutableMethod) : BaseMethodReference(), Method {

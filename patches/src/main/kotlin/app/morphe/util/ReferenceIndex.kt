@@ -332,7 +332,8 @@ internal fun wantedKeys(
  * an instruction refers to) or [strings] (a string an instruction loads). Same order as
  * classDefForEach. Exact for a block that only finds a class naming one of them: what such a block
  * finds is what it finds handed every class ([ReferenceIndex]). Without an index ([ReferenceIndex.of]
- * answers null), every class goes to the block.
+ * answers null), every class goes to the block. Methods are for reading. To edit a match, look
+ * it up on its mutable owner with [findMutableMethodOf].
  */
 internal fun BytecodePatchContext.classDefForEachReferencing(
     types: Collection<String> = emptyList(),
@@ -341,8 +342,9 @@ internal fun BytecodePatchContext.classDefForEachReferencing(
     block: (ClassDef) -> Unit,
 ) {
     val wanted = wantedKeys(types, names, strings)
-    val index = ReferenceIndex.of(this) ?: return classDefForEach(block)
-    index.forEachNaming(this, wanted, block)
+    val scan = { candidate: ClassDef -> block(candidate.forScan()) }
+    val index = ReferenceIndex.of(this) ?: return classDefForEach(scan)
+    index.forEachNaming(this, wanted, scan)
 }
 
 /** Keys of one class, each once, gathered in a buffer that's reused for the next. */

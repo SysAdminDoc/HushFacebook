@@ -164,8 +164,8 @@ internal fun namesString(method: Method, literal: String, resolve: (MethodRefere
 
 /** Whether [method] is shaped like a string table: a static `(I)Ljava/lang/String;` with a body. */
 internal fun isStringTable(method: Method): Boolean =
-    AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
-        method.returnType == "Ljava/lang/String;" && method.parameterTypes.map { it.toString() } == listOf("I")
+    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Ljava/lang/String;" &&
+        method.parameterTypes.map { it.toString() } == listOf("I") && method.readOnly().implementation != null
 
 /**
  * The methods outside the extension that [wanted] takes and that name [literal] ([namesString]):

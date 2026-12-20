@@ -14,6 +14,7 @@ import app.morphe.patches.facebook.shared.readsMobileConfig
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -64,7 +65,7 @@ private val SEARCH_TAB_WIDE_CONSTS = EnumSet.of(Opcode.CONST_WIDE, Opcode.CONST_
 
 private fun refuseSearchTab(detail: String): Nothing = throw PatchException("$PATCH: Search tab: $detail")
 
-private fun searchTabBody(method: Method): List<Instruction> = method.implementation?.instructions?.toList().orEmpty()
+private fun searchTabBody(method: Method): List<Instruction> = method.readOnly().implementation?.instructions?.toList().orEmpty()
 
 /** One read of the search tab's flag: the read call, and the move-result keeping its answer in [register]. */
 internal class SearchTabRead(val method: Method, val call: Int, val result: Int, val register: Int)

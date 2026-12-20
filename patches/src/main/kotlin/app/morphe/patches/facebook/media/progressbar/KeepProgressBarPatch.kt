@@ -34,6 +34,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
+import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -2183,7 +2184,7 @@ internal class StatusHolder(
     val started: Int,
 )
 
-private fun Method.code() = implementation?.instructions?.toList().orEmpty()
+private fun Method.code() = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun stores(method: Method, field: String) = method.code().withIndex().filter { (_, it) ->
     it.opcode == Opcode.IPUT_OBJECT && ((it as ReferenceInstruction).reference as? FieldReference)?.toString() == field

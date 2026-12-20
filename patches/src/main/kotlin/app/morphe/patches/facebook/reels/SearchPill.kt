@@ -20,6 +20,7 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -209,7 +210,7 @@ internal fun Instruction.isCallTo(target: Method): Boolean {
 
 /** Whether [method] calls [builder]. */
 internal fun callsBuilder(method: Method, builder: Method): Boolean =
-    method.implementation?.instructions?.any { it.isCallTo(builder) } == true
+    method.readOnly().implementation?.instructions?.any { it.isCallTo(builder) } == true
 
 /** Whether [other] takes a [SEARCH_PROMPT_PARAM] and [caller] is what calls it. */
 internal fun takesPromptFrom(other: Method, caller: Method): Boolean =

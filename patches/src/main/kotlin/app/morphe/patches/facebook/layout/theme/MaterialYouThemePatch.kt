@@ -961,7 +961,7 @@ private fun Instruction.calls(method: String): Boolean {
 
 /** The indexes of this method's colour `const`s on [darkCheck]'s dark branch, for [readDarkBranchLiterals]. */
 internal fun Method.darkBranchLiterals(darkCheck: String): List<Int> {
-    val instructions = implementation?.instructions?.toList() ?: return emptyList()
+    val instructions = readOnly().implementation?.instructions?.toList() ?: return emptyList()
     if (instructions.none { it.calls(darkCheck) }) return emptyList()
     val targets = branchTargets(instructions)
     return (0 until instructions.size - 3).filter { index ->

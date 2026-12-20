@@ -130,6 +130,40 @@ class ReferenceIndexTest {
     }
 
     @Test
+    fun `scans of changed classes only build editable bodies when written even after losing the index`() {
+        val hasRoom = ReferenceIndex.hasRoom
+        try {
+            val context = PatchContexts.of(all)
+            val owner = context.mutableClassDefBy(holds.type)
+            val method = owner.methods.single()
+            fun scan(): ClassDef {
+                var found: ClassDef? = null
+                context.classDefForEachReferencing(strings = listOf("needle")) { candidate ->
+                    if (candidate.type == holds.type) found = candidate
+                }
+                val match = requireNotNull(found)
+                assertEquals(owner, match)
+                assertEquals(match, owner)
+                assertEquals(owner.hashCode(), match.hashCode())
+                assertEquals(method, match.directMethods.single())
+                assertEquals(2, match.methods.single().implementation!!.instructions.count())
+                assertEquals(false, bodyIsBuilt(method))
+                return match
+            }
+            scan()
+            ReferenceIndex.hasRoom = { false }
+            ReferenceIndex.drop(context)
+            val found = scan()
+            assertNull(ReferenceIndex.of(context))
+            val view = found.methods.single()
+            owner.findMutableMethodOf(view).addInstructionsWithLabels(0, "nop")
+            assertEquals(3, view.implementation!!.instructions.count())
+        } finally {
+            ReferenceIndex.hasRoom = hasRoom
+        }
+    }
+
+    @Test
     fun `once memory pressure takes the index back, a walk with room builds it again, twice at most`() {
         val hasRoom = ReferenceIndex.hasRoom
         try {
