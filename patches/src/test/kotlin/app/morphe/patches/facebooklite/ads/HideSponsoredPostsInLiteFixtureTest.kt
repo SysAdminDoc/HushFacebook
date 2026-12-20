@@ -41,7 +41,7 @@ class HideSponsoredPostsInLiteFixtureTest {
         for (apk in Fixtures.liteApks()) {
             val name = apk.name
             val context = PatchContexts.of(classesOf(apk))
-            val sites = context.hideLiteSponsoredUnits()
+            val sites = hideLiteSponsoredUnits()
 
             assertEquals("$name: Lite's SPONSORED category number", 5, sites.sponsoredCode)
             assertEquals("$name: the category is text", "Ljava/lang/String;", sites.categoryField.type)

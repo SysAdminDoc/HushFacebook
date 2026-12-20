@@ -41,9 +41,9 @@ class LiteVideoFixtureTest {
                 } } }
             val original = gesture.methods.single { it.name == "onLongPress" }.code()
             val context = PatchContexts.of(classes)
-            context.enableLiteSkip()
-            context.enableLiteSeekBar()
-            context.enableLiteDownloads()
+            enableLiteSkip()
+            enableLiteSeekBar()
+            enableLiteDownloads()
 
             val updated = context.mutableClassDefBy(config.definingClass).methods.single {
                 it.name == "<init>" && it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;")

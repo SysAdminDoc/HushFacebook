@@ -8,16 +8,17 @@
  */
 package app.morphe.patches.facebooklite.ads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebooklite.liteExtensionPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.superclassChain
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -83,16 +84,16 @@ val hideSponsoredPostsInLitePatch = patch(
     dependsOn(liteExtensionPatch)
     compatibleWith(*AppCompatibilities.facebookLite())
 
-    executeBytecode {
+    execute {
         hideLiteSponsoredUnits()
     }
 }
 
 /** Finds [LiteSponsoredSites] and puts the hook at the top of the feed unit's getHeight(). */
-internal fun BytecodePatchContext.hideLiteSponsoredUnits(): LiteSponsoredSites {
+internal fun hideLiteSponsoredUnits(): LiteSponsoredSites {
     val sites = findLiteSponsoredSites()
     val method = mutableClassDefBy(sites.unitClass).methods.single { it.isGetHeight() }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             iget-object v0, p0, ${sites.metadataField.smali()}
@@ -110,7 +111,7 @@ internal fun BytecodePatchContext.hideLiteSponsoredUnits(): LiteSponsoredSites {
     return sites
 }
 
-internal fun BytecodePatchContext.findLiteSponsoredSites(): LiteSponsoredSites {
+internal fun findLiteSponsoredSites(): LiteSponsoredSites {
     val unitClass = findFeedUnitClass()
     val unit = classDefBy(unitClass)
     val getHeight = unit.methods.filter { it.isGetHeight() }.singleOrNull()
@@ -174,7 +175,7 @@ private fun Instruction.methodCall(): MethodReference? =
 
 private fun MethodReference.descriptor() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
-private fun BytecodePatchContext.findFeedUnitClass(): String {
+private fun findFeedUnitClass(): String {
     val takers = mutableListOf<Method>()
     classDefForEachReferencing(strings = listOf(LITE_FIRST_FEED_UNIT)) { classDef ->
         takers += classDef.methods.filter { it.loadsString(LITE_FIRST_FEED_UNIT) }
@@ -187,7 +188,7 @@ private fun BytecodePatchContext.findFeedUnitClass(): String {
     return parameter
 }
 
-private fun BytecodePatchContext.findCategoryEnum(): ClassDef {
+private fun findCategoryEnum(): ClassDef {
     val enums = mutableListOf<ClassDef>()
     classDefForEachReferencing(strings = listOf(LITE_SPONSORED_CATEGORY)) { classDef ->
         if (classDef.superclass != "Ljava/lang/Enum;") return@classDefForEachReferencing
@@ -243,7 +244,7 @@ private fun sponsoredCode(enum: ClassDef, codeField: FieldReference): Int {
  * The field the row factory parses as a feed unit's category: the String read into the register
  * Integer.parseInt takes, in the method that then compares it with the enum's numbers.
  */
-private fun BytecodePatchContext.findCategoryField(enumType: String, codeField: FieldReference): FieldReference {
+private fun findCategoryField(enumType: String, codeField: FieldReference): FieldReference {
     val found = mutableSetOf<String>()
     var field: FieldReference? = null
     classDefForEachReferencing(types = listOf(enumType)) { classDef ->

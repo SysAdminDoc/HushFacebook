@@ -7,9 +7,7 @@ package app.morphe.patches.facebooklite.video
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByStrings
@@ -19,7 +17,6 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebooklite.liteExtensionPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -47,7 +44,7 @@ val liteVideoControlsPatch = patch(
     category("Playback")
     dependsOn(liteExtensionPatch)
     compatibleWith(*AppCompatibilities.facebookLite())
-    executeBytecode {
+    execute {
         enableLiteSkip()
         enableLiteSeekBar()
     }
@@ -63,7 +60,7 @@ val liteVideoDownloadsPatch = patch(
     category("Downloads")
     dependsOn(liteExtensionPatch)
     compatibleWith(*AppCompatibilities.facebookLite())
-    executeBytecode { enableLiteDownloads() }
+    execute { enableLiteDownloads() }
 }
 
 private fun Method.code() = implementation?.instructions?.toList().orEmpty()
@@ -98,14 +95,14 @@ private fun hookOptions(hook: String) {
     constructor.addInstruction(parse + 1, "invoke-static { v$options }, $VIDEO->$hook($JSON)V")
 }
 
-internal fun BytecodePatchContext.enableLiteSkip() = hookOptions("skip")
+internal fun enableLiteSkip() = hookOptions("skip")
 
 private fun originalOptions(config: String) = classDefBy(config).instanceFields.singleOrNull {
     it.type == STRING && AccessFlags.FINAL.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
 } ?: throw PatchException("Could not find Lite's original video options")
 
 /** Some accounts get only the thin ProgressBar. Bind it before Lite decides whether to show it. */
-internal fun BytecodePatchContext.enableLiteSeekBar() {
+internal fun enableLiteSeekBar() {
     hookOptions("seekBar")
     val config = videoConfig().definingClass
     val type = "Lcom/facebook/lite/widget/video/FbVideoView;"
@@ -145,7 +142,7 @@ internal fun BytecodePatchContext.enableLiteSeekBar() {
  * same two fields as getExtraConfig, including null checks for a row that was just recycled.
  * Its one final String is the original input to the parser, before any overlay changes.
  */
-internal fun BytecodePatchContext.enableLiteDownloads() {
+internal fun enableLiteDownloads() {
     val config = videoConfig().definingClass
     val (listener, getter) = classDefByStrings("mcomponent_onlongclick", StringComparisonType.EQUALS)
         .mapNotNull { owner ->
@@ -171,7 +168,7 @@ internal fun BytecodePatchContext.enableLiteDownloads() {
         hold.implementation!!.registerCount !in 4..16
     ) throw PatchException("Lite's inline player or its long press changed")
     val method = mutableClassDefBy(listener.type).findMutableMethodOf(hold)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             iget-object v0, p0, ${target.smali()}
