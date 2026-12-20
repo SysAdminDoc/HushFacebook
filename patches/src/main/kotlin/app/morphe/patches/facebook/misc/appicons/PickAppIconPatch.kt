@@ -23,7 +23,6 @@ import app.morphe.patches.facebook.misc.settings.sendToStandIn
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -253,7 +252,7 @@ val pickAppIconPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch, appIconResourcesPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("appIcon")
         routeComponentCalls()
         iconTasks()

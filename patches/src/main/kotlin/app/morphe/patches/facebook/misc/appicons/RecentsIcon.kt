@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.misc.appicons
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -97,7 +96,7 @@ internal fun MutableMethod.iconsTaskWithLauncherIcon(at: Int, picture: Int) {
  * its new index. Refuses when there's none, since then the build draws its recent apps card some
  * other way.
  */
-internal fun BytecodePatchContext.iconTasks(): Int {
+internal fun iconTasks(): Int {
     val holders = mutableListOf<String>()
     forEachTaskDescriptionClass { if (!it.type.startsWith(EXTENSION_ROOT) && taskIcons(it).isNotEmpty()) holders += it.type }
     var hooked = 0

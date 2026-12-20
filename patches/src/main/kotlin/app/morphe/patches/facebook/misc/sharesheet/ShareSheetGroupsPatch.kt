@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.misc.sharesheet
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
@@ -21,7 +20,6 @@ import app.morphe.patches.facebook.misc.upsells.enumConstant
 import app.morphe.patches.facebook.misc.upsells.isEnumNaming
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -102,7 +100,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 internal val shareSheetGroupsPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         hookShareSheetGroups()
     }
 }
@@ -113,7 +111,7 @@ internal data class GroupGuard(val insertAt: Int, val register: Int)
 /** Where the footer's Send to group button goes through the extension: the index after it's kept, and its register. */
 internal data class GroupButton(val insertAt: Int, val register: Int)
 
-internal fun BytecodePatchContext.hookShareSheetGroups() {
+internal fun hookShareSheetGroups() {
     val icons = classDefByStrings(GROUP_PLUS, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .filter { isEnumNaming(it, GROUP_ICON_NAMES) }
@@ -156,7 +154,7 @@ internal fun BytecodePatchContext.hookShareSheetGroups() {
  * The one render naming [anchor] that [wanted] takes, loading it or, as on 582 (`LX/mDc;->A00`),
  * asking a string table for it ([methodsNaming]).
  */
-private fun BytecodePatchContext.singleRender(anchor: String, wanted: (Method) -> Boolean): Method {
+private fun singleRender(anchor: String, wanted: (Method) -> Boolean): Method {
     val renders = methodsNaming(anchor) { it.name == RENDER && wanted(it) }
     return renders.singleOrNull() ?: refuse("expected one render loading \"$anchor\", found ${renders.size}")
 }
