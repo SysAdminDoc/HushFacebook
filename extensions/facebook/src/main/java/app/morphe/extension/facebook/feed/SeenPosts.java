@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 import app.morphe.extension.facebook.download.PostDetails;
@@ -297,10 +298,63 @@ public final class SeenPosts {
             Object media = PostDetails.cachedTree(attachments.get(0), "media".hashCode());
             if ("Video".equals(FeedFilter.typeName(media))) {
                 String id = PostDetails.cachedId(media);
-                if (id != null && !id.isEmpty()) return hash("video:" + id);
+                if (id != null && !id.isEmpty()) return playbackKey(id);
             }
         }
         return null;
+    }
+
+    private static String playbackKey(String id) {
+        return hash("video:" + id);
+    }
+
+    /** Filled by Hide seen posts with the video reader Facebook uses when you tap a reel. */
+    @Nullable
+    private static String reelVideoId(Object card) {
+        return null;
+    }
+
+    /** Home builds a fresh display list for the sideways row. Leave its source and other cards alone. */
+    public static ArrayList<?> reelCards(ArrayList<?> cards) {
+        return reelCards(cards, SeenPosts::reelVideoId);
+    }
+
+    static ArrayList<?> reelCards(ArrayList<?> cards, Function<Object, String> reader) {
+        try {
+            if (cards == null || cards.isEmpty() || !inBuild() || !Utils.settingsReady()) return cards;
+            if (!Settings.HIDE_SEEN_POSTS.savedValue()) {
+                forgetWhileOff();
+                return cards;
+            }
+            if (!Settings.HIDE_SEEN_POSTS.get()) return cards;
+            boolean once = Settings.SEEN_POSTS_COME_BACK_ONCE.get();
+            long now = clock.getAsLong();
+            long keep = Settings.SEEN_POSTS_KEEP.get().days * DAY_MS;
+            ArrayList<Object> shown = null;
+            for (int index = 0; index < cards.size(); index++) {
+                Object card = cards.get(index);
+                String id = null;
+                try {
+                    id = reader.apply(card);
+                } catch (RuntimeException | LinkageError failure) {
+                    HookStatus.threw(FAMILY, "reel card", failure);
+                }
+                if (id != null && !id.isEmpty()) {
+                    int verdict = judge(playbackKey(id), null, now, keep, once);
+                    if (verdict == SHOW_ONCE_MORE) HookStatus.counted(FAMILY, LET_BACK);
+                    if (verdict == HIDE) {
+                        if (shown == null) shown = new ArrayList<>(cards.subList(0, index));
+                        HookStatus.counted(FAMILY, HIDDEN);
+                        continue;
+                    }
+                }
+                if (shown != null) shown.add(card);
+            }
+            return shown == null ? cards : shown;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reels row", failure);
+            return cards;
+        }
     }
 
     /** A playback check must begin and finish with hiding on, with no Forget in between. */
@@ -313,7 +367,7 @@ public final class SeenPosts {
     public static void watched(String videoId, long observedGeneration) {
         try {
             if (observedGeneration < 0 || observedGeneration != videoGeneration()) return;
-            String id = hash("video:" + videoId);
+            String id = playbackKey(videoId);
             synchronized (STORE) {
                 if (observedGeneration != generation) return;
                 if (remember(id, clock.getAsLong())) HookStatus.counted(FAMILY, REMEMBERED);

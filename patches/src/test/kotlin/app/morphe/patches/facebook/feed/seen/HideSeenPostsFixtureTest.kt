@@ -9,15 +9,19 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.hook.feedFilterHookPatch
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.facebook.navigation.bottomtabbar.REELS_SHELF_TRACE
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -72,10 +76,38 @@ class HideSeenPostsFixtureTest {
                 val original = runner.code()
                 val seenSize = seen.code().size
 
+                val shelf = FixtureDex.classesHolding(bundle, REELS_SHELF_TRACE).single()
+                val click = FixtureDex.classesHolding(bundle, "reelsIfuClickEvent").single()
                 val context = PatchContexts.of(
-                    listOf(holder, runnerHolder, ExtensionDex.classDef(SETTINGS_STATUS)).distinctBy { it.type },
+                    listOf(holder, runnerHolder, shelf, click, ExtensionDex.classDef(SETTINGS_STATUS),
+                        ExtensionDex.classDef(SEEN_POSTS)).distinctBy { it.type },
                 )
                 hideSeenPostsPatch.execute(context)
+
+                // #754: filter only the render copy, after the native minimum count. The card's
+                // video comes from the same field and readers that open it when it's tapped.
+                val render = context.mutableClassDefBy(shelf.type).methods.single { it.name == "render" }.code()
+                val cards = render.indexOfFirst {
+                    ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() ==
+                        "$SEEN_POSTS->reelCards(Ljava/util/ArrayList;)Ljava/util/ArrayList;"
+                }
+                assertTrue("$name: missing shelf filter", cards >= 2)
+                val copy = (render[cards - 2] as ReferenceInstruction).reference as MethodReference
+                assertEquals("Ljava/util/ArrayList;", copy.returnType)
+                assertEquals("Ljava/util/Collection;", copy.parameterTypes.single().toString())
+                val register = (render[cards - 1] as OneRegisterInstruction).registerA
+                assertEquals(register, (render[cards] as RegisterRangeInstruction).startRegister)
+                assertEquals(Opcode.MOVE_RESULT_OBJECT, render[cards + 1].opcode)
+                assertEquals(register, (render[cards + 1] as OneRegisterInstruction).registerA)
+                val reader = context.mutableClassDefBy(SEEN_POSTS).methods.single { it.name == "reelVideoId" }.code()
+                val references = reader.filterIsInstance<ReferenceInstruction>().map { it.reference }
+                    .filter { it is MethodReference || it is FieldReference }
+                val tap = click.methods.single { holdsString(it, "reelsIfuClickEvent") }
+                val calls = tap.code().filterIsInstance<ReferenceInstruction>().map { it.reference }
+                    .filter { it is MethodReference || it is FieldReference }
+                val id = calls.indexOfFirst { it is MethodReference && it.name == "getId" }
+                assertTrue("$name: no video on tap", id >= 3)
+                assertEquals("$name: tapped video", calls.subList(id - 3, id + 1), references)
 
                 val patched = context.mutableClassDefBy(runner.definingClass).methods
                     .single { isDwellRunner(it, seen) }.code()

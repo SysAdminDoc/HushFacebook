@@ -8,6 +8,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import com.facebook.graphql.model.GraphQLMedia;
@@ -111,6 +112,73 @@ public class SeenPostsTest {
         attachment.with("media", video);
         story.with("attachments", List.of(attachment));
         return story;
+    }
+
+    /** #754: the row uses its own card models, never the GraphQLStory passed to the feed guard. */
+    @Test
+    public void watchedReelsLeaveOnlyTheirOwnCardsOutOfTheNextHomeShelf() throws IOException {
+        ResumePlaybackForTests.install();
+        RecentlyWatchedForTests.install();
+        Settings.RECENTLY_WATCHED.save(false);
+        try {
+            Params params = new Params("123456782", 30_000);
+            params.reel = true;
+            Player player = new Player(params);
+            ResumePlayback.started(player, Trigger.BY_USER);
+            player.position = 3_000;
+            RecentlyWatchedForTests.runChecks();
+            assertTrue(RecentlyWatchedForTests.entries().isEmpty());
+            SeenPosts.writeNow();
+            restart();
+            assertEquals(SeenPosts.REASON, SeenPosts.hideReason(video("standalone", "123456782")));
+            Object create = new Object();
+            Object unreadable = new Object();
+            List<Object> original = List.of(create, "123456782", "123456783", unreadable, "123456782", "123456784");
+            ArrayList<?> cards = new ArrayList<>(original);
+            ArrayList<?> shown = SeenPosts.reelCards(cards, card -> {
+                if (card == unreadable) throw new IllegalStateException("released");
+                return card instanceof String ? (String) card : null;
+            });
+            assertEquals(List.of(create, "123456783", unreadable, "123456784"), shown);
+            assertEquals("the source list stays intact", original, cards);
+            shown.clear();
+            assertEquals("the renderer can edit its own copy", original, cards);
+            SeenPosts.clear();
+            assertSame(cards, SeenPosts.reelCards(cards, Object::toString));
+        } finally {
+            Settings.RECENTLY_WATCHED.resetToDefault();
+            RecentlyWatchedForTests.forget();
+            ResumePlaybackForTests.forget();
+        }
+    }
+
+    @Test
+    public void theShelfRespectsPauseSecondLookExpiryAndTheSwitch() {
+        String video = "123456782";
+        ArrayList<?> cards = new ArrayList<>(List.of(video));
+        Settings.SEEN_POSTS_KEEP.save(SeenPosts.Keep.ONE_DAY);
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        SeenPosts.watched(video, SeenPosts.videoGeneration());
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        AtomicInteger reads = new AtomicInteger();
+        assertSame(cards, SeenPosts.reelCards(cards, card -> {
+            reads.incrementAndGet();
+            return video;
+        }));
+        assertEquals(0, reads.get());
+        PauseForTests.resume();
+        assertSame(cards, SeenPosts.reelCards(cards, Object::toString));
+        assertSame(cards, SeenPosts.reelCards(cards, Object::toString));
+        SeenPosts.watched(video, SeenPosts.videoGeneration());
+        assertTrue(SeenPosts.reelCards(cards, Object::toString).isEmpty());
+        assertEquals(1, cards.size());
+        now.addAndGet(DAY);
+        assertSame(cards, SeenPosts.reelCards(cards, Object::toString));
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(false);
+        SeenPosts.watched(video, SeenPosts.videoGeneration());
+        Settings.HIDE_SEEN_POSTS.save(false);
+        assertSame(cards, SeenPosts.reelCards(cards, Object::toString));
+        assertEquals(0, SeenPosts.size());
     }
 
     /** #754: a video watched in the player can return to Home with another post id. */
