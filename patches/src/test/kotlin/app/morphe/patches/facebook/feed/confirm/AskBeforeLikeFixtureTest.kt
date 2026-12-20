@@ -205,7 +205,7 @@ class AskBeforeLikeFixtureTest {
                 likeCases.forEach { (kind, cases) -> assertEquals("$name: not one case of kind $kind's lambda likes", 1, cases.size) }
 
                 context.askBeforeLike()
-                context.enableStatus("askBeforeLike")
+                enableStatus("askBeforeLike")
 
                 handlers.forEach { handler ->
                     val method = handler.method

@@ -6,8 +6,8 @@ package app.morphe.patches.facebook.misc.transitions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -113,7 +113,7 @@ internal fun lengthCalls(method: Method): List<Int> = method.code().withIndex()
  * length. Every method is checked before any is changed, so a build that moves the page another
  * way is left as it was.
  */
-internal fun BytecodePatchContext.quietPhotoPage() {
+internal fun quietPhotoPage() {
     val page = mutableClassDefByOrNull(PHOTO_PAGE) ?: throw PatchException("$PATCH: no $PHOTO_PAGE")
     val reference = photoPageZoom(page)
     val zoom = mutableClassDefByOrNull(reference.definingClass)?.methods?.singleOrNull { MethodUtil.methodSignaturesMatch(it, reference) }

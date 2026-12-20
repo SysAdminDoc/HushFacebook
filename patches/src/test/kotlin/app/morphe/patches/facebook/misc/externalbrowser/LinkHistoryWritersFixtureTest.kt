@@ -79,7 +79,7 @@ class LinkHistoryWritersFixtureTest {
                 val classes = FixtureDex.classesHolding(bundle, LINK_HISTORY_UPLOAD_ANCHOR)
                     .filterNot { it.type.startsWith("Lapp/morphe/") }.distinctBy { it.type }
                 val context = PatchContexts.of(classes)
-                val upload = context.linkHistoryUpload()
+                val upload = linkHistoryUpload()
                 val code = upload.implementation!!.instructions.toList()
                 // Positive control: it fills the save request's times, session and direct-message flag.
                 val strings = code.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
@@ -127,7 +127,7 @@ class LinkHistoryWritersFixtureTest {
                 val classes = AUTOFILL_REPORTS.flatMap { FixtureDex.classesHolding(bundle, it.first()) }
                     .filterNot { it.type.startsWith("Lapp/morphe/") }.distinctBy { it.type }
                 val context = PatchContexts.of(classes)
-                val reports = context.autofillReports()
+                val reports = autofillReports()
                 println("$name: autofill reports " + reports.joinToString { "${it.definingClass}->${it.name}" })
                 // Positive control: the form report takes its 29 fields, ending in the two maps; the
                 // first-party event takes the user session. (Key strings can move to Redex's string table.)
@@ -179,7 +179,7 @@ class LinkHistoryWritersFixtureTest {
                 val classes = FixtureDex.classesHolding(bundle, AD_EVENT_CALLBACK_ANCHOR)
                     .filterNot { it.type.startsWith("Lapp/morphe/") }.distinctBy { it.type }
                 val context = PatchContexts.of(classes)
-                val callback = context.adEventCallback()
+                val callback = adEventCallback()
                 val code = callback.implementation!!.instructions.toList()
                 println("$name: ad event callback ${callback.definingClass}->${callback.name}")
                 // Positive control, from the 586 dex read: the attention events and the call button's
@@ -241,7 +241,7 @@ class LinkHistoryWritersFixtureTest {
                 val classes = FixtureDex.classesHolding(bundle, INTEGRITY_CALLBACK_ANCHOR)
                     .filterNot { it.type.startsWith("Lapp/morphe/") }.distinctBy { it.type }
                 val context = PatchContexts.of(classes)
-                val callback = context.integrityCallback()
+                val callback = integrityCallback()
                 val code = callback.implementation!!.instructions.toList()
                 println("$name: integrity callback ${callback.definingClass}->${callback.name}")
                 // Positive control, from the 586 dex read: it starts the cloaking check, the signals and
@@ -306,7 +306,7 @@ class LinkHistoryWritersFixtureTest {
                 abis += name.substringAfter("-$version-").substringBefore(".apkm")
                 val holders = FixtureDex.classesHolding(bundle, BROWSER_EVENT_LOGGER_ANCHOR)
                     .filterNot { it.type.startsWith("Lapp/morphe/") }.distinctBy { it.type }
-                val found = PatchContexts.of(holders).browserEventLogger()
+                val found = PatchContexts.of(holders).run { browserEventLogger() }
                 // The classes of the static calls it asks a yes or no of one object, wrappers among them.
                 val owners = found.implementation!!.instructions.mapNotNull {
                     if (it.opcode != Opcode.INVOKE_STATIC && it.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapNotNull null
@@ -314,9 +314,9 @@ class LinkHistoryWritersFixtureTest {
                     call.definingClass.takeIf { call.returnType == "Z" && call.parameterTypes.size == 1 }
                 }.toSet()
                 val context = PatchContexts.of((holders + FixtureDex.classes(bundle, owners).values).distinctBy { it.type })
-                val logger = context.browserEventLogger()
+                val logger = browserEventLogger()
                 val code = logger.implementation!!.instructions.toList()
-                val answers = context.browserEventSamplingAnswers(logger)
+                val answers = browserEventSamplingAnswers(logger)
                 println("$name: ${logger.definingClass}->${logger.name}, ${answers.size} sampling answers")
 
                 // Positive control, from the 586 dex read: 39 sampling answers, 18 straight from isSampled

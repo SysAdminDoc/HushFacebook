@@ -71,7 +71,7 @@ class ModuleDownloaderFixtureTest {
                     }
                 }
                 val context = PatchContexts.of(owners)
-                val site = context.findPlayChoiceSite()
+                val site = findPlayChoiceSite()
                 val stock = site.method.code()
 
                 // The site tests the second flag read, straight after it.

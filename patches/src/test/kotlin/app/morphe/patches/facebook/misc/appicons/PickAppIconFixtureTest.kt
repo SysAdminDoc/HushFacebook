@@ -79,7 +79,7 @@ class PickAppIconFixtureTest {
 
                 val types = callers.map { it.definingClass }.toSet()
                 val context = PatchContexts.of(FixtureDex.classes(bundle, types + REMOTE_APIS_SETUP).values + extension)
-                assertEquals("$name: every call moves", sites.size, context.routeComponentCalls())
+                assertEquals("$name: every call moves", sites.size, routeComponentCalls())
                 assertEquals("$name: Audience Network's setup keeps its calls for Disable Audience Network",
                     setup.sumOf { componentStateCalls(it).size },
                     context.mutableClassDefBy(REMOTE_APIS_SETUP).methods.sumOf { componentStateCalls(it).size })
@@ -105,10 +105,10 @@ class PickAppIconFixtureTest {
         val bundle = declaredBundles().values.flatten().firstOrNull() ?: return
         val callers = callers(bundle)
         val classes = FixtureDex.classes(bundle, setOf(callers.first().definingClass)).values
-        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(classes).routeComponentCalls() }
+        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(classes).run { routeComponentCalls() } }
         assertTrue(missing.message, missing.message.orEmpty().contains("the extension has no public static"))
 
-        val none = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(ExtensionDex.classDef(appIcon))).routeComponentCalls() }
+        val none = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(ExtensionDex.classDef(appIcon))).run { routeComponentCalls() } }
         assertTrue(none.message, none.message.orEmpty().contains("found no PackageManager.setComponentEnabledSetting"))
     }
 

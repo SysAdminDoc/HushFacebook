@@ -84,7 +84,7 @@ class ModuleDownloadEvidenceFixtureTest {
                     }
                 }
                 val context = PatchContexts.of(owners)
-                val (step, failure) = context.findModuleEvidenceSites()
+                val (step, failure) = findModuleEvidenceSites()
 
                 // The step is the class whose own text names its modules.
                 val stepType = ((step.method.code()[step.index - 1] as ReferenceInstruction).reference as TypeReference).type

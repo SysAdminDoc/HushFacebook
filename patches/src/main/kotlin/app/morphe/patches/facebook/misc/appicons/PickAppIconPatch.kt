@@ -6,9 +6,10 @@
  */
 package app.morphe.patches.facebook.misc.appicons
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.ads.audiencenetwork.REMOTE_APIS_SETUP
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -96,7 +97,7 @@ private fun Method.makesComponentCall(): Boolean = implementation?.instructions?
  * rather than the ones known today. The extension's own calls stay as they are. Refuses when there
  * are none, since then the build sets its icon some other way, or when AppIcon hasn't the stand-ins.
  */
-internal fun BytecodePatchContext.routeComponentCalls(): Int {
+internal fun routeComponentCalls(): Int {
     val extension = (classDefByOrNull(APP_ICON)?.methods ?: emptySet())
         .filter { AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
         .mapTo(HashSet()) { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }

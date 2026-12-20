@@ -191,7 +191,7 @@ class TurnOffScreenTransitionsFixtureTest {
             ImmutableMethodImplementation(1, code, null, null))
         val context = PatchContexts.of(listOf(ImmutableClassDef(SCREEN_TRANSITIONS, AccessFlags.PUBLIC.value,
             "Ljava/lang/Object;", null, null, null, null, listOf(method))))
-        context.patchAvailableBackgrounds()
+        patchAvailableBackgrounds()
         val result = context.mutableClassDefBy(SCREEN_TRANSITIONS).methods.single().code()
         assertEquals(0, (result.first() as NarrowLiteralInstruction).narrowLiteral)
         assertEquals(Opcode.RETURN, result[1].opcode)

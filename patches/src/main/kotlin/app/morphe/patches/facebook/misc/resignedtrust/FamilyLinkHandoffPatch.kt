@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.misc.resignedtrust
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -106,7 +105,7 @@ internal fun MutableMethod.pickInstagramApp() {
     if (intent > 15) {
         throw PatchException("$PICK: the scope filter's context and intent sit in v$context and v$intent, which the call can't name.")
     }
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { v$context, v$intent }, $INSTAGRAM_APP_PICK

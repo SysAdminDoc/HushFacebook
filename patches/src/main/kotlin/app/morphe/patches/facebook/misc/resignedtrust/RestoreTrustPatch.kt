@@ -7,20 +7,19 @@
  */
 package app.morphe.patches.facebook.misc.resignedtrust
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireLocals
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.misc.settings.settingsPatch
-import app.morphe.util.executeBytecode
 
 private const val PACKAGE_INFO = "Landroid/content/pm/PackageInfo;"
 
@@ -30,7 +29,7 @@ private const val ORIGINAL_SIGNERS = "Lapp/morphe/extension/facebook/misc/Facebo
 internal const val OWN_SIGNERS_FIX = "Own signers fix"
 
 /** Hooks Facebook's signers reader, as [ownSignersPatch] describes. */
-internal fun BytecodePatchContext.answerOwnSigners() {
+internal fun answerOwnSigners() {
     val method = PackageSignersFingerprint.method
     val owner = mutableClassDefBy(method.definingClass)
 
@@ -68,7 +67,7 @@ val restoreTrustPatch = patch(
 
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         // The Debug logging test of a same-key Messenger's link. A build without its anchors, or
         // where anything else about the test fails, still gets the fix, and the settings screen then
         // shows no test row: patched() is filled last, so a fill that stops part way runs nothing.
@@ -115,7 +114,7 @@ val restoreTrustPatch = patch(
  */
 internal fun MutableMethod.answerOriginalSigners(packageInfo: String, signers: String) {
     requireLocals(OWN_SIGNERS_FIX, 3)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, p0

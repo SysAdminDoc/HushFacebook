@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.misc.screenshots
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -88,7 +88,7 @@ internal fun detectionCall(instruction: Instruction, isActivity: (String) -> Boo
 /** Puts the extension's check first in the observer's onChange, returning on a yes. Uses one local. */
 internal fun MutableMethod.ignoreChangesWhenBlocked() {
     if (localRegisterCount() < 1) throw PatchException("$DETECTION_PATCH: $definingClass->$name has no locals")
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $IGNORES_CHANGE

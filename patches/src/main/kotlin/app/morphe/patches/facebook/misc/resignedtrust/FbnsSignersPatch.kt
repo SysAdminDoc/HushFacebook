@@ -9,6 +9,7 @@ package app.morphe.patches.facebook.misc.resignedtrust
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.FACEBOOK_APPLICATION
@@ -16,7 +17,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.MAIN_TAB_ACTIVITY
 import app.morphe.patches.facebook.misc.settings.compressedCodeRefusal
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -40,17 +40,17 @@ private const val FBNS_FIX = "Push service signer fix"
 internal val fbnsSignersPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         // The settings patch's refusal has to be what explains an Android 9 build, so nothing is
         // looked up in one.
         if (compressedCodeRefusal(classDefByOrNull(FACEBOOK_APPLICATION) != null, classDefByOrNull(MAIN_TAB_ACTIVITY)) != null) {
-            return@executeBytecode
+            return@execute
         }
         val method = try {
             FbnsPackageCheckFingerprint.method
         } catch (missing: Exception) {
             patchLog.warning("$FBNS_FIX: Facebook's push service package check wasn't found. A re-signed build may keep restarting its push service.")
-            return@executeBytecode
+            return@execute
         }
         try {
             method.routeFbnsSigners()
@@ -75,9 +75,9 @@ internal val fbnsSignersPatch = patch {
 internal val ownSignersPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         if (compressedCodeRefusal(classDefByOrNull(FACEBOOK_APPLICATION) != null, classDefByOrNull(MAIN_TAB_ACTIVITY)) != null) {
-            return@executeBytecode
+            return@execute
         }
         try {
             answerOwnSigners()

@@ -7,6 +7,8 @@ package app.morphe.patches.facebook.misc.sharelinks
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -16,7 +18,6 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.singleOrPatchException
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -65,7 +66,7 @@ val sanitizeSharingLinksPatch = patch(
     compatibleWith(*AppCompatibilities.facebook())
     dependsOn(facebookExtensionPatch, ownPostLinkPatch)
 
-    executeBytecode {
+    execute {
         val tracker = mutableClassDefBy(ExternalShareTrackerFingerprint.method.definingClass)
         val trackerMethods = listOf(
             // The link a share hands out, with mibextid added for its source and destination.

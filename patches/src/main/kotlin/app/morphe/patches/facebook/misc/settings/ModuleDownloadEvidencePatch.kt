@@ -6,14 +6,15 @@ package app.morphe.patches.facebook.misc.settings
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.FACEBOOK_APPLICATION
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -108,7 +109,7 @@ internal fun moduleFailureSite(method: Method): ModuleEvidenceSite? {
  * Both sites, the step runner's first. Each anchor string has to lead to exactly one site. Throws,
  * naming what's missing, before anything changes.
  */
-internal fun BytecodePatchContext.findModuleEvidenceSites(): List<ModuleEvidenceSite> {
+internal fun findModuleEvidenceSites(): List<ModuleEvidenceSite> {
     fun refuse(message: String): Nothing = throw PatchException("$EVIDENCE: $message")
     fun sites(anchor: String, site: (Method) -> ModuleEvidenceSite?) =
         classDefByStrings(anchor, StringComparisonType.EQUALS).flatMap { classDef -> classDef.methods.mapNotNull(site) }
@@ -123,7 +124,7 @@ internal fun BytecodePatchContext.findModuleEvidenceSites(): List<ModuleEvidence
  * else changes and no register is added. A jump to the instruction after a site skips its call,
  * which is right for both: neither register holds a step or a task on another way in.
  */
-internal fun BytecodePatchContext.applyModuleEvidence(sites: List<ModuleEvidenceSite>) {
+internal fun applyModuleEvidence(sites: List<ModuleEvidenceSite>) {
     for (site in sites) {
         mutableClassDefBy(site.method.definingClass).findMutableMethodOf(site.method)
             .addInstruction(site.index, "invoke-static/range { v${site.register} .. v${site.register} }, ${site.call}")
@@ -140,18 +141,18 @@ internal fun BytecodePatchContext.applyModuleEvidence(sites: List<ModuleEvidence
 internal val moduleDownloadEvidencePatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         // Dependencies run before Settings, and its refusal has to be what explains an opaque
         // Android 9 build, so nothing is looked up in one.
         if (compressedCodeRefusal(classDefByOrNull(FACEBOOK_APPLICATION) != null, classDefByOrNull(MAIN_TAB_ACTIVITY)) != null) {
-            return@executeBytecode
+            return@execute
         }
         val sites = try {
             findModuleEvidenceSites()
         } catch (missing: Exception) {
             val why = if (missing is PatchException) missing.message else "$EVIDENCE: ${missing::class.java.name}: ${missing.message}"
             patchLog.warning("$why. Debug reports go on without the module downloader's steps.")
-            return@executeBytecode
+            return@execute
         }
         applyModuleEvidence(sites)
     }

@@ -5,8 +5,8 @@
 package app.morphe.patches.facebook.misc.transitions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -90,7 +90,7 @@ internal fun Method.keepsAnimations(fields: List<FieldReference>): Boolean {
  * Has each animation the fragment transaction's setCustomAnimations is handed go through the
  * extension before it's kept. [dump] is BackStackRecord's dump, which names the fields.
  */
-internal fun BytecodePatchContext.quietFragmentSlides(dump: Method) {
+internal fun quietFragmentSlides(dump: Method) {
     val fields = fragmentAnimationFields(dump)
     val type = fields.first().definingClass
     val transaction = mutableClassDefByOrNull(type) ?: throw PatchException("$PATCH: no $type for the fragment transaction")

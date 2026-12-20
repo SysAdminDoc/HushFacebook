@@ -15,7 +15,6 @@ import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -41,7 +40,7 @@ val translatedStartPatch = patch(
 
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         requireStatusMethod("translatedStart")
         ApplicationDelegateFingerprint.method.skipMoreAppInits()
         enableStatus("translatedStart")

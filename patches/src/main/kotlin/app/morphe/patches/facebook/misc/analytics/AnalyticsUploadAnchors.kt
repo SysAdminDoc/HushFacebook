@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.misc.analytics
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -183,7 +182,7 @@ internal fun MutableMethod.skipUploadWhenHeld(index: Int, name: String) {
     val parameters = if (name == RESUME_UPLOADING) listOf("Ljava/lang/String;") else emptyList()
     if (!calls(call, name, parameters)) throw PatchException("$PATCH: instruction $index of $definingClass->${this.name} isn't $name")
     val answer = findFreeRegister(index, call.callRegisters())
-    addInstructionsWithLabels(
+    addInstructions(
         index,
         """
             invoke-static { }, $HOLD_XANALYTICS

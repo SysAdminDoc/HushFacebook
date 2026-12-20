@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.misc.upsells
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -185,7 +184,7 @@ private fun castsToStory(method: Method) = method.code().any {
  */
 internal fun MutableMethod.dropCaptionDeepDive(hook: String = HIDES_CAPTION_DEEP_DIVE, patch: String = PATCH) {
     requireLocals(patch, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook

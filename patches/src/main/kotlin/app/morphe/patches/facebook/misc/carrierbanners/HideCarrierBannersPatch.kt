@@ -5,9 +5,8 @@
 package app.morphe.patches.facebook.misc.carrierbanners
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -15,7 +14,6 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -119,11 +117,11 @@ internal fun bannerJoin(method: Method): BannerJoin {
  * again, since the answer took its register, and the method goes on as it was. Every register the
  * snippet names is one the method's own read and call use there, so each fits its instruction.
  */
-internal fun BytecodePatchContext.hookCarrierBanners() {
+internal fun hookCarrierBanners() {
     val method = CarrierBannerFingerprint.methodOrNull ?: throw PatchException("$PATCH: Facebook Flex's banner method isn't in this build")
     val join = bannerJoin(method)
     val key = join.keyRegister
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         join.keyRead + 1,
         """
             invoke-static/range { v$key .. v$key }, $HIDES
@@ -150,7 +148,7 @@ val hideCarrierBannersPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         hookCarrierBanners()
         enableStatus("carrierBanners")
     }

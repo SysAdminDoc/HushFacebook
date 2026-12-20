@@ -7,6 +7,7 @@ package app.morphe.patches.facebook.misc.appicons
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.coexist.TASK_LABEL
 import app.morphe.patches.facebook.coexist.forEachTaskDescriptionClass

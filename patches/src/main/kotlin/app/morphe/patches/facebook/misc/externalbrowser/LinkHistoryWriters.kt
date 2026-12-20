@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.misc.externalbrowser
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.layout.theme.branchTargets
@@ -167,7 +168,7 @@ private fun answersNull(code: List<Instruction>): Boolean {
  * The one factory of each writer in [LINK_HISTORY_WRITERS], found in one walk over the app. None, or
  * two, for either writer stops the patch rather than ship a switch that leaves one writer running.
  */
-internal fun BytecodePatchContext.linkHistoryFactories(): List<Method> {
+internal fun linkHistoryFactories(): List<Method> {
     val found = LINK_HISTORY_WRITERS.associateWith { mutableListOf<Method>() }
     // A factory makes its writer.
     classDefForEachReferencing(types = LINK_HISTORY_WRITERS) { classDef ->
@@ -187,13 +188,13 @@ internal fun BytecodePatchContext.linkHistoryFactories(): List<Method> {
 }
 
 /** The mutable copy of [factory] (or the upload, or an autofill report), to hook. */
-internal fun BytecodePatchContext.mutableFactory(factory: Method): MutableMethod =
+internal fun mutableFactory(factory: Method): MutableMethod =
     mutableClassDefBy(factory.definingClass).findMutableMethodOf(factory)
 
 /** First thing in a writer's factory: ask the extension, and answer null on a yes. Otherwise the factory runs as before. */
 internal fun MutableMethod.holdLinkHistory() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $HOLD_LINK_HISTORY
@@ -218,7 +219,7 @@ internal fun isLinkHistoryUpload(method: Method): Boolean {
 }
 
 /** The one link history upload, or a refusal. */
-internal fun BytecodePatchContext.linkHistoryUpload(): Method {
+internal fun linkHistoryUpload(): Method {
     val uploads = classDefByStrings(LINK_HISTORY_UPLOAD_ANCHOR, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith("Lapp/morphe/") }.distinctBy { it.type }
         .flatMap { it.methods }.filter(::isLinkHistoryUpload)
@@ -243,7 +244,7 @@ internal fun isAutofillReport(method: Method, strings: List<String>): Boolean {
 }
 
 /** The one method of each of [AUTOFILL_REPORTS], or a refusal naming the report that isn't one. */
-internal fun BytecodePatchContext.autofillReports(): List<Method> = AUTOFILL_REPORTS.map { strings ->
+internal fun autofillReports(): List<Method> = AUTOFILL_REPORTS.map { strings ->
     val reports = classDefByStrings(strings.first(), StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith("Lapp/morphe/") }.distinctBy { it.type }
         .flatMap { it.methods }.filter { isAutofillReport(it, strings) }
@@ -267,7 +268,7 @@ internal fun isBrowserEventLogger(method: Method): Boolean {
 }
 
 /** The one browser event logger, or a refusal. */
-internal fun BytecodePatchContext.browserEventLogger(): Method {
+internal fun browserEventLogger(): Method {
     val loggers = classDefByStrings(BROWSER_EVENT_LOGGER_ANCHOR, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith("Lapp/morphe/") }.distinctBy { it.type }
         .flatMap { it.methods }.filter(::isBrowserEventLogger)
@@ -309,7 +310,7 @@ internal fun samplingAnswers(code: List<Instruction>, isWrapper: (MethodReferenc
     }.map { it + 1 }
 
 /** The sampling answers in [logger]'s code, a wrapper read from the class that defines it. */
-internal fun BytecodePatchContext.browserEventSamplingAnswers(logger: Method): List<Int> {
+internal fun browserEventSamplingAnswers(logger: Method): List<Int> {
     val wrappers = mutableMapOf<String, Boolean>()
     val code = logger.implementation?.instructions?.toList().orEmpty()
     val answers = samplingAnswers(code) { reference ->
@@ -355,7 +356,7 @@ internal fun MutableMethod.holdBrowserEvents(answers: List<Int>) {
 internal fun isAdEventCallback(method: Method) = isBrowserCallback(method, AD_EVENT_CALLBACK_ANCHOR)
 
 /** The one ad event callback, or a refusal. */
-internal fun BytecodePatchContext.adEventCallback() = browserCallback(AD_EVENT_CALLBACK_ANCHOR, "ad event callback")
+internal fun adEventCallback() = browserCallback(AD_EVENT_CALLBACK_ANCHOR, "ad event callback")
 
 /** First thing in the ad event callback: ask the extension, and return on a yes. Otherwise it logs as before. */
 internal fun MutableMethod.holdAdEvent() = returnFirstOnYes(HOLD_AD_EVENT)
@@ -364,7 +365,7 @@ internal fun MutableMethod.holdAdEvent() = returnFirstOnYes(HOLD_AD_EVENT)
 internal fun isIntegrityCallback(method: Method) = isBrowserCallback(method, INTEGRITY_CALLBACK_ANCHOR)
 
 /** The one integrity callback, or a refusal. */
-internal fun BytecodePatchContext.integrityCallback() = browserCallback(INTEGRITY_CALLBACK_ANCHOR, "integrity callback")
+internal fun integrityCallback() = browserCallback(INTEGRITY_CALLBACK_ANCHOR, "integrity callback")
 
 /**
  * First thing in the integrity callback: hand the extension the event's name, and return on a yes.
@@ -374,7 +375,7 @@ internal fun MutableMethod.holdIntegrityReport() {
     requireLocals(PATCH, 1)
     // The name is the second of three parameters after this, so the last register but one.
     val name = implementation!!.registerCount - 2
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { v$name .. v$name }, $HOLD_INTEGRITY_REPORT
@@ -400,7 +401,7 @@ private fun isBrowserCallback(method: Method, anchor: String): Boolean {
     } == true
 }
 
-private fun BytecodePatchContext.browserCallback(anchor: String, what: String): Method {
+private fun browserCallback(anchor: String, what: String): Method {
     val callbacks = classDefByStrings(anchor, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith("Lapp/morphe/") }.distinctBy { it.type }
         .flatMap { it.methods }.filter { isBrowserCallback(it, anchor) }
@@ -411,7 +412,7 @@ private fun BytecodePatchContext.browserCallback(anchor: String, what: String): 
 /** Asks [hook] before this void method's first instruction and returns on a yes. */
 private fun MutableMethod.returnFirstOnYes(hook: String) {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook

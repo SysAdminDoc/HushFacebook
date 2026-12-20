@@ -7,8 +7,8 @@
 package app.morphe.patches.facebook.misc.extension
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -31,7 +31,7 @@ internal const val SETTINGS_STATUS = "$EXTENSION_PACKAGE/settings/SettingsStatus
  * settings screen shows its switch. Call it from the feature patch's execute block; the patch must
  * depend on the Facebook extension patch, which is what merges `SettingsStatus` into the APK.
  */
-internal fun BytecodePatchContext.enableStatus(name: String) {
+internal fun enableStatus(name: String) {
     val method = statusMethod(name)
     method.returnEarly(true)
 }
@@ -42,11 +42,11 @@ internal fun BytecodePatchContext.enableStatus(name: String) {
  * should call this first, so a missing method refuses before anything is mutated rather than after,
  * through [enableStatus], once the patch's own hooks are already in.
  */
-internal fun BytecodePatchContext.requireStatusMethod(name: String) {
+internal fun requireStatusMethod(name: String) {
     statusMethod(name)
 }
 
-private fun BytecodePatchContext.statusMethod(name: String): MutableMethod =
+private fun statusMethod(name: String): MutableMethod =
     mutableClassDefBy(SETTINGS_STATUS).methods.singleOrNull {
         it.name == name && it.returnType == "Z" && it.parameterTypes.isEmpty()
     } ?: throw PatchException("SettingsStatus has no boolean method $name()")

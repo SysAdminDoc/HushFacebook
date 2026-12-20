@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.misc.upsells
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -56,7 +58,7 @@ private fun refuseShareHook(detail: String): Nothing = throw PatchException("$SH
  * returns. Everything is found before anything changes, and it refuses unless the item enum,
  * Guava's copy and exactly one list are there.
  */
-internal fun BytecodePatchContext.hookShareSheetItems() {
+internal fun hookShareSheetItems() {
     val enums = classDefByStrings(SHARE_TO_THREADS, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .filter { isEnumNaming(it, SHARE_ITEM_TYPES) }

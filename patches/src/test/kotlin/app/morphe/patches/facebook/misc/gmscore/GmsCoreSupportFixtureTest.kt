@@ -47,7 +47,7 @@ class GmsCoreSupportFixtureTest {
                     assertTrue("${bundle.name}: $text kept", gmsCoreText(text) in rewritten)
                 }
                 // The patch reads only the bodies the indexes hand it, which has to plan the same edits.
-                val indexed = PatchContexts.of(classes).planGmsCore()
+                val indexed = PatchContexts.of(classes).run { planGmsCore() }
                 fun Method.at() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
                 assertEquals("${bundle.name}: the indexed plan's texts",
                     plan.texts.map { Triple(it.method.at(), it.index, it.text) }, indexed.texts.map { Triple(it.method.at(), it.index, it.text) })

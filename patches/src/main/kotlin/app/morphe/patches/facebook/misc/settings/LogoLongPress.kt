@@ -6,8 +6,8 @@ package app.morphe.patches.facebook.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
@@ -157,7 +157,7 @@ private fun writes(instruction: Instruction, register: Int): Boolean {
  * opens and the framework's view calls. Stops the patch, naming what it missed, when the evidence
  * isn't there.
  */
-internal fun BytecodePatchContext.hookLogoLongPress() {
+internal fun hookLogoLongPress() {
     val bar = mutableClassDefByOrNull(WORDMARK_NAVIGATION_BAR)
         ?: throw PatchException("This Facebook has no $WORDMARK_NAVIGATION_BAR, the home feed's top bar")
     val builders = bar.methods.filter { holdsString(it, CREATE_WORDMARK_VIEW) }
@@ -187,7 +187,7 @@ internal fun titleBarConstructors(bar: ClassDef): List<Method> = bar.methods.fil
  * too. `this` is the register past the locals, and nothing may write it before a return. Stops the
  * patch, naming what it missed, when the evidence isn't there.
  */
-internal fun BytecodePatchContext.hookTitleBarLongPress() {
+internal fun hookTitleBarLongPress() {
     val bar = mutableClassDefByOrNull(NAVIGATION_BAR)
         ?: throw PatchException("This Facebook has no $NAVIGATION_BAR, the bar across the top of its tabs")
     val builds = titleBarConstructors(bar).map { it as MutableMethod }

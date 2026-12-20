@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.misc.sharesheet
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.upsells.hookShareSheetItems
-import app.morphe.util.executeBytecode
 
 /**
  * The share sheet's item list hook, shared by Hide Meta upsells (its Threads switch) and Share
@@ -18,7 +17,7 @@ import app.morphe.util.executeBytecode
 internal val shareSheetHookPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         hookShareSheetItems()
     }
 }

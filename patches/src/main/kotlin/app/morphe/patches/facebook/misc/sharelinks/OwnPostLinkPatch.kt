@@ -6,15 +6,15 @@ package app.morphe.patches.facebook.misc.sharelinks
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.comments.summaries.descriptor
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -66,7 +66,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 internal val ownPostLinkPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         hookOwnPostLink()
     }
 }
@@ -74,7 +74,7 @@ internal val ownPostLinkPatch = patch {
 /** Where the cache's answer goes through the extension: the index after it lands, its register, and the post's own address. */
 internal data class ShareLinkHook(val insertAt: Int, val shareRegister: Int, val ownRegister: Int)
 
-internal fun BytecodePatchContext.hookOwnPostLink() {
+internal fun hookOwnPostLink() {
     val controllers = classDefByStrings(LINK_SHARING_ANCHOR, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     val controller = controllers.singleOrNull()

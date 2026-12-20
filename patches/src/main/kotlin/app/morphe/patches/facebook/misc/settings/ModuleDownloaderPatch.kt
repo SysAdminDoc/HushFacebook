@@ -6,14 +6,15 @@ package app.morphe.patches.facebook.misc.settings
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.FACEBOOK_APPLICATION
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
@@ -77,7 +78,7 @@ internal fun playChoiceSite(method: Method): PlayChoiceSite? {
 }
 
 /** The one choice of Google Play. Throws, naming what's missing, before anything changes. */
-internal fun BytecodePatchContext.findPlayChoiceSite(): PlayChoiceSite {
+internal fun findPlayChoiceSite(): PlayChoiceSite {
     val sites = classDefByStrings(NO_DOWNLOADER, StringComparisonType.EQUALS).flatMap { classDef ->
         classDef.methods.mapNotNull(::playChoiceSite)
     }
@@ -89,7 +90,7 @@ internal fun BytecodePatchContext.findPlayChoiceSite(): PlayChoiceSite {
  * downloader. By range, so any register fits. A jump straight to the test would skip the call, so
  * a test with one is refused.
  */
-internal fun BytecodePatchContext.applyPlayChoice(site: PlayChoiceSite) {
+internal fun applyPlayChoice(site: PlayChoiceSite) {
     val method = mutableClassDefBy(site.method.definingClass).findMutableMethodOf(site.method)
     if ((method.implementation!!.instructions[site.index] as BuilderInstruction).location.labels.isNotEmpty()) {
         throw PatchException("$DOWNLOADER: ${method.definingClass}->${method.name} jumps straight to its Google Play test")
@@ -115,11 +116,11 @@ internal fun BytecodePatchContext.applyPlayChoice(site: PlayChoiceSite) {
 internal val moduleDownloaderPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         // Dependencies run before Settings, and its refusal has to be what explains an opaque
         // Android 9 build, so nothing is looked up in one.
         if (compressedCodeRefusal(classDefByOrNull(FACEBOOK_APPLICATION) != null, classDefByOrNull(MAIN_TAB_ACTIVITY)) != null) {
-            return@executeBytecode
+            return@execute
         }
         try {
             applyPlayChoice(findPlayChoiceSite())

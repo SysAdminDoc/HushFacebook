@@ -5,6 +5,7 @@
 package app.morphe.patches.facebook.misc.screenshots
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.enableStatus
@@ -12,7 +13,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 
 /**
  * Lets screenshots and screen recordings show the screens Facebook marks secure. See
@@ -32,7 +32,7 @@ val allowScreenshotsPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val owners = mutableSetOf<String>()
         // A flags call names Window, a flags write LayoutParams.
         classDefForEachReferencing(types = listOf(WINDOW, LAYOUT_PARAMS)) { classDef ->

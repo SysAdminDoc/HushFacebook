@@ -9,7 +9,6 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 
 /**
  * Lets people pick which items Facebook's share sheet shows. The hook is shareSheetHookPatch's;
@@ -39,7 +38,7 @@ val shareSheetItemsPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch, shareSheetHookPatch, shareSheetGroupsPatch, shareSheetPeoplePatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         enableStatus("shareSheetItems")
     }
 }

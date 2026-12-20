@@ -124,7 +124,7 @@ class GmsCoreSupportTest {
         assertEquals(listOf(GmsCoreField(registrationOwner, "A01", "app.revanced.android.gms")), plan.fields)
 
         val context = PatchContexts.of(supported())
-        context.applyGmsCore(plan)
+        applyGmsCore(plan)
         val registered = context.mutableClassDefBy(registrationOwner)
         val loads = registered.methods.single().instructions()
         assertEquals(listOf("app.revanced.android.c2dm.intent.REGISTER", "app.revanced.iid.TOKEN_REQUEST", "com.facebook.katana"),
@@ -158,7 +158,7 @@ class GmsCoreSupportTest {
     fun anInstanceCheckHandsTheExtensionItsContextNotItself() {
         val classes = listOf(availability(flags = AccessFlags.PUBLIC.value, registers = 5), provider(), registration())
         val context = PatchContexts.of(classes)
-        context.applyGmsCore(planGmsCore(classes))
+        applyGmsCore(planGmsCore(classes))
         // Five registers with this, a Context and an int as parameters: this is v2 (p0) and the Context v3 (p1).
         assertAsksTheExtension(context.mutableClassDefBy(availabilityOwner).methods.single().instructions(), contextRegister = 3)
     }

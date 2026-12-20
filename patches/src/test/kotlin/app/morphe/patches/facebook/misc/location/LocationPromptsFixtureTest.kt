@@ -69,7 +69,7 @@ class LocationPromptsFixtureTest {
                     body.any { it.opcode == Opcode.INVOKE_VIRTUAL && it.method()?.parameterTypes?.map(CharSequence::toString) == listOf("Ljava/lang/String;") && it.method()?.returnType == "Z" })
 
                 assertThrows("$name: no filter must refuse the patch", PatchException::class.java) {
-                    PatchContexts.of(emptyList()).skipLocationPromotion()
+                    PatchContexts.of(emptyList()).run { skipLocationPromotion() }
                 }
                 val context = PatchContexts.of(classes)
                 with(context) { skipLocationPromotion() }

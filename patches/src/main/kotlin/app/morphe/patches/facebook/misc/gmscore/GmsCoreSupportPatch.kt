@@ -12,11 +12,12 @@ package app.morphe.patches.facebook.misc.gmscore
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableStringEncodedValue
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -26,7 +27,6 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -450,7 +450,7 @@ internal fun planGmsCore(classes: Iterable<ClassDef>, readsBodies: (ClassDef) ->
  * an authority (the patcher's string index). Reading every body of the app twice, once in the preflight and once in
  * the patch, cost about 3.5 s of the patch step on Facebook 589.
  */
-internal fun BytecodePatchContext.planGmsCore(): GmsCorePlan {
+internal fun planGmsCore(): GmsCorePlan {
     val named = HashSet<String>()
     classDefForEachReferencing(types = listOf(CREDENTIAL_MANAGER), strings = GMS_CORE_TEXTS.keys + AVAILABILITY_TEXTS) { named += it.type }
     for (authority in GMS_AUTHORITIES) {
@@ -463,7 +463,7 @@ internal fun BytecodePatchContext.planGmsCore(): GmsCorePlan {
 private val AVAILABILITY_TEXTS = listOf("MetadataValueReader", "This should never happen.")
 
 /** Rewrites every planned text and field, then answers the two checks. Texts go first: they keep every index. */
-internal fun BytecodePatchContext.applyGmsCore(plan: GmsCorePlan) {
+internal fun applyGmsCore(plan: GmsCorePlan) {
     for ((type, sites) in plan.texts.groupBy { it.method.definingClass }) {
         val owner = mutableClassDefBy(type)
         for (site in sites) {
@@ -492,7 +492,7 @@ internal fun BytecodePatchContext.applyGmsCore(plan: GmsCorePlan) {
         return $context
     """)
     val provider = mutableClassDefBy(plan.frameworkProvider.definingClass).methods.single { it.same(plan.frameworkProvider) }
-    provider.addInstructionsWithLabels(0, """
+    provider.addInstructions(0, """
         invoke-static {}, $GMS_CORE_SIGNS_IN_THROUGH_MICROG
         move-result v0
         if-eqz v0, :framework
@@ -542,7 +542,7 @@ internal fun rerouteManifestToGmsCore(document: Document) {
 internal val gmsCorePreflightPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         requireStatusMethod("gmsCore")
         planGmsCore()
     }
@@ -569,7 +569,7 @@ val gmsCoreSupportPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch, gmsCoreManifestPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Found again rather than carried over: patches that ran since may have edited these classes.
         applyGmsCore(planGmsCore())
         enableStatus("gmsCore")

@@ -5,6 +5,7 @@
 package app.morphe.patches.facebook.misc.settings
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.executeResources

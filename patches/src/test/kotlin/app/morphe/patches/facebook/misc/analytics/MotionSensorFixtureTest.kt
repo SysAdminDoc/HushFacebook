@@ -70,7 +70,7 @@ class MotionSensorFixtureTest {
         val byType = classes.associateBy { it.type }
         val context = PatchContexts.of(classes)
 
-        val motion = context.motionListeners()
+        val motion = motionListeners()
         assertEquals("$name: shake to report's listener", 1, motion.shake.size)
         assertEquals("$name: the accelerometer originator's listener", 1, motion.accelerometer.size)
         // Probed on 589 (2026-12-06): RageShakeListenerFragment (0dGy) registers its 13mA at the game
@@ -98,7 +98,7 @@ class MotionSensorFixtureTest {
         }
         assertTrue("$name: nothing registers $accelerometer", registersAccelerometer)
 
-        val callers = context.sensorRegistrationCallers()
+        val callers = sensorRegistrationCallers()
         // The fragment reads its listener from its own field and hands it to a registration MotionSensors stands in for.
         val fragment = classes.single { redexOriginalName(it) == RAGE_SHAKE_FRAGMENT }
         val registersScreen = fragment.methods.any { method ->
@@ -111,8 +111,8 @@ class MotionSensorFixtureTest {
         val sites = before.values.sumOf { methods -> methods.values.sumOf { it.size } }
         assertTrue("$name: registerListener calls found: $sites", sites >= 2)
 
-        context.markHeld(motion.all)
-        assertEquals("$name: sent", sites, context.rerouteSensorRegistrations(callers))
+        markHeld(motion.all)
+        assertEquals("$name: sent", sites, rerouteSensorRegistrations(callers))
         for (type in listOf(shake, accelerometer, screen)) {
             assertTrue("$name: $type isn't marked", HELD_LISTENER in context.mutableClassDefBy(type).interfaces)
         }

@@ -7,6 +7,8 @@ package app.morphe.patches.facebook.misc.sharesheet
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.media.progressbar.extendsType

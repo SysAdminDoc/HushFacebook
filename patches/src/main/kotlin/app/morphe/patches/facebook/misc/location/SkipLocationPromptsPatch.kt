@@ -5,10 +5,11 @@
 package app.morphe.patches.facebook.misc.location
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -23,7 +24,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.updates.CONTEXTUAL_FILTER
 import app.morphe.patches.facebook.updates.PROMOTION_DEFINITION
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
@@ -76,7 +76,7 @@ internal fun isLocationPromotionFilter(method: Method, resolve: (MethodReference
         namesString(method, LOCATION_COUNT, resolve)
 
 /** The one location promotion filter in this build. It refuses when there's none or more than one. */
-internal fun BytecodePatchContext.locationPromotionFilter(): Method {
+internal fun locationPromotionFilter(): Method {
     // A table holds the count's key like any other holder, so a table call is looked up among them.
     val tables = classDefByStrings(LOCATION_COUNT, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.associateBy { it.type }
@@ -92,13 +92,13 @@ internal fun BytecodePatchContext.locationPromotionFilter(): Method {
  * First in the filter, hands the trigger to [SKIPS]. A yes answers false so the promotion doesn't
  * show; a no goes on to Facebook's own check.
  */
-internal fun BytecodePatchContext.skipLocationPromotion() {
+internal fun skipLocationPromotion() {
     val filter = locationPromotionFilter()
     val method = mutableClassDefBy(filter.definingClass).findMutableMethodOf(filter)
     method.requireLocals(PATCH, 1)
     // Parameters sit at the top: this, session, trigger, filter, promotion.
     val trigger = method.implementation!!.registerCount - 3
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static/range { v$trigger .. v$trigger }, $SKIPS
@@ -122,7 +122,7 @@ val skipLocationPromptsPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         skipLocationPromotion()
         enableStatus("locationPrompts")
     }

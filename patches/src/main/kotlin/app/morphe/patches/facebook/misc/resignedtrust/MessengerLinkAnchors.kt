@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.misc.resignedtrust
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -109,7 +110,7 @@ private fun missing(detail: String): Nothing = throw PatchException(detail)
  * whose one read of each flag is public, and a session lookup. When the lookups don't all end with
  * the same call, which one a test uses would matter, so none is taken. Changes nothing.
  */
-internal fun BytecodePatchContext.findMessengerLinkAnchors(): MessengerLinkAnchors {
+internal fun findMessengerLinkAnchors(): MessengerLinkAnchors {
     val readers = classDefByStrings(OPT_OUT_FLAG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter { flagReads(it, OPT_OUT_FLAG).size == 1 && flagReads(it, TRIGGERED_FLAG).size == 1 && builtFromSession(it) }
@@ -131,7 +132,7 @@ internal fun BytecodePatchContext.findMessengerLinkAnchors(): MessengerLinkAncho
  * One of Facebook's Context-to-session lookups. They all have to end with the same call, or which
  * one is used would matter and none is taken.
  */
-internal fun BytecodePatchContext.sessionLookup(): Method {
+internal fun sessionLookup(): Method {
     val lookups = mutableListOf<Pair<Method, String>>()
     // A lookup answers the FbUserSession, so only the classes naming it are read (the reference index).
     classDefForEachReferencing(types = listOf(FB_USER_SESSION)) { classDef ->
@@ -149,7 +150,7 @@ internal fun BytecodePatchContext.sessionLookup(): Method {
  * register, so there's no local to borrow. The reader stub builds the reader in its spare
  * parameter.
  */
-internal fun BytecodePatchContext.fillMessengerLinkStubs(anchors: MessengerLinkAnchors) {
+internal fun fillMessengerLinkStubs(anchors: MessengerLinkAnchors) {
     val extension = mutableClassDefBy(MESSENGER_LINK_CHECK)
     fun stub(name: String, parameters: List<String>, answer: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == answer && AccessFlags.STATIC.isSet(it.accessFlags) &&

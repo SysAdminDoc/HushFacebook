@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.misc.upsells
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.comments.summaries.descriptor
@@ -396,7 +397,7 @@ internal fun deepDivePillType(method: Method): Pair<Int, MethodReference>? {
 internal fun MutableMethod.drawNoPillWhenHidden(pill: Int, getter: MethodReference) {
     if (localRegisterCount() < 1) refuse("$definingClass->$name has no local register")
     val register = "p${if (AccessFlags.STATIC.isSet(accessFlags)) pill else pill + 1}"
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             if-eqz $register, :draw
@@ -415,7 +416,7 @@ internal fun MutableMethod.drawNoPillWhenHidden(pill: Int, getter: MethodReferen
 /** Asks [hook] first thing and returns null, so nothing is drawn, on a yes. */
 internal fun MutableMethod.drawNothingWhenHidden(hook: String = HIDES_AVATAR_UPSELL) {
     if (localRegisterCount() < 1) refuse("$definingClass->$name has no local register")
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook
@@ -440,7 +441,7 @@ internal fun forumOfferCreateView(fragment: ClassDef): Method = fragment.methods
  */
 internal fun MutableMethod.skipForumOfferWhenHidden() {
     if (localRegisterCount() < 1) refuse("$definingClass->$name has no local register")
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { p0 .. p1 }, $FORUM_OFFER_VIEW
@@ -476,7 +477,7 @@ internal fun bloksLayoutRender(classDef: ClassDef): BloksLayoutRender? {
 }
 
 /** Every Litho component drawing a Bloks layout, found by the BloksParseResult field each declares. */
-internal fun BytecodePatchContext.bloksLayoutRenders(): List<BloksLayoutRender> {
+internal fun bloksLayoutRenders(): List<BloksLayoutRender> {
     val found = mutableListOf<BloksLayoutRender>()
     classDefForEachReferencing(types = listOf(BLOKS_PARSE_RESULT)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
@@ -492,7 +493,7 @@ internal fun BytecodePatchContext.bloksLayoutRenders(): List<BloksLayoutRender> 
  */
 internal fun MutableMethod.drawNoForumCard(layout: FieldReference) {
     if (localRegisterCount() < 1) refuse("$definingClass->$name has no local register")
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -507,17 +508,17 @@ internal fun MutableMethod.drawNoForumCard(layout: FieldReference) {
     )
 }
 
-private fun BytecodePatchContext.holders(string: String) =
+private fun holders(string: String) =
     classDefByStrings(string, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
 
 /** The one enum naming every one of [names], found by the first of them. */
-private fun BytecodePatchContext.enumNaming(names: List<String>): ClassDef {
+private fun enumNaming(names: List<String>): ClassDef {
     val enums = holders(names.first()).filter { isEnumNaming(it, names) }
     return enums.singleOrNull() ?: refuse("expected one enum naming ${names.joinToString()}, found ${enums.size}")
 }
 
 /** Every hook of the patch. Refuses unless each part's anchor is found. */
-internal fun BytecodePatchContext.hideMetaUpsells() {
+internal fun hideMetaUpsells() {
     // Imagine, all found before anything changes: the CTA selector's check, the composer's
     // capability and Create story's tools.
     val ctaTable = ctaTable(holders(IMAGINE_ME_PLUGIN))

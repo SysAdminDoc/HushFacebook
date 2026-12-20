@@ -70,7 +70,7 @@ class LogoLongPressTest {
     }
 
     private fun refusal(vararg classes: ClassDef): String = try {
-        PatchContexts.of(classes.toList()).hookLogoLongPress()
+        PatchContexts.of(classes.toList()).run { hookLogoLongPress() }
         fail("the patch went on without its evidence")
         ""
     } catch (expected: PatchException) {
@@ -215,7 +215,7 @@ class LogoLongPressTest {
     /** The title bar class in [classes] after the title bar hook ran over them. */
     private fun titleBarAfterHook(vararg classes: ClassDef): List<Method> {
         val context = PatchContexts.of(classes.toList())
-        context.hookTitleBarLongPress()
+        hookTitleBarLongPress()
         return context.mutableClassDefBy(NAVIGATION_BAR).methods.toList()
     }
 
@@ -263,7 +263,7 @@ class LogoLongPressTest {
     }
 
     private fun titleBarRefusal(vararg classes: ClassDef): String = try {
-        PatchContexts.of(classes.toList()).hookTitleBarLongPress()
+        PatchContexts.of(classes.toList()).run { hookTitleBarLongPress() }
         fail("the patch went on without its evidence")
         ""
     } catch (expected: PatchException) {

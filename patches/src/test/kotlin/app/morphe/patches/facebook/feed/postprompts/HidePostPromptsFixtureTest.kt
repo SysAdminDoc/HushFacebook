@@ -102,7 +102,7 @@ class HidePostPromptsFixtureTest {
                     listOf(component, plugin, pickerClass) + textPlugins.values + ExtensionDex.classDef(SETTINGS_STATUS),
                 )
                 context.hidePromptChecks()
-                context.enableStatus("postPrompts")
+                enableStatus("postPrompts")
 
                 val pickerPatched = context.mutableClassDefBy(picker.definingClass).methods.single {
                     it.name == picker.name && it.parameterTypes.map(CharSequence::toString) == picker.parameterTypes.map(CharSequence::toString)

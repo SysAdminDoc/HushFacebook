@@ -5,13 +5,14 @@
 package app.morphe.patches.facebook.misc.openinfacebook
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -92,7 +93,7 @@ val openInFacebookPatch = patch(
     dependsOn(openInFacebookResourcePatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         classDefByOrNull(OPEN_IN_FACEBOOK_CLASS) ?: throw PatchException("$PATCH: the extension has no $OPEN_IN_FACEBOOK_CLASS")
         enableStatus("openInFacebook")
     }

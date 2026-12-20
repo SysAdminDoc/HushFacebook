@@ -124,7 +124,7 @@ class HideProfilePicturesFixtureTest {
                 assertEquals("$name: the comment row's own null picture doesn't jump to its add", 1, nullPaths.size)
 
                 context.hideProfilePictures()
-                context.enableStatus("profilePictures")
+                enableStatus("profilePictures")
 
                 val headerAfter = context.patched(header)
                 assertEquals("$name: the header builder grew by more than the hook", headerBefore.size + 3, headerAfter.size)

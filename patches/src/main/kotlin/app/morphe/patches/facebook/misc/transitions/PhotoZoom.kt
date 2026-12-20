@@ -5,10 +5,10 @@
 package app.morphe.patches.facebook.misc.transitions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -84,7 +84,7 @@ private fun Instruction.text() = ((this as? ReferenceInstruction)?.reference as?
  * Find it by the load in onCreate, then check all four before touching any. The other flag next to it
  * chooses between two ways to draw a blur. Changing that one would still leave the second renderer.
  */
-internal fun BytecodePatchContext.photoBackgrounds() {
+internal fun photoBackgrounds() {
     val viewer = mutableClassDefByOrNull(PHOTO_VIEWER) ?: throw PatchException("$PATCH: no $PHOTO_VIEWER")
     val page = mutableClassDefByOrNull(PHOTO_PAGE) ?: throw PatchException("$PATCH: no $PHOTO_PAGE")
     val create = viewer.methods.singleOrNull { it.name == "onCreate" }?.code().orEmpty()
@@ -201,7 +201,7 @@ internal fun photoSpring(start: Method, setEndValue: MethodReference, spring: Cl
  * Has the photo viewer's zoom ask the extension, as it sets its spring going, whether it plays.
  * While the extension says no, the spring is put at its end value with a nudge over its rest speed.
  */
-internal fun BytecodePatchContext.quietPhotoZoom(open: Method) {
+internal fun quietPhotoZoom(open: Method) {
     val reference = photoZoomStart(open)
     val start = mutableClassDefByOrNull(reference.definingClass)?.methods?.singleOrNull { MethodUtil.methodSignaturesMatch(it, reference) }
         ?: throw PatchException("$PATCH: ${reference.definingClass} doesn't declare ${reference.name}")
@@ -223,7 +223,7 @@ internal fun BytecodePatchContext.quietPhotoZoom(open: Method) {
     if (locals < 4) throw PatchException("$PATCH: $where has $locals locals, expected four or more")
     // p0 is v<locals>, and iget-object names its object in four bits.
     if (locals > 15) throw PatchException("$PATCH: $where keeps the zoom in v$locals, past v15")
-    start.addInstructionsWithLabels(
+    start.addInstructions(
         at + 1,
         """
             invoke-static { }, $PHOTO_ZOOMS
@@ -253,7 +253,7 @@ internal fun photoViewerSlides(viewer: ClassDef): List<Method> {
  * Has the photo viewer's slides, and the fade of its background that goes with each, ask the
  * extension for their length, as the photo page's do (see PhotoPage.kt).
  */
-internal fun BytecodePatchContext.quietPhotoViewerSlides() {
+internal fun quietPhotoViewerSlides() {
     val viewer = mutableClassDefByOrNull(PHOTO_VIEWER) ?: throw PatchException("$PATCH: no $PHOTO_VIEWER")
     wrapLengths(checkedLengths(photoViewerSlides(viewer)), PHOTO_VIEWER_LENGTH)
 }

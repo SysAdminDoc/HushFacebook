@@ -192,7 +192,7 @@ class HideStoryRingsFixtureTest {
                 val searchRender = stateReads.entries.single { it.value.isNotEmpty() }.key
 
                 context.hideStoryRings()
-                context.enableStatus("storyRings")
+                enableStatus("storyRings")
 
                 for (check in feedChecks) {
                     val code = context.mutableClassDefBy(check.definingClass).methods.single {

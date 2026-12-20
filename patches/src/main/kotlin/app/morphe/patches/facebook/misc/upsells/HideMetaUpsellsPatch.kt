@@ -10,7 +10,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.misc.sharesheet.shareSheetHookPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 
 /**
  * Hide Menu promotions takes Meta's other products out of the Menu; this takes the pushes for them
@@ -45,7 +44,7 @@ val hideMetaUpsellsPatch = patch(
     dependsOn(shareSheetHookPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         hideMetaUpsells()
         enableStatus("metaUpsells")
     }

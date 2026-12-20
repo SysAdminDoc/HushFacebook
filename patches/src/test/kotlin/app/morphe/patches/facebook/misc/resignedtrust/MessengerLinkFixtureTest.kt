@@ -71,9 +71,9 @@ class MessengerLinkFixtureTest {
 
                 val context = PatchContexts.of(listOf(reader) + lookups.map { owners.getValue(it.first.definingClass) }.distinctBy { it.type } +
                     ExtensionDex.classDef(MESSENGER_LINK_CHECK))
-                val anchors = context.findMessengerLinkAnchors()
+                val anchors = findMessengerLinkAnchors()
                 assertEquals("$name: the reader found", reader.type, anchors.reader.type)
-                context.fillMessengerLinkStubs(anchors)
+                fillMessengerLinkStubs(anchors)
 
                 val stubs = context.mutableClassDefBy(MESSENGER_LINK_CHECK).methods
                 fun stub(stubName: String) = stubs.single { it.name == stubName }.code()

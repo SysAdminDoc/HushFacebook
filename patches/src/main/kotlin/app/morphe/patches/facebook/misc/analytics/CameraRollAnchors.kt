@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.misc.analytics
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -148,7 +147,7 @@ private fun workRegisters(code: List<Instruction>, resolve: (MethodReference) ->
 /** First in the processing check: [HOLD_PROCESSING] answers yes, and the check answers false at once. */
 internal fun MutableMethod.holdProcessingFirst() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $HOLD_PROCESSING

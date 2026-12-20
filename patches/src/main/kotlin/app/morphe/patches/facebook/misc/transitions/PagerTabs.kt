@@ -5,10 +5,11 @@
 package app.morphe.patches.facebook.misc.transitions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
@@ -63,7 +64,7 @@ private fun Method.jumpedTo(index: Int): Boolean =
     ControlFlow.of(this).normal.withIndex().any { (from, next) -> from != index - 1 && index in next }
 
 /** The strip: the one object field of its onPageSelected runnable, which holds a ViewPager. */
-internal fun BytecodePatchContext.pagerTabStrip(): ClassDef {
+internal fun pagerTabStrip(): ClassDef {
     val runnable = classDefBy(PagerTabsSelectedFingerprint.method.definingClass)
     val types = runnable.instanceFields.map { it.type }.filter { it.startsWith("L") }.distinct()
     val strip = types.singleOrNull()?.let(::classDefByOrNull)
@@ -78,7 +79,7 @@ internal fun BytecodePatchContext.pagerTabStrip(): ClassDef {
  * The listener [strip] puts on each tab: a class one of the strip's methods makes, a click listener
  * whose onClick asks the pager for a page with a flag.
  */
-internal fun BytecodePatchContext.pagerTabClick(strip: ClassDef): MutableMethod {
+internal fun pagerTabClick(strip: ClassDef): MutableMethod {
     val made = strip.methods.flatMap { method ->
         method.implementation?.instructions?.toList().orEmpty()
             .filter { it.opcode == Opcode.NEW_INSTANCE }
@@ -136,7 +137,7 @@ internal fun MutableMethod.quietPickerTab(setPageAndFlag: MethodReference) {
     val page = call.registerD
     // One local for the answer and the flag, free on both ways on: Facebook's call and after it.
     val flag = freeLocalsAt(PATCH, at, 1).single()
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             const/4 v$flag, 0x1
