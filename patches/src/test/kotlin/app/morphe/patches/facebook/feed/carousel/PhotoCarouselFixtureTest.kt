@@ -12,6 +12,7 @@ import app.morphe.patches.facebook.feed.addressed
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.feed.tableIndices
+import app.morphe.patches.facebook.layout.theme.COMPONENT_HOST
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -118,8 +119,9 @@ class PhotoCarouselFixtureTest {
                 val plugin = FixtureDex.classes(bundle, setOf(CAROUSEL_PLUGIN_TYPE)).getValue(CAROUSEL_PLUGIN_TYPE)
                 val created = plugin.methods.flatMap { it.implementation?.instructions?.toList().orEmpty() }
                     .filter { it.opcode == Opcode.NEW_INSTANCE }.map { ((it as ReferenceInstruction).reference as TypeReference).type }.toSet()
+                // The patch also hooks Litho's host draw for Rounded feed photos and videos.
                 val classes = FixtureDex.classes(bundle,
-                    setOf(table.definingClass, photo, RECYCLER_VIEW, CAROUSEL_PLUGIN_TYPE) + created + photoHolders.keys + keyHolders.keys)
+                    setOf(table.definingClass, photo, RECYCLER_VIEW, CAROUSEL_PLUGIN_TYPE, COMPONENT_HOST) + created + photoHolders.keys + keyHolders.keys)
                 val (takeRender, take) = photoTake(plugin) { classes[it] }
                 val takeBefore = takeRender.code()
                 val takeCall = takeBefore[take] as FiveRegisterInstruction
