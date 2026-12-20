@@ -549,11 +549,13 @@ internal fun routeOwnPackageNameAnswers(packageName: String): Int =
 private fun routePackageLoads(packageName: String, loadsOf: (Method) -> List<Int>): Int {
     val owners = classDefByStrings(packageName, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_ROOT) }
-        .filter { owner -> owner.methods.any { loadsOf(it).isNotEmpty() } }
+        .filter { owner -> owner.methods.any { loadsOf(it.readOnly()).isNotEmpty() } }
         .map { it.type }
         .distinct()
     return owners.sumOf { type ->
-        mutableClassDefBy(type).methods.sumOf { method ->
+        // Only copy bodies we will edit, then locate the loads again on the editable instructions.
+        val methods = mutableClassDefBy(type).methods.filter { loadsOf(it.readOnly()).isNotEmpty() }
+        methods.sumOf { method ->
             val loads = loadsOf(method)
             loads.asReversed().forEach { at ->
                 val register = method.getInstruction<OneRegisterInstruction>(at).registerA

@@ -8,6 +8,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -78,6 +79,7 @@ internal fun playsHaptic(method: Method): Boolean =
 
 /** Sends this method's View haptic and vibrator effect calls to the extension. Answers how many of each it sent. */
 internal fun MutableMethod.turnOffHaptics(): Pair<Int, Int> {
+    if (!playsHaptic(readOnly())) return 0 to 0
     val sites = (implementation ?: return 0 to 0).instructions.withIndex()
         .mapNotNull { (index, instruction) ->
             val own = viewHapticCall(instruction) ?: vibrateCall(instruction)

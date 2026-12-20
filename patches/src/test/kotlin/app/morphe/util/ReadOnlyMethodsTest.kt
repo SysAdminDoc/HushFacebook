@@ -5,6 +5,8 @@
  */
 package app.morphe.util
 
+import app.morphe.ExtensionDex
+import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
@@ -17,11 +19,28 @@ import app.morphe.patches.facebook.font.sendLayoutObtains
 import app.morphe.patches.facebook.font.sendLineEdges
 import app.morphe.patches.facebook.font.sendTextLayouts
 import app.morphe.patches.facebook.font.sendTextViews
+import app.morphe.patches.facebook.layout.theme.COLOUR_DATA
+import app.morphe.patches.facebook.layout.theme.TYPED_VALUE_DATA
 import app.morphe.patches.facebook.layout.theme.darkBranchLiterals
+import app.morphe.patches.facebook.layout.theme.readColourData
+import app.morphe.patches.facebook.media.pip.isHome
 import app.morphe.patches.facebook.media.progressbar.scrubberSeekBar
 import app.morphe.patches.facebook.misc.screenshots.ADD_FLAGS
 import app.morphe.patches.facebook.misc.screenshots.WINDOW
 import app.morphe.patches.facebook.misc.screenshots.allowScreenshots
+import app.morphe.patches.facebook.media.hdr.OWN_SET_COLOR_MODE
+import app.morphe.patches.facebook.media.hdr.OWN_SURFACE_BUILT
+import app.morphe.patches.facebook.media.hdr.SET_COLOR_MODE
+import app.morphe.patches.facebook.media.hdr.SURFACE_VIEW
+import app.morphe.patches.facebook.media.hdr.sendSurfaceViews
+import app.morphe.patches.facebook.media.hdr.sendWindowCalls
+import app.morphe.patches.facebook.misc.appicons.COMPONENT_CALLS
+import app.morphe.patches.facebook.misc.appicons.PACKAGE_MANAGER
+import app.morphe.patches.facebook.misc.appicons.componentStandIn
+import app.morphe.patches.facebook.misc.appicons.routeComponentCalls
+import app.morphe.patches.facebook.misc.haptics.PERFORM
+import app.morphe.patches.facebook.misc.haptics.VIEW
+import app.morphe.patches.facebook.misc.haptics.turnOffHaptics
 import app.morphe.patches.facebook.navigation.bottomtabbar.isSearchTabBuilder
 import app.morphe.patches.facebook.reels.callsBuilder
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -56,6 +75,24 @@ class ReadOnlyMethodsTest {
     )
 
     @Test
+    fun `a colour lookup leaves unrelated bodies alone and sees a newly added field read`() {
+        val method = MutableMethod(stock)
+        assertEquals(0, method.readColourData())
+        assertEquals(false, bodyIsBuilt(method))
+
+        method.addInstruction(1, "iget v0, v1, $TYPED_VALUE_DATA")
+        assertEquals(1, method.readColourData())
+        assertEquals(COLOUR_DATA, (method.implementation!!.instructions[1] as ReferenceInstruction).reference.toString())
+    }
+
+    @Test
+    fun `looking for the video tab leaves unrelated bodies alone`() {
+        val method = MutableMethod(stock)
+        assertEquals(false, isHome(method, stock, emptyList()))
+        assertEquals(false, bodyIsBuilt(method))
+    }
+
+    @Test
     fun `the font hook leaves unrelated bodies alone and sees a newly added default read`() {
         val method = MutableMethod(stock)
         assertEquals(0, method.sendDefaultReads { false })
@@ -88,6 +125,56 @@ class ReadOnlyMethodsTest {
         method.addInstruction(1, "invoke-virtual { v1, v0 }, $WINDOW->addFlags(I)V")
         assertEquals(1, method.allowScreenshots())
         assertEquals(ADD_FLAGS, (method.implementation!!.instructions[1] as ReferenceInstruction).reference.toString())
+    }
+
+    @Test
+    fun `the haptics hook leaves unrelated bodies alone and sees a newly added tap`() {
+        val method = MutableMethod(stock)
+        assertEquals(0 to 0, method.turnOffHaptics())
+        assertEquals(false, bodyIsBuilt(method))
+
+        method.addInstruction(1, "invoke-virtual { v1, v0 }, $VIEW->performHapticFeedback(I)Z")
+        assertEquals(1 to 0, method.turnOffHaptics())
+        assertEquals(PERFORM, (method.implementation!!.instructions[1] as ReferenceInstruction).reference.toString())
+    }
+
+    @Test
+    fun `the HDR hook leaves unrelated bodies alone and sees a newly added window call`() {
+        val method = MutableMethod(stock)
+        assertEquals(0, method.sendWindowCalls())
+        assertEquals(false, bodyIsBuilt(method))
+
+        method.addInstruction(1, "invoke-virtual { v1, v0 }, $SET_COLOR_MODE")
+        assertEquals(1, method.sendWindowCalls())
+        assertEquals(OWN_SET_COLOR_MODE, (method.implementation!!.instructions[1] as ReferenceInstruction).reference.toString())
+    }
+
+    @Test
+    fun `the surface hook leaves unrelated bodies alone and follows a newly added constructor`() {
+        val method = MutableMethod(stock)
+        assertEquals(0, method.sendSurfaceViews())
+        assertEquals(false, bodyIsBuilt(method))
+
+        method.addInstruction(1, "new-instance v0, $SURFACE_VIEW")
+        method.addInstruction(2, "invoke-direct { v0, v1 }, $SURFACE_VIEW-><init>(Landroid/content/Context;)V")
+        assertEquals(1, method.sendSurfaceViews())
+        assertEquals(OWN_SURFACE_BUILT, (method.implementation!!.instructions[3] as ReferenceInstruction).reference.toString())
+    }
+
+    @Test
+    fun `the icon hook routes an added component call without copying its sibling`() {
+        val name = "setComponentEnabledSettings"
+        val standIn = componentStandIn(name)
+        val owner = ImmutableClassDef(
+            stock.definingClass, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(stock, staticListBuilder()),
+        )
+        val context = PatchContexts.of(listOf(owner, ExtensionDex.classDef(standIn.substringBefore("->"))))
+        val methods = context.mutableClassDefBy(owner.type).methods
+        val caller = methods.single { it.name == stock.name }
+        caller.addInstruction(1, "invoke-virtual { v1, v0 }, $PACKAGE_MANAGER->$name${COMPONENT_CALLS.getValue(name)}")
+        assertEquals(1, routeComponentCalls())
+        assertEquals(standIn, (caller.implementation!!.instructions[1] as ReferenceInstruction).reference.toString())
+        assertEquals(false, bodyIsBuilt(methods.single { it.name == "list" }))
     }
 
     @Test

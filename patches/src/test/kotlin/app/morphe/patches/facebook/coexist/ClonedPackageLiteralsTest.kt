@@ -7,6 +7,7 @@ package app.morphe.patches.facebook.coexist
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.bodyIsBuilt
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -55,8 +56,8 @@ class ClonedPackageLiteralsTest {
         ImmutableMethodImplementation(registers, instructions.toList(), null, null),
     )
 
-    private fun classDef(type: String, method: Method): ClassDef =
-        ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(method))
+    private fun classDef(type: String, vararg methods: Method): ClassDef =
+        ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, methods.toList())
 
     private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
@@ -192,7 +193,9 @@ class ClonedPackageLiteralsTest {
                     load(8, "com.facebook.orca"),
                     remoteViews(9),
                     build(9, 8, 0),
-                    ImmutableInstruction10x(Opcode.RETURN_VOID))),
+                    ImmutableInstruction10x(Opcode.RETURN_VOID)),
+                    ImmutableMethod(template, "other", emptyList(), "V", AccessFlags.PUBLIC.value, null, null,
+                        ImmutableMethodImplementation(2, listOf(load(0, facebook), ImmutableInstruction10x(Opcode.RETURN_VOID)), null, null))),
                 classDef(extension, method(extension, 3,
                     load(1, facebook), remoteViews(2), build(2, 1, 0), ImmutableInstruction10x(Opcode.RETURN_VOID))),
             ),
@@ -200,7 +203,9 @@ class ClonedPackageLiteralsTest {
 
         assertEquals(2, routeRemoteViewsPackage(facebook))
 
-        val routed = context.mutableClassDefBy(template).methods.single().instructions()
+        val patched = context.mutableClassDefBy(template).methods
+        assertEquals(false, bodyIsBuilt(patched.single { it.name == "other" }))
+        val routed = patched.single { it.name == "uris" }.instructions()
         assertEquals(19, routed.size)
         for ((index, register) in listOf(0 to 1, 8 to 5)) {
             assertEquals(facebook, routed[index].literal())

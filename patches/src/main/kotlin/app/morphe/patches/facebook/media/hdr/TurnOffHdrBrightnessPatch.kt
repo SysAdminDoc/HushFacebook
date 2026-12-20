@@ -23,6 +23,7 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -221,6 +222,7 @@ internal fun hookWindowCalls(owners: Set<String> = windowCallers()): Int =
 
 /** Sends each window call of this method to the extension, last first. Answers how many. */
 internal fun MutableMethod.sendWindowCalls(): Int {
+    if (readOnly().implementation?.instructions?.any { ownWindowCall(it) != null } != true) return 0
     val sites = (implementation ?: return 0).instructions.withIndex()
         .mapNotNull { (index, instruction) -> ownWindowCall(instruction)?.let { Triple(index, instruction, it) } }
     sites.asReversed().forEach { (index, instruction, own) ->
@@ -280,6 +282,7 @@ internal fun hookSurfaceViews(owners: Set<String> = surfaceViewBuilders()): Int 
 
 /** Hands each SurfaceView this method builds to the extension, last first. Answers how many. */
 internal fun MutableMethod.sendSurfaceViews(): Int {
+    if (readOnly().implementation?.instructions?.any { builtSurfaceView(it) != null } != true) return 0
     val sites = (implementation ?: return 0).instructions.withIndex()
         .mapNotNull { (index, instruction) -> builtSurfaceView(instruction)?.let { index to it } }
     // The register goes in as plain digits: a format's would be the phone's own, which aren't always ASCII.

@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.util.bodyIsBuilt
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -93,6 +94,9 @@ class ClipboardCopiesFixtureTest {
 
                 for ((type, methods) in before) {
                     val patched = context.mutableClassDefBy(type).methods
+                    for (other in patched.filter { key(it.name, it.parameterTypes, it.returnType) !in methods }) {
+                        assertEquals("$name: $type->${other.name} makes no clipboard write", false, bodyIsBuilt(other))
+                    }
                     for ((method, sites) in methods) {
                         val code = patched.single { key(it.name, it.parameterTypes, it.returnType) == method }
                             .implementation!!.instructions.toList()

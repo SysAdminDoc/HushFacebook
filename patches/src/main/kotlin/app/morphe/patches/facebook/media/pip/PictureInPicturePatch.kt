@@ -47,6 +47,7 @@ import app.morphe.patches.facebook.reels.videoCompletes
 import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
@@ -1210,8 +1211,9 @@ internal fun homeGateAt(home: Method, gate: Method, check: Method): Int {
  * 588 moved the compare and the flag out of the arming into one (`shouldEnablePipForCurrentSurface`).
  */
 internal fun surfaceFlagChecks(holder: ClassDef): List<Method> = holder.methods.filter { method ->
-    method.returnType == "Z" && holdsString(method, VIDEO_TAB_SURFACE) &&
-        method.implementation?.instructions?.any(::isFlagRead) == true
+    method.returnType == "Z" && method.readOnly().let { scan ->
+        holdsString(scan, VIDEO_TAB_SURFACE) && scan.implementation?.instructions?.any(::isFlagRead) == true
+    }
 }
 
 /** Whether [instruction] calls one of [surfaceChecks]. */
@@ -1259,9 +1261,10 @@ internal fun homeFlagAt(home: Method, disarms: List<Method>, surfaceChecks: List
  * [VIDEO_TAB_SURFACE] or calls one of [surfaceChecks], its class's methods holding that name.
  */
 internal fun isHome(method: Method, check: Method, surfaceChecks: List<Method>): Boolean {
-    val code = method.implementation?.instructions?.toList() ?: return false
+    val scan = method.readOnly()
+    val code = scan.implementation?.instructions?.toList() ?: return false
     return code.any { asksCheck(it, check) } &&
-        (holdsString(method, VIDEO_TAB_SURFACE) || code.any { asksSurfaceCheck(it, surfaceChecks) })
+        (holdsString(scan, VIDEO_TAB_SURFACE) || code.any { asksSurfaceCheck(it, surfaceChecks) })
 }
 
 /** The Video tab's arming and the move-results of its copy of the gate and of its flag. */

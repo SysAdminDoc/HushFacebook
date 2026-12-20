@@ -1028,12 +1028,15 @@ internal fun readColourData(): Int {
     val owners = mutableSetOf<String>()
     classDefForEachReferencing(types = listOf(TYPED_VALUE_DATA.substringBefore("->"))) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
-        if (classDef.methods.any { method -> method.implementation?.instructions?.any { it.isColourDataRead() } == true }) {
+        if (classDef.methods.any { it.readsColourData() }) {
             owners += classDef.type
         }
     }
     return owners.sumOf { type -> mutableClassDefByOrNull(type)?.methods?.sumOf { it.readColourData() } ?: 0 }
 }
+
+private fun Method.readsColourData(): Boolean =
+    readOnly().implementation?.instructions?.any { it.isColourDataRead() } == true
 
 private fun Instruction.isColourDataRead(): Boolean =
     opcode == Opcode.IGET && ((this as ReferenceInstruction).reference as? FieldReference)?.name == "data" &&
@@ -1041,6 +1044,7 @@ private fun Instruction.isColourDataRead(): Boolean =
 
 /** [readColourData] for one method. */
 internal fun MutableMethod.readColourData(): Int {
+    if (!readsColourData()) return 0
     val sites = (implementation ?: return 0).instructions.withIndex().filter { it.value.isColourDataRead() }
         .map { it.index to it.value as TwoRegisterInstruction }
     sites.asReversed().forEach { (index, read) ->

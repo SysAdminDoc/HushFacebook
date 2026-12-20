@@ -24,6 +24,7 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeResources
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -114,6 +115,7 @@ internal fun routeComponentCalls(): Int {
     var sent = 0
     for (type in callers) {
         for (method in mutableClassDefBy(type).methods) {
+            if (!method.readOnly().makesComponentCall()) continue
             val sites = method.implementation?.instructions?.withIndex()?.mapNotNull { (index, instruction) ->
                 instruction.componentCall()?.let { index to it }
             }.orEmpty()

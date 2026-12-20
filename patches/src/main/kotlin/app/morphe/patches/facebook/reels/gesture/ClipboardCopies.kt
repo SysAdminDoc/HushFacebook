@@ -17,6 +17,7 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -67,7 +68,7 @@ internal fun isClipboardWrite(instruction: Instruction) =
     (instruction.opcode == Opcode.INVOKE_VIRTUAL || instruction.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
         (instruction as ReferenceInstruction).reference.toString() == SET_PRIMARY_CLIP
 
-private fun Method.makes(call: (Instruction) -> Boolean) = implementation?.instructions?.any(call) == true
+private fun Method.makes(call: (Instruction) -> Boolean) = readOnly().implementation?.instructions?.any(call) == true
 
 /**
  * The classes outside the extension with a method that writes the clipboard. The extension's own

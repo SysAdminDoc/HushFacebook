@@ -76,8 +76,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
-* Font patches use less memory by checking which text views and layouts need a change before copying them.
-* Patching uses less memory when checking fonts and screenshot settings. On Facebook 590 for 64-bit phones, the patcher made 3,506 fewer editable copies of methods.
+* Patching Facebook 590 takes less memory. In a desktop test with the 64-bit app and 135 patches, Morphe made 8,719 fewer copies of methods and held about 43 MiB less in memory before writing the app.
 * Hold back camera roll processing now names Facebook's cloud processing option so you can tell it apart from suggestions you see while browsing.
 * TalkBack now reads the name of a category even when only its edge is visible. Each settings switch has one labeled control.
 * If a Page opens a video story that's waiting for a tap, go back and tap the Page picture again. You can now choose between the story and the photo. (#651)
