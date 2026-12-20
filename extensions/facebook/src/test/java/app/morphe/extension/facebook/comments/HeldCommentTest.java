@@ -89,6 +89,21 @@ public class HeldCommentTest {
     }
 
     @Test
+    public void aReadOnlyCommentStillOffersReportingUnlessExplicitlyHidden() {
+        Settings.HIDE_HELD_COMMENT_COPY.save(true);
+        Settings.HIDE_HELD_COMMENT_REACTIONS.save(true);
+        Settings.HIDE_HELD_COMMENT_REPLY.save(true);
+        Settings.HIDE_HELD_COMMENT_HIDE.save(true);
+        Settings.HIDE_HELD_COMMENT_SHARE.save(true);
+        Settings.HIDE_HELD_COMMENT_EDIT_HISTORY.save(true);
+        Settings.VIEW_ONLY_COMMENTS.save(true);
+        for (Kind kind : new Kind[]{Kind.FIND_SUPPORT, Kind.REPORT, Kind.REPORT_TO_ADMIN}) {
+            assertFalse(HeldComment.dropsOption(kind));
+        }
+        assertTrue(HeldComment.dropsOption(Kind.REPLY));
+    }
+
+    @Test
     public void eachSwitchLeavesOutOnlyItsOwnOptions() {
         assertEquals("an option went with every switch off", "", dropped());
         Settings.HIDE_HELD_COMMENT_REPLY.save(true);

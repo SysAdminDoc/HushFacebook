@@ -318,6 +318,27 @@ public class PostMenuItemsTest {
         assertEquals("the control: running, it moves", Arrays.asList(cast, why), sheet.A07);
     }
 
+    @Test
+    public void movingDownloadAndSpeedAndHidingOtherRowsLeavesReportOnTheFirstPage() {
+        PatchFamilyForTests.carry(PatchFamily.POST_MENU_ITEMS);
+        Settings.POST_MENU_SPEED.save(true);
+        Settings.POST_MENU_SPEED_ON_TOP.save(true);
+        Settings.POST_MENU_DOWNLOAD_FIRST.save(true);
+        PostMenuSpeed.remember(speed);
+        MenuTopForTests.putOnTop(download);
+        PostMenuItems.hide(Arrays.asList("SAVE", "CAST", "SEE_MORE", "SEE_LESS", "WAIST"));
+        Sheet sheet = downloadSheet();
+        arrange(sheet);
+        assertTrue(sheet.A08.contains(report));
+        assertTrue(sheet.A08.contains(download));
+        assertTrue(sheet.A08.contains(speed));
+        assertFalse(sheet.A08.contains(save));
+
+        ReelRow legal = new ReelRow("Report illegal content", "legal_report");
+        assertEquals(Arrays.asList(legal), PostMenuItems.reelRows(
+                Arrays.asList(saveReel, legal, reelInterested), REEL_MODEL, "A04"));
+    }
+
     /** #603: Download first's rows leave More options for the first page, right above Playback speed. */
     @Test
     public void downloadFirstMovesItsRowsOutOfMoreOptionsAbovePlaybackSpeed() {
