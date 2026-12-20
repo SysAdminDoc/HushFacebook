@@ -41,6 +41,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.navigation.FacebookTabs;
 import app.morphe.extension.facebook.navigation.StartTabRoute;
+import app.morphe.extension.facebook.navigation.TabBarScrollAway;
 import app.morphe.extension.facebook.reels.ReactionHold;
 import app.morphe.extension.facebook.reels.StoppedListHold;
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -1256,11 +1257,14 @@ public final class CommentSheetOptions {
         /** Puts the black on the Shorts viewer's list in the screen in front, true once it's on. */
         static boolean attach() {
             Activity screen = frontScreen.get();
-            if (screen == null || !SHORTS_SCREENS.contains(screen.getClass().getName())) return false;
+            if (screen == null) return false;
+            boolean overTab = !SHORTS_SCREENS.contains(screen.getClass().getName());
+            if (overTab && !reelOverTab()) return false;
             Window window = screen.getWindow();
             View decor = window == null ? null : window.peekDecorView();
             if (decor == null) return false;
-            View list = tallestList(decor, decor.getHeight() / 2, DEPTH);
+            // A Home post leaves a second list of the same size behind the player (#758).
+            View list = overTab ? overlayList(decor, DEPTH) : tallestList(decor, decor.getHeight() / 2, DEPTH);
             if (list == null) return false;
             int most = Math.round((owedDp + SLACK_DP) * list.getResources().getDisplayMetrics().density);
             synchronized (ON) {
@@ -1273,6 +1277,19 @@ public final class CommentSheetOptions {
             Logger.printDebug(() -> "Hide the video comment box: black under the bottom band, up to " + most
                     + " px, in a list of " + list.getHeight());
             return true;
+        }
+
+        /** Only the frontmost Reels pager, never Home or another feed behind it. */
+        @Nullable
+        private static View overlayList(View view, int depth) {
+            if (!(view instanceof ViewGroup) || view.getVisibility() != View.VISIBLE || depth < 0) return null;
+            if (TabBarScrollAway.isReelsList(view) && view.isShown() && view.getHeight() > 0) return view;
+            ViewGroup group = (ViewGroup) view;
+            for (int i = group.getChildCount() - 1; i >= 0; --i) {
+                View list = overlayList(group.getChildAt(i), depth - 1);
+                if (list != null) return list;
+            }
+            return null;
         }
 
         /** The tallest shown list under [view], within [depth] levels, at least [least] tall, or null. */
@@ -1326,7 +1343,9 @@ public final class CommentSheetOptions {
             try {
                 View view = list.get();
                 if (!(view instanceof ViewGroup) || !Utils.settingsReady() || Setting.isPaused()
-                        || !Settings.HIDE_VIDEO_COMMENT_COMPOSER.get() || (!barRoomKept() && !bandKeptForUpNext())) {
+                        || !Settings.HIDE_VIDEO_COMMENT_COMPOSER.get()
+                        || (!barRoomKept() && !bandKeptForUpNext()
+                            && !(Settings.KEEP_PROGRESS_BAR.get() && TabBarScrollAway.isReelsList(view) && reelOverTab()))) {
                     return;
                 }
                 if (band((ViewGroup) view, mostPx, band, pill.get())) canvas.drawRect(band, paint);
@@ -1414,6 +1433,12 @@ public final class CommentSheetOptions {
             boolean inFront = shortsScreenInFront();
             boolean upNext = dropped && inFront && bandKeptForUpNext();
             boolean lowers = dropped && inFront && !upNext;
+            // In the main screen the video is measured before the comment bar is picked.
+            // This later measurement knows if the band was actually left empty (#758).
+            if (!inFront && dropped && band > 0 && Settings.KEEP_PROGRESS_BAR.get()
+                    && FacebookTabs.MAIN_TAB_ACTIVITY.equals(screenInFront)) {
+                UpNextBackdrop.owed(band);
+            }
             int given = !lowers ? band : barRoomKept() ? timeRoomBand(band) : NO_BAR_SEEK_BAR_DP;
             bandLine(SEEK_BAR_LINE, "seek bar band " + band + " dp, " + given + " given (bar dropped " + dropped
                     + ", in front " + screenInFront + ", kept for Up next " + upNext + ", bar room " + barRoomKept()

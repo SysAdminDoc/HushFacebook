@@ -19,7 +19,10 @@ import android.widget.FrameLayout;
 
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.facebook.feed.tab.FeedTab;
+import com.facebook.katana.activity.FbMainTabActivity;
 import com.facebook.katana.immersiveactivity.ImmersiveActivity;
+import com.facebook.video.videohome.tab.WatchTab;
 
 import java.time.Duration;
 
@@ -33,6 +36,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
+import app.morphe.extension.facebook.navigation.ReelsTabForTests;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -76,7 +80,11 @@ public class UpNextBackdropTest {
         HookStatus.clear();
         CommentSheetOptions.UpNextBackdrop.forgetForTests();
         CommentSheetOptions.pickingShortsBar();
-        screen = Robolectric.buildActivity(ImmersiveActivity.class).setup().get();
+        viewerOn(Robolectric.buildActivity(ImmersiveActivity.class).setup().get());
+    }
+
+    private void viewerOn(Activity activity) {
+        screen = activity;
         holder = new FrameLayout(screen);
         list = new RecyclerView(screen, true);
         // AndroidX's list draws itself for its overscroll glow; a plain layout would skip its overlay
@@ -237,6 +245,49 @@ public class UpNextBackdropTest {
         pill.setVisibility(View.GONE);
         assertEquals("the video takes the band", 0, sized());
         assertColour("nothing painted", NEXT_REEL, drawn().getPixel(5, ROW + 2));
+    }
+
+    @Test
+    public void aReelOverHomeCoversOnlyItsOwnBandEvenWithTheFeedBehindIt() {
+        FbMainTabActivity main = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        main.currentTab = new FeedTab();
+        viewerOn(main);
+        int id = 0x7f0a22a1;
+        ReelsTabForTests.identifyList(id, null);
+        list.setId(id);
+        // The Home list is just as tall and is earlier in the view tree.
+        RecyclerView feed = new RecyclerView(main, true);
+        feed.setId(android.R.id.list);
+        holder.addView(feed, 0, new FrameLayout.LayoutParams(WIDTH, LIST));
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        try {
+            assertEquals(BAND, CommentSheetOptions.shortsVideoBand(BAND, viewer));
+            CommentSheetOptions.pickingShortsBar();
+            assertTrue(CommentSheetOptions.dropsShortsCommentBar());
+            CommentSheetOptions.keptShortsBar(null, viewer);
+            assertEquals(BAND, CommentSheetOptions.shortsSeekBarBand(BAND));
+            idle();
+            Bitmap shot = drawn();
+            assertColour("Up next", PILL_COLOUR, shot.getPixel(4, LIST - 1));
+            assertColour("current reel", THIS_REEL, shot.getPixel(4, ROW - 1));
+            assertColour("no sliver behind Up next", Color.BLACK, shot.getPixel(4, ROW + 1));
+            pill.setVisibility(View.GONE);
+            assertColour("after Up next", Color.BLACK, drawn().getPixel(4, LIST - 1));
+            thisReel.setTranslationY(-12);
+            nextReel.setTranslationY(-12);
+            assertColour("let the next reel slide in", NEXT_REEL, drawn().getPixel(4, ROW + 2));
+            thisReel.setTranslationY(0);
+            nextReel.setTranslationY(0);
+            main.currentTab = new WatchTab();
+            assertColour("no extra strip on the Reels tab", NEXT_REEL, drawn().getPixel(4, ROW + 1));
+            main.currentTab = new FeedTab();
+            Settings.HIDE_VIDEO_COMMENT_COMPOSER.save(false);
+            assertColour("Facebook owns the comment box", NEXT_REEL, drawn().getPixel(4, ROW + 1));
+        } finally {
+            ReelsTabForTests.identifyList(0, null);
+            CommentSheetOptions.shown(null);
+        }
     }
 
     @Test
