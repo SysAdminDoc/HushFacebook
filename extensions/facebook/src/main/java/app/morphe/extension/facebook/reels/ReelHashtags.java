@@ -114,6 +114,11 @@ final class ReelHashtags {
     private static boolean startsTag(CharSequence text, int at) {
         char before = text.charAt(at - 1);
         if (gap(before) || before == 0xFE0F || before == 0x200D || before == 0x20E3) return true;
+        // Captions often start a run with a dot or bullet pressed against the first tag.
+        // Only accept a standalone separator, never the end of a word or URL.
+        int start = at;
+        while (start > 0 && ".,•…".indexOf(text.charAt(start - 1)) >= 0) start--;
+        if (start != at) return start == 0 || gap(text.charAt(start - 1));
         int type = Character.getType(Character.codePointBefore(text, at));
         return type == Character.OTHER_SYMBOL || type == Character.MODIFIER_SYMBOL;
     }

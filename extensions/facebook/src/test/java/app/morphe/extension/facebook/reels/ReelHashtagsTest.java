@@ -48,6 +48,18 @@ public class ReelHashtagsTest {
         return ReelHashtags.without(caption).toString();
     }
 
+    @Test
+    public void captionSeparatorsCanTouchTheFirstTagInARun() {
+        for (String separator : new String[]{".", "...", ",", "•", "…"}) {
+            String prefix = "Friday  " + separator;
+            assertEquals(prefix + " next", without(prefix + "#one #two next"));
+            assertEquals(prefix, without(prefix + "#one #two"));
+            assertEquals(prefix + "#one next", without(prefix + "#one next"));
+        }
+        assertEquals("site.org/.#section", without("site.org/.#section"));
+        assertEquals("part.#top", without("part.#top"));
+    }
+
     /** The caption from the report: its block of tags at the end goes, and the line break before it. */
     @Test
     public void theTagsAtTheEndOfACaptionGo() {
