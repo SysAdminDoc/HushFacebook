@@ -162,6 +162,45 @@ public class CleanExitSpotTest {
         assertEquals(1605f, center(button)[1], 1f);
     }
 
+    /** The 590 More options slot is much shorter than its width on the S22. */
+    @Test
+    public void compactMenuStillTurnsWithTheRowAndKeepsItsTapArea() {
+        ViewGroup actions = (ViewGroup) column.getChildAt(0);
+        actions.removeAllViews();
+        column.getLayoutParams().height = actions.getLayoutParams().height = 944;
+        for (int i = 0; i < 5; i++) {
+            place(actions, clickable(new ComponentHost(activity)), 0, i * 174, 135, Math.min(868, (i + 1) * 174));
+        }
+        View menu = clickable(new ComponentHost(activity));
+        place(actions, menu, 0, 868, 135, 944);
+        place((ViewGroup) column.getParent(), new ComponentHost(activity), 0, 680, 945, 944);
+        int[] taps = {0};
+        menu.setOnClickListener(v -> taps[0]++);
+        layOut();
+        setButtons(true, true);
+        CleanExitSpot.sawPage(page);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(View.LAYER_TYPE_HARDWARE, column.getLayerType());
+        float[] at = center(menu);
+        assertEquals(center(actions.getChildAt(0))[1], at[1], 2f);
+        assertTrue("keep More options clear of Download", at[0] - center(actions.getChildAt(4))[0] >= 135f);
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent tap = MotionEvent.obtain(100, 100 + action, action, at[0] + 50, at[1], 0);
+            try {
+                assertTrue(page.dispatchTouchEvent(tap));
+            } finally {
+                tap.recycle();
+            }
+        }
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(1, taps[0]);
+        setButtons(false, false);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(0, menu.getTranslationY(), 0f);
+        assertEquals(1, menu.getScaleX(), 0f);
+        assertEquals(1012.5f, center(menu)[0], 1f);
+    }
+
     @Test
     public void theAccentWorksAloneAndPauseRestoresTheOriginalColumn() {
         setButtons(false, true);

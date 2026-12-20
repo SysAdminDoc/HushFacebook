@@ -181,13 +181,13 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
         final ViewGroup footer, column, list;
         final View[] slots;
         final boolean row, color;
-        final float angle, scale, stretch, gap, minimum;
+        final float angle, scale, stretch, gap, minimum, spread;
         final int width, height;
         float x, y;
         boolean tinted, turned;
 
         Layout(ViewGroup footer, ViewGroup column, ViewGroup list, View[] slots, boolean row, boolean color,
-               float scale, float stretch, float density) {
+               float spread, float stretch, float density) {
             this.footer = footer;
             this.column = column;
             this.list = list;
@@ -195,7 +195,8 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
             this.row = row;
             this.color = color;
             angle = column.getLeft() <= 2 ? 90f : -90f;
-            this.scale = scale;
+            this.spread = spread;
+            scale = Math.min(1f, (footer.getWidth() - 8 * density) / (column.getHeight() * spread));
             this.stretch = stretch;
             gap = 14 * density;
             minimum = 32 * density;
@@ -216,18 +217,24 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
             View[] slots = new View[n];
             float stretch = 1f;
             float density = footer.getResources().getDisplayMetrics().density;
-            float scale = Math.min(1f, (footer.getWidth() - 8 * density) / column.getHeight());
+            float spread = 1f;
             for (int i = 0; i < n; i++) {
                 View button = list.getChildAt(i);
                 int w = button.getWidth(), h = button.getHeight();
                 if (button.getVisibility() != View.VISIBLE || !nativePosition(button) || !action(button, 2)
-                        || w <= 0 || h < w || h > w * 2 || w * 4 < list.getWidth() * 3
+                        || w <= 0 || h * 2 < w || h > w * 2 || w * 4 < list.getWidth() * 3
                         || Math.abs(button.getLeft() + button.getRight() - list.getWidth()) > 6
                         || i > 0 && button.getTop() < slots[i - 1].getBottom() - 4 * density) return null;
+                // On 590 More options has no count and can be only 76 px high in a
+                // 135 px column. Reserve its whole width in the row, including for taps.
+                if (h < w) {
+                    if (i != n - 1 || list.getHeight() != column.getHeight()) return null;
+                    spread += (float) (w - h) / column.getHeight();
+                }
                 stretch = Math.max(stretch, (float) h / w);
                 slots[i] = button;
             }
-            return new Layout(footer, column, list, slots, row, color, scale, stretch, density);
+            return new Layout(footer, column, list, slots, row, color, spread, stretch, density);
         }
 
         boolean matches(boolean horizontal, boolean accent) {
@@ -257,11 +264,23 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
             // after the turn, then undo that stretch on each slot so icons and counts keep shape.
             column.setRotation(angle);
             column.setScaleX(scale * stretch);
-            column.setScaleY(scale);
+            column.setScaleY(scale * spread);
             for (View button : slots) {
+                if (spread != 1f) {
+                    button.setTranslationY(offset(button));
+                    button.setScaleX(1f / spread);
+                }
                 button.setRotation(-angle);
                 button.setScaleY(1f / stretch);
             }
+        }
+
+        // Undo the extra spacing around each button's center. Only the final slot
+        // moves into the added space. All earlier neighbors keep their original gaps.
+        private float offset(View slot) {
+            float center = (slot.getTop() + slot.getBottom()) / 2f;
+            float extra = Math.max(0, slot.getWidth() - slot.getHeight()) / 2f;
+            return (center + extra) / spread - center;
         }
 
         /** The original sidebar can still take the accent when there's no room to turn it. */
@@ -297,8 +316,12 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
             if (column.getTranslationY() == y) column.setTranslationY(0);
             if (column.getRotation() == angle) column.setRotation(0);
             if (column.getScaleX() == scale * stretch) column.setScaleX(1);
-            if (column.getScaleY() == scale) column.setScaleY(1);
+            if (column.getScaleY() == scale * spread) column.setScaleY(1);
             for (View button : slots) {
+                if (spread != 1f) {
+                    if (button.getTranslationY() == offset(button)) button.setTranslationY(0);
+                    if (button.getScaleX() == 1f / spread) button.setScaleX(1);
+                }
                 if (button.getRotation() == -angle) button.setRotation(0);
                 if (button.getScaleY() == 1f / stretch) button.setScaleY(1);
             }
