@@ -5,8 +5,8 @@
 package app.morphe.patches.facebook.chats
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -16,7 +16,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.shared.redexOriginalName
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -72,14 +71,14 @@ val chatBackgroundPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         chatBackground()
         enableStatus("chatBackground")
     }
 }
 
 /** Puts the hook first in the chat screen fragment's onViewCreated. */
-internal fun BytecodePatchContext.chatBackground() {
+internal fun chatBackground() {
     val fragments = mutableListOf<ClassDef>()
     classDefForEachReferencing(strings = listOf(THREAD_VIEW_CREATED_MARK)) { classDef ->
         if (!classDef.type.startsWith(EXTENSION_CLASSES) && isThreadViewFragment(classDef)) fragments += classDef

@@ -6,10 +6,10 @@
 package app.morphe.patches.facebook.chats
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -200,7 +200,7 @@ internal fun Method.videoSourceRegister(): Int {
  * Finds all three places before anything changes. Refuses unless the transcoder is there once,
  * with one of each photo method, one video size check, and the passthrough note somewhere in it.
  */
-internal fun BytecodePatchContext.findOriginalMediaAnchors(): OriginalMediaAnchors {
+internal fun findOriginalMediaAnchors(): OriginalMediaAnchors {
     val transcoders = mutableListOf<ClassDef>()
     classDefForEach { classDef ->
         if (classDef.type == MEDIA_TRANSCODER && !classDef.type.startsWith(EXTENSION_CLASSES)) transcoders += classDef
@@ -231,7 +231,7 @@ internal fun transcoderAnchors(transcoder: ClassDef): OriginalMediaAnchors {
  */
 internal fun MutableMethod.hookPhoto() {
     requireLocals(ORIGINAL_MEDIA_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { p1 .. p7 }, $PHOTO_HOOK
@@ -246,7 +246,7 @@ internal fun MutableMethod.hookPhoto() {
 /** The async version: true means the extension owns the callback and the method returns at once. */
 internal fun MutableMethod.hookPhotoAsync() {
     requireLocals(ORIGINAL_MEDIA_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { p1 .. p8 }, $PHOTO_ASYNC_HOOK
@@ -277,7 +277,7 @@ internal fun MutableMethod.hookVideoSizeCheck(index: Int) {
 }
 
 /** Puts the three hooks in. */
-internal fun BytecodePatchContext.hookOriginalMedia(anchors: OriginalMediaAnchors) {
+internal fun hookOriginalMedia(anchors: OriginalMediaAnchors) {
     val transcoder = mutableClassDefBy(MEDIA_TRANSCODER)
     transcoder.findMutableMethodOf(anchors.photo).hookPhoto()
     transcoder.findMutableMethodOf(anchors.photoAsync).hookPhotoAsync()

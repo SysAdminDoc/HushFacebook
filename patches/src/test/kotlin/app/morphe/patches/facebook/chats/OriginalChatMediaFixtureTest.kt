@@ -86,7 +86,7 @@ class OriginalChatMediaFixtureTest {
                     ?: error("$name: no $MEDIA_TRANSCODER")
                 val anchors = transcoderAnchors(transcoder)
                 val context = PatchContexts.of(listOf(transcoder, ExtensionDex.classDef(SETTINGS_STATUS)))
-                val found = context.findOriginalMediaAnchors()
+                val found = findOriginalMediaAnchors()
                 assertEquals("$name: the same size check from the context", anchors.sizeCheck, found.sizeCheck)
 
                 val videoBefore = anchors.video.body()

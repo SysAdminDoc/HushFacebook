@@ -82,7 +82,7 @@ class AppearOfflineFixtureTest {
         val context = PatchContexts.of(
             listOf(manager, writeRequest) + publisherClasses.values + ExtensionDex.classDef(SETTINGS_STATUS),
         )
-        val found = context.findOfflineTargets()
+        val found = findOfflineTargets()
         assertTrue("${bundle.name}: the patch finds the same self-report", same(found.selfReport, report))
         assertEquals("${bundle.name}: the patch finds the same publishers",
             publishers.map { it.definingClass }.toSet(), found.publishers.map { it.definingClass }.toSet())

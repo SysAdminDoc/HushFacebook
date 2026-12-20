@@ -6,9 +6,11 @@ package app.morphe.patches.facebook.chats
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -22,7 +24,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.cloneMutableAndPreserveParameters
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -59,7 +60,7 @@ val cleanUpChatListPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val store = classDefByStrings(NOTES_TILES, StringComparisonType.EQUALS).mapNotNull(::notesTrayOf).singleOrNull()
             ?: throw PatchException(
                 "$CHAT_LIST_PATCH: expected one tile state whose constructor checks \"$NOTES_TILES\" and stores " +
@@ -169,7 +170,7 @@ internal fun MutableMethod.emptyTilesWhileHidden(store: Int, list: Int) {
  */
 internal fun MutableMethod.leaveNotesRowEmptyWhileHidden(exit: Int, inbox: FieldReference) {
     requireLocals(CHAT_LIST_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -241,7 +242,7 @@ internal fun MutableMethod.lowerMetaAiFlagWhileHidden(gate: PickerButtonGate) {
  */
 internal fun MutableMethod.answerNoWhileHidingPromotions() {
     requireLocals(CHAT_LIST_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $HIDES_PROMOTION

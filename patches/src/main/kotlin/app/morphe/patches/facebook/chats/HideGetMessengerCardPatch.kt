@@ -5,9 +5,11 @@
 package app.morphe.patches.facebook.chats
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -16,7 +18,6 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 
 private const val HIDE = "$EXTENSION_PACKAGE/chats/MessengerCard;->hide()Z"
 
@@ -38,7 +39,7 @@ val hideGetMessengerCardPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val questions = classDefByStrings(TOP_BANNER_TAG, StringComparisonType.EQUALS).mapNotNull(::cardQuestion)
         val question = questions.singleOrNull() ?: throw PatchException(
             "$PATCH: expected one Chats plugin whose builder loads \"$TOP_BANNER_TAG\" and whose show question " +
@@ -57,7 +58,7 @@ val hideGetMessengerCardPatch = patch(
  */
 internal fun MutableMethod.answerNoWhileHidden() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $HIDE

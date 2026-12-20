@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.chats
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -77,7 +76,7 @@ internal fun MutableMethod.sendNotTyping() {
 /** Makes a send runnable's run() return at once while [holds] answers true. */
 internal fun MutableMethod.holdBackTyping(holds: String) {
     requireLocals(TYPING_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $holds

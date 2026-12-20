@@ -4,7 +4,8 @@
  */
 package app.morphe.patches.facebook.chats
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.enableStatus
@@ -13,7 +14,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.shared.redexOriginalName
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 
 /**
  * Keeps Facebook from showing others that you're typing, in chats that open inside Facebook and in
@@ -34,14 +34,14 @@ val hideTypingIndicatorPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         hideTypingIndicator()
         enableStatus("typingIndicator")
     }
 }
 
 /** Puts the three hooks in, each on the one method it found. */
-internal fun BytecodePatchContext.hideTypingIndicator() {
+internal fun hideTypingIndicator() {
     val setters = mutableListOf<Pair<String, String>>()
     val runnables = mutableMapOf<String, MutableList<String>>()
     // The send runnables by their kept name, which reads no code, then the setter, which holds its name.

@@ -5,10 +5,12 @@
 package app.morphe.patches.facebook.chats
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -32,7 +34,6 @@ import app.morphe.patches.facebook.notifications.trayPost
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -114,7 +115,7 @@ val openMessengerFromTopBarPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // 586 asks a string table for the Reels tab's entry point, so the tap is found by naming it.
         val resolve: (MethodReference) -> Method? = { call -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
         val taps = methodsNaming(REELS_TAB_ENTRY) { isIconTapShaped(it) }.filter { isIconTap(it, resolve) }
@@ -270,7 +271,7 @@ internal class HandoffTargets(
  * MessengerHandoffAnchors.kt) and the push tray's post method, or stops the patch naming what
  * this build lacks. One pass over the classes finds both the handlers and the parser.
  */
-internal fun BytecodePatchContext.handoffTargets(): HandoffTargets {
+internal fun handoffTargets(): HandoffTargets {
     val mqttDelegate = classDefByOrNull(MQTT_XPLAT_SERVICE_DELEGATE)
         ?: throw PatchException("$ICON_PATCH: $MQTT_XPLAT_SERVICE_DELEGATE isn't in this build")
     val mqtt = mqttCapabilitiesTarget(mqttDelegate) ?: throw PatchException(
@@ -330,7 +331,7 @@ internal fun MutableMethod.leaveCallRegistrationToMessenger(constructionIndex: I
     ) {
         throw PatchException("$ICON_PATCH: the MQTT connection construction moved before injection")
     }
-    addInstructionsWithLabels(
+    addInstructions(
         constructionIndex,
         """
             invoke-static/range { v$capabilitiesRegister .. v${capabilitiesRegister + 1} }, $CLIENT_CAPABILITIES
@@ -346,7 +347,7 @@ internal fun MutableMethod.leaveCallRegistrationToMessenger(constructionIndex: I
 internal fun MutableMethod.dropCallPushFirst() {
     if (returnType != "V") throw PatchException("$ICON_PATCH: $definingClass->$name isn't a void push handler")
     requireLocals(ICON_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $DROP_CALL_PUSH
@@ -366,7 +367,7 @@ internal fun MutableMethod.dropCallPushFirst() {
 internal fun MutableMethod.parseNoRingFirst() {
     if (!returnType.startsWith("L")) throw PatchException("$ICON_PATCH: $definingClass->$name doesn't answer an object")
     requireLocals(ICON_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $DROP_RING
@@ -387,7 +388,7 @@ internal fun MutableMethod.parseNoRingFirst() {
 internal fun MutableMethod.leaveChatsToMessengerFirst() {
     if (returnType != "Z") throw PatchException("$ICON_PATCH: $definingClass->$name doesn't answer a boolean")
     requireLocals(ICON_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $CHATS_IN_MESSENGER
@@ -409,7 +410,7 @@ internal fun MutableMethod.leaveChatsToMessengerFirst() {
 internal fun MutableMethod.keepChatsInFacebookFirst() {
     if (returnType != "Z") throw PatchException("$ICON_PATCH: $definingClass->$name doesn't answer a boolean")
     requireLocals(ICON_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $CHATS_IN_MESSENGER
@@ -460,7 +461,7 @@ internal fun MutableMethod.openInCopyFirst(link: Int?) {
         arguments += "v0"
     }
     requireLocals(ICON_PATCH, borrowed)
-    addInstructionsWithLabels(0, """
+    addInstructions(0, """
             ${moves.joinToString("\n            ")}
             invoke-static { ${arguments.joinToString()} }, $OPEN_IN_COPY
             move-result v0
@@ -501,7 +502,7 @@ internal fun MutableMethod.openProfileChatFirst(route: ProfileMessageRoute) {
     if (returnType != "V") throw PatchException("$ICON_PATCH: $definingClass->$name doesn't return void")
     // Only a move-result and an if-eqz name the answer, which reach v255.
     val answer = freeLocalsAt(ICON_PATCH, route.at, 1, highest = 255).single()
-    addInstructionsWithLabels(
+    addInstructions(
         route.at,
         """
             invoke-static { v${route.context}, v${route.target} }, $OPEN_PROFILE_CHAT
@@ -520,7 +521,7 @@ internal fun MutableMethod.openProfileChatFirst(route: ProfileMessageRoute) {
  * register and a no leaves it 0, as Facebook had it.
  */
 internal fun MutableMethod.leaveDiodeFirst(at: DiodeLayout) {
-    addInstructionsWithLabels(
+    addInstructions(
         at.layout,
         """
             if-nez v${at.started}, :layout
@@ -539,7 +540,7 @@ internal fun MutableMethod.leaveDiodeFirst(at: DiodeLayout) {
  * in the start's own answer register, which the start writes over when it runs.
  */
 internal fun MutableMethod.leaveDiodeBeforeSignIn(at: DiodeStart, started: Int) {
-    addInstructionsWithLabels(
+    addInstructions(
         at.call,
         """
             invoke-static { v${at.context}, v${at.intent} }, $LEAVE_DIODE_BEFORE_SIGN_IN
@@ -562,7 +563,7 @@ internal fun MutableMethod.keepCallInFacebookFirst() {
         throw PatchException("$ICON_PATCH: $definingClass->$name isn't a (Context)Z question")
     }
     requireLocals(ICON_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, ${parameterRegister(0)}
@@ -586,7 +587,7 @@ internal fun MutableMethod.dropChatFirst() {
             "$CHAT_NOTIFICATION_PARAMETER")
     }
     requireLocals(ICON_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, ${parameterRegister(CHAT_NOTIFICATION_PARAMETER)}
@@ -632,7 +633,7 @@ internal fun MutableMethod.openMessengerFirst(longPress: Int) {
         )
     }
     requireLocals(ICON_PATCH, 2)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, ${parameterRegister(0)}

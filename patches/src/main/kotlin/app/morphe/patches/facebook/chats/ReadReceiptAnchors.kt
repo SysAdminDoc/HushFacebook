@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.chats
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -125,7 +125,7 @@ internal fun MutableMethod.holdBackRead() {
     val at = futureReadyIndex()
     val future = futureRegister()
     val answer = freeLocalsAt(READ_RECEIPTS_PATCH, at, 1, highest = 255).single()
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             invoke-static { }, $HOLDS_CHAT_READ

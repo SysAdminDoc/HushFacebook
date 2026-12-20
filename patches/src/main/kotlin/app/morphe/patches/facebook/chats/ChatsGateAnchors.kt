@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.facebook.chats
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.classDefForEachReferencing
@@ -144,7 +144,7 @@ internal fun isPlainLaunch(method: Method): Boolean =
         method.parameters() == listOf(CONTEXT, INTENT, GATE_SESSION, STRING) && holdsString(method, SECURITY_REJECTION)
 
 /** Both of Facebook's Messenger launches, in one class, or a PatchException naming what this build lacks. */
-internal fun BytecodePatchContext.messengerLaunchers(): MessengerLaunchers {
+internal fun messengerLaunchers(): MessengerLaunchers {
     val withLink = mutableListOf<Method>()
     val plain = mutableListOf<Method>()
     classDefForEachReferencing(strings = listOf(LAUNCH_MESSENGER)) { classDef ->
@@ -194,7 +194,7 @@ internal const val LOW_END_DEVICE = "isLowEndDevice\$fbandroid_java_com_facebook
  * gate asks it, but so do the profile Message button and other routes directly, which kept those
  * chats in Facebook with the gate's hook in place. Found through the gate, which calls it.
  */
-internal fun BytecodePatchContext.chatsInFacebookQuestion(gate: Method): Method {
+internal fun chatsInFacebookQuestion(gate: Method): Method {
     val calls = (gate.implementation?.instructions?.toList() ?: emptyList())
         .filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
@@ -293,7 +293,7 @@ internal fun profileMessageRoute(method: Method): ProfileMessageRoute? {
 }
 
 /** The profile Message button's [ProfileMessageRoute], or a PatchException naming what this build lacks. */
-internal fun BytecodePatchContext.profileMessageButton(): ProfileMessageRoute {
+internal fun profileMessageButton(): ProfileMessageRoute {
     val routes = mutableListOf<ProfileMessageRoute>()
     classDefForEachReferencing(strings = listOf(PROFILE_MESSAGE_TRIGGER)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
@@ -306,7 +306,7 @@ internal fun BytecodePatchContext.profileMessageButton(): ProfileMessageRoute {
 }
 
 /** Facebook's chats gate, found through the router, or a PatchException naming what this build lacks. */
-internal fun BytecodePatchContext.chatsGate(): Method {
+internal fun chatsGate(): Method {
     val router = classDefByOrNull(INBOX_ROUTER) ?: throw PatchException("$ICON_PATCH: $INBOX_ROUTER isn't in this build")
     val onCreate = routerOnCreate(router.methods)
         ?: throw PatchException("$ICON_PATCH: $INBOX_ROUTER has no onCreate(Bundle)")
@@ -411,7 +411,7 @@ internal fun diodeLayout(method: Method): DiodeLayout? {
 }
 
 /** The Get Messenger screen's [DiodeLayout], or a PatchException naming what this build lacks. */
-internal fun BytecodePatchContext.diodeScreen(): DiodeLayout {
+internal fun diodeScreen(): DiodeLayout {
     val screen = classDefByOrNull(DIODE_SCREEN) ?: throw PatchException("$ICON_PATCH: $DIODE_SCREEN isn't in this build")
     val create = screen.methods.singleOrNull {
         it.name == "onActivityCreate" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;")

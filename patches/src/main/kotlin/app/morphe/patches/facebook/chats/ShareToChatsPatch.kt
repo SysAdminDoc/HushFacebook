@@ -5,6 +5,7 @@
 package app.morphe.patches.facebook.chats
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -13,7 +14,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.navigation.bottomtabbar.topBarButtonsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -97,7 +97,7 @@ val shareToChatsPatch = patch(
     dependsOn(shareToChatsResourcePatch, facebookExtensionPatch, topBarButtonsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         classDefByOrNull(SHARE_TO_CHATS_CLASS) ?: throw PatchException("$SHARE_TO_CHATS_PATCH: the extension has no $SHARE_TO_CHATS_CLASS")
         enableStatus("shareToChats")
     }

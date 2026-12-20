@@ -4,7 +4,6 @@
  */
 package app.morphe.patches.facebook.chats
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -42,7 +41,7 @@ internal fun isCallPermissionCheck(method: Method): Boolean =
         CALL_PERMISSIONS.all { holdsString(method, it) }
 
 /** Facebook's call question, or a PatchException naming how many this build has. */
-internal fun BytecodePatchContext.callPermissionCheck(): Method {
+internal fun callPermissionCheck(): Method {
     val found = mutableListOf<Method>()
     classDefForEachReferencing(strings = CALL_PERMISSIONS) { classDef ->
         if (!classDef.type.startsWith(EXTENSION_PACKAGE)) found += classDef.methods.filter(::isCallPermissionCheck)

@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.chats
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -20,7 +21,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -104,7 +104,7 @@ val appearOfflinePatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("appearOffline")
         appearOffline()
         enableStatus("appearOffline")
@@ -194,7 +194,7 @@ internal fun statusRegister(method: Method): Int {
 /** The methods each hook goes on, found and checked before anything changes. */
 internal class OfflineTargets(val selfReport: Method, val presenceWrite: Method, val publishers: List<Method>)
 
-internal fun BytecodePatchContext.findOfflineTargets(): OfflineTargets {
+internal fun findOfflineTargets(): OfflineTargets {
     val reports = mutableListOf<Method>()
     classDefForEachReferencing(strings = listOf(REPORT_USER_STATUS)) { classDef ->
         if (classDef.type == PRESENCE_MANAGER) reports += classDef.methods.filter(::isSelfStatusReport)
@@ -219,7 +219,7 @@ internal fun BytecodePatchContext.findOfflineTargets(): OfflineTargets {
 }
 
 /** Puts the hooks in: each report asks the extension before it picks a status. */
-internal fun BytecodePatchContext.appearOffline() {
+internal fun appearOffline() {
     val targets = findOfflineTargets()
     fun mutable(method: Method): MutableMethod = mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType && it.parameters() == method.parameters()

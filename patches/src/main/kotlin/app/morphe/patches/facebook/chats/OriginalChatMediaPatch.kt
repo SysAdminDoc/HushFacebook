@@ -10,7 +10,6 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 
 /**
  * Photos and videos sent from a chat that opens inside Facebook go out as the originals.
@@ -31,7 +30,7 @@ val originalChatMediaPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("originalChatMedia")
         val anchors = findOriginalMediaAnchors()
         hookOriginalMedia(anchors)
