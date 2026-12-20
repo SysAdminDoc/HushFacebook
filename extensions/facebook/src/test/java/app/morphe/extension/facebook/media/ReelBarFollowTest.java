@@ -392,6 +392,24 @@ public class ReelBarFollowTest {
 
     @Test
     @Config(qualifiers = "sw800dp-w1200dp-h800dp-land-xhdpi")
+    public void aTabletBarCanMountBeforeItsRowsAreRefitted() {
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        SeekBar target = tabletBar(1453);
+        pager.setId(0x7f0a1234);
+        ReelsTabForTests.identifyList(pager.getId(), null);
+        leaving.layout(0, 0, 1080, PAGE_HEIGHT + 700);
+        coming.layout(0, PAGE_HEIGHT + 700, 1080, 2 * (PAGE_HEIGHT + 700));
+        ReelBarFollow.updated(label);
+        frame();
+        leaving.layout(0, 0, 1080, PAGE_HEIGHT);
+        coming.layout(0, PAGE_HEIGHT, 1080, 2 * PAGE_HEIGHT);
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(topOnScreen(tabBar), bottomOnScreen(target));
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1200dp-h800dp-land-xhdpi")
     public void theTopPaddingIsNotPartOfTheSwipe() {
         pager.setId(0x7f0a1234);
         ReelsTabForTests.identifyList(pager.getId(), null);

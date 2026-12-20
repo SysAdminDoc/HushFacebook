@@ -211,6 +211,9 @@ final class ReelBarFollow {
     private static ViewGroup pagerIn(View view, int levels) {
         if (!(view instanceof ViewGroup) || view.getVisibility() != View.VISIBLE) return null;
         ViewGroup group = (ViewGroup) view;
+        // On rotation the identified list may still contain the previous orientation's
+        // rows. Follow it now instead of permanently classifying this bar as a feed bar.
+        if (TabBarScrollAway.isReelsList(group)) return group;
         for (int index = 0; index < group.getChildCount(); index++) {
             if (isPage(group.getChildAt(index), group)) return group;
         }
