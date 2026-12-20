@@ -883,6 +883,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting LOCAL_PROFILE_COUNTS =
             new BooleanSetting("hushfacebook_local_profile_counts", FALSE);
 
+    /** A drawn check beside the name on your own profile, independent of the counts (#280). */
+    public static final BooleanSetting LOCAL_PROFILE_BADGE =
+            new BooleanSetting("hushfacebook_local_profile_badge", FALSE);
+
     /** The count shown for Friends on your own profile: digits only, blank keeps Facebook's own. Not a switch. */
     public static final StringSetting LOCAL_FRIENDS =
             new StringSetting("hushfacebook_local_friends", "");

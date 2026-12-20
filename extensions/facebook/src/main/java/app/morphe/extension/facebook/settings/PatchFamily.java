@@ -151,7 +151,7 @@ public enum PatchFamily {
             Settings.HIDE_PROFILE_ADD_FRIEND, Settings.HIDE_PROFILE_FOLLOW, Settings.HIDE_PROFILE_MENU_VERIFIED,
             Settings.HIDE_PROFILE_MENU_PROFESSIONAL),
     LOCAL_PROFILE_COUNTS(FamilyNames.LOCAL_PROFILE_COUNTS, "localProfileCounts", null,
-            Settings.LOCAL_PROFILE_COUNTS),
+            Settings.LOCAL_PROFILE_COUNTS, Settings.LOCAL_PROFILE_BADGE),
     FRIEND_LIST(FamilyNames.FRIEND_LIST, "friendList", null,
             Settings.FRIEND_LIST_WATCH),
     DELETE_OWN_POSTS(FamilyNames.DELETE_OWN_POSTS, "deleteOwnPosts", null,

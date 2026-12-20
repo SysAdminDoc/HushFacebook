@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* Turn on Local profile badge under News feed for a blue check beside your name. Only you see it on this phone. It doesn't verify your account. (#280)
 * With debug logging on, reports count group feed and grid requests handed to Facebook’s network service. The count doesn’t tell you who saw a post.
 * In Facebook Lite, double tap either side of a video to skip back or ahead. Short videos get a seek bar too. (#92, #451, D#619)
 * Lite can save a video with a direct MP4 link. Hold the left third of the video and tap Download video. (#92, #451, D#619)

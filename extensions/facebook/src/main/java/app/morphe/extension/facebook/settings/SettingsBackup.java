@@ -303,6 +303,7 @@ public final class SettingsBackup {
             Settings.HIDE_PROFILE_MENU_VERIFIED,
             Settings.HIDE_PROFILE_MENU_PROFESSIONAL,
             Settings.LOCAL_PROFILE_COUNTS,
+            Settings.LOCAL_PROFILE_BADGE,
             Settings.FRIEND_LIST_WATCH,
             Settings.DELETE_OWN_POSTS,
             Settings.POST_SAVE_BUTTON,

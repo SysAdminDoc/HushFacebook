@@ -4,9 +4,13 @@
  */
 package app.morphe.patches.facebook.profile
 
+import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.media.pinch.profileViewCreated
+import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -52,20 +56,25 @@ class LocalProfileCountsFixtureTest {
                 val lists = childGetters(nodes)
                 val listsBefore = lists.associate { "${it.definingClass}->${it.name}" to it.implementation!!.instructions.toList() }
 
-                val context = PatchContexts.of(classes)
+                val context = PatchContexts.of(classes + ExtensionDex.classDef(SETTINGS_STATUS))
                 val screen = with(context) { profileScreenCreate() }
                 val screenBefore = screen.implementation!!.instructions.toList()
-                with(context) {
-                    stringGetters(bloksNodes()).forEach { getter ->
-                        mutableClassDefBy(getter.definingClass).methods.single { it.name == getter.name && isStringGetter(it) }
-                            .passStrings()
-                    }
-                    childGetters(bloksNodes()).forEach { getter ->
-                        mutableClassDefBy(getter.definingClass).methods.single { it.name == getter.name && isChildGetter(it) }
-                            .filterChildren(LOCAL_COUNTS_CHILDREN)
-                    }
-                    mutableClassDefBy(PROFILE_SCREEN).methods.single { it.name == screen.name && isScreenCreate(it) }.reportOpened()
-                }
+                val viewBefore = profileViewCreated(screens.single()).single().implementation!!.instructions
+                    .map { it.opcode }.filterNot { it == Opcode.NOP }
+                localProfileCountsPatch.execute(context)
+
+                val view = profileViewCreated(context.mutableClassDefBy(PROFILE_SCREEN)).single()
+                val setup = view.implementation!!.instructions.toList()
+                val badge = setup.first()
+                assertEquals("$name: hand the badge the profile and its own root", Opcode.INVOKE_STATIC_RANGE, badge.opcode)
+                assertEquals("$name: call the badge hook",
+                    "Lapp/morphe/extension/facebook/profile/LocalProfileBadge;->watch(Ljava/lang/Object;Landroid/view/View;)V",
+                    (badge as ReferenceInstruction).reference.toString())
+                assertEquals("$name: start at the profile", view.localRegisterCount(),
+                    (badge as RegisterRangeInstruction).startRegister)
+                assertEquals("$name: include only the profile and root", 2, badge.registerCount)
+                assertEquals("$name: preserve onViewCreated", viewBefore,
+                    setup.drop(1).map { it.opcode }.filterNot { it == Opcode.NOP })
 
                 for (getter in nodes.flatMap { context.mutableClassDefBy(it.type).methods.filter(::isStringGetter) }) {
                     val key = "${getter.definingClass}->${getter.name}"

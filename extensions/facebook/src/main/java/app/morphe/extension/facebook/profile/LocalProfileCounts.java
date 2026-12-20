@@ -277,7 +277,7 @@ public final class LocalProfileCounts {
             String swapped = split == null ? rewrite(text, friends, followers, following)
                     : number(text, split == Count.FRIENDS ? friends : split == Count.FOLLOWERS ? followers : following);
             if (swapped.equals(text)) return text;
-            if (!ownProfileOnTop()) return text;
+            if (!ownProfileOnTop(screen.get())) return text;
             HookStatus.bound(FamilyNames.LOCAL_PROFILE_COUNTS, "Bloks string");
             Logger.printDebug(() -> "Local profile counts: swapped a count line on your own profile");
             return swapped;
@@ -357,9 +357,8 @@ public final class LocalProfileCounts {
         return false;
     }
 
-    /** Whether the newest profile screen is on top and shows the signed-in user's profile. */
-    private static boolean ownProfileOnTop() throws ReflectiveOperationException {
-        Object current = screen.get();
+    /** Counts use the latest screen. The badge knows the exact screen that owns its root view. */
+    static boolean ownProfileOnTop(@Nullable Object current) throws ReflectiveOperationException {
         if (current == null) return false;
         if (!resumed(current)) return false;
         Method arguments = current.getClass().getMethod("getArguments");

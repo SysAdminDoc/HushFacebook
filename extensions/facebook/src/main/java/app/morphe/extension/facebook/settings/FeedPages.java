@@ -549,6 +549,9 @@ final class FeedPages {
                 feed.addPreference(HushfacebookPreferenceFragment.countRow(context, LocalProfileCounts.Count.FRIENDS));
                 feed.addPreference(HushfacebookPreferenceFragment.countRow(context, LocalProfileCounts.Count.FOLLOWERS));
                 feed.addPreference(HushfacebookPreferenceFragment.countRow(context, LocalProfileCounts.Count.FOLLOWING));
+                feed.addPreference(toggle(context, Settings.LOCAL_PROFILE_BADGE,
+                        L10n.t("Shows a blue check beside your name the next time you open your profile. "
+                                + "Only you see it on this phone. It doesn't verify your account.")));
             }
             // Read each time your All friends list is scrolled to its end (#597). The list stays usable
             // with the switch off, since what's on it was found before.

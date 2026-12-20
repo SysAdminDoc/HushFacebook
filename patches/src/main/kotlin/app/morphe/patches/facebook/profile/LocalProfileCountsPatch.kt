@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.facebook.profile
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
@@ -11,6 +12,7 @@ import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.media.pinch.profileViewCreated
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -18,6 +20,7 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -30,6 +33,9 @@ internal const val LOCAL_COUNTS_PATCH = "Local profile counts"
 internal const val PROFILE_SCREEN = "Lcom/facebook/timeline/fragment/ProfileFragment;"
 
 internal const val LOCAL_COUNTS_OPENED = "$EXTENSION_PACKAGE/profile/LocalProfileCounts;->opened(Ljava/lang/Object;)V"
+
+private const val BADGE_WATCH =
+    "$EXTENSION_PACKAGE/profile/LocalProfileBadge;->watch(Ljava/lang/Object;Landroid/view/View;)V"
 
 /** The extension method every string a Bloks node answers with goes through. */
 internal const val LOCAL_COUNTS_TEXT =
@@ -49,7 +55,8 @@ private const val NODE_STRING = "getString(I)Ljava/lang/String;"
  * on top. 586 and 587 draw a count's number and its word as two nodes side by side (#488), so every
  * child list the node classes hand out goes through it too, which is where the pair is seen.
  *
- * In the default selection with its switch off, so nothing changes until it's turned on.
+ * The separate badge switch draws beside the mounted name. The screen hands over its own root
+ * in onViewCreated, so the extension never needs to change a Bloks node or account data.
  */
 @Suppress("unused")
 val localProfileCountsPatch = patch(
@@ -68,6 +75,9 @@ val localProfileCountsPatch = patch(
         val getters = stringGetters(nodes)
         val lists = childGetters(nodes)
         val screen = profileScreenCreate()
+        val profile = mutableClassDefBy(PROFILE_SCREEN)
+        val view = profileViewCreated(profile).singleOrNull()
+            ?: throw PatchException("$LOCAL_COUNTS_PATCH: expected one profile onViewCreated(View, Bundle)")
         getters.forEach { getter ->
             mutableClassDefBy(getter.definingClass).methods.single { it.name == getter.name && isStringGetter(it) }
                 .passStrings()
@@ -76,7 +86,8 @@ val localProfileCountsPatch = patch(
             mutableClassDefBy(getter.definingClass).methods.single { it.name == getter.name && isChildGetter(it) }
                 .filterChildren(LOCAL_COUNTS_CHILDREN)
         }
-        mutableClassDefBy(PROFILE_SCREEN).methods.single { it.name == screen.name && isScreenCreate(it) }.reportOpened()
+        profile.methods.single { it.name == screen.name && isScreenCreate(it) }.reportOpened()
+        profile.findMutableMethodOf(view).addInstruction(0, "invoke-static/range { p0 .. p1 }, $BADGE_WATCH")
         enableStatus("localProfileCounts")
     }
 }
