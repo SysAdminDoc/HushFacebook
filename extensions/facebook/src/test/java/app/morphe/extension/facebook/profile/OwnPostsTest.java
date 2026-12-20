@@ -284,6 +284,31 @@ public class OwnPostsTest {
     }
 
     @Test
+    public void theArchiveListHidesExpiredRowsEvenBeforeReview() throws Exception {
+        Settings.DELETE_OWN_POSTS.save(true);
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            Archive story = new Archive(window.get());
+            assertNotNull(story.offer());
+            Item item = story.list().get(0);
+            Session expired = story.session;
+            story.session = new Session(YOU);
+            assertTrue(story.list().isEmpty());
+            story.session = expired;
+            assertFalse(story.review(item, YOU));
+            assertNotNull(story.offer());
+            Archive next = new Archive(window.get());
+            next.viewer = story.viewer;
+            next.session = story.session;
+            next.model.with("id", "next");
+            story.model.releasedTree();
+            assertNotNull(next.offer());
+            assertEquals(1, next.list().size());
+            assertEquals("next", next.list().get(0).id);
+            assertEquals(0, story.click.count);
+        }
+    }
+
+    @Test
     public void aNewViewerInTheSameActivityDropsThePreviousArchiveSelection() throws Exception {
         Settings.DELETE_OWN_POSTS.save(true);
         try (var window = Robolectric.buildActivity(Activity.class).setup()) {

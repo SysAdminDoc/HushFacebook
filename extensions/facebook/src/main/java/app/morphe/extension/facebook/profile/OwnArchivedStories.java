@@ -158,9 +158,7 @@ public final class OwnArchivedStories implements View.OnAttachStateChangeListene
             OwnArchivedStories list = current.get();
             if (list == null || list.entries.get(entry.story.item.id) != entry) return;
             List<Item> stories = items(list.host);
-            if (stories.isEmpty()) return;
-            Snapshot now = (Snapshot) entry.read.get();
-            if (!list.owns(now) || !entry.story.sameCard(now)) return;
+            if (stories.isEmpty() || list.entries.get(entry.story.item.id) != entry) return;
             DeleteOwnPostsScreen.openArchive(list.host, stories);
         } catch (RuntimeException failure) {
             HookStatus.threw(OwnPosts.FAMILY, HOOK, failure);
@@ -180,7 +178,22 @@ public final class OwnArchivedStories implements View.OnAttachStateChangeListene
         }
         if (host != list.host) return Collections.emptyList();
         List<Item> items = new ArrayList<>();
-        for (Entry entry : list.entries.values()) items.add(entry.story.item);
+        // The viewer can survive a fresh login for the same account. Check its original
+        // callbacks before displaying the list as well as before opening a confirmation.
+        java.util.Iterator<Entry> rows = list.entries.values().iterator();
+        while (rows.hasNext()) {
+            Entry entry = rows.next();
+            try {
+                Snapshot now = (Snapshot) entry.read.get();
+                if (list.owns(now) && entry.story.sameCard(now)) {
+                    items.add(entry.story.item);
+                    continue;
+                }
+            } catch (RuntimeException failure) {
+                HookStatus.threw(OwnPosts.FAMILY, HOOK, failure);
+            }
+            rows.remove();
+        }
         return items;
     }
 
