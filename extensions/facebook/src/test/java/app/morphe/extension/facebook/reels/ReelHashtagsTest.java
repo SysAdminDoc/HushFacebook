@@ -51,6 +51,7 @@ public class ReelHashtagsTest {
     @Test
     public void captionSeparatorsCanTouchTheFirstTagInARun() {
         assertEquals("Friday• next", without("Friday•#one #two next"));
+        assertEquals("Friday  •… next", without("Friday  •…#one #two next"));
         for (String separator : new String[]{".", "...", ",", "•", "…"}) {
             String prefix = "Friday  " + separator;
             assertEquals(prefix + " next", without(prefix + "#one #two next"));
