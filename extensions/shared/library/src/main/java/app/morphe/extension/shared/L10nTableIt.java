@@ -4642,7 +4642,7 @@ final class L10nTableIt {
         table.put("The line under the poster's name leaves out the song a post plays, with no gap where it was.",
                 "La riga sotto il nome di chi ha pubblicato non mostra pi\u00f9 il brano che un post riproduce, senza lasciare spazio vuoto.");
         table.put("The list changed. Review sent requests again.",
-                "La lista \u00e8 cambiata. Ricontrolla le richieste inviate.");
+                "Lista cambiata. Rivedi le richieste.");
         table.put("The list holds up to %1$d people, Pages or sites. Remove some, then save again.",
                 "L'elenco contiene fino a %1$d persone, Pagine o siti. Rimuovine alcuni, poi salva di nuovo.");
         table.put("The list is full, so nothing was added.",

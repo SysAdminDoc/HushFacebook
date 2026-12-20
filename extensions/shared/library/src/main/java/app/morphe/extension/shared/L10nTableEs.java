@@ -4642,7 +4642,7 @@ final class L10nTableEs {
         table.put("The line under the poster's name leaves out the song a post plays, with no gap where it was.",
                 "La l\u00ednea bajo el nombre de quien publica omite la canci\u00f3n que suena en la publicaci\u00f3n, sin dejar un hueco donde estaba.");
         table.put("The list changed. Review sent requests again.",
-                "La lista cambi\u00f3. Vuelve a revisar las solicitudes enviadas.");
+                "La lista cambi\u00f3. Revisa las solicitudes.");
         table.put("The list holds up to %1$d people, Pages or sites. Remove some, then save again.",
                 "La lista admite hasta %1$d personas, p\u00e1ginas o sitios. Elimina algunos y vuelve a guardar.");
         table.put("The list is full, so nothing was added.",

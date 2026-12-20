@@ -1139,7 +1139,7 @@ final class L10nTableDe {
         table.put("Custom color",
                 "Eigene Farbe");
         table.put("Daily cancellation limit reached.",
-                "Tageslimit f\u00fcr zur\u00fcckgezogene Anfragen erreicht.");
+                "Tageslimit f\u00fcrs Zur\u00fcckziehen erreicht.");
         table.put("Daily limit reached.",
                 "Tageslimit erreicht.");
         table.put("Daily limit reached. Posts deleted: %1$d",
@@ -4642,7 +4642,7 @@ final class L10nTableDe {
         table.put("The line under the poster's name leaves out the song a post plays, with no gap where it was.",
                 "Die Zeile unter dem Namen des Verfassers l\u00e4sst den Song weg, den ein Beitrag abspielt, ohne L\u00fccke an seiner Stelle.");
         table.put("The list changed. Review sent requests again.",
-                "Die Liste hat sich ge\u00e4ndert. Pr\u00fcfe die gesendeten Anfragen erneut.");
+                "Liste ge\u00e4ndert. Pr\u00fcfe die Anfragen.");
         table.put("The list holds up to %1$d people, Pages or sites. Remove some, then save again.",
                 "Die Liste fasst bis zu %1$d Personen, Seiten oder Websites. Entferne einige und speichere erneut.");
         table.put("The list is full, so nothing was added.",

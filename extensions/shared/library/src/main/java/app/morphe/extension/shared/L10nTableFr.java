@@ -4642,7 +4642,7 @@ final class L10nTableFr {
         table.put("The line under the poster's name leaves out the song a post plays, with no gap where it was.",
                 "La ligne sous le nom de l'auteur n'affiche plus la chanson d'une publication, sans laisser d'espace \u00e0 sa place.");
         table.put("The list changed. Review sent requests again.",
-                "La liste a chang\u00e9. V\u00e9rifie \u00e0 nouveau les invitations envoy\u00e9es.");
+                "Liste modifi\u00e9e. V\u00e9rifie tes invitations.");
         table.put("The list holds up to %1$d people, Pages or sites. Remove some, then save again.",
                 "La liste contient jusqu'\u00e0 %1$d personnes, Pages ou sites. Retirez-en quelques-uns, puis enregistrez \u00e0 nouveau.");
         table.put("The list is full, so nothing was added.",
