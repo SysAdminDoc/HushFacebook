@@ -75,6 +75,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Scrolling down a profile or Page could throw you back to Home when the same post left the screen twice. (#760, #755)
 * Appear offline now applies as soon as Facebook connects, even if you haven't changed Active status. (#452)
 * On tablets, pausing the first reel leaves room between the speaker and the seek bar. (#531, #756)
 * Hide hashtags keeps the end of a link when an emoji comes right before the #. (#594)
