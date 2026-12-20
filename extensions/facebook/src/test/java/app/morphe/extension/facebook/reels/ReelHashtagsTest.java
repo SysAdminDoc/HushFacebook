@@ -76,6 +76,26 @@ public class ReelHashtagsTest {
     }
 
     @Test
+    public void aDecoratedRunCanSitInsideTextButNotInsideLinks() {
+        assertEquals("Ready 💘 now", without("Ready #one 💘 #two now"));
+        assertEquals("Ready 💘 now", without("Ready #one 💘 #two #three now"));
+        String link = "See https://example.com/🎵#top 🎉";
+        assertEquals(link, without(link));
+        assertEquals("See https://example.com/🎵#top", without("See https://example.com/🎵#top #ok"));
+    }
+
+    @Test
+    public void aKeycapIsOneEmojiEvenWhenItStartsWithAHash() {
+        for (String cap : new String[]{"1️⃣", "#️⃣", "*️⃣", "#⃣"}) {
+            assertEquals("Vote " + cap, without("Vote #poll " + cap));
+            assertEquals(cap, without(cap + "#poll"));
+            assertEquals(cap, without("#poll" + cap));
+        }
+        assertEquals("Choice", without("Choice #1 #poll2"));
+        assertEquals("A #1 choice", without("A #1 choice"));
+    }
+
+    @Test
     public void aTagTailCanBeDecoratedWithEmoji() {
         assertEquals("Birds. 💘 🐦", without("Birds.   #love 💘 #bird 🐦"));
         assertEquals("New 👍🏽", without("New #music 👍🏽"));

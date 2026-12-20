@@ -84,7 +84,9 @@ final class ReelHashtags {
             } else if (lineStart && lineEnd) {
                 // Lines of their own: they go with the line break that ends them.
                 cuts.add(new int[]{before, after + 1});
-            } else if (count >= 2 || start >= tail) {
+            } else if (count >= 2 || start >= tail
+                    || (at > count && onlyDecorations(text, tags.get(at - count - 1)[1], start))
+                    || (at < tags.size() && onlyDecorations(text, end, tags.get(at)[0]))) {
                 // Inside a line: the run goes with the spaces before it, or after it at the line's start.
                 cuts.add(lineStart ? new int[]{start, after} : new int[]{before, end});
             }
@@ -98,15 +100,15 @@ final class ReelHashtags {
         int length = text.length();
         int at = 0;
         while (at < length) {
-            if (text.charAt(at) != '#' || (at > 0 && !startsTag(text, at)
-                    && (tags.isEmpty() || tags.get(tags.size() - 1)[1] != at))) {
+            if (text.charAt(at) != '#' || keycapEnd(text, at) > at
+                    || (at > 0 && (tags.isEmpty() || tags.get(tags.size() - 1)[1] != at) && !startsTag(text, at))) {
                 at++;
                 continue;
             }
             int end = at + 1;
             while (end < length) {
                 int point = Character.codePointAt(text, end);
-                if (!word(point)) break;
+                if (!word(point) || keycapEnd(text, end) > end) break;
                 end += Character.charCount(point);
             }
             if (end > at + 1) tags.add(new int[]{at, end});
@@ -122,7 +124,14 @@ final class ReelHashtags {
      */
     private static boolean startsTag(CharSequence text, int at) {
         char before = text.charAt(at - 1);
-        if (gap(before) || before == 0xFE0F || before == 0x200D || before == 0x20E3) return true;
+        if (gap(before)) return true;
+        // An emoji is legal in a URL path. A fragment following it still belongs to the link.
+        if (!word(Character.codePointBefore(text, at))) {
+            for (int i = at - 1; i >= 0 && !gap(text.charAt(i)); i--) {
+                if (text.charAt(i) == '/') return false;
+            }
+        }
+        if (before == 0xFE0F || before == 0x200D || before == 0x20E3) return true;
         if ("?!？！".indexOf(before) >= 0) {
             // A question can run straight into #quiz. Leave a URL's query and fragment alone.
             for (int i = at - 2; i >= 0 && !gap(text.charAt(i)); i--) {
@@ -153,8 +162,22 @@ final class ReelHashtags {
         return Character.isWhitespace(c) || Character.isSpaceChar(c) || c == 0x200B || c == 0x2060 || c == 0xFEFF;
     }
 
+    /** An optional emoji selector and the enclosing mark make this a keycap, not tag text. */
+    private static int keycapEnd(CharSequence text, int at) {
+        char c = text.charAt(at);
+        if (c != '#' && c != '*' && (c < '0' || c > '9')) return at;
+        int mark = at + 1;
+        if (mark < text.length() && text.charAt(mark) == 0xFE0F) mark++;
+        return mark < text.length() && text.charAt(mark) == 0x20E3 ? mark + 1 : at;
+    }
+
     private static boolean onlyDecorations(CharSequence text, int from, int to) {
         for (int i = from; i < to; ) {
+            int end = keycapEnd(text, i);
+            if (end > i) {
+                i = end;
+                continue;
+            }
             int point = Character.codePointAt(text, i);
             if (!gap(text.charAt(i)) && point != 0xFE0F && point != 0x200D && point != 0x20E3
                     && Character.getType(point) != Character.OTHER_SYMBOL
