@@ -180,6 +180,7 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
     private static final class Layout {
         final ViewGroup footer, column, list;
         final View[] slots;
+        final float[] offsets;
         final boolean row, color;
         final float angle, scale, stretch, gap, minimum, spread;
         final int width, height;
@@ -196,6 +197,10 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
             this.color = color;
             angle = column.getLeft() <= 2 ? 90f : -90f;
             this.spread = spread;
+            offsets = new float[slots.length];
+            if (spread != 1f) {
+                for (int i = 0; i < slots.length; i++) offsets[i] = offset(slots[i]);
+            }
             scale = Math.min(1f, (footer.getWidth() - 8 * density) / (column.getHeight() * spread));
             this.stretch = stretch;
             gap = 14 * density;
@@ -244,6 +249,7 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
                     || list != column && list.getParent() != column) return false;
             for (int i = 0; i < slots.length; i++) {
                 if (list.getChildAt(i) != slots[i] || slots[i].getVisibility() != View.VISIBLE
+                        || (spread != 1f && offsets[i] != offset(slots[i]))
                         || (turned ? slots[i].getRotation() != -angle : !nativePosition(slots[i]))) return false;
             }
             return true;
@@ -265,9 +271,10 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
             column.setRotation(angle);
             column.setScaleX(scale * stretch);
             column.setScaleY(scale * spread);
-            for (View button : slots) {
+            for (int i = 0; i < slots.length; i++) {
+                View button = slots[i];
                 if (spread != 1f) {
-                    button.setTranslationY(offset(button));
+                    button.setTranslationY(offsets[i]);
                     button.setScaleX(1f / spread);
                 }
                 button.setRotation(-angle);
@@ -317,9 +324,10 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
             if (column.getRotation() == angle) column.setRotation(0);
             if (column.getScaleX() == scale * stretch) column.setScaleX(1);
             if (column.getScaleY() == scale * spread) column.setScaleY(1);
-            for (View button : slots) {
+            for (int i = 0; i < slots.length; i++) {
+                View button = slots[i];
                 if (spread != 1f) {
-                    if (button.getTranslationY() == offset(button)) button.setTranslationY(0);
+                    if (button.getTranslationY() == offsets[i]) button.setTranslationY(0);
                     if (button.getScaleX() == 1f / spread) button.setScaleX(1);
                 }
                 if (button.getRotation() == -angle) button.setRotation(0);

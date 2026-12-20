@@ -194,6 +194,8 @@ public class CleanExitSpotTest {
         }
         shadowOf(Looper.getMainLooper()).idle();
         assertEquals(1, taps[0]);
+        // Facebook can size the button again before the next frame or a pause.
+        menu.layout(0, 868, 135, 968);
         setButtons(false, false);
         page.getViewTreeObserver().dispatchOnPreDraw();
         assertEquals(0, menu.getTranslationY(), 0f);
