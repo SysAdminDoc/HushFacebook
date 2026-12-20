@@ -120,6 +120,8 @@ internal fun hookReelPageResize(height: FieldReference, warn: (String) -> Unit) 
     val gate = resizeGate(type, key, parent, height)
     val flag = ImmutableField(callbackType, RESIZED, "Z", AccessFlags.PUBLIC.value, null, null, null).toMutable()
     list.methods.add(gate)
+    // Both views are cached independently, and another patch may already have read either.
+    callback.fields.add(flag)
     callback.instanceFields.add(flag)
     same.addInstructions(
         0,

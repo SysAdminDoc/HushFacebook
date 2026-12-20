@@ -7,6 +7,7 @@ package app.morphe.patches.facebook.navigation.bottomtabbar
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -62,9 +63,9 @@ class ReelUnderTopBarFixtureTest {
                     assertEquals("$name: ${method.name}'s answer", "I", ask.returnType)
                     assertTrue("$name: ${method.name} returns what it asked", (code.last() as OneRegisterInstruction).registerA == register)
                 }
-                val context = PatchContexts.of(listOf(holder))
+                PatchContexts.of(listOf(holder))
                 hookReelUnderTopBar { why -> throw AssertionError("$name: $why") }
-                val patched = context.mutableClassDefBy(holder.type)
+                val patched = mutableClassDefBy(holder.type)
                 for ((method, register) in methods) {
                     val code = before.getValue(method.name)
                     val after = patched.methods.single { it.name == method.name && it.parameterTypes.isEmpty() }
@@ -109,9 +110,9 @@ class ReelUnderTopBarFixtureTest {
                     ((it as ReferenceInstruction).reference as TypeReference).type == "Lcom/facebook/litho/LithoView;" }
                 assertTrue("$name: LithoView casts in onCreateView", casts.size >= 2)
 
-                val context = PatchContexts.of(listOf(fragment))
+                PatchContexts.of(listOf(fragment))
                 hookReelsHeader { why -> throw AssertionError("$name: $why") }
-                val after = context.mutableClassDefBy(VIDEO_HOME_ROOT_FRAGMENT).methods.single { it.name == "onCreateView" }
+                val after = mutableClassDefBy(VIDEO_HOME_ROOT_FRAGMENT).methods.single { it.name == "onCreateView" }
                     .implementation!!.instructions.toList()
                 assertEquals("$name: onCreateView gained one instruction", before.opcodes().size + 1, after.opcodes().size)
                 val hand = after[store + 1] as FiveRegisterInstruction
@@ -207,13 +208,13 @@ class ReelUnderTopBarFixtureTest {
                         it.parameterTypes.takeLast(2) == listOf("Ljava/util/List;", "Ljava/util/List;") }.definingClass
                 val callback = FixtureDex.classes(bundle, setOf(callbackType)).values.single()
                 val checks = FixtureDex.classes(bundle, setOf(callback.superclass!!)).values.single()
-                val context = PatchContexts.of(
+                PatchContexts.of(
                     listOf(holder, owner, helperClass, extension, root, section, list, callback, checks).distinctBy { it.type },
                 )
                 hookReelRow { why -> throw AssertionError("$name: $why") }
-                checkReelResize(name, field, list, context.mutableClassDefBy(list.type), context.mutableClassDefBy(callback.type),
-                    checks, context.mutableClassDefBy(checks.type))
-                val after = context.mutableClassDefBy(owner.type).methods.single { it.name == maker.name &&
+                checkReelResize(name, field, list, mutableClassDefBy(list.type), mutableClassDefBy(callback.type),
+                    checks, mutableClassDefBy(checks.type))
+                val after = mutableClassDefBy(owner.type).methods.single { it.name == maker.name &&
                     it.parameterTypes.map(Any::toString) == maker.parameterTypes.map(Any::toString) }
                     .implementation!!.instructions.toList()
                 assertEquals("$name: ${maker.name} gained two instructions", before.opcodes().size + 2, after.opcodes().size)
@@ -222,13 +223,13 @@ class ReelUnderTopBarFixtureTest {
                     listOf(Opcode.INVOKE_STATIC, REEL_ROW, 2, register, self),
                     listOf(hand.opcode, ((hand as ReferenceInstruction).reference as MethodReference).toString(), hand.registerCount,
                         hand.registerC, hand.registerD))
-                val stub = context.mutableClassDefBy(TAB_BAR_SCROLL_AWAY).methods.single { it.name == TAB_PADDING_STUB }
+                val stub = mutableClassDefBy(TAB_BAR_SCROLL_AWAY).methods.single { it.name == TAB_PADDING_STUB }
                     .implementation!!.instructions.toList()
                 assertEquals("$name: the stub reads the maker's padding",
                     listOf(Opcode.CHECK_CAST, owner.type, Opcode.IGET, padding.toString(), Opcode.RETURN),
                     listOf(stub[0].opcode, ((stub[0] as ReferenceInstruction).reference as TypeReference).type,
                         stub[1].opcode, ((stub[1] as ReferenceInstruction).reference as FieldReference).toString(), stub[2].opcode))
-                val idStub = context.mutableClassDefBy(TAB_BAR_SCROLL_AWAY).methods.single { it.name == REELS_LIST_ID_STUB }
+                val idStub = mutableClassDefBy(TAB_BAR_SCROLL_AWAY).methods.single { it.name == REELS_LIST_ID_STUB }
                     .implementation!!.instructions.toList()
                 assertEquals("$name: the list id stub answers the id the helper finds",
                     listOf(Opcode.CONST, listId, Opcode.RETURN),
@@ -281,6 +282,8 @@ class ReelUnderTopBarFixtureTest {
         assertEquals(listOf(Opcode.IPUT_BOOLEAN, init.registerC, (code[at + 1] as OneRegisterInstruction).registerA),
             listOf(flag.opcode, flag.registerB, flag.registerA))
         assertTrue(callback.fields.any { it.toString() == flag.ref().toString() })
+        assertEquals("$name: the DEX writer sees exactly one instance flag", 1,
+            callback.instanceFields.count { it.toString() == flag.ref().toString() })
         val comparators = before.methods.filter { it.returnType == "Z" && it.parameterTypes == listOf("I", "I") }
         assertEquals(2, comparators.size)
         for (method in comparators) {
