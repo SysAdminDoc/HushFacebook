@@ -464,6 +464,7 @@ public final class TabBarScrollAway {
         WeakReference<Object> scope;
         int height;
         int requested;
+        int generation;
 
         @Override
         public void onGlobalLayout() {
@@ -478,22 +479,24 @@ public final class TabBarScrollAway {
                 int fit = reelsListHeight();
                 if (fit == requested || !refreshReels(height, fit)) return;
                 requested = fit;
+                int ticket = ++generation;
                 WeakReference<Object> captured = scope;
                 if (!list.post(() -> {
                     try {
                         Object root = captured.get();
-                        if (this != sectionWatch || scope != captured || root == null || requested != fit) return;
+                        if (this != sectionWatch || scope != captured || root == null || ticket != generation
+                                || requested != fit) return;
                         if (!list.isAttachedToWindow() || !list.isShown() || behindAnotherScreen()
                                 || !onReelsTabScreen(list) || !refreshReels(height, fit) || reelsListHeight() != fit) {
                             requested = 0;
                             return;
                         }
                         boolean queued = resizeRequest.test(root, fit);
-                        if (!queued && scope == captured && requested == fit) {
+                        if (!queued && scope == captured && requested == fit && ticket == generation) {
                             // Keep this height reserved until the one retry. Another layout can
                             // arrive before the state queue has accepted the new section.
-                            if (!retry || !list.postDelayed(() -> {
-                                if (scope != captured || requested != fit) return;
+                            if (retry && !list.postDelayed(() -> {
+                                if (scope != captured || requested != fit || ticket != generation) return;
                                 requested = 0;
                                 measure(false);
                             }, 32L)) requested = 0;

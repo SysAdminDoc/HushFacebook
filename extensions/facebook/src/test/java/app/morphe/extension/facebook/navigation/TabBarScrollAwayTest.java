@@ -1603,6 +1603,17 @@ public class TabBarScrollAwayTest {
             list.getViewTreeObserver().dispatchOnGlobalLayout();
             shadowOf(Looper.getMainLooper()).idle();
             assertEquals(rejectFirst ? Arrays.asList(expected, expected) : Arrays.asList(expected), heights);
+            if (rejectFirst) {
+                heights.clear();
+                for (int padding : new int[]{80, 60, 80}) {
+                    list.setPadding(0, padding, 0, 0);
+                    list.getViewTreeObserver().dispatchOnGlobalLayout();
+                    shadowOf(Looper.getMainLooper()).idle();
+                }
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+                assertEquals("a stale retry cannot repeat an accepted request",
+                        Arrays.asList(initial - 80, initial - 60, initial - 80), heights);
+            }
         } finally {
             TabBarScrollAway.resizeRequest = previous;
         }
