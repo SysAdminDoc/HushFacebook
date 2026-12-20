@@ -100,13 +100,22 @@ class HeldInsertsFixtureTest {
                             it.call() == "Ljava/util/concurrent/CopyOnWriteArrayList;->add(Ljava/lang/Object;)Z"
                         } == true
                 }
-                val attach = FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it == register } }) {
+                val close = fetchers.single { it.type == register.definingClass }.methods.single { m ->
+                    m.parameterTypes.isEmpty() && m.returnType == "V" && m.implementation?.instructions?.any {
+                        it.call() == "Ljava/util/concurrent/CopyOnWriteArrayList;->clear()V"
+                    } == true
+                }
+                val registerCall = register.toString()
+                val closeCall = close.toString()
+                val effects = FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it == register || it == close } }) {
                     it.name == "invoke" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Object;" &&
-                        it.implementation?.instructions?.count { ins -> ins.call() == register.toString() } == 2
-                }.single()
-                val callback = FixtureDex.classes(bundle, setOf(attach.definingClass)).getValue(attach.definingClass)
+                        it.implementation?.instructions?.any { ins -> ins.call() == registerCall || ins.call() == closeCall } == true
+                }
+                val attach = effects.single { it.body().count { ins -> ins.call() == register.toString() } == 2 }
+                val cleanup = effects.single { m -> m.body().any { it.call() == close.toString() } }
+                val callbacks = FixtureDex.classes(bundle, setOf(attach.definingClass, cleanup.definingClass)).values
                 val context = PatchContexts.of(
-                    (owners.filter { it.type != holderType } + holder + tree + dropOwners + fetchers + callback)
+                    (owners.filter { it.type != holderType } + holder + tree + dropOwners + fetchers + callbacks)
                         .distinctBy { it.type },
                 )
                 heldInsertsPatch.execute(context)
@@ -114,6 +123,10 @@ class HeldInsertsFixtureTest {
                     it.name == attach.name && it.parameterTypes.isEmpty() && it.returnType == attach.returnType
                 }
                 checkMediaAttach(name, register, attach, rebound)
+                val release = context.mutableClassDefBy(cleanup.definingClass).methods.single {
+                    it.name == cleanup.name && it.parameterTypes.isEmpty() && it.returnType == cleanup.returnType
+                }
+                checkMediaCleanup(name, register, close, cleanup, release)
 
                 // The helper: static, takes the holder, and reads the tree, both specs, both layouts
                 // and the layout's size test, which never compares the accessibility state.
@@ -181,6 +194,29 @@ class HeldInsertsFixtureTest {
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    // #760: a second removal of the same media card must not try to close its fetcher twice.
+    private fun checkMediaCleanup(name: String, register: Method, close: Method, cleanup: Method, patched: Method) {
+        val original = cleanup.body()
+        val call = original.indices.single { original[it].call() == close.toString() }
+        val guard = call - 3
+        val before = ControlFlow.of(cleanup)
+        val after = ControlFlow.of(patched)
+        val bypass = original.indices.single { original[it].opcode == Opcode.GOTO && before.normal[it] == listOf(call) }
+        assertEquals("$name: the second cleanup must use the same CLOSED check", listOf(guard), after.normal[bypass])
+        val code = patched.body()
+        assertEquals(register.body().subList(2, 4).map { it.call() }, code.subList(guard, call - 1).map { it.call() })
+        assertEquals("$name: test the fetcher being closed", code[call].registers().single(),
+            (code[guard] as TwoRegisterInstruction).registerB)
+        assertEquals(Opcode.IF_EQ, code[call - 1].opcode)
+        assertEquals("$name: close a live fetcher, skip an already closed one",
+            setOf(call, after.normal[call + 1].single()), after.normal[call - 1].toSet())
+        assertEquals(original.map { it.opcode }, code.map { it.opcode })
+        assertEquals(original.map { it.call() }, code.map { it.call() })
+        for (i in original.indices) if (i != bypass) {
+            assertEquals("$name: retain every other cleanup branch at $i", before.normal[i], after.normal[i])
+        }
     }
 
     private fun checkMediaAttach(name: String, register: Method, attach: Method, patched: Method) {
