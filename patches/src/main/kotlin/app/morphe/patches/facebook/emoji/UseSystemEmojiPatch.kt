@@ -5,9 +5,11 @@
 package app.morphe.patches.facebook.emoji
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -16,7 +18,6 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 
 internal const val PATCH = "Use the phone's emoji"
@@ -52,7 +53,7 @@ val useSystemEmojiPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val providers = classDefByStrings(FORCE_SYSTEM_EMOJI_FONT, StringComparisonType.EQUALS)
             .filterNot { it.type.startsWith(EXTENSION_ROOT) }
             .flatMap { owner -> owner.methods.filter(::isEmojiTypefaceProvider) }
@@ -82,7 +83,7 @@ val useSystemEmojiPatch = patch(
  */
 internal fun MutableMethod.answerNoPictureFirst() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $SKIP_REMOTE_EMOJI
@@ -102,7 +103,7 @@ internal fun MutableMethod.answerNoPictureFirst() {
  */
 internal fun MutableMethod.answerPhoneEmojiFirst() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $SYSTEM_EMOJI_TYPEFACE
