@@ -230,7 +230,7 @@ class FeedReelsShowcaseTest {
                 }
                 val unpatched = FixtureDex.classes(bundle, setOf(funnel.definingClass)).getValue(funnel.definingClass)
                 val expected = funnelHandOffs(funnel, unpatched).map(::signatureOf)
-                val wrapper = context.addNewEdgeToCollection()
+                val wrapper = addNewEdgeToCollection()
                 val bodies = funnelHandOffs(wrapper, context.mutableClassDefBy(wrapper.definingClass)).map(::signatureOf)
                 assertEquals("${bundle.name}: the hand-off once the guard is in", expected, bodies)
                 assertEquals("${bundle.name}: the funnel only wraps one body", 1, bodies.size)

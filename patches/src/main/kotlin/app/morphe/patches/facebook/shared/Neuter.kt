@@ -7,7 +7,8 @@
  */
 package app.morphe.patches.facebook.shared
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patches.facebook.misc.extension.javaName
 import app.morphe.util.returnEarly
 
@@ -19,7 +20,7 @@ import app.morphe.util.returnEarly
  * method names do not, so methods are selected by shape rather than by a name that is reassigned
  * every release. Returns 0 when the class is absent.
  */
-internal fun BytecodePatchContext.neuterVoidMethods(classDescriptor: String): Int {
+internal fun neuterVoidMethods(classDescriptor: String): Int {
     val classDef = mutableClassDefByOrNull(classDescriptor) ?: return 0
 
     return classDef.methods.count { method ->
@@ -38,7 +39,7 @@ internal fun BytecodePatchContext.neuterVoidMethods(classDescriptor: String): In
  * [app.morphe.patches.facebook.misc.extension.handleTargets]: null once [classDescriptor]'s void
  * methods return at once, or why nothing changed, naming the class.
  */
-internal fun BytecodePatchContext.neuterOrReason(classDescriptor: String): String? {
+internal fun neuterOrReason(classDescriptor: String): String? {
     if (neuterVoidMethods(classDescriptor) > 0) return null
     val name = javaName(classDescriptor)
     return if (classDefByOrNull(classDescriptor) == null) {

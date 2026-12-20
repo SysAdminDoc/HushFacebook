@@ -7,7 +7,7 @@
  */
 package app.morphe.patches.facebook.shared
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.mutableClassDefBy
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -21,7 +21,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * each field with its real name, and this reads the pairs from it. [marker] is one of the reported
  * names. It finds the dump among the other methods of the class.
  */
-internal fun BytecodePatchContext.reportedFieldNames(owner: String, marker: String): Map<String, String> {
+internal fun reportedFieldNames(owner: String, marker: String): Map<String, String> {
     val dumps = mutableClassDefBy(owner).methods.filter { method ->
         method.instructions().any { it.stringReference() == marker }
     }

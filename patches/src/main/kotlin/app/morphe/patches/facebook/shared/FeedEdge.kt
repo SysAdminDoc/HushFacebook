@@ -10,8 +10,8 @@
 package app.morphe.patches.facebook.shared
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
@@ -69,7 +69,7 @@ internal object AddNewEdgeToCollectionFingerprint : Fingerprint(
  * With two, the guard would go on whichever the class walk met first, and every edge through the
  * other would pass unchecked with nothing to say so. A build with none or several stops the patch.
  */
-internal fun BytecodePatchContext.addNewEdgeToCollection(): MutableMethod =
+internal fun addNewEdgeToCollection(): MutableMethod =
     AddNewEdgeToCollectionFingerprint.matchAllOrNull().orEmpty().oneFeedFunnel { it.originalMethod }.method
 
 /**
@@ -79,7 +79,7 @@ internal fun BytecodePatchContext.addNewEdgeToCollection(): MutableMethod =
  * directly, so a guard on the wrapper would see none of the batch's edges. 585 keeps the split with
  * a private instance method of the class (`LX/020h;->A0D` on arm64), reached by invoke-direct.
  */
-internal fun BytecodePatchContext.feedFunnelBody(): MutableMethod {
+internal fun feedFunnelBody(): MutableMethod {
     val funnel = addNewEdgeToCollection()
     val body = outlinedFunnelBody(funnel) ?: return funnel
     return mutableClassDefBy(body.definingClass).methods.singleOrNull {
@@ -155,7 +155,7 @@ internal fun <T> List<T>.oneFeedFunnel(method: (T) -> Method): T =
  * here), selected by return type. It resolves through `getCachedEnum` with a default, so it never
  * returns null.
  */
-internal fun BytecodePatchContext.storyCategoryGetter(): String =
+internal fun storyCategoryGetter(): String =
     storyCategoryGetterOf(mutableClassDefBy(FEED_UNIT_EDGE).methods).name
 
 /** The [storyCategoryGetter] among [methods], or a refusal saying which accessor is missing or doubled. */
@@ -171,7 +171,7 @@ internal fun storyCategoryGetterOf(methods: Iterable<Method>): Method =
  * wrapper, which calls it. Pick the wrapper by its `"inflateFeedUnit"` literal; it is what the
  * surrounding code calls anyway, so its cost is already paid.
  */
-internal fun BytecodePatchContext.feedUnitGetter(): Method =
+internal fun feedUnitGetter(): Method =
     feedUnitGetterOf(mutableClassDefBy(FEED_UNIT_EDGE).methods)
 
 /** The [feedUnitGetter] among [methods], or a refusal saying which accessor is missing or doubled. */
