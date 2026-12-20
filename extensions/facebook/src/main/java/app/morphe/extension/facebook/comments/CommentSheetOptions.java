@@ -39,6 +39,8 @@ import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.morphe.extension.facebook.feed.PostWords;
+import app.morphe.extension.facebook.navigation.FacebookTabs;
+import app.morphe.extension.facebook.navigation.StartTabRoute;
 import app.morphe.extension.facebook.reels.ReactionHold;
 import app.morphe.extension.facebook.reels.StoppedListHold;
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -1076,6 +1078,14 @@ public final class CommentSheetOptions {
     static void shown(@Nullable Activity screen) {
         frontScreen = new WeakReference<>(screen);
         inFront(screen == null ? null : screen.getClass().getName());
+    }
+
+    /** Asked by a reel's layout when a post can open over Home or another non-video tab. */
+    public static boolean reelOverTab() {
+        Activity screen = frontScreen.get();
+        if (screen == null || !FacebookTabs.MAIN_TAB_ACTIVITY.equals(screen.getClass().getName())) return false;
+        String tab = StartTabRoute.shownTab(screen);
+        return tab != null && !StartTabRoute.isReelsTab(tab);
     }
 
     /** Whether the screen in front is a full-screen player, where the Shorts viewer runs. */

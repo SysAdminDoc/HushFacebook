@@ -10,6 +10,10 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 
+import com.facebook.feed.tab.FeedTab;
+import com.facebook.katana.activity.FbMainTabActivity;
+import com.facebook.video.videohome.tab.WatchTab;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -20,6 +24,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import app.morphe.extension.facebook.media.ProgressBar;
 import app.morphe.extension.facebook.reels.ReelDeclutter;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -75,8 +80,12 @@ public class VideoCommentBandTest {
         Settings.HIDE_VIDEO_COMMENT_COMPOSER.resetToDefault();
         Settings.KEEP_PROGRESS_BAR.resetToDefault();
         Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
+        Settings.TAP_TO_SEEK.resetToDefault();
+        Settings.HIDE_REEL_SOUND_BUTTON.resetToDefault();
+        Settings.REEL_SPEAKER_ABOVE_MENU.resetToDefault();
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.resetToDefault();
         CommentSheetOptions.pickingShortsBar();
-        CommentSheetOptions.inFront(null);
+        CommentSheetOptions.shown(null);
         CommentSheetOptions.UpNextSeen.AT.resetToDefault();
         CommentSheetOptions.upNextPillHookForTests = null;
         CommentSheetOptions.nowForTests = null;
@@ -110,6 +119,37 @@ public class VideoCommentBandTest {
         boolean dropped = CommentSheetOptions.dropsShortsCommentBar();
         CommentSheetOptions.keptShortsBar(dropped ? null : BAR, config);
         return dropped;
+    }
+
+    /** #759: 589 drops the corner speaker with the center controls when the footer goes HIDDEN. */
+    @Test
+    public void aPostOverHomeKeepsTheCornerSpeakerWhenPlaybackResumesWithoutTheTime() {
+        FbMainTabActivity main = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        main.currentTab = new FeedTab();
+        CommentSheetOptions.shown(main);
+        Settings.HIDE_VIDEO_COMMENT_COMPOSER.save(true);
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        Settings.TAP_TO_SEEK.save(true);
+        assertTrue(render(viewer));
+        assertEquals(BAND, video(viewer));
+        assertEquals(BAND, seekBar());
+        assertTrue("the playing footer lost the speaker when the controls hid", ProgressBar.liftsFooter());
+
+        main.currentTab = new WatchTab();
+        assertFalse("the Reels tab kept an empty time row", ProgressBar.liftsFooter());
+        main.currentTab = new FeedTab();
+        Settings.HIDE_REEL_SOUND_BUTTON.save(true);
+        assertFalse("a hidden speaker kept the footer up", ProgressBar.liftsFooter());
+        Settings.HIDE_REEL_SOUND_BUTTON.save(false);
+        Settings.REEL_SPEAKER_ABOVE_MENU.save(true);
+        assertFalse("the side column's speaker kept the footer up", ProgressBar.liftsFooter());
+        Settings.REEL_SPEAKER_ABOVE_MENU.save(false);
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(true);
+        assertFalse("the controls' speaker kept the footer up", ProgressBar.liftsFooter());
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(false);
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        assertFalse("a bar left to Facebook kept the footer up", ProgressBar.liftsFooter());
     }
 
     @Test

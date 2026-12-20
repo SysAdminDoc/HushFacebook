@@ -278,24 +278,32 @@ public final class TapToSeek {
      * up over the bottom of the reel's three dots, and with the bar holding every press off its
      * thumb, a tap on the dots seeked. The reel's own press area spans the bar's width, so a press
      * over it still seeks. Facebook's own handler turns such a press away, so the button gets it.
+     *
+     * <p>On the S22 the speaker ends just 5 px above the kept line (#759). Within a touch slop
+     * of that line, a button must cover the line itself to take the press. Further up the same
+     * overlap a tap still goes to the speaker.
      */
     private static boolean onButtonUnder(SeekBar bar, MotionEvent event) {
         int[] at = new int[2];
         bar.getLocationOnScreen(at);
-        return buttonAt(bar.getRootView(), bar, at[0] + event.getX(), at[1] + event.getY(), at);
+        float y = at[1] + event.getY();
+        float line = at[1] + (bar.getHeight() + bar.getPaddingTop() - bar.getPaddingBottom()) / 2f;
+        float check = Math.abs(y - line) <= slop(bar) && Settings.KEEP_PROGRESS_BAR.get() ? line : y;
+        return buttonAt(bar.getRootView(), bar, at[0] + event.getX(), y, check, at);
     }
 
     /** {@link #onButtonUnder} for [view] and what it holds, with [x], [y] on the screen. */
-    private static boolean buttonAt(View view, SeekBar bar, float x, float y, int[] at) {
+    private static boolean buttonAt(View view, SeekBar bar, float x, float y, float check, int[] at) {
         if (view == bar || view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0f) return false;
         view.getLocationOnScreen(at);
         // A press outside a view never reaches what it holds either.
         if (x < at[0] || x >= at[0] + view.getWidth() || y < at[1] || y >= at[1] + view.getHeight()) return false;
-        if ((view.isClickable() || view.isLongClickable()) && view.getWidth() < bar.getWidth()) return true;
+        if ((view.isClickable() || view.isLongClickable()) && view.getWidth() < bar.getWidth()
+                && check >= at[1] && check < at[1] + view.getHeight()) return true;
         if (!(view instanceof ViewGroup)) return false;
         ViewGroup group = (ViewGroup) view;
         for (int i = 0; i < group.getChildCount(); i++) {
-            if (buttonAt(group.getChildAt(i), bar, x, y, at)) return true;
+            if (buttonAt(group.getChildAt(i), bar, x, y, check, at)) return true;
         }
         return false;
     }

@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import app.morphe.extension.facebook.comments.CommentSheetOptions;
 import app.morphe.extension.facebook.comments.OpenSheets;
 import app.morphe.extension.facebook.navigation.TranslucentBars;
 import app.morphe.extension.facebook.reels.CaptionRoom;
@@ -2116,10 +2117,15 @@ public final class ProgressBar {
      * it, as Facebook has it. Facebook's playing layout leaves the caption no room for a bar, though,
      * so its last line sat on the kept one (emulator, 1080 by 2400: caption to 2158 over a bar from
      * 2101), and {@link #playingRoom} gives the caption and the buttons that room.
+     *
+     * <p>Over another tab with the comment box gone, 589 drops the corner speaker from the footer
+     * when it goes HIDDEN (#759). Keep that layout VISIBLE for the button. The time label still
+     * follows its own switch, as do speakers moved to the side column or the center controls.
      */
     public static boolean liftsFooter() {
         try {
-            if (Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get() && !Settings.KEEP_PROGRESS_BAR_TIME.get()) {
+            if (Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get() && !Settings.KEEP_PROGRESS_BAR_TIME.get()
+                    && !keepsCornerSpeaker()) {
                 HookStatus.invoked(FAMILY);
                 HookStatus.bound(FAMILY, "reel caption lift");
                 HookStatus.counted(FAMILY, FOOTER_LEFT_DOWN);
@@ -2130,6 +2136,12 @@ public final class ProgressBar {
             return false;
         }
         return keeps("reel caption lift", FOOTER_LIFTED);
+    }
+
+    private static boolean keepsCornerSpeaker() {
+        return Settings.HIDE_VIDEO_COMMENT_COMPOSER.get() && !Settings.HIDE_REEL_SOUND_BUTTON.get()
+                && !Settings.REEL_SPEAKER_ABOVE_MENU.get() && !Settings.VIDEO_SPEAKER_ABOVE_PLAY.get()
+                && CommentSheetOptions.reelOverTab();
     }
 
     /**

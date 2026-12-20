@@ -72,6 +72,9 @@ public class TapToSeekTest {
         ProgressBar.forgetLiveSeeksForTests();
         PauseForTests.resume();
         Settings.TAP_TO_SEEK.resetToDefault();
+        Settings.KEEP_PROGRESS_BAR.resetToDefault();
+        Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
+        Settings.HIDE_VIDEO_COMMENT_COMPOSER.resetToDefault();
         HookStatus.clear();
     }
 
@@ -450,6 +453,73 @@ public class TapToSeekTest {
         dots.setAlpha(0f);
         assertTrue("dots faded out kept the bar from seeking", touch(bar, MotionEvent.ACTION_DOWN, 930, 15));
         assertTrue(touch(bar, MotionEvent.ACTION_UP, 930, 15));
+    }
+
+    /**
+     * #759. The S22's speaker ends at y=2008, 54 px into the seek bar and only 5 px above its
+     * line. With the native thumb-only handler, a refused down falls through to the speaker.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    public void aDragAlongTheKeptLineDoesNotTapTheOverlappingSpeaker() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        Settings.HIDE_VIDEO_COMMENT_COMPOSER.save(true);
+        Settings.TAP_TO_SEEK.save(true);
+        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout page = new FrameLayout(screen);
+        View speaker = new View(screen);
+        int[] taps = {0};
+        speaker.setOnClickListener(v -> taps[0]++);
+        place(page, speaker, 900, 1884, 124, 124);
+        SeekBar bar = new SeekBar(screen) {
+            @Override public boolean onTouchEvent(MotionEvent event) {
+                if (TapToSeek.takesTouch(this, event)) return true;
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN
+                        && !getThumb().getBounds().contains((int) event.getX(), (int) event.getY())) return false;
+                return super.onTouchEvent(event);
+            }
+        };
+        ShapeDrawable thumb = new ShapeDrawable();
+        thumb.setIntrinsicWidth(40);
+        thumb.setIntrinsicHeight(40);
+        bar.setThumb(thumb);
+        bar.setThumbOffset(20);
+        bar.setPadding(20, 0, 20, 0);
+        bar.setMax(1000);
+        bar.setProgress(100);
+        place(page, bar, 0, 1954, 1080, 118);
+        screen.setContentView(page, new ViewGroup.LayoutParams(1080, 2316));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(2008, speaker.getBottom());
+        assertEquals(2013, bar.getTop() + bar.getHeight() / 2);
+
+        dispatch(page, MotionEvent.ACTION_DOWN, 962, 1960);
+        dispatch(page, MotionEvent.ACTION_UP, 962, 1960);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("the speaker lost its own tap", 1, taps[0]);
+        assertEquals(100, bar.getProgress());
+
+        // A short drag stays inside the speaker. The longer one is the S22 swipe.
+        for (int end : new int[] {910, 285}) {
+            bar.setProgress(100);
+            dispatch(page, MotionEvent.ACTION_DOWN, 962, 2004);
+            dispatch(page, MotionEvent.ACTION_MOVE, end, 2004);
+            dispatch(page, MotionEvent.ACTION_UP, end, 2004);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("the drag reached the speaker", 1, taps[0]);
+            assertNear("the drag never sought to its release", Math.round((end - 20) * 1000f / 1040), bar.getProgress());
+        }
+    }
+
+    private void dispatch(View page, int action, int x, int y) {
+        if (action == MotionEvent.ACTION_DOWN) downTime += 1000;
+        MotionEvent event = MotionEvent.obtain(downTime, downTime + 10, action, x, y, 0);
+        try {
+            assertTrue(page.dispatchTouchEvent(event));
+        } finally {
+            event.recycle();
+        }
     }
 
     private static void place(FrameLayout page, View child, int left, int top, int width, int height) {
