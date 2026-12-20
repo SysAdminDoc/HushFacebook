@@ -510,6 +510,16 @@ public class TapToSeekTest {
             assertEquals("the drag reached the speaker", 1, taps[0]);
             assertNear("the drag never sought to its release", Math.round((end - 20) * 1000f / 1040), bar.getProgress());
         }
+
+        // A shift of two dp puts the button's lower edge just across the line.
+        speaker.offsetTopAndBottom(6);
+        bar.setProgress(100);
+        dispatch(page, MotionEvent.ACTION_DOWN, 962, 2013);
+        dispatch(page, MotionEvent.ACTION_MOVE, 910, 2013);
+        dispatch(page, MotionEvent.ACTION_UP, 910, 2013);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("the shifted speaker took the drag", 1, taps[0]);
+        assertNear("the line still seeks", Math.round(890 * 1000f / 1040), bar.getProgress());
     }
 
     private void dispatch(View page, int action, int x, int y) {
