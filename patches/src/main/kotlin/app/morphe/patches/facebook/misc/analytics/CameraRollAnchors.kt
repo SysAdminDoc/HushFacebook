@@ -22,9 +22,11 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
@@ -39,7 +41,8 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * pipeline's run, the media insights and the photo upload each stop on a no. The pipeline's run
  * keeps its coroutine name (583 moved it into `advancedpro/pipeline/core`) and loads the kept reason
  * `adv_pro_app_job_disabled` next to its one call to the check, which is how the check is found.
- * The hook goes first in the check and answers no.
+ * The hook goes first in the check and answers no. A second path jumps past the check
+ * immediately after opt-in. It needs the same guard without changing the opt-in itself.
  *
  * MediaCountUploadAppJob (a kept name) schedules the worker that reports how many photos, videos and
  * motion photos the phone holds. Its first config read is a kill switch whose yes branch cancels
@@ -144,8 +147,46 @@ private fun workRegisters(code: List<Instruction>, resolve: (MethodReference) ->
     return holding
 }
 
-/** First in the processing check: [HOLD_PROCESSING] answers yes, and the check answers false at once. */
-internal fun MutableMethod.holdProcessingFirst() {
+/**
+ * A fresh opt-in jumps to the instruction setting "run" to true, bypassing the session check.
+ * Join the existing disabled path when held. Leave the field and the normal check alone.
+ */
+internal fun MutableMethod.holdProcessingFirst(pipeline: MutableMethod) {
+    val code = pipeline.implementation!!.instructions.toList()
+    val read = code.indices.singleOrNull { i ->
+        val field = (code[i] as? ReferenceInstruction)?.reference as? FieldReference
+        code[i].opcode == Opcode.IGET_BOOLEAN && field?.definingClass == RUN_PIPELINE &&
+            field.name == "\$didJustUserOptedIn"
+    } ?: throw PatchException("$PATCH: expected the camera roll opt-in read")
+    val flag = (code[read] as OneRegisterInstruction).registerA
+    val skip = read + 3
+    val config = skip + 3
+    val run = config + 3
+    val disabled = run + 1
+    fun literal(i: Int, value: Int) = (code.getOrNull(i) as? NarrowLiteralInstruction)?.narrowLiteral == value
+    fun register(i: Int) = (code.getOrNull(i) as? OneRegisterInstruction)?.registerA
+    if (code.getOrNull(disabled)?.opcode != Opcode.IF_NEZ ||
+        !literal(read + 1, 0) || register(read + 1) != register(disabled) || register(disabled) == flag ||
+        code[skip].opcode != Opcode.IF_NEZ || register(skip) != flag || branchTarget(code, skip) != run ||
+        sessionCheck(code[config])?.let { isProcessingCheck(this, it) } != true ||
+        code[config + 1].opcode != Opcode.MOVE_RESULT || register(config + 1) != flag ||
+        code[config + 2].opcode != Opcode.IF_EQZ || register(config + 2) != flag ||
+        branchTarget(code, config + 2) != disabled || !literal(run, 1) || register(run) != register(disabled)
+    ) throw PatchException("$PATCH: unexpected camera roll opt-in branch")
+    pipeline.addInstructions(
+        skip,
+        """
+            if-eqz v$flag, :stock
+            invoke-static { }, $HOLD_PROCESSING
+            move-result v$flag
+            if-nez v$flag, :disabled
+            const/4 v$flag, 1
+        """,
+        ExternalLabel("stock", pipeline.getInstruction(skip)),
+        ExternalLabel("disabled", pipeline.getInstruction(disabled)),
+    )
+
+    // All scheduled paths share this check.
     requireLocals(PATCH, 1)
     addInstructions(
         0,

@@ -12,10 +12,12 @@ import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -26,7 +28,7 @@ import java.io.File
 /**
  * The camera roll switch's anchors in Hold back analytics uploads, on every declared Facebook build:
  * the one config check the pipeline's run asks, which the scheduling app job asks too, and the media
- * count job's kill switch, whose branch cancels that job's work. Then both hooks go in on the real
+ * count job's kill switch, whose branch cancels that job's work. Then the hooks go in on the real
  * classes, which also assembles their smali.
  */
 class CameraRollFixtureTest {
@@ -77,15 +79,46 @@ class CameraRollFixtureTest {
         assertNotNull("$name: the kill switch's branch target", cancel)
         assertTrue("$name: the cancel branch comes after the switch", cancel!! > test)
 
-        // Both hooks go in on the real classes.
-        val context = PatchContexts.of(listOf(checkClass!!, mediaCountJob))
-        context.mutableClassDefBy(checkClass.type).findMutableMethodOf(checks.single()).holdProcessingFirst()
+        // The hooks go in on the real classes.
+        val context = PatchContexts.of(listOf(checkClass!!, mediaCountJob, runPipeline))
+        val run = runPipeline.methods.single { it.name == "invokeSuspend" }
+        val pipeline = context.mutableClassDefBy(RUN_PIPELINE).findMutableMethodOf(run)
+        context.mutableClassDefBy(checkClass.type).findMutableMethodOf(checks.single()).holdProcessingFirst(pipeline)
         context.mutableClassDefBy(MEDIA_COUNT_JOB).findMutableMethodOf(job).passMediaCountSwitch(result)
 
         val gate = context.mutableClassDefBy(checkClass.type).findMutableMethodOf(checks.single()).implementation!!.instructions.toList()
         assertEquals("$name: the check's first call", HOLD_PROCESSING, gate[0].call())
         assertEquals("$name: the held answer", Opcode.RETURN, gate[4].opcode)
         assertEquals("$name: the check's own code after the hook", checks.single().implementation!!.instructions.count() + 5, gate.size)
+
+        // Fresh opt-in jumps around the shared config check. It must see the same hold first.
+        val steps = pipeline.implementation!!.instructions.toList()
+        val optIn = steps.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? FieldReference)?.name == "\$didJustUserOptedIn"
+        }
+        assertTrue("$name: no opt-in read", optIn >= 0)
+        val flag = (steps[optIn] as OneRegisterInstruction).registerA
+        val first = (optIn + 1 until steps.size).first { steps[it] is OffsetInstruction }
+        assertEquals("$name: fresh opt-in bypassed the hold", Opcode.IF_EQZ, steps[first].opcode)
+        assertEquals(flag, (steps[first] as OneRegisterInstruction).registerA)
+        assertEquals(HOLD_PROCESSING, steps[first + 1].call())
+        assertEquals(Opcode.MOVE_RESULT, steps[first + 2].opcode)
+        assertEquals(flag, (steps[first + 2] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.IF_NEZ, steps[first + 3].opcode)
+        assertEquals(flag, (steps[first + 3] as OneRegisterInstruction).registerA)
+        val stock = branchTarget(steps, first)!!
+        assertEquals(Opcode.IF_NEZ, steps[stock].opcode)
+        assertEquals(flag, (steps[stock] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.CONST_4, steps[stock - 1].opcode)
+        assertEquals(1, (steps[stock - 1] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(flag, (steps[stock - 1] as OneRegisterInstruction).registerA)
+        val normalCheck = steps.indexOfFirst { it.call() == "${call.definingClass}->${call.name}(Lcom/facebook/auth/usersession/FbUserSession;)Z" }
+        assertTrue(normalCheck > stock)
+        assertEquals(normalCheck + 3, branchTarget(steps, stock))
+        assertEquals(normalCheck + 4, branchTarget(steps, normalCheck + 2))
+        assertEquals(normalCheck + 4, branchTarget(steps, first + 3))
+        assertTrue(steps.none { it.opcode == Opcode.IPUT_BOOLEAN &&
+            ((it as ReferenceInstruction).reference as FieldReference).name == "\$didJustUserOptedIn" })
 
         val patched = context.mutableClassDefBy(MEDIA_COUNT_JOB).findMutableMethodOf(job).implementation!!.instructions.toList()
         val hook = patched[result + 1]

@@ -75,6 +75,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* `Hold back camera roll processing` now stops the run Facebook starts right after you opt in. Your choice in Facebook stays as you set it.
 * `Also hide posts labeled as AI` now covers posts and shares from Pages Facebook marks as AI-generated.
 * Turn on App icon in recent apps and go Home to update the card that's already open. (#697)
 * The gap above a reel's time stays consistent on short and long videos. More options also leaves room for the speaker. (#690, #759)

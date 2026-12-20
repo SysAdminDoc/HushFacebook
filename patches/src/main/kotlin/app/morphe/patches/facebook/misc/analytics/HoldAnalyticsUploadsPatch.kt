@@ -66,6 +66,10 @@ val holdAnalyticsUploadsPatch = patch(
             classDefByOrNull(APP_JOB_HANDLER)?.let { kickOffUploads(it) { type -> classDefByOrNull(type) } }.orEmpty(),
         )
         val resume = one("XAnalytics' uploader resume", classDefByOrNull(LOW_PRIORITY_INIT)?.let(::resumeUploads).orEmpty())
+        val pipeline = one(
+            "the camera roll pipeline",
+            classDefByOrNull(RUN_PIPELINE)?.methods?.filter { it.name == "invokeSuspend" }.orEmpty(),
+        )
         val processing = one(
             "the camera roll processing check",
             classDefByOrNull(RUN_PIPELINE)?.let { run ->
@@ -109,7 +113,7 @@ val holdAnalyticsUploadsPatch = patch(
         mutable(jobStart!!).passPapayaGate(gate!!)
         mutable(kickOff!!.first).skipUploadWhenHeld(kickOff.second, KICK_OFF_UPLOAD)
         mutable(resume!!.first).skipUploadWhenHeld(resume.second, RESUME_UPLOADING)
-        mutable(processing!!).holdProcessingFirst()
+        mutable(processing!!).holdProcessingFirst(mutable(pipeline!!))
         mutable(mediaCount!!.first).passMediaCountSwitch(mediaCount.second)
         markHeld(motion.all)
         rerouteSensorRegistrations(sensorCallers)
