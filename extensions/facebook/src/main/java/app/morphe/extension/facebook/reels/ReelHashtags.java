@@ -132,12 +132,19 @@ final class ReelHashtags {
         // A slash in 24/7 or AC/DC is ordinary text. Keep a fragment on a root path,
         // a scheme or a dotted host, even when an emoji comes after the last slash.
         boolean path = false;
+        boolean query = false;
         for (int i = at - 1; i >= 0 && !gap(text.charAt(i)); i--) {
             char c = text.charAt(i);
             if (c == '/') {
-                if (i == 0 || gap(text.charAt(i - 1)) || text.charAt(i - 1) == '/') return false;
+                if (query || i == 0 || gap(text.charAt(i - 1)) || text.charAt(i - 1) == '/') return false;
                 path = true;
-            } else if ((path || question) && ".=:&".indexOf(c) >= 0) return false;
+            } else if (path && (c == '.' || c == ':')) {
+                return false;
+            } else if (question && ".=:&".indexOf(c) >= 0) {
+                return false;
+            } else if (c == '?' || c == '=') {
+                query = true;
+            }
         }
         if (emojiEnd || question) return true;
         // Captions often start a run with a dot or bullet pressed against the first tag.

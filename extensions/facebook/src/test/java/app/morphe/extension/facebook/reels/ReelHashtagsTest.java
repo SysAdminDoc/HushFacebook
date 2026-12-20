@@ -83,6 +83,9 @@ public class ReelHashtagsTest {
         assertEquals("AC/DC🎵", without("AC/DC🎵#rock"));
         assertEquals("example.org/path/❤️#top", without("example.org/path/❤️#top"));
         assertEquals("/news/🎵#top", without("/news/🎵#top"));
+        assertEquals("R&B/Soul❤️", without("R&B/Soul❤️#music"));
+        assertEquals("docs/index.html?lang=en❤️#top", without("docs/index.html?lang=en❤️#top"));
+        assertEquals("docs/page?q=1🎵#top", without("docs/page?q=1🎵#top"));
         String link = "See https://example.com/🎵#top 🎉";
         assertEquals(link, without(link));
         for (String icon : new String[] {"❤️", "1️⃣", "👩‍🌾", "🕊️"}) {
