@@ -5,8 +5,13 @@
 package app.morphe.extension.facebooklite.video;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+
+import android.view.MotionEvent;
 
 import org.json.JSONObject;
 import org.junit.Test;
@@ -88,6 +93,51 @@ public class LiteVideoTest {
         assertEquals(4500, LiteVideo.position(6000, 600, 150f, true));
         assertEquals(-1, LiteVideo.position(0, 600, 200f, false));
         assertEquals(-1, LiteVideo.position(6000, 0, 0f, false));
+    }
+
+    public static final class Player {
+        Object row = new Object();
+
+        public Object getExtraConfig() {
+            return row;
+        }
+    }
+
+    @Test
+    public void theMenuExpiresWhenTheSameVisiblePlayerGetsADifferentVideo() {
+        Player player = new Player();
+        Object held = LiteVideo.binding(player);
+        assertSame(held, LiteVideo.binding(player));
+        player.row = new Object();
+        assertNotSame(held, LiteVideo.binding(player));
+        assertSame(player.row, LiteVideo.binding(player));
+        player.row = null;
+        assertNull(LiteVideo.binding(player));
+        assertNull(LiteVideo.binding(new Object()));
+    }
+
+    @Test
+    public void aReleaseFromThePreviousBindingCannotSeekTheNewVideo() {
+        LiteVideo.Drag first = new LiteVideo.Drag();
+        assertTrue(first.accepts(MotionEvent.ACTION_DOWN, 10, 6000));
+        LiteVideo.Drag rebound = new LiteVideo.Drag();
+        assertFalse(rebound.accepts(MotionEvent.ACTION_MOVE, 10, 6000));
+        assertFalse(rebound.accepts(MotionEvent.ACTION_UP, 10, 6000));
+        assertTrue(rebound.accepts(MotionEvent.ACTION_DOWN, 20, 6000));
+        assertFalse(rebound.accepts(MotionEvent.ACTION_UP, 10, 6000));
+        assertTrue(rebound.accepts(MotionEvent.ACTION_MOVE, 20, 6000));
+        assertTrue(rebound.accepts(MotionEvent.ACTION_UP, 20, 6000));
+        assertFalse(rebound.accepts(MotionEvent.ACTION_UP, 20, 6000));
+    }
+
+    @Test
+    public void cancelledOrRejectedDragsCannotSeek() {
+        LiteVideo.Drag drag = new LiteVideo.Drag();
+        assertTrue(drag.accepts(MotionEvent.ACTION_DOWN, 1, 6000));
+        assertTrue(drag.accepts(MotionEvent.ACTION_CANCEL, 1, 6000));
+        assertFalse(drag.accepts(MotionEvent.ACTION_UP, 1, 6000));
+        assertFalse(drag.accepts(MotionEvent.ACTION_DOWN, 2, 0));
+        assertFalse(drag.accepts(MotionEvent.ACTION_UP, 2, 6000));
     }
 
     @Test

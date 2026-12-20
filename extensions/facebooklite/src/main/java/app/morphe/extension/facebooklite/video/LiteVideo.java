@@ -80,6 +80,21 @@ public final class LiteVideo {
         return Math.round((rtl ? 1 - fraction : fraction) * duration);
     }
 
+    /** Each binding owns one gesture. Android may deliver the previous row's release to its replacement. */
+    static final class Drag {
+        private long down = -1;
+
+        boolean accepts(int action, long downTime, int duration) {
+            if (action == MotionEvent.ACTION_DOWN) {
+                down = duration > 0 ? downTime : -1;
+                return down >= 0;
+            }
+            if (down < 0 || (action != MotionEvent.ACTION_CANCEL && down != downTime)) return false;
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) down = -1;
+            return true;
+        }
+    }
+
     /** Lite keeps this line up to date even on builds where the thumb is turned off. */
     public static void bindProgress(ProgressBar bar, MediaPlayerControl player, String options) {
         if (bar == null) return;
@@ -91,10 +106,11 @@ public final class LiteVideo {
         } catch (JSONException malformed) {
             return;
         }
+        Drag drag = new Drag();
         bar.setOnTouchListener((view, event) -> {
             int action = event.getActionMasked();
+            if (!drag.accepts(action, event.getDownTime(), bar.getMax())) return false;
             if (action == MotionEvent.ACTION_DOWN) {
-                if (bar.getMax() <= 0) return false;
                 view.getParent().requestDisallowInterceptTouchEvent(true);
             }
             if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) {
@@ -134,6 +150,15 @@ public final class LiteVideo {
         }
     }
 
+    /** This is the same public getter the patch follows to read the held video's options. */
+    static Object binding(Object player) {
+        try {
+            return player.getClass().getMethod("getExtraConfig").invoke(player);
+        } catch (ReflectiveOperationException | SecurityException unavailable) {
+            return null;
+        }
+    }
+
     /** False leaves the event with Lite. Only choosing the menu item starts a download. */
     public static boolean offer(View player, MotionEvent hold, String options) {
         if (options == null || hold == null || !player.isShown() || !player.isAttachedToWindow()) return false;
@@ -145,9 +170,11 @@ public final class LiteVideo {
         try {
             String url = download(new JSONObject(options), player.getWidth(), hold.getX());
             if (url == null) return false;
+            Object held = binding(player);
+            if (held == null) return false;
             PopupMenu menu = new PopupMenu(context, player);
             menu.getMenu().add("Download video").setOnMenuItemClickListener(item -> {
-                if (!player.isAttachedToWindow() || !player.isShown()) return false;
+                if (!player.isAttachedToWindow() || !player.isShown() || binding(player) != held) return false;
                 Context app = context.getApplicationContext();
                 new Thread(() -> save(app, url), "LiteVideoDownload").start();
                 return true;
