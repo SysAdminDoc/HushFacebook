@@ -20,13 +20,17 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.navigation.reelstabdot.FB_USER_SESSION
 import app.morphe.patches.facebook.navigation.reelstabdot.jewelCountHookPatch
+import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal const val PATCH = "Hide tab badges"
@@ -85,6 +89,7 @@ val hideTabBadgesPatch = patch(
 
     execute {
         requireStatusMethod("tabBadges")
+        hookTabSparkles()
         findBadgeWriters().forEach { applyIconCount(it) }
         try {
             hookProfileSwitcherCount()
@@ -96,6 +101,40 @@ val hideTabBadgesPatch = patch(
 }
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
+
+/**
+ * The blue sparkles are an ImageView over a tab, separate from its badge. Before building the
+ * controller Facebook tests the tab id and returns if the animation isn't eligible. Follow that
+ * branch while hidden so the image, timer and animation impression never start.
+ */
+private fun hookTabSparkles() {
+    val marker = "cdn_sparkle_controller_build_failed"
+    val worker = classDefByStrings(marker, StringComparisonType.EQUALS).flatMap { owner ->
+        owner.methods.filter {
+            it.name == "run" && it.returnType == "V" && it.parameterTypes.isEmpty() &&
+                holdsString(it, marker) && holdsString(it, "tab_bar") && holdsString(it, "Failed to stagger animation")
+        }
+    }.singleOrNull() ?: refuse("expected one tab sparkle worker")
+    val code = worker.implementation!!.instructions.toList()
+    val test = code.indexOfFirst { it.opcode == Opcode.IF_EQZ }
+    val check = code.getOrNull(test - 2)
+    val call = (check as? ReferenceInstruction)?.reference as? MethodReference
+    if (test < 3 || code[test - 3].opcode != Opcode.IGET_WIDE ||
+        check?.opcode != Opcode.INVOKE_VIRTUAL || call?.returnType != "Z" ||
+        call.parameterTypes.map(CharSequence::toString) != listOf("J") ||
+        code[test - 1].opcode != Opcode.MOVE_RESULT ||
+        branchTarget(code, test)?.let { code[it].opcode } != Opcode.RETURN_VOID
+    ) refuse("unexpected tab sparkle eligibility check")
+    val bit = (code[test - 1] as OneRegisterInstruction).registerA
+    if ((code[test] as OneRegisterInstruction).registerA != bit) refuse("tab sparkle result changed")
+    mutableClassDefBy(worker.definingClass).findMutableMethodOf(worker).addInstructions(
+        test,
+        """
+            invoke-static/range { v$bit .. v$bit }, $TAB_BADGES->allowSparkle(Z)Z
+            move-result v$bit
+        """,
+    )
+}
 
 /** Whether [method] is a launcher badge write: (FbUserSession, int) -> TriState. */
 internal fun isBadgeWrite(method: Method): Boolean =

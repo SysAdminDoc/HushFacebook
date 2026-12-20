@@ -339,7 +339,7 @@ public enum PatchFamily {
     TAB_BADGES(FamilyNames.TAB_BADGES, "tabBadges", null,
             Settings.HIDE_HOME_TAB_BADGE, Settings.HIDE_FRIENDS_TAB_BADGE, Settings.HIDE_MARKETPLACE_TAB_BADGE,
             Settings.HIDE_NOTIFICATIONS_TAB_BADGE, Settings.HIDE_MENU_TAB_BADGE, Settings.HIDE_GROUPS_TAB_BADGE,
-            Settings.HIDE_OTHER_TAB_BADGES, Settings.HIDE_APP_ICON_COUNT),
+            Settings.HIDE_OTHER_TAB_BADGES, Settings.HIDE_TAB_SPARKLES, Settings.HIDE_APP_ICON_COUNT),
     HIDDEN_TABS(FamilyNames.HIDDEN_TABS, "hiddenTabs", null,
             Settings.HIDE_FEEDS_TAB, Settings.HIDE_FRIENDS_TAB, Settings.HIDE_MARKETPLACE_TAB, Settings.HIDE_GROUPS_TAB,
             Settings.HIDE_GAMING_TAB, Settings.HIDE_EVENTS_TAB, Settings.HIDE_DATING_TAB,

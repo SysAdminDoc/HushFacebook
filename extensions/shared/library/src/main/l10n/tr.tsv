@@ -1457,6 +1457,8 @@ Hide the Menu tab badge	Menü sekmesindeki rozeti gizle
 Hide the Groups tab badge	Gruplar sekmesindeki rozeti gizle
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	Diğer sekmelerdeki rozetleri gizle
+Hide tab sparkles	Sekme parıltılarını gizle
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	Marketplace ve diğer sekmelerin etrafındaki mavi parıltıları gizler. Nokta ve sayaç ayarlarınız değişmez.
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	Uygulama simgesindeki sayıyı gizle
 # context: summary of the switch for the badges on every tab without a switch of its own

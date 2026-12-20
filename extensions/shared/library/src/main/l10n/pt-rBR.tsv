@@ -1343,6 +1343,8 @@ Hide the Menu tab badge	Ocultar o indicador da aba Menu
 Hide the Groups tab badge	Ocultar o indicador da aba Grupos
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	Ocultar os indicadores das outras abas
+Hide tab sparkles	Ocultar brilhos nas abas
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	Oculta os brilhos azuis ao redor do Marketplace e de outras abas. Suas configurações de pontos e contadores continuam iguais.
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	Ocultar o contador do ícone do app
 # context: summary of the switch for the badges on every tab without a switch of its own

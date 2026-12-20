@@ -1457,6 +1457,8 @@ Hide the Menu tab badge	Скриване на значката на „Меню�
 Hide the Groups tab badge	Скриване на значката на „Групи“
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	Скриване на значките на другите раздели
+Hide tab sparkles	Скриване на искрите около разделите
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	Скрива сините искри около Marketplace и другите раздели. Настройките за точките и броячите се запазват.
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	Скриване на брояча на иконата на приложението
 # context: summary of the switch for the badges on every tab without a switch of its own

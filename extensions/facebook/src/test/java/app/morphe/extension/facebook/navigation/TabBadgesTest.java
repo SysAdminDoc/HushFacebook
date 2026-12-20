@@ -62,10 +62,30 @@ public class TabBadgesTest {
         PauseForTests.resume();
         for (TabBadges.Tab tab : TabBadges.Tab.values()) tab.setting().resetToDefault();
         Settings.HIDE_APP_ICON_COUNT.resetToDefault();
+        Settings.HIDE_TAB_SPARKLES.resetToDefault();
         Settings.HIDE_REELS_TAB_DOT.resetToDefault();
         TabBadges.inBuildForTests = null;
         ReelsTabDot.inBuildForTests = null;
         HookStatus.clear();
+    }
+
+    @Test
+    public void sparklesAreIndependentOfUnreadCounts() {
+        assertFalse(Settings.HIDE_TAB_SPARKLES.defaultValue);
+        assertTrue(TabBadges.allowSparkle(true));
+        Settings.HIDE_MARKETPLACE_TAB_BADGE.save(true);
+        assertTrue(TabBadges.allowSparkle(true));
+        Settings.HIDE_MARKETPLACE_TAB_BADGE.save(false);
+        Settings.HIDE_TAB_SPARKLES.save(true);
+        assertFalse(TabBadges.allowSparkle(true));
+        assertFalse(TabBadges.allowSparkle(false));
+        assertFalse(TabBadges.clearsTab(new MarketplaceTab()));
+        assertFalse(TabBadges.clearsTab(new GroupsTargetedTab()));
+        assertEquals(6, TabBadges.iconCount(6));
+        assertTrue(statusLine().contains("tab sparkle hidden 1"));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertTrue(TabBadges.allowSparkle(true));
+        assertFalse(TabBadges.allowSparkle(false));
     }
 
     private static String statusLine() {

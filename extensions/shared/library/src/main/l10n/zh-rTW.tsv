@@ -1459,6 +1459,8 @@ Hide the Menu tab badge	隱藏選單分頁標記
 Hide the Groups tab badge	隱藏社團分頁標記
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	隱藏其他分頁標記
+Hide tab sparkles	隱藏分頁閃光
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	隱藏 Marketplace 和其他分頁周圍的藍色閃光。保留你的圓點和數字設定。
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	隱藏應用程式圖示計數
 # context: summary of the switch for the badges on every tab without a switch of its own

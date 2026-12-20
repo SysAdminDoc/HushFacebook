@@ -1457,6 +1457,8 @@ Hide the Menu tab badge	메뉴 탭 배지 숨기기
 Hide the Groups tab badge	그룹 탭 배지 숨기기
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	다른 탭 배지 숨기기
+Hide tab sparkles	탭 반짝임 숨기기
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	Marketplace와 다른 탭 주변의 파란색 반짝임을 숨깁니다. 알림 점과 숫자 설정은 그대로 유지됩니다.
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	앱 아이콘 숫자 숨기기
 # context: summary of the switch for the badges on every tab without a switch of its own

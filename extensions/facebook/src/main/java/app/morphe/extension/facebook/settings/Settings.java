@@ -4037,6 +4037,9 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_OTHER_TAB_BADGES =
             new BooleanSetting("hushfacebook_hide_other_tab_badges", FALSE);
 
+    public static final BooleanSetting HIDE_TAB_SPARKLES =
+            new BooleanSetting("hushfacebook_hide_tab_sparkles", FALSE);
+
     /**
      * Facebook's own launcher badge writers put 0 on the app icon. Notifications still arrive. A
      * change shows the next time Facebook updates the badge.

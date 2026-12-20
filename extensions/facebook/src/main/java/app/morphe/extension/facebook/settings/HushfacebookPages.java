@@ -200,6 +200,8 @@ final class HushfacebookPages {
                                 + "and your profile. Menu still shows what's new when you open it.")
                         : L10n.t("No dot or count on this tab. Its page still shows what's new when you open it.")));
             }
+            tabs.addPreference(toggle(context, Settings.HIDE_TAB_SPARKLES,
+                    L10n.t("Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.")));
             tabs.addPreference(toggle(context, Settings.HIDE_APP_ICON_COUNT,
                     L10n.t("No number on Facebook's app icon. Notifications still arrive. Some launchers add their own count, "
                             + "which this can't remove.")));

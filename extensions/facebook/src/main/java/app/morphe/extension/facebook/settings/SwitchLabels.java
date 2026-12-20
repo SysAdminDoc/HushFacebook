@@ -250,6 +250,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_MENU_TAB_BADGE) return L10n.t("Hide the Menu tab badge");
         if (setting == Settings.HIDE_GROUPS_TAB_BADGE) return L10n.t("Hide the Groups tab badge");
         if (setting == Settings.HIDE_OTHER_TAB_BADGES) return L10n.t("Hide other tabs' badges");
+        if (setting == Settings.HIDE_TAB_SPARKLES) return L10n.t("Hide tab sparkles");
         if (setting == Settings.HIDE_APP_ICON_COUNT) return L10n.t("Hide the app icon count");
         if (setting == Settings.APP_ICON_IN_RECENTS) return L10n.t("App icon in recent apps");
         if (setting == Settings.HIDE_FEEDS_TAB) return L10n.t("Hide the Feeds tab");

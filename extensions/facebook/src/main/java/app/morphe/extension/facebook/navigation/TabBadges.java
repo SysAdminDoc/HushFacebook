@@ -137,6 +137,21 @@ public final class TabBadges {
         }
     }
 
+    /** The worker asks before attaching a sparkle overlay to a tab (#690). */
+    public static boolean allowSparkle(boolean eligible) {
+        if (!eligible) return false;
+        try {
+            HookStatus.invoked(FAMILY);
+            if (!Utils.settingsReady() || !Settings.HIDE_TAB_SPARKLES.get()) return true;
+            HookStatus.counted(FAMILY, "tab sparkle hidden");
+            Logger.printDebug(() -> "Tab badges: skipped a sparkle animation");
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "tab sparkle", failure);
+            return true;
+        }
+    }
+
     /**
      * The hook, first in each of Facebook's launcher badge writers: the count to write instead of
      * [count]. 0 while the switch is on, which clears the icon's badge; otherwise Facebook's own.

@@ -1457,6 +1457,8 @@ Hide the Menu tab badge	Ẩn huy hiệu trên tab Menu
 Hide the Groups tab badge	Ẩn huy hiệu trên tab Nhóm
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	Ẩn huy hiệu trên các tab khác
+Hide tab sparkles	Ẩn hiệu ứng lấp lánh trên tab
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	Ẩn các tia sáng màu xanh quanh Marketplace và các tab khác. Giữ nguyên cài đặt dấu chấm và số đếm của bạn.
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	Ẩn số đếm trên biểu tượng ứng dụng
 # context: summary of the switch for the badges on every tab without a switch of its own

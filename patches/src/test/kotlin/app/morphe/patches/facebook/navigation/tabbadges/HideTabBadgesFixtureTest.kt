@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.facebook.search.branchTarget
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -68,8 +69,28 @@ class HideTabBadgesFixtureTest {
                 assertEquals("$name: badge writes the interface declares", 1, writerInterface.methods.count(::isBadgeWrite))
                 assertEquals("$name: the launcher writers", families.sorted(), writers.map { badgerName(it) }.sortedBy { it })
 
-                val context = PatchContexts.of(writers + writerInterface + ExtensionDex.classDef(SETTINGS_STATUS))
+                val worker = FixtureDex.classesHolding(bundle, "cdn_sparkle_controller_build_failed").single()
+                val context = PatchContexts.of(writers + writerInterface + worker + ExtensionDex.classDef(SETTINGS_STATUS))
                 hideTabBadgesPatch.execute(context)
+
+                // The animation has its own eligibility bit, independent of a tab's unread count.
+                val originalRun = worker.methods.single { it.name == "run" }.implementation!!.instructions.toList()
+                val firstTest = originalRun.indexOfFirst { it.opcode == Opcode.IF_EQZ }
+                val output = context.mutableClassDefBy(worker.type).methods.single { it.name == "run" }
+                    .implementation!!.instructions.toList()
+                val decision = output[firstTest]
+                assertEquals("$name: the tab animation starts despite the switch", Opcode.INVOKE_STATIC_RANGE, decision.opcode)
+                assertEquals("$TAB_BADGES->allowSparkle(Z)Z",
+                    ((decision as ReferenceInstruction).reference as MethodReference).toString())
+                val reg = (originalRun[firstTest] as OneRegisterInstruction).registerA
+                assertEquals(reg, (decision as RegisterRangeInstruction).startRegister)
+                assertEquals(1, decision.registerCount)
+                assertEquals(Opcode.MOVE_RESULT, output[firstTest + 1].opcode)
+                assertEquals(reg, (output[firstTest + 1] as OneRegisterInstruction).registerA)
+                assertEquals(Opcode.IF_EQZ, output[firstTest + 2].opcode)
+                assertEquals(Opcode.RETURN_VOID, output[branchTarget(output, firstTest + 2)!!].opcode)
+                assertEquals(originalRun.map { it.opcode }, output.take(firstTest).map { it.opcode } +
+                    output.drop(firstTest + 2).map { it.opcode })
 
                 for (writer in writers) {
                     val write = writer.methods.single(::isBadgeWrite)
@@ -149,7 +170,7 @@ class HideTabBadgesFixtureTest {
 
     @Test
     fun `the extension has the hooks`() {
-        for (reference in listOf(ICON_COUNT, SWITCHER_COUNT)) {
+        for (reference in listOf(ICON_COUNT, SWITCHER_COUNT, "$TAB_BADGES->allowSparkle(Z)Z")) {
             val type = reference.substringBefore("->")
             val name = reference.substringAfter("->").substringBefore("(")
             val hook = ExtensionDex.classDef(type).methods.singleOrNull { it.name == name }
