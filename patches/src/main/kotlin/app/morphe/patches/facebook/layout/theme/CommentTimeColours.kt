@@ -5,8 +5,8 @@
 package app.morphe.patches.facebook.layout.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -68,7 +68,7 @@ private fun handsTimeColour(method: Method): Boolean =
  * AMOLED and Material You both call this; the second call finds the hook in place and leaves it, and
  * the extension decides at runtime which themes are in. Refuses unless the plugin has one such read.
  */
-internal fun BytecodePatchContext.hookCommentTimeColour() {
+internal fun hookCommentTimeColour() {
     val plugin = mutableClassDefByOrNull(COMMENT_TIME_PLUGIN)
         ?: throw PatchException("This Facebook build has no $COMMENT_TIME_PLUGIN")
     val builder = commentTimeBuilder(plugin.methods)

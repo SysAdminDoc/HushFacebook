@@ -56,7 +56,7 @@ class MarketplacePriceLineFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
                 val context = PatchContexts.of(reactClasses(bundle))
-                val builder = context.reactTextBuilders().second.let {
+                val builder = reactTextBuilders().second.let {
                     assertEquals("$name: React's text builders", 1, it.size)
                     it.single()
                 }

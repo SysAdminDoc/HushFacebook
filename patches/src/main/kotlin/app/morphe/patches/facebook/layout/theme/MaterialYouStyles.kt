@@ -4,12 +4,12 @@
  */
 package app.morphe.patches.facebook.layout.theme
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.shared.PatcherMath
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -134,7 +134,7 @@ internal var plainTokens: Set<String> = emptySet()
 internal var integerReadAttributeIds: Set<Int> = emptySet()
 
 /** The token enum FDSColors resolves, and its constants. */
-internal fun BytecodePatchContext.fdsTokens(): Pair<ClassDef, TokenConstants> {
+internal fun fdsTokens(): Pair<ClassDef, TokenConstants> {
     val tokenType = fdsColourSource(classDefBy(fdsColors()))!!.parameterTypes[1].toString()
     val tokenClass = classDefBy(tokenType)
     return tokenClass to tokenConstants(tokenClass.methods.single { it.name == "<clinit>" }, tokenType)
@@ -145,7 +145,7 @@ internal fun BytecodePatchContext.fdsTokens(): Pair<ClassDef, TokenConstants> {
  * color, which needs the names and not [plainTokens]' scan of the whole app.
  */
 internal val fdsTokenNamesPatch = patch {
-    executeBytecode {
+    execute {
         tokenAttributeNames = fdsTokens().second.attributes.entries
             .associate { (token, attribute) -> "attr_0x%08x".format(attribute) to token }
         check(tokenAttributeNames.size > FULL_THEME_ITEMS) {
@@ -161,7 +161,7 @@ internal val fdsTokenNamesPatch = patch {
 internal val fdsTokenAttributesPatch = patch {
     dependsOn(fdsTokenNamesPatch)
 
-    executeBytecode {
+    execute {
         val (tokenClass, constants) = fdsTokens()
         plainTokens = dataReadTokens({ visit -> classDefForEach { visit(it) } }, constants, tokenAttributeField(tokenClass)) { types, names, visit ->
             classDefForEachReferencing(types = types, names = names) { visit(it) }

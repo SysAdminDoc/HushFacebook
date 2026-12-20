@@ -98,9 +98,9 @@ class ReactColourFixtureTest {
                     val (type, method, _) = setters[index]
                     context.mutableClassDefBy(type).methods.single { it.name == method && it.parameters() == originals[index].parameters() }.body()
                 }
-                context.hookReactColours()
+                hookReactColours()
                 val once = setters.indices.map { patched(it).size }
-                context.hookReactColours()
+                hookReactColours()
 
                 setters.forEachIndexed { index, (_, method, call) ->
                     val original = originals[index]

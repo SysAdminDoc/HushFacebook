@@ -7,7 +7,13 @@
  */
 package app.morphe.patches.facebook.layout.theme
 
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceIds
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
@@ -26,9 +32,7 @@ import app.morphe.patches.facebook.shared.PatcherMath
 import app.morphe.patches.shared.misc.extension.EXTENSION_CLASS_DESCRIPTOR
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.colorOption
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.util.executeBytecode
 import app.morphe.util.onResources
 import com.android.tools.smali.dexlib2.AccessFlags
 import app.morphe.patcher.resource.ResourceType
@@ -659,7 +663,7 @@ val amoledThemePatch = patch(
 
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         // Facebook's own answer for whether its dark mode is on, which every route asks: the Video
         // tab stays dark in light mode, from the same dark style and colour resources.
         hookDarkModeAnswer()
@@ -856,7 +860,7 @@ private const val COLOR_DRAWABLE_INIT = "Landroid/graphics/drawable/ColorDrawabl
  * `LX/04lx;->A00` and, for the child, in a static the decorator `LX/04wy;->A01` hands its component
  * to and gets nothing back from ([componentSettersOf]), so those are hooked too.
  */
-internal fun BytecodePatchContext.hookNativeTemplateBackgrounds(target: String = AMOLED_BLOKS_FILL) {
+internal fun hookNativeTemplateBackgrounds(target: String = AMOLED_BLOKS_FILL) {
     val builder = NativeTemplateBuilderFingerprint.method
     val parameters = builder.parameterTypes.map(CharSequence::toString)
     // Why: 585's builder takes the node's kind as a trailing int that its child builder doesn't take.
@@ -907,7 +911,7 @@ internal fun componentSettersOf(method: Method, component: String): List<MethodR
         .filter { it.returnType == "V" && it.parameterTypes.firstOrNull()?.toString() == component }
         .distinctBy { it.toString() }
 
-private fun BytecodePatchContext.mutableMethodOf(call: MethodReference): MutableMethod =
+private fun mutableMethodOf(call: MethodReference): MutableMethod =
     mutableClassDefBy(call.definingClass).methods.single { method ->
         method.name == call.name && method.returnType == call.returnType &&
             method.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
@@ -918,7 +922,7 @@ private fun BytecodePatchContext.mutableMethodOf(call: MethodReference): Mutable
  * just before the call, at the call's label, so a jump to the call takes the colour through too.
  * Gives how many calls it hooked. Last first, as each insert moves the later indices.
  */
-private fun BytecodePatchContext.hookBackgroundColours(method: MutableMethod, target: String): Int {
+private fun hookBackgroundColours(method: MutableMethod, target: String): Int {
     val sites = method.implementation!!.instructions.withIndex().mapNotNull { (index, instruction) ->
         if (instruction.opcode != Opcode.INVOKE_VIRTUAL) return@mapNotNull null
         val call = (instruction as ReferenceInstruction).reference as MethodReference
@@ -940,7 +944,7 @@ private fun BytecodePatchContext.hookBackgroundColours(method: MutableMethod, ta
  * Litho's backgroundColor (584 `LX/3T3;->A1H(I)V`, and `A1J` for the pressed state's): an `(I)V`
  * method of the builder, or a class above it, that wraps its int in a ColorDrawable.
  */
-private fun BytecodePatchContext.isBackgroundColour(call: MethodReference): Boolean {
+private fun isBackgroundColour(call: MethodReference): Boolean {
     if (call.returnType != "V" || call.parameterTypes.map(CharSequence::toString) != listOf("I")) return false
     val method = superclassChain(call.definingClass).firstNotNullOfOrNull { type ->
         classDefByOrNull(type)?.methods?.firstOrNull { it.name == call.name && it.parameterTypes.map(CharSequence::toString) == listOf("I") }
@@ -959,7 +963,7 @@ private const val CARD_BACKGROUND = "CARD_BACKGROUND"
  * the strip with the answer. That answer goes through [FLEX_BANNER] before the banner uses it. The
  * token is found by the constant's name in the enum's static initializer, and the call by its shape.
  */
-internal fun BytecodePatchContext.hookFlexBanner() {
+internal fun hookFlexBanner() {
     val method = FlexBannerFingerprint.methodOrNull
         ?: throw PatchException("Facebook Flex's Data mode banner isn't in this build")
     val code = method.implementation!!.instructions.toList()
@@ -1012,7 +1016,7 @@ internal fun isHostDraw(method: Method) =
  * drawables inside its dispatchDraw, around and after its children, so [FEED_GAP_ROW] runs before
  * each return, over all of it. The name is Android's, so Redex keeps it.
  */
-internal fun BytecodePatchContext.hookFeedGaps() {
+internal fun hookFeedGaps() {
     val host = mutableClassDefByOrNull(COMPONENT_HOST) ?: throw PatchException("This build has no Litho $COMPONENT_HOST")
     val draws = host.methods.filter(::isHostDraw)
     val draw = draws.singleOrNull()
@@ -1041,7 +1045,7 @@ internal fun BytecodePatchContext.hookFeedGaps() {
  * theirs to [fds]: FDS's colour resolver and the [fdsThemeResolver]. Both themes run it, AMOLED
  * from its execute block and Material You after it.
  */
-internal fun BytecodePatchContext.hookColourResolvers(mig: String, fds: String) {
+internal fun hookColourResolvers(mig: String, fds: String) {
     DarkSchemeResolveFingerprint.method.hookColorReturns(tokenParameterIndex = 0, target = mig)
     hookFdsColorsResolvers(target = fds)
     hookFdsThemeColours(target = fds)
@@ -1052,7 +1056,7 @@ internal fun BytecodePatchContext.hookColourResolvers(mig: String, fds: String) 
  * the Light background color row is set and Facebook is in light mode (#214). AMOLED only: Material
  * You's light scheme is its own.
  */
-internal fun BytecodePatchContext.hookLightSchemeResolver() {
+internal fun hookLightSchemeResolver() {
     LightSchemeResolveFingerprint.method.hookColorReturns(tokenParameterIndex = 0, target = APPLY_LIGHT)
 }
 
@@ -1061,7 +1065,7 @@ internal fun BytecodePatchContext.hookLightSchemeResolver() {
  * its descriptor comes from the wrapper in `FdsColorScheme` that calls it. It hands both on to the
  * [fdsThemeResolver], and its class holds FDS's dark check.
  */
-internal fun BytecodePatchContext.fdsViewResolver(): MutableMethod {
+internal fun fdsViewResolver(): MutableMethod {
     val resolverCall = FdsSchemeResolveFingerprint.instructionMatches[1].instruction
     val resolver = (resolverCall as ReferenceInstruction).reference as MethodReference
 
@@ -1084,7 +1088,7 @@ internal fun BytecodePatchContext.fdsViewResolver(): MutableMethod {
  * it (590's fast paths), each through [target] with the token. Every colour the view resolver gives
  * goes through [target] once.
  */
-internal fun BytecodePatchContext.hookFdsThemeColours(target: String) {
+internal fun hookFdsThemeColours(target: String) {
     val theme = fdsThemeResolver()
     theme.hookColorReturns(tokenParameterIndex = 1, target = target)
     val view = fdsViewResolver()
@@ -1101,7 +1105,7 @@ private fun Method.signature() = "$definingClass->$name(${parameterTypes.joinToS
  * (`LX/03EZ;->invoke`) when its trace check says so, and the lambda reads the ColorData itself, with
  * the token in a field. None up to 589.
  */
-internal fun BytecodePatchContext.fdsColorDataReaders(view: Method, theme: Method): List<MutableMethod> {
+internal fun fdsColorDataReaders(view: Method, theme: Method): List<MutableMethod> {
     val asked = theme.signature()
     val skipped = view.signature()
     val found = mutableListOf<Pair<String, String>>()
@@ -1127,7 +1131,7 @@ internal fun BytecodePatchContext.fdsColorDataReaders(view: Method, theme: Metho
  * here (on 577, through a static that returns its answer). So route one hooks this and not the
  * view resolver's return, which would recolour its answer twice.
  */
-internal fun BytecodePatchContext.fdsThemeResolver(): MutableMethod {
+internal fun fdsThemeResolver(): MutableMethod {
     val viewResolver = fdsViewResolver()
     val parameters = viewResolver.parameterTypes.map(CharSequence::toString)
     val calls = viewResolver.implementation!!.instructions
@@ -1262,7 +1266,7 @@ private fun colourHookLength(code: List<Instruction>, at: Int, register: Int): I
  * own colour picker asks the same question before it takes a colour's `darkThemeColor`, and
  * SystemBarsController asks this method for the bar's icons.
  */
-internal fun BytecodePatchContext.fdsDarkCheck(): String {
+internal fun fdsDarkCheck(): String {
     val resolverClass = fdsViewResolver().definingClass
     val checks = classDefBy(resolverClass).methods.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
@@ -1279,7 +1283,7 @@ internal fun BytecodePatchContext.fdsDarkCheck(): String {
  * calls `Window.setStatusBarColor`. The other static `(Window, int)` method sets the bar's icons
  * and paints nothing.
  */
-internal fun BytecodePatchContext.statusBarPainter(): MutableMethod {
+internal fun statusBarPainter(): MutableMethod {
     val painters = mutableClassDefBy(STATUS_BAR_UTIL).methods.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
             method.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/Window;", "I") &&
@@ -1296,7 +1300,7 @@ internal fun BytecodePatchContext.statusBarPainter(): MutableMethod {
  * The method that paints the navigation bar: [NavigationBarPainterFingerprint], which has to match
  * one method only.
  */
-internal fun BytecodePatchContext.navigationBarPainter(): MutableMethod {
+internal fun navigationBarPainter(): MutableMethod {
     val painters = NavigationBarPainterFingerprint.matchAllOrNull().orEmpty()
     return painters.singleOrNull()?.method ?: throw PatchException(
         "${painters.size} static (Activity, Window, int) methods call setNavigationBarColor, expected one",
@@ -1316,7 +1320,7 @@ internal fun BytecodePatchContext.navigationBarPainter(): MutableMethod {
  * answering for the window's context, because light mode asks the same tokens for the same dark
  * greys.
  */
-internal fun BytecodePatchContext.hookStatusBarColour(darkCheck: String, target: String = STATUS_BAR) =
+internal fun hookStatusBarColour(darkCheck: String, target: String = STATUS_BAR) =
     statusBarPainter().hookBarColour("Status bar colour", window = 0, colour = 1, darkCheck, target)
 
 /**
@@ -1324,7 +1328,7 @@ internal fun BytecodePatchContext.hookStatusBarColour(darkCheck: String, target:
  * parameter. [target] is AmoledTheme.navigationBar here, MaterialYouTheme.navigationBar when
  * Material You is in the build without AMOLED.
  */
-internal fun BytecodePatchContext.hookNavigationBarColour(darkCheck: String, target: String = NAVIGATION_BAR) =
+internal fun hookNavigationBarColour(darkCheck: String, target: String = NAVIGATION_BAR) =
     navigationBarPainter().let { it.hookBarColour("Navigation bar colour", window = 1, colour = navigationBarColourIndex(it), darkCheck, target) }
 
 /**
@@ -1368,7 +1372,7 @@ private fun MutableMethod.hookBarColour(what: String, window: Int, colour: Int, 
  * `A0K` and `A0P` hand that answer to `StatusBarUtil.A0A`, and `LX/0Ao9;->A02` builds the tab's
  * config from it.
  */
-internal fun BytecodePatchContext.systemBarColourMethods(): (Method) -> Boolean {
+internal fun systemBarColourMethods(): (Method) -> Boolean {
     fun Method.descriptor() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
     // The name goes first: writing every call of the app out as text to compare was most of this
     // predicate's time. The body is read without building the patcher's editable copy.
@@ -1436,7 +1440,7 @@ internal fun barColourHelpers(method: Method, painters: Set<String>): Set<String
  * stay outside, as they did on 587: a rounded background (`LX/0ZfZ;->A01`, behind two server flags)
  * and three colours of a text style (a case of `LX/0bnO;->invoke`).
  */
-internal fun BytecodePatchContext.hookFdsColorsResolvers(target: String) {
+internal fun hookFdsColorsResolvers(target: String) {
     val colors = mutableClassDefBy(fdsColors())
     val source = fdsColourSource(colors)!!
     val parameters = source.parameterTypes.map(CharSequence::toString)
@@ -1463,7 +1467,7 @@ internal fun greyField(colour: Int, wide: Boolean): String =
  * volatile, starting with [colour], the patch's, so a class Facebook sets up before the extension
  * reads its settings draws what the patch wrote, as it did with the colour itself in place.
  */
-internal fun BytecodePatchContext.addGreyFields(greys: Set<String>, colour: Int) {
+internal fun addGreyFields(greys: Set<String>, colour: Int) {
     val theme = mutableClassDefBy(AMOLED)
     val known = theme.staticFields.map { "${it.name}:${it.type}" }.toMutableSet()
     for (grey in greys.sorted()) {
@@ -1491,7 +1495,7 @@ internal fun BytecodePatchContext.addGreyFields(greys: Set<String>, colour: Int)
  * Lines between posts drew its #1D1E23 as black on black on the S22 (#206), and Black cards' button
  * fill, #262627, became the page's colour (#191).
  */
-internal fun BytecodePatchContext.blackenColourLiterals(greys: MutableSet<String> = mutableSetOf()): Int {
+internal fun blackenColourLiterals(greys: MutableSet<String> = mutableSetOf()): Int {
     val handsToBar = systemBarColourMethods()
     val owners = mutableSetOf<String>()
     classDefForEach { classDef ->
@@ -1541,7 +1545,7 @@ private class ColourCallTargets(val calls: Map<String, String>) {
  * The reference index skips classes that name none of the call owners. Only exact calls change. The
  * extension is skipped, because its methods make the framework calls themselves.
  */
-internal fun BytecodePatchContext.rerouteColourCalls(calls: Map<String, String>): Map<String, Int> {
+internal fun rerouteColourCalls(calls: Map<String, String>): Map<String, Int> {
     if (calls.isEmpty()) return emptyMap()
     val targets = ColourCallTargets(calls)
     fun Method.makesCall() = readOnly().implementation?.instructions?.any { targets.matching(it) != null } == true
@@ -1595,7 +1599,7 @@ private fun MutableMethod.rerouteColourCalls(targets: ColourCallTargets, counts:
 }
 
 /** Puts the Background colour option's [colour] in AmoledTheme.backgroundColour, for routes one and four and the bars. */
-internal fun BytecodePatchContext.fillBackgroundColour(colour: Int) {
+internal fun fillBackgroundColour(colour: Int) {
     val stub = mutableClassDefBy(AMOLED).methods.singleOrNull {
         it.name == "backgroundColour" && it.parameterTypes.isEmpty() && it.returnType == "I"
     } ?: throw PatchException("AmoledTheme has no backgroundColour() for the Background colour option")
@@ -1607,7 +1611,7 @@ internal fun BytecodePatchContext.fillBackgroundColour(colour: Int) {
  * colour. The stub already answers [LIGHTEST_STEP], so black and the colours taken before #34's
  * lighter ones leave it as it is and the extension does exactly what it did.
  */
-internal fun BytecodePatchContext.fillLightestStep(step: Int) {
+internal fun fillLightestStep(step: Int) {
     if (step == LIGHTEST_STEP) return
     val stub = mutableClassDefBy(AMOLED).methods.singleOrNull {
         it.name == "lightestStep" && it.parameterTypes.isEmpty() && it.returnType == "I"
@@ -1618,7 +1622,7 @@ internal fun BytecodePatchContext.fillLightestStep(step: Int) {
 private const val AMOLED_RESOURCES = "Lapp/morphe/extension/facebook/theme/AmoledResources;"
 
 /** Puts [table] ([writtenColoursTable]) in AmoledResources.writtenColours, for the Background color row. */
-internal fun BytecodePatchContext.fillWrittenColours(table: String) {
+internal fun fillWrittenColours(table: String) {
     val stub = mutableClassDefBy(AMOLED_RESOURCES).methods.singleOrNull {
         it.name == "writtenColours" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
     } ?: throw PatchException("AmoledResources has no writtenColours() for the Background color row")
@@ -1626,7 +1630,7 @@ internal fun BytecodePatchContext.fillWrittenColours(table: String) {
 }
 
 /** Puts [table] ([originalColoursTable]) in AmoledResources.originalColours, for the theme's switch (#704). */
-internal fun BytecodePatchContext.fillOriginalColours(table: String) {
+internal fun fillOriginalColours(table: String) {
     val stub = mutableClassDefBy(AMOLED_RESOURCES).methods.singleOrNull {
         it.name == "originalColours" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
     } ?: throw PatchException("AmoledResources has no originalColours() for the AMOLED switch")
@@ -1634,7 +1638,7 @@ internal fun BytecodePatchContext.fillOriginalColours(table: String) {
 }
 
 /** Puts [table] ([lightSurfacesTable]) in AmoledResources.lightSurfaces, for the Light background color row. */
-internal fun BytecodePatchContext.fillLightSurfaces(table: String) {
+internal fun fillLightSurfaces(table: String) {
     val stub = mutableClassDefBy(AMOLED_RESOURCES).methods.singleOrNull {
         it.name == "lightSurfaces" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
     } ?: throw PatchException("AmoledResources has no lightSurfaces() for the Light background color row")
@@ -1645,14 +1649,14 @@ internal fun BytecodePatchContext.fillLightSurfaces(table: String) {
  * Calls AmoledTheme.load as Facebook starts ([callAsFacebookStarts]): the Background color row's
  * colour is in place before Facebook's own startup reads a colour.
  */
-internal fun BytecodePatchContext.loadBackgroundRow() = callAsFacebookStarts("$AMOLED->load()V")
+internal fun loadBackgroundRow() = callAsFacebookStarts("$AMOLED->load()V")
 
 /**
  * Calls [target], a static method with no parameters, in the application's onCreate right after the
  * extension's setContext, which [facebookExtensionPatch] puts first: before Facebook's own startup,
  * which builds Home's feed on the application's resources, reads a colour.
  */
-internal fun BytecodePatchContext.callAsFacebookStarts(target: String) {
+internal fun callAsFacebookStarts(target: String) {
     val setContext = "$EXTENSION_CLASS_DESCRIPTOR->setContext(Landroid/content/Context;)V"
     val onCreate = declaredInHierarchy(FACEBOOK_APPLICATION, "onCreate")
     val index = onCreate.implementation!!.instructions.indexOfFirst {
@@ -1663,7 +1667,7 @@ internal fun BytecodePatchContext.callAsFacebookStarts(target: String) {
 }
 
 /** Puts route two's [table] in AmoledTheme.routeTwoColours, for light mode to read colours back. */
-internal fun BytecodePatchContext.fillRouteTwoTable(table: String) {
+internal fun fillRouteTwoTable(table: String) {
     val stub = mutableClassDefBy(AMOLED).methods.singleOrNull {
         it.name == "routeTwoColours" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
     } ?: throw PatchException("AmoledTheme has no routeTwoColours() for route two's table")
@@ -1676,7 +1680,7 @@ internal fun BytecodePatchContext.fillRouteTwoTable(table: String) {
  * theme, and again after the setting or the system's night mode changes, so the extension always
  * has its latest answer. Both themes call this, and the second finds the hook already there.
  */
-internal fun BytecodePatchContext.hookDarkModeAnswer() {
+internal fun hookDarkModeAnswer() {
     val method = DarkModeFingerprint.method
     if (method.implementation!!.instructions.any { (it as? ReferenceInstruction)?.reference?.toString() == DARK_MODE_ANSWER }) {
         return

@@ -4,9 +4,10 @@
  */
 package app.morphe.patches.facebook.layout.theme
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceIds
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.executeResources
@@ -132,10 +133,10 @@ internal val accentResourcePatch = patch {
  * The application's resources take the accent's tables as Facebook starts, before its startup builds
  * Home's feed on them (#272). Each activity's still take them as it's created.
  */
-internal fun BytecodePatchContext.loadAccentTables() = callAsFacebookStarts("$ACCENT_RESOURCES->load()V")
+internal fun loadAccentTables() = callAsFacebookStarts("$ACCENT_RESOURCES->load()V")
 
 /** Puts route five's [table] in AccentResources.resourceBlues. An empty table leaves it null. */
-internal fun BytecodePatchContext.fillResourceBlues(table: String) {
+internal fun fillResourceBlues(table: String) {
     if (table.isEmpty()) return
     val stub = mutableClassDefBy(ACCENT_RESOURCES).methods.singleOrNull {
         it.name == "resourceBlues" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"

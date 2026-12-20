@@ -7,8 +7,10 @@ package app.morphe.patches.facebook.layout.theme
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.Opcode
@@ -73,7 +75,7 @@ private fun handsRingColour(method: Method): Boolean =
  * and the page shows through. AMOLED and Material You both call this; the second call finds the hook
  * in place. Refuses unless the component has one method with one such read.
  */
-internal fun BytecodePatchContext.hookReactionRing() {
+internal fun hookReactionRing() {
     val components = classDefByStrings(INLINE_REACTIONS, StringComparisonType.EQUALS)
     val component = components.singleOrNull()
         ?: throw PatchException("${components.size} classes are named $INLINE_REACTIONS, expected the footer's reactions")
@@ -134,7 +136,7 @@ internal fun pileColourSets(method: Method): List<Int> =
  * AMOLED and Material You both call this; the second call finds the hook in place. Refuses unless
  * PillsBlingBarView makes one such Drawable whose `(Context)` constructor sets one Paint colour.
  */
-internal fun BytecodePatchContext.hookReactionPile() {
+internal fun hookReactionPile() {
     val bar = classDefByOrNull(PILLS_BLING_BAR) ?: throw PatchException("this build has no $PILLS_BLING_BAR")
     val piles = reactionPiles(bar) { classDefByOrNull(it)?.superclass }
     val pile = piles.singleOrNull()

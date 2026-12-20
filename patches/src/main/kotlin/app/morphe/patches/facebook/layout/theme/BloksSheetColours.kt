@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.layout.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -78,7 +79,7 @@ internal fun sheetCornerViews(container: ClassDef): Set<MethodReference> =
  * builder and of each corner view's constructor, so the caller's own register keeps Facebook's colour.
  * Refuses unless there is one container. Answers how many methods it hooked.
  */
-internal fun BytecodePatchContext.hookBloksSheetBackground(): Int {
+internal fun hookBloksSheetBackground(): Int {
     val containers = mutableListOf<String>()
     classDefForEach { classDef -> if (isBloksSheetContainer(classDef)) containers += classDef.type }
     val type = containers.singleOrNull()

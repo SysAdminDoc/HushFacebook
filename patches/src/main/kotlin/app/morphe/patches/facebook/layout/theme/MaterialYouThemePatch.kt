@@ -8,9 +8,15 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceIds
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.enableStatus
@@ -20,8 +26,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.shared.PatcherMath
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
-import app.morphe.util.finalizeBytecode
 import app.morphe.util.finalizeResources
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -107,12 +111,12 @@ internal const val MATERIAL_YOU_BLOKS_FILL = "$MATERIAL_YOU->bloksFill(I)I"
  * signature, same registers, so the `move-result` after it stays right and the bar's colour goes
  * through one hook in AMOLED-then-Material You order, as route four's parser does.
  */
-internal fun BytecodePatchContext.hookMaterialYouStatusBar(darkCheck: String) {
+internal fun hookMaterialYouStatusBar(darkCheck: String) {
     if (!statusBarPainter().takeOverCall(STATUS_BAR, STATUS_BAR_YOU)) hookStatusBarColour(darkCheck, STATUS_BAR_YOU)
 }
 
 /** The same for the navigation bar's painter. */
-internal fun BytecodePatchContext.hookMaterialYouNavigationBar(darkCheck: String) {
+internal fun hookMaterialYouNavigationBar(darkCheck: String) {
     if (!navigationBarPainter().takeOverCall(NAVIGATION_BAR, NAVIGATION_BAR_YOU)) {
         hookNavigationBarColour(darkCheck, NAVIGATION_BAR_YOU)
     }
@@ -487,7 +491,7 @@ val materialYouThemePatch = patch(
 
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         enableStatus("materialYouTheme")
         // The theme's switch, read as Facebook starts (D#527): off, the application's resources take
         // Facebook's colours back before Facebook's own startup reads one.
@@ -497,7 +501,7 @@ val materialYouThemePatch = patch(
     // After every patch's execute, so with AMOLED in the build its hooks and rewrites are already
     // there: each hook here goes after AMOLED's and gets AMOLED's colour, and AMOLED's black is no
     // dark-theme colour this recolours.
-    finalizeBytecode {
+    finalize {
         // The selected tab's reads are found first: a build without them fails before any hook
         // below goes in.
         val recolourSelectedTab = selectedTabColourHook()
@@ -674,7 +678,7 @@ internal const val PARSE_LINK_BOX = "$MATERIAL_YOU->parseLinkBox(Ljava/lang/Stri
  * boolean that does. 583's armeabi-v7a link attachment asks the second way, through a wrapper that
  * reads the context off its argument and hands it on, so the check still runs and is hooked.
  */
-internal fun BytecodePatchContext.asksDarkCheck(method: Method, darkCheck: String): Boolean =
+internal fun asksDarkCheck(method: Method, darkCheck: String): Boolean =
     method.implementation?.instructions?.any { instruction ->
         if (instruction.referenceText() == darkCheck) return@any true
         val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return@any false
@@ -702,7 +706,7 @@ internal fun readsLinkBoxColour(method: Method): Boolean =
  * the parse for a dark-mode colour from before Facebook's first answer on, which only that check
  * makes true.
  */
-internal fun BytecodePatchContext.hookLinkBoxColour(darkCheck: String): Int {
+internal fun hookLinkBoxColour(darkCheck: String): Int {
     val parser = standIn(MATERIAL_YOU, PARSE_COLOR)
     val owners = mutableSetOf<String>()
     classDefForEach { classDef ->
@@ -812,7 +816,7 @@ internal fun handsColourPairOn(method: Method, anchor: Method): Boolean {
  * 586, read 2026-11-09: the logging model is arm64 `LX/01IP;->CTK`, and `LX/0va1` hands its pair to
  * it ([handsColourPairOn]), so it's left alone like the ones that only answer their fallback.
  */
-internal fun BytecodePatchContext.hookBloksColourPairs(
+internal fun hookBloksColourPairs(
     parsers: Set<String> = setOf(standIn(MATERIAL_YOU, PARSE_COLOR), AMOLED_PARSE_BLOKS),
     target: String = PARSE_BLOKS,
 ): Int {
@@ -859,7 +863,7 @@ private const val GET_RESOURCE_ID = "Landroid/content/res/TypedArray;->getResour
  * attribute points at. It caches what a helper reads with `TypedArray.getResourceId` (582
  * `LX/24s;->A01`), which tells it from the resolver beside it, which answers a colour.
  */
-internal fun BytecodePatchContext.fdsTokenResourceLookup(): MutableMethod {
+internal fun fdsTokenResourceLookup(): MutableMethod {
     val viewResolver = fdsViewResolver()
     val parameters = viewResolver.parameterTypes.map(CharSequence::toString)
     val lookups = mutableClassDefBy(viewResolver.definingClass).methods.filter { method ->
@@ -884,7 +888,7 @@ internal fun isTokenResourceLookup(method: Method, parameters: List<String>, rea
 }
 
 /** Whether the method [call] names reads a resource id with `TypedArray.getResourceId` itself. */
-internal fun BytecodePatchContext.readsResourceId(call: MethodReference): Boolean =
+internal fun readsResourceId(call: MethodReference): Boolean =
     classDefByOrNull(call.definingClass)?.methods?.any { method ->
         method.name == call.name &&
             method.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString) &&
@@ -902,7 +906,7 @@ private fun Instruction.asksDark(theme: String): Boolean {
  * of the same name instead, except in the [systemBarColourMethods], whose colours the bar hooks
  * decide. Answers how many it replaced.
  */
-internal fun BytecodePatchContext.readSurfaceLiterals(): Int {
+internal fun readSurfaceLiterals(): Int {
     val handsToBar = systemBarColourMethods()
     val fields = classDefBy(MATERIAL_YOU).fields
         .filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "I" }
@@ -940,7 +944,7 @@ internal const val DARK_BRANCH = "$MATERIAL_YOU->darkBranch(I)I"
  * always answers first: a later call goes in after AMOLED's, and AMOLED's goes in next to the
  * `const`. So a card's grey Black cards gave the page's colour reaches [DARK_BRANCH] as that colour.
  */
-internal fun BytecodePatchContext.readDarkBranchLiterals(darkCheck: String, target: String = DARK_BRANCH): Int {
+internal fun readDarkBranchLiterals(darkCheck: String, target: String = DARK_BRANCH): Int {
     val owners = mutableSetOf<String>()
     // By the check's class: its name is an obfuscated one like A00, which nearly every class names (#216).
     classDefForEachReferencing(types = listOf(darkCheck.substringBefore("->"))) { classDef ->
@@ -1018,7 +1022,7 @@ internal fun branchTargets(instructions: List<Instruction>): Set<Int> {
  * result is written, so `iget v0, v0` stays right. `iget` only names registers up to v15, which is
  * all the short call form takes too. Answers how many it replaced.
  */
-internal fun BytecodePatchContext.readColourData(): Int {
+internal fun readColourData(): Int {
     val owners = mutableSetOf<String>()
     classDefForEachReferencing(types = listOf(TYPED_VALUE_DATA.substringBefore("->"))) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing

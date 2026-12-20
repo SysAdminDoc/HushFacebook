@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.layout.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.enableStatus
@@ -17,8 +18,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.reels.resolveCalled
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
-import app.morphe.util.finalizeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -65,7 +64,7 @@ val accentColorPatch = patch(
     dependsOn(facebookExtensionPatch)
     dependsOn(accentResourcePatch)
 
-    executeBytecode {
+    execute {
         enableStatus("accentColor")
         fillResourceBlues(accentResourceBlues)
         loadAccentTables()
@@ -77,7 +76,7 @@ val accentColorPatch = patch(
 
     // After every patch's execute, as the themes do, so each hook here goes after theirs and gets
     // their colour.
-    finalizeBytecode {
+    finalize {
         hookDarkModeAnswer()
         hookColourResolvers(mig = ACCENT_MIG, fds = ACCENT_FDS)
     }
@@ -88,7 +87,7 @@ val accentColorPatch = patch(
  * the class of [BoxDecorationBorderFingerprint]. AMOLED hooks the same builder for its light mode
  * surfaces ([AMOLED_BLOKS_FILL]).
  */
-internal fun BytecodePatchContext.hookBloksFills(target: String = ACCENT_BLOKS_FILL) {
+internal fun hookBloksFills(target: String = ACCENT_BLOKS_FILL) {
     val border = BoxDecorationBorderFingerprint.method
     val resolve = { call: MethodReference -> classDefByOrNull(call.definingClass)?.let { resolveCalled(it, call) } }
     val builders = mutableClassDefBy(border.definingClass).methods.filter { isBoxBuilder(it, border, resolve) }
@@ -207,7 +206,7 @@ private fun trackFillCopies(instruction: Instruction, fills: MutableSet<Int>) {
  * Route six for Bloks text: the colour of each span of Bloks text, such as a profile's bio link,
  * goes through [ACCENT_BLOKS_TEXT] before the span is made, in the builder [isBloksTextBuilder] finds.
  */
-internal fun BytecodePatchContext.hookBloksText() {
+internal fun hookBloksText() {
     val reader = themedColourReader(BoxDecorationBorderFingerprint.method)
     val builders = mutableListOf<Pair<String, Method>>()
     // By the reader's class, which the builder calls (#216).

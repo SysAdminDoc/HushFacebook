@@ -7,9 +7,12 @@ package app.morphe.patches.facebook.layout.theme
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.patchingBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -241,8 +244,8 @@ internal fun selectedTabColourReads(method: Method, colour: MethodReference): Li
  * class stores the provider in the layout's field and reads the colour the same way, so that
  * method, found by the field it writes ([storedProvider]), is the setter the colour is read in.
  */
-internal fun BytecodePatchContext.selectedTabColourHook(): () -> Unit {
-    if (this in hookedContexts) return {}
+internal fun selectedTabColourHook(): () -> Unit {
+    if (patchingBytecode in hookedContexts) return {}
     val layout = classDefByOrNull(TAB_BAR_CONTAINER)
         ?: throw PatchException("$PATCH: this Facebook build has no $TAB_BAR_CONTAINER")
     val isAbstract = { type: String ->
@@ -283,7 +286,7 @@ internal fun BytecodePatchContext.selectedTabColourHook(): () -> Unit {
     if (sites != 1) {
         throw PatchException("$PATCH: expected one place that colours the line's Paint $paint, found $sites in ${lines.map { it.first }}")
     }
-    hookedContexts += this
+    hookedContexts += patchingBytecode
     return {
         readers.forEach { (type, method) ->
             mutableClassDefBy(type).findMutableMethodOf(method).recolourSelectedTab(colour)

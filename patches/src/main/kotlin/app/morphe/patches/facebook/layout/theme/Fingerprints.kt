@@ -13,6 +13,8 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.util.patchingBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -51,7 +53,7 @@ private val fdsColorsTypes = WeakHashMap<BytecodePatchContext, String>()
  * apart: its resolver is a static method on a class of its own, so what's looked for here is the
  * class holding that method ([fdsColourSource]). One class has it, or the lookup fails.
  */
-internal fun BytecodePatchContext.fdsColors(): String = fdsColorsTypes.getOrPut(this) {
+internal fun fdsColors(): String = fdsColorsTypes.getOrPut(patchingBytecode) {
     val found = mutableListOf<String>()
     classDefForEach { classDef ->
         if (!classDef.type.startsWith(EXTENSION_PACKAGE) && fdsColourSource(classDef) != null) found += classDef.type

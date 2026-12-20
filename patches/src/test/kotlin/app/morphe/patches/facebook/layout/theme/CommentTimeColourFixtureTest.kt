@@ -62,8 +62,8 @@ class CommentTimeColourFixtureTest {
         assertTrue("$name: no span takes the colour after the read", span >= 0)
 
         val context = PatchContexts.of(listOf(plugin))
-        context.hookCommentTimeColour()
-        context.hookCommentTimeColour()
+        hookCommentTimeColour()
+        hookCommentTimeColour()
         val method = context.mutableClassDefBy(COMMENT_TIME_PLUGIN).methods.single { it.name == builder.name }
         val patched = method.implementation!!.instructions.toList()
         assertEquals("$name: two instructions added, once", original.size + 2, patched.size)

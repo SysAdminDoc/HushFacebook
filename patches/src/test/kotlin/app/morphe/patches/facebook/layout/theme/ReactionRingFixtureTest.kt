@@ -95,8 +95,8 @@ class ReactionRingFixtureTest {
         assertTrue("$name: the bling bar style reads no ALWAYS_TRANSPARENT", transparent in styleInit)
 
         val context = PatchContexts.of(listOf(component))
-        context.hookReactionRing()
-        context.hookReactionRing()
+        hookReactionRing()
+        hookReactionRing()
         val method = context.mutableClassDefBy(component.type).methods.single {
             it.name == factory.name && it.parameterTypes.map(Any::toString) == factory.parameterTypes.map(Any::toString)
         }
@@ -136,8 +136,8 @@ class ReactionRingFixtureTest {
         val colour = (original[at] as FiveRegisterInstruction).registerD
 
         val context = PatchContexts.of(listOf(bar, pile))
-        context.hookReactionPile()
-        context.hookReactionPile()
+        hookReactionPile()
+        hookReactionPile()
         val method = context.mutableClassDefBy(pile.type).methods.single { it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf("Landroid/content/Context;") }
         val patched = method.implementation!!.instructions.toList()
         assertEquals("$name: two instructions added, once", original.size + 2, patched.size)

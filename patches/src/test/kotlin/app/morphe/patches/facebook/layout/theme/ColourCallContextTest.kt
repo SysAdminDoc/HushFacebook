@@ -44,8 +44,8 @@ class ColourCallContextTest {
             val extension = type("Lapp/morphe/extension/facebook/fixture/Caller;", read)
             val app = PatchContexts.of(listOf(caller, extension))
             assertNotNull(ReferenceIndex.of(app))
-            if (amoled) assertEquals(1, app.rerouteColourCalls(AMOLED_COLOUR_CALLS).getValue(CONTEXT_GET_COLOR))
-            val counts = app.rerouteColourCalls(YOU_COLOUR_CALLS)
+            if (amoled) assertEquals(1, rerouteColourCalls(AMOLED_COLOUR_CALLS).getValue(CONTEXT_GET_COLOR))
+            val counts = rerouteColourCalls(YOU_COLOUR_CALLS)
             val key = if (amoled) AMOLED_COLOUR_CALLS.getValue(CONTEXT_GET_COLOR) else CONTEXT_GET_COLOR
             assertEquals(1, counts.getValue(key))
             assertEquals(1, counts.values.sum())
@@ -69,7 +69,7 @@ class ColourCallContextTest {
                 pool.javaClass.getMethod("addClass\$morphe_patcher", ClassDef::class.java).invoke(pool, added)
                 if (eviction != "kept") ReferenceIndex.drop(app)
                 ReferenceIndex.hasRoom = { eviction == "rebuilt" }
-                val counts = app.rerouteColourCalls(YOU_COLOUR_CALLS)
+                val counts = rerouteColourCalls(YOU_COLOUR_CALLS)
                 // With no room now, only an index the walk itself built or kept is there to answer.
                 ReferenceIndex.hasRoom = { false }
                 assertEquals(eviction, eviction == "full walk", ReferenceIndex.of(app) == null)
@@ -93,9 +93,9 @@ class ColourCallContextTest {
         """)
         val app = PatchContexts.of(listOf(original))
         val before = app.references(original.type)
-        assertEquals(YOU_COLOUR_CALLS.keys.associateWith { 0 }, app.rerouteColourCalls(YOU_COLOUR_CALLS))
+        assertEquals(YOU_COLOUR_CALLS.keys.associateWith { 0 }, rerouteColourCalls(YOU_COLOUR_CALLS))
         assertEquals(before, app.references(original.type))
         assertSame(original, app.classDefBy(original.type))
-        assertEquals(emptyMap<String, Int>(), app.rerouteColourCalls(emptyMap()))
+        assertEquals(emptyMap<String, Int>(), rerouteColourCalls(emptyMap()))
     }
 }

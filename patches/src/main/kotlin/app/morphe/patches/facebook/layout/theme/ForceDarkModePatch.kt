@@ -9,7 +9,6 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 
 /**
  * Facebook's dark mode controller answers dark while the switch is on (#64). Facebook's Settings
@@ -31,7 +30,7 @@ val forceDarkModePatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         hookDarkModeAnswer()
         enableStatus("forceDarkMode")
     }

@@ -229,7 +229,7 @@ class PatchScanFixtureTest {
         assertTrue("${bundle.name}: Bloks anchor visits shrink", loggingClasses < classes.size)
 
         assertEquals("${bundle.name}: AMOLED production counts", counts(AMOLED_COLOUR_CALLS, expectedAmoled),
-            context.rerouteColourCalls(AMOLED_COLOUR_CALLS))
+            rerouteColourCalls(AMOLED_COLOUR_CALLS))
         assertColourOutput(context, expectedAmoled)
         val expectedYou = baseline.colours.map { site ->
             val source = AMOLED_COLOUR_CALLS[site.source] ?: site.source
@@ -239,7 +239,7 @@ class PatchScanFixtureTest {
         val (afterAmoledClasses, afterAmoledSites) = context.colourCandidates(YOU_COLOUR_CALLS)
         assertEquals("${bundle.name}: Material You candidates after AMOLED", expectedYou.toSet(), afterAmoledSites.toSet())
         assertEquals("${bundle.name}: Material You production counts", counts(YOU_COLOUR_CALLS, expectedYou),
-            context.rerouteColourCalls(YOU_COLOUR_CALLS))
+            rerouteColourCalls(YOU_COLOUR_CALLS))
         assertColourOutput(context, expectedYou)
         context.unlockPhotoSave()
         assertPhotoOutput(context, baseline)

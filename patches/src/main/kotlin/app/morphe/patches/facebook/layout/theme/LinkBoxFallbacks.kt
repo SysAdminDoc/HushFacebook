@@ -5,8 +5,8 @@
 package app.morphe.patches.facebook.layout.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -143,7 +143,7 @@ private fun jumpsInto(instructions: List<Instruction>, index: Int): Int {
  * and skips the stand-in, so only the empty-config path takes it. Runs after [hookLinkBoxColour].
  * Answers how many it changed.
  */
-internal fun BytecodePatchContext.hookLinkBoxFallbacks(): Int {
+internal fun hookLinkBoxFallbacks(): Int {
     val owners = mutableSetOf<String>()
     // Only a method hookLinkBoxColour sent to PARSE_LINK_BOX has fallbacks to find (#236).
     classDefForEachReferencing(names = listOf(PARSE_LINK_BOX.substringAfter("->").substringBefore('('))) { classDef ->
@@ -209,7 +209,7 @@ internal fun darkPickReturn(method: Method): Int {
  * theme lists takes the palette's neutral, and the light side stays Facebook's. The chooser lives on
  * the class of [darkCheck], FDS's view resolver. A second call finds the stand-in in place.
  */
-internal fun BytecodePatchContext.hookDarkPick(darkCheck: String) {
+internal fun hookDarkPick(darkCheck: String) {
     val resolver = mutableClassDefBy(darkCheck.substringBefore("->"))
     val picker = darkPicker(resolver.methods)
     val method = resolver.methods.single { it.name == picker.name && it.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, "I", "I") }
