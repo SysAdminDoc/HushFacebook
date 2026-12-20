@@ -13,6 +13,10 @@ import app.morphe.patches.facebook.feed.isStringTable
 import app.morphe.patches.facebook.font.DEFAULT_FROM_STYLE
 import app.morphe.patches.facebook.font.OWN_DEFAULT_FROM_STYLE
 import app.morphe.patches.facebook.font.sendDefaultReads
+import app.morphe.patches.facebook.font.sendLayoutObtains
+import app.morphe.patches.facebook.font.sendLineEdges
+import app.morphe.patches.facebook.font.sendTextLayouts
+import app.morphe.patches.facebook.font.sendTextViews
 import app.morphe.patches.facebook.layout.theme.darkBranchLiterals
 import app.morphe.patches.facebook.media.progressbar.scrubberSeekBar
 import app.morphe.patches.facebook.misc.screenshots.ADD_FLAGS
@@ -60,6 +64,19 @@ class ReadOnlyMethodsTest {
         method.addInstruction(1, "invoke-static { v0 }, $DEFAULT_FROM_STYLE")
         assertEquals(1, method.sendDefaultReads { false })
         assertEquals(OWN_DEFAULT_FROM_STYLE, (method.implementation!!.instructions[1] as ReferenceInstruction).reference.toString())
+    }
+
+    @Test
+    fun `layout and view hooks leave non matching siblings alone`() {
+        val method = MutableMethod(stock)
+        assertEquals(0, method.sendLayoutObtains())
+        assertEquals(false, bodyIsBuilt(method))
+        assertEquals(emptyList<String>(), method.sendTextLayouts())
+        assertEquals(false, bodyIsBuilt(method))
+        assertEquals(0, method.sendLineEdges())
+        assertEquals(false, bodyIsBuilt(method))
+        assertEquals(0, method.sendTextViews())
+        assertEquals(false, bodyIsBuilt(method))
     }
 
     @Test

@@ -12,6 +12,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.readOnly
 
 /**
  * Sends every [OBTAIN_LAYOUT] Facebook makes, the start of each text layout of more than one line,
@@ -49,6 +50,7 @@ internal fun hookLayoutObtains(): Int {
 
 /** Sends each [OBTAIN_LAYOUT] this method makes to its stand-in, one instruction for one. Answers how many. */
 internal fun MutableMethod.sendLayoutObtains(): Int {
+    if (readOnly().implementation?.instructions?.any { layoutCall(it) == OBTAIN_LAYOUT } != true) return 0
     val sites = (implementation ?: return 0).instructions.withIndex()
         .filter { (_, instruction) -> layoutCall(instruction) == OBTAIN_LAYOUT }
     sites.forEach { (index, instruction) ->

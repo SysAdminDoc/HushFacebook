@@ -177,7 +177,7 @@ internal fun equalityChecks(): (MethodReference) -> Boolean {
             call.toString() == OBJECTS_EQUALS || classDefByOrNull(call.definingClass)?.methods?.singleOrNull { method ->
                 method.name == call.name && method.returnType == call.returnType &&
                     method.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
-            }?.let(::isEqualityCheck) == true
+            }?.readOnly()?.let(::isEqualityCheck) == true
         }
     }
 }
@@ -189,7 +189,15 @@ internal fun equalityChecks(): (MethodReference) -> Boolean {
  * whether that typeface is the phone's default, which is what Facebook means by it.
  */
 internal fun MutableMethod.sendDefaultReads(isEquality: (MethodReference) -> Boolean): Int {
-    if (readOnly().implementation?.instructions?.any { defaultRead(it) != null } != true) return 0
+    // Keep comparison-only reads in the original body, including the line table.
+    // Find the edit indices on the mutable body only after a real use is found.
+    val scan = readOnly()
+    val code = scan.implementation?.instructions ?: return 0
+    val needsEdit = code.withIndex().any { (index, instruction) ->
+        val read = defaultRead(instruction) ?: return@any false
+        read !in DEFAULT_TYPEFACES || !scan.onlyCompared(index, isEquality)
+    }
+    if (!needsEdit) return 0
     val sites = (implementation ?: return 0).instructions.withIndex()
         .mapNotNull { (index, instruction) -> defaultRead(instruction)?.let { Triple(index, instruction, it) } }
         .filterNot { (index, _, read) -> read in DEFAULT_TYPEFACES && onlyCompared(index, isEquality) }
@@ -236,6 +244,7 @@ internal fun hookTextLayouts(): List<String> {
 
 /** Sends each of [LAYOUT_CALLS] this method makes to the extension's stand-in. Answers the calls sent. */
 internal fun MutableMethod.sendTextLayouts(): List<String> {
+    if (readOnly().implementation?.instructions?.any { layoutCall(it) != null } != true) return emptyList()
     val sites = (implementation ?: return emptyList()).instructions.withIndex()
         .mapNotNull { (index, instruction) -> layoutCall(instruction)?.let { Triple(index, instruction, it) } }
     sites.forEach { (index, instruction, call) ->
@@ -265,6 +274,7 @@ internal fun hookLineHeights(): Int {
 
 /** Sends each write of [LINE_EDGES] in this method to the extension's stand-in. Answers how many. */
 internal fun MutableMethod.sendLineEdges(): Int {
+    if (readOnly().implementation?.instructions?.any { lineEdgeWrite(it) != null } != true) return 0
     val sites = (implementation ?: return 0).instructions.withIndex()
         .mapNotNull { (index, instruction) -> lineEdgeWrite(instruction)?.let { Triple(index, instruction as TwoRegisterInstruction, it) } }
     sites.forEach { (index, write, edge) ->
@@ -297,6 +307,13 @@ internal fun hookTextViews(): Int {
  * many.
  */
 internal fun MutableMethod.sendTextViews(): Int {
+    var inflated = false
+    val found = readOnly().implementation?.instructions?.any { instruction ->
+        val used = inflated && instruction.opcode == Opcode.MOVE_RESULT_OBJECT
+        inflated = makesView(instruction)
+        used || builtTextView(instruction) != null
+    }
+    if (found != true) return 0
     val instructions = (implementation ?: return 0).instructions.toList()
     val sites = instructions.withIndex().mapNotNull { (index, instruction) ->
         builtTextView(instruction)?.let { register -> index to handOver(register, OWN_TEXT_VIEW) }

@@ -9,6 +9,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.util.bodyIsBuilt
 import app.morphe.patches.facebook.menu.hideMenuPromotionsPatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -634,6 +635,22 @@ class OwnFontHookTest {
         ),
     ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
 
+    @Test
+    fun `checking only the identity of the default keeps the original method body`() {
+        val original = staticMethod(
+            "Lfixture/Unchanged;", registers = 2, params = listOf(TYPEFACE), body = """
+                sget-object v0, $TYPEFACE->DEFAULT:$TYPEFACE
+                if-eq p0, v0, :done
+                const/4 p0, 0x0
+                :done
+                return-object p0
+            """,
+        )
+        val method = MutableMethod(ImmutableMethod.of(original))
+        assertEquals(0, method.sendDefaultReads { false })
+        assertEquals(false, bodyIsBuilt(method))
+    }
+
     /**
      * A field read whose every use compares it with another typeface, by equals or by identity,
      * stays Android's, so the check still asks whether a typeface is the phone's default. Litho's
@@ -738,8 +755,11 @@ class OwnFontHookTest {
             return v0
         """))
         val context = PatchContexts.of(listOf(robotoClass(type, method), equality, keeper))
+        val comparison = context.mutableClassDefBy(equality.type).methods.single()
+        assertEquals(false, bodyIsBuilt(comparison))
         val isEquality = equalityChecks()
         assertEquals(listOf(true, false, false, true, false), listOf(0, 4, 7, 10, 13).map { method.onlyCompared(it, isEquality) })
+        assertEquals("only the signature and comparison are needed", false, bodyIsBuilt(comparison))
         assertEquals("the reads handed to the builder, the keeper and a method this build hasn't got", 3, hookDefaultTypefaces())
         val body = context.mutableClassDefBy(type).methods.single().implementation!!.instructions.toList()
         assertEquals(listOf("$TYPEFACE->DEFAULT:$TYPEFACE", "$TYPEFACE->DEFAULT:$TYPEFACE"), body.mapNotNull(::defaultRead))
@@ -1148,6 +1168,23 @@ class OwnFontHookTest {
             ImmutableMethodImplementation(2, emptyList(), null, null),
         ),
     ).apply { addInstructionsWithLabels(0, smali.trimIndent()) }
+
+    @Test
+    fun `an inflater call with a discarded result does not require a mutable body`() {
+        val original = staticMethod(
+            "Lfixture/Unused;", registers = 5, params = emptyList(), body = """
+                const/4 v0, 0x0
+                const/4 v1, 0x0
+                const/4 v2, 0x0
+                const/4 v3, 0x0
+                invoke-virtual { v0, v1, v2, v3 }, $CREATE_VIEW
+                return-object v1
+            """,
+        )
+        val method = MutableMethod(ImmutableMethod.of(original))
+        assertEquals(0, method.sendTextViews())
+        assertEquals(false, bodyIsBuilt(method))
+    }
 
     /** Builds a Button, an EditText by range and an ImageView, and asks an inflater for a view twice. */
     private fun rows(type: String) = MutableMethod(
