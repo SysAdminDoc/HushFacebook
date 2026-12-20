@@ -499,6 +499,7 @@ internal val heldInsertsPatch = patch {
     executeBytecode {
         val (sites, parts) = heldInsertSites()
         val dropped = droppedLayoutSite()
+        guardMediaFetcherAttach()
         mutableClassDefBy(parts.holder).methods.add(laidOutHelper(parts))
         // The last place in each method first, so the earlier places' indexes still hold.
         for ((method, inMethod) in sites.groupBy { it.method }) {

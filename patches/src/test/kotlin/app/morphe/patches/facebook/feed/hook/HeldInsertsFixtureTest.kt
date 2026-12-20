@@ -8,6 +8,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.util.ControlFlow
+import app.morphe.util.RegisterLiveness
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -89,10 +90,30 @@ class HeldInsertsFixtureTest {
 
                 val before = site.method.body()
                 val commitBefore = drop.method.body()
+
+                // #755: Litho can attach the same row after its media fetcher has closed.
+                // Of the two attach callbacks, only one checked for CLOSED before subscribing.
+                val fetchers = FixtureDex.classesHolding(bundle, "Calling method of closed() fetcher")
+                val register = fetchers.flatMap { it.methods }.single { method ->
+                    method.parameterTypes.size == 1 && method.returnType == "V" &&
+                        method.implementation?.instructions?.any {
+                            it.call() == "Ljava/util/concurrent/CopyOnWriteArrayList;->add(Ljava/lang/Object;)Z"
+                        } == true
+                }
+                val attach = FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it == register } }) {
+                    it.name == "invoke" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Object;" &&
+                        it.implementation?.instructions?.count { ins -> ins.call() == register.toString() } == 2
+                }.single()
+                val callback = FixtureDex.classes(bundle, setOf(attach.definingClass)).getValue(attach.definingClass)
                 val context = PatchContexts.of(
-                    (owners.filter { it.type != holderType } + holder + tree + dropOwners).distinctBy { it.type },
+                    (owners.filter { it.type != holderType } + holder + tree + dropOwners + fetchers + callback)
+                        .distinctBy { it.type },
                 )
                 heldInsertsPatch.execute(context)
+                val rebound = context.mutableClassDefBy(attach.definingClass).methods.single {
+                    it.name == attach.name && it.parameterTypes.isEmpty() && it.returnType == attach.returnType
+                }
+                checkMediaAttach(name, register, attach, rebound)
 
                 // The helper: static, takes the holder, and reads the tree, both specs, both layouts
                 // and the layout's size test, which never compares the accessibility state.
@@ -160,5 +181,39 @@ class HeldInsertsFixtureTest {
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    private fun checkMediaAttach(name: String, register: Method, attach: Method, patched: Method) {
+        val original = attach.body()
+        val code = patched.body()
+        val call = original.indices.single {
+            original[it].call() == register.toString() && original[it - 3].opcode != Opcode.IF_EQ
+        }
+        val guard = code.subList(call, call + 3)
+        assertEquals("$name: a recycled row must check for CLOSED before adding a listener",
+            listOf(Opcode.IGET_OBJECT, Opcode.SGET_OBJECT, Opcode.IF_EQ), guard.map { it.opcode })
+        assertEquals("$name: compare the fetcher's own status and CLOSED sentinel",
+            register.body().subList(2, 4).map { it.call() }, guard.take(2).map { it.call() })
+        val status = guard[0] as TwoRegisterInstruction
+        val closed = guard[1] as OneRegisterInstruction
+        val branch = guard[2] as TwoRegisterInstruction
+        assertEquals("$name: check the registering fetcher", original[call].registers().first(), status.registerB)
+        assertEquals(listOf(status.registerA, closed.registerA), listOf(branch.registerA, branch.registerB))
+        val live = RegisterLiveness.of(attach).liveInto(call)
+        assertTrue("$name: preserve the listener and cleanup arguments",
+            branch.registerA != branch.registerB && branch.registerA !in live && branch.registerB !in live)
+        val before = ControlFlow.of(attach)
+        val after = ControlFlow.of(patched)
+        assertEquals("$name: open registers, closed skips only registration and still builds the detach callback",
+            setOf(call + 3, call + 4), after.normal[call + 2].toSet())
+        assertEquals(original.size + 3, code.size)
+        for (i in original.indices) {
+            val moved = if (i < call) i else i + 3
+            assertEquals("$name: instruction $i", original[i].opcode, code[moved].opcode)
+            assertEquals("$name: reference $i", original[i].call(), code[moved].call())
+            assertEquals("$name: arguments $i", original[i].registers(), code[moved].registers())
+            assertEquals("$name: preserve every switch case and cleanup path from $i",
+                before.normal[i].map { if (it <= call) it else it + 3 }, after.normal[moved])
+        }
     }
 }
