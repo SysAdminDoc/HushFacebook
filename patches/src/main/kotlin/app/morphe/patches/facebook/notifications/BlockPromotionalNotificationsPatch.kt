@@ -4,10 +4,11 @@
  */
 package app.morphe.patches.facebook.notifications
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -17,7 +18,6 @@ import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
@@ -43,7 +43,7 @@ val blockPromotionalNotificationsPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val post = trayPost(PATCH)
         mutableClassDefBy(TRAY_MANAGER).findMutableMethodOf(post.method).postNothingWhenBlocked(post.notification)
         // The settings row Mark all notifications as read runs the ⋯ menu's own action (D#338).
@@ -60,7 +60,7 @@ internal class TrayPost(val method: Method, val notification: Field)
  * naming what this build lacks. Block promotional notifications goes first in it, and so does
  * Leave calls and chats to Messenger, for the chats Facebook posts there.
  */
-internal fun BytecodePatchContext.trayPost(patch: String): TrayPost {
+internal fun trayPost(patch: String): TrayPost {
     val manager = classDefByOrNull(TRAY_MANAGER)
         ?: throw PatchException("$patch: $TRAY_MANAGER isn't in this build")
     val posts = manager.methods.filter(::isPostMethod)
@@ -92,7 +92,7 @@ internal fun BytecodePatchContext.trayPost(patch: String): TrayPost {
 internal fun MutableMethod.postNothingWhenBlocked(notification: Field, hook: String = BLOCK, patch: String = PATCH) {
     requireLocals(patch, 1)
     val builder = parameterRegister(BUILDER_PARAMETER)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, $builder

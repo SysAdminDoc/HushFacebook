@@ -89,8 +89,8 @@ class PushDiagnosticsShapesTest {
 
     @Test fun `a branch to the Boolean return visits the observer and preserves false`() {
         val context = PatchContexts.of(server())
-        val anchors = context.findRegistrationAnchors()
-        context.applyRegistrationAnchors(anchors)
+        val anchors = findRegistrationAnchors()
+        applyRegistrationAnchors(anchors)
         val code = context.mutableClassDefBy(validator).methods.single().pushCode()
         val branch = code.single { it.opcode == Opcode.GOTO } as BuilderOffsetInstruction
         val target = branch.target.location.index
@@ -102,14 +102,14 @@ class PushDiagnosticsShapesTest {
 
     @Test fun `a callback without typed validation cannot claim registration success`() {
         val context = PatchContexts.of(server(typed = false))
-        assertThrows(PatchException::class.java) { context.findRegistrationAnchors() }
+        assertThrows(PatchException::class.java) { findRegistrationAnchors() }
         assertFalse(context.mutableClassDefBy(validator).methods.single().pushCode().any { it.pushCall?.definingClass == PUSH_DIAGNOSTICS })
     }
 
     @Test fun `a wide prefix uses the route parameter register rather than p3`() {
         val context = PatchContexts.of(server(widePrefix = true))
-        val anchors = context.findRegistrationAnchors()
-        context.applyRegistrationAnchors(anchors)
+        val anchors = findRegistrationAnchors()
+        applyRegistrationAnchors(anchors)
         val code = context.mutableClassDefBy(validator).methods.single().pushCode()
         val call = code.indexOfFirst { it.pushCall?.definingClass == PUSH_DIAGNOSTICS }
         val moved = code[call - 1] as TwoRegisterInstruction
@@ -119,7 +119,7 @@ class PushDiagnosticsShapesTest {
 
     @Test fun `a reused route register is refused before any observer is installed`() {
         val context = PatchContexts.of(server(clobberedRoute = true))
-        assertThrows(PatchException::class.java) { context.findRegistrationAnchors() }
+        assertThrows(PatchException::class.java) { findRegistrationAnchors() }
         assertFalse(context.mutableClassDefBy(registrar).methods.flatMap { it.pushCode() }.any { it.pushCall?.definingClass == PUSH_DIAGNOSTICS })
     }
 

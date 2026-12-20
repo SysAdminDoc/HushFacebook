@@ -5,8 +5,10 @@
 package app.morphe.patches.facebook.notifications
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.FACEBOOK_APPLICATION
@@ -21,7 +23,6 @@ import app.morphe.patches.facebook.misc.settings.MAIN_TAB_ACTIVITY
 import app.morphe.patches.facebook.misc.settings.compressedCodeRefusal
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.namedRegisters
 import app.morphe.util.returnEarly
@@ -60,7 +61,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$EVIDENCE: $why
 private fun Method.parameters() = parameterTypes.map(CharSequence::toString)
 private fun MethodReference.matches(method: Method) = definingClass == method.definingClass && name == method.name &&
     returnType == method.returnType && parameterTypes.map(CharSequence::toString) == method.parameters()
-private fun BytecodePatchContext.enumWith(type: String, names: Set<String>): Boolean {
+private fun enumWith(type: String, names: Set<String>): Boolean {
     val owner = classDefByOrNull(type) ?: return false
     return owner.superclass == ENUM && names.all { name -> owner.methods.any { it.name == "<clinit>" && it.hasString(name) } }
 }
@@ -69,7 +70,7 @@ internal data class PushReturn(val index: Int, val value: Int, val scratch: Int)
 internal data class RegistrationAnchors(val callback: Method, val failure: Method, val result: Method, val returns: List<PushReturn>)
 
 /** Follow the kept callback into its typed Boolean validation, never treat the callback name as acceptance. */
-internal fun BytecodePatchContext.findRegistrationAnchors(): RegistrationAnchors {
+internal fun findRegistrationAnchors(): RegistrationAnchors {
     val candidates = mutableListOf<Method>()
     classDefForEachReferencing(strings = listOf("FacebookPushServerRegistrar")) { owner -> candidates += owner.methods.filter {
         it.name == "onRegisterPushTokenSucceeded" && it.returnType == "V" && it.parameterTypes.size == 4 &&
@@ -107,7 +108,7 @@ internal fun BytecodePatchContext.findRegistrationAnchors(): RegistrationAnchors
     return RegistrationAnchors(callback, failure, result, returns)
 }
 
-internal fun BytecodePatchContext.applyRegistrationAnchors(anchor: RegistrationAnchors) {
+internal fun applyRegistrationAnchors(anchor: RegistrationAnchors) {
     val result = mutableClassDefBy(anchor.result.definingClass).findMutableMethodOf(anchor.result)
     val route = anchor.result.parameterRegisterNumber(3)
     anchor.returns.asReversed().forEach { (index, value, scratch) ->
@@ -122,7 +123,7 @@ internal fun BytecodePatchContext.applyRegistrationAnchors(anchor: RegistrationA
 }
 
 internal data class MqttAnchor(val method: Method, val write: Int, val receiver: Int, val state: Int)
-internal fun BytecodePatchContext.findMqttAnchor(): MqttAnchor {
+internal fun findMqttAnchor(): MqttAnchor {
     val method = classDefByOrNull(MQTT_DELEGATE)?.methods?.singleOrNull {
         it.returnType == "V" && it.parameters() == listOf(MQTT_DELEGATE) && AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.hasString("[state_machine] ") && it.pushCode().any { instruction ->
@@ -141,13 +142,13 @@ internal fun BytecodePatchContext.findMqttAnchor(): MqttAnchor {
     return MqttAnchor(method, write.index, instruction.registerB, instruction.registerA)
 }
 
-internal fun BytecodePatchContext.applyMqttAnchor(anchor: MqttAnchor) {
+internal fun applyMqttAnchor(anchor: MqttAnchor) {
     mutableClassDefBy(MQTT_DELEGATE).findMutableMethodOf(anchor.method).addInstruction(anchor.write + 1,
         "invoke-static { v${anchor.receiver}, v${anchor.state} }, $PUSH_DIAGNOSTICS->mqttState(Ljava/lang/Object;$ENUM)V")
 }
 
 internal data class GatewayAnchors(val ready: Method, val readyAfter: Int, val closed: Method, val closedAfter: Int)
-internal fun BytecodePatchContext.findGatewayAnchors(): GatewayAnchors {
+internal fun findGatewayAnchors(): GatewayAnchors {
     val owner = classDefByOrNull(GATEWAY_HANDLER) ?: refuse("no kept FBNS gateway stream handler")
     if (owner.methods.none { it.name == "getStreamName" && it.parameters().isEmpty() && it.returnType == "Ljava/lang/String;" }) {
         refuse("no kept gateway route getter")
@@ -203,7 +204,7 @@ internal fun BytecodePatchContext.findGatewayAnchors(): GatewayAnchors {
     return GatewayAnchors(ready, write + 1, closed, swap + 2)
 }
 
-internal fun BytecodePatchContext.applyGatewayAnchors(anchor: GatewayAnchors) {
+internal fun applyGatewayAnchors(anchor: GatewayAnchors) {
     val owner = mutableClassDefBy(GATEWAY_HANDLER)
     owner.findMutableMethodOf(anchor.ready).addInstruction(anchor.readyAfter,
         "invoke-static/range { p0 .. p0 }, $PUSH_DIAGNOSTICS->gatewayReady(Ljava/lang/Object;)V")
@@ -211,7 +212,7 @@ internal fun BytecodePatchContext.applyGatewayAnchors(anchor: GatewayAnchors) {
         "invoke-static/range { p0 .. p0 }, $PUSH_DIAGNOSTICS->gatewayClosed(Ljava/lang/Object;)V")
 }
 
-internal fun BytecodePatchContext.findFcmReceipt(): Method = classDefByOrNull(FCM_LISTENER)?.methods?.singleOrNull {
+internal fun findFcmReceipt(): Method = classDefByOrNull(FCM_LISTENER)?.methods?.singleOrNull {
     it.returnType == "V" && it.parameters() == listOf("Lcom/google/firebase/messaging/RemoteMessage;") &&
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.hasString("FcmMessageProcessorUtil.processMessage") &&
         it.hasString("PushProcessor.onFcmPushReceived")
@@ -220,8 +221,8 @@ internal fun BytecodePatchContext.findFcmReceipt(): Method = classDefByOrNull(FC
 /** Always included by settings, with no visible patch or toggle. A missing observer group stays unavailable. */
 internal val pushDiagnosticsPatch = patch {
     dependsOn(facebookExtensionPatch)
-    executeBytecode {
-        if (compressedCodeRefusal(classDefByOrNull(FACEBOOK_APPLICATION) != null, classDefByOrNull(MAIN_TAB_ACTIVITY)) != null) return@executeBytecode
+    execute {
+        if (compressedCodeRefusal(classDefByOrNull(FACEBOOK_APPLICATION) != null, classDefByOrNull(MAIN_TAB_ACTIVITY)) != null) return@execute
         fun <T> observe(status: String, find: () -> T, apply: (T) -> Unit) {
             val enabled = mutableClassDefBy(PUSH_DIAGNOSTICS).methods.singleOrNull {
                 it.name == status && it.returnType == "Z" && it.parameterTypes.isEmpty()

@@ -48,10 +48,10 @@ class PushDiagnosticsFixtureTest {
                 val enums = FixtureDex.classes(bundle, enumTypes)
                 val context = PatchContexts.of((registrars + kept.values + enums.values + ExtensionDex.classDef(PUSH_DIAGNOSTICS))
                     .distinctBy { it.type })
-                val registration = context.findRegistrationAnchors()
-                val transport = context.findMqttAnchor()
-                val gateway = context.findGatewayAnchors()
-                val receipt = context.findFcmReceipt()
+                val registration = findRegistrationAnchors()
+                val transport = findMqttAnchor()
+                val gateway = findGatewayAnchors()
+                val receipt = findFcmReceipt()
                 assertTrue("$label: server result cast", registration.result.pushCode().any {
                     it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == REGISTER_RESULT
                 })

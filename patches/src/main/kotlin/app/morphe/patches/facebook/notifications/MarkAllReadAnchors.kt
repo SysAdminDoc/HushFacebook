@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.notifications
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -50,7 +51,7 @@ internal fun madeFromNothing(classDef: ClassDef): Boolean =
  * mark-all ([isMarkAll]) that can be made from nothing, and a Context-to-session lookup. Changes
  * nothing.
  */
-internal fun BytecodePatchContext.findMarkAllReadAnchors(patch: String): MarkAllReadAnchors {
+internal fun findMarkAllReadAnchors(patch: String): MarkAllReadAnchors {
     val found = classDefByStrings(MARK_ALL_CLICK, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter(::isMarkAll).map { classDef to it } }
@@ -66,7 +67,7 @@ internal fun BytecodePatchContext.findMarkAllReadAnchors(patch: String): MarkAll
  * Fills MarkAllRead's stubs. Each uses only its parameter registers: the mark-all stub builds the
  * controller in its spare parameter, since its empty body has no local to borrow.
  */
-internal fun BytecodePatchContext.fillMarkAllRead(anchors: MarkAllReadAnchors) {
+internal fun fillMarkAllRead(anchors: MarkAllReadAnchors) {
     val extension = mutableClassDefBy(MARK_ALL_READ)
     fun stub(name: String, parameters: List<String>, answer: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == answer && AccessFlags.STATIC.isSet(it.accessFlags) &&
