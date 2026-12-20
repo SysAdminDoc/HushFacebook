@@ -1592,6 +1592,12 @@ public class TabBarScrollAwayTest {
             shadowOf(Looper.getMainLooper()).idle();
             int expected = rebind ? 2289 : initial - 60;
             assertEquals(Arrays.asList(expected), heights);
+            if (rejectFirst) {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16));
+                list.getViewTreeObserver().dispatchOnGlobalLayout();
+                shadowOf(Looper.getMainLooper()).idle();
+                assertEquals("the pending retry already owns this height", Arrays.asList(expected), heights);
+            }
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
             assertEquals(rejectFirst ? Arrays.asList(expected, expected) : Arrays.asList(expected), heights);
             list.getViewTreeObserver().dispatchOnGlobalLayout();

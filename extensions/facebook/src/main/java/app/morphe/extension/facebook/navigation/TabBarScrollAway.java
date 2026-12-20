@@ -490,11 +490,13 @@ public final class TabBarScrollAway {
                         }
                         boolean queued = resizeRequest.test(root, fit);
                         if (!queued && scope == captured && requested == fit) {
-                            requested = 0;
-                            // A bind can precede the state queue. Allow a full frame before retrying once.
-                            if (retry) list.postDelayed(() -> {
-                                if (scope == captured) measure(false);
-                            }, 32L);
+                            // Keep this height reserved until the one retry. Another layout can
+                            // arrive before the state queue has accepted the new section.
+                            if (!retry || !list.postDelayed(() -> {
+                                if (scope != captured || requested != fit) return;
+                                requested = 0;
+                                measure(false);
+                            }, 32L)) requested = 0;
                         }
                         Logger.printDebug(() -> "Top bars: Reels layout changed from " + height + " to " + fit
                                 + ", requested new rows " + queued);
