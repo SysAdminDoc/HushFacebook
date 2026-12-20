@@ -382,7 +382,7 @@ public final class TabSlide {
                 int delta = pager.getScrollX() - startScroll;
                 if (delta == 0 && marked == null && !settling) return;
                 int direction = Integer.signum(delta);
-                int next = from + (scale(pager, true) < 0 ? -direction : direction);
+                int stepInRow = scale(pager, true) < 0 ? -direction : direction;
                 // Facebook can put space between pages. Measure to the next page's actual
                 // position, even when it only joined the pager after the first move.
                 int span = Integer.MAX_VALUE;
@@ -392,14 +392,20 @@ public final class TabSlide {
                     if (step >= pager.getWidth() / 2) span = Math.min(span, step);
                 }
                 if (span == Integer.MAX_VALUE) span = pager.getWidth();
-                if (delta == 0 || Math.abs(delta) >= span || next < 0 || next >= tabs.size()) {
+                if (span <= 0) return;
+                // A second swipe can cross the page boundary between two draws. Keep the
+                // distance already covered on the new page, even after the finger lifts.
+                int crossed = Math.abs(delta) / span;
+                int anchor = from + stepInRow * crossed;
+                if (anchor >= 0 && anchor < tabs.size()) {
+                    from = anchor;
+                    startScroll += direction * crossed * span;
+                    delta %= span;
+                }
+                int next = from + stepInRow;
+                if (delta == 0 || next < 0 || next >= tabs.size() || anchor != from) {
                     unmark();
                     if (settling) reset();
-                    else if (Math.abs(delta) >= span && next >= 0 && next < tabs.size()) {
-                        // A page can finish landing under the second finger before it moves.
-                        from = next;
-                        startScroll += direction * span;
-                    }
                     return;
                 }
                 if (!tabs.get(from).isAttachedToWindow() || !tabs.get(next).isAttachedToWindow()) {

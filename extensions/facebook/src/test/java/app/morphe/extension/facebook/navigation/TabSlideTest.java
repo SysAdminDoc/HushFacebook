@@ -250,6 +250,23 @@ public class TabSlideTest {
     }
 
     @Test
+    public void aFastSecondSwipeCanSkipTheFrameAtThePageBoundary() {
+        ViewPager pager = settlingPager();
+        View row = (View) tabs.get(0).getParent();
+        touch(MotionEvent.ACTION_DOWN, 350, 300);
+        touch(MotionEvent.ACTION_MOVE, 210, 300);
+        touch(MotionEvent.ACTION_UP, 210, 300);
+        scroll(pager, 520);
+        assertNotNull(TabSlide.highlight(row));
+        assertEquals(180, TabSlide.highlight(row).area.centerX());
+        scroll(pager, 680);
+        assertEquals(220, TabSlide.highlight(row).area.centerX());
+        scroll(pager, 800);
+        assertNull(TabSlide.highlight(row));
+        assertTrue(clicked.isEmpty());
+    }
+
+    @Test
     public void aSwipeBackOnThePageCanTurnAroundWithoutMovingToAnotherTab() {
         ViewPager pager = tabPager();
         View row = (View) tabs.get(0).getParent();
