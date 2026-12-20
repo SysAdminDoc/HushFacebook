@@ -236,11 +236,11 @@ class FeedVideoAloneFixtureTest {
                 val classes = (listOf(warionOwner, entryOwner, fetchOwner, loaderOwner, fragment, sourceOwner, dataSource, listOwner, params,
                     videosOwner, ExtensionDex.classDef(FEED_VIDEO_ALONE)) + pageOwners + nameHolders).distinctBy { it.type }
                 // Positive control: Clean up Reels refuses when the opening hooks it rests on aren't in.
-                val unhooked = assertThrows(PatchException::class.java) { PatchContexts.of(classes).keepFeedVideosAlone() }
+                val unhooked = assertThrows(PatchException::class.java) { PatchContexts.of(classes).run { keepFeedVideosAlone() } }
                 assertTrue("$name: ${unhooked.message}", unhooked.message.orEmpty().contains("doesn't tell the extension"))
                 val context = PatchContexts.of(classes)
                 hookFeedVideoOpening()
-                context.keepFeedVideosAlone()
+                keepFeedVideosAlone()
 
                 val listed = context.mutableClassDefBy(listOwner.type).methods.single { it.sameAs(list) }.code()
                 // A params parameter past v15 is copied into a local for the call first.

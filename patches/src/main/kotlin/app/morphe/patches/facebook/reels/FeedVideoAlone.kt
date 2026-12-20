@@ -8,7 +8,6 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
@@ -461,7 +460,7 @@ internal fun isListBuilder(method: Method, paramsType: String): Boolean =
     listBuilderShape(method, paramsType) && loadingPageRead(method, paramsType) != null
 
 /** The one reels list builder naming [LOADING_PAGE], as a literal or through a string table, for its read. */
-private fun BytecodePatchContext.listBuilder(paramsType: String): MutableMethod {
+private fun listBuilder(paramsType: String): MutableMethod {
     // Read only; the one builder is looked up again below to be hooked.
     val found = methodsNaming(LOADING_PAGE) { listBuilderShape(it, paramsType) }
         .filter { loadingPageRead(it.readOnly(), paramsType) != null }
@@ -808,7 +807,7 @@ private fun calls(instruction: Instruction, hook: String) =
  * mores and the data source's seed check, and fills the extension's origin stub. Refuses unless each
  * anchor finds one method and [feedVideoOpeningPatch] has hooked the Warion step and the entry.
  */
-internal fun BytecodePatchContext.keepFeedVideosAlone() {
+internal fun keepFeedVideosAlone() {
     val (warion, entry, origin) = findFeedVideoOpening(PATCH)
     if (!calls(warion.getInstruction(0), FEED_VIDEO_TAPPED) || !calls(entry.getInstruction(origin.index), VIEWER_OPENING)) {
         throw PatchException("$PATCH: a feed video opening doesn't tell the extension, see the warning before this")

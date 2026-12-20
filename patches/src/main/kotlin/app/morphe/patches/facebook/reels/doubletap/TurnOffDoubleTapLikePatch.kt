@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.reels.doubletap
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
@@ -24,7 +23,6 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -60,7 +58,7 @@ val turnOffDoubleTapLikePatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Every anchor of every hook is found, every reader that would refuse the gesture-view hook
         // is checked, and SettingsStatus is confirmed to carry the switch's own method, before either
         // hook changes a single instruction. A build that fails anywhere in the find phase is refused
@@ -210,7 +208,7 @@ private class FeedPhotoAnchors(val like: Method, val listener: Method)
  * Home's photos: the double-tap listener their components share answers no double tap, and the
  * feed's double-tap like helper holds its like back. Finds both; changes neither.
  */
-private fun BytecodePatchContext.findFeedPhotoAnchors(): FeedPhotoAnchors {
+private fun findFeedPhotoAnchors(): FeedPhotoAnchors {
     // From 586 the helper asks a string table for the haptic's name instead of loading it, so the
     // table's callers count too.
     val helpers = methodsNaming(FEED_LIKE_HAPTIC) { it.implementation != null }.map { it.definingClass }.distinct()

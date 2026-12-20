@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.reels
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
@@ -64,7 +63,7 @@ private const val VIDEO_STORY = "Lcom/facebook/graphql/model/GraphQLStory;"
  * Native Saved skips the channel check. After the viewer's double-tap guard, its context, session
  * and payload are still together. Only suppress the viewer if the dashboard took this very video.
  */
-internal fun BytecodePatchContext.keepNativeSavedVideosInPlayer() {
+internal fun keepNativeSavedVideosInPlayer() {
     fun missing(what: String): Nothing = throw PatchException("$PATCH: couldn't identify $what for native Saved")
     fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
     fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference

@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -95,7 +94,7 @@ private fun Instruction.iteratorCall(name: String): Int? {
  * unless the shared factory has the four proven callers, each with one such walk over the same
  * enum, and a free local for the answer. No component or aligned-list entry exists at that point.
  */
-internal fun BytecodePatchContext.hideReelSaveButton() {
+internal fun hideReelSaveButton() {
     val factories = methodsNaming(WHATSAPP_BUTTON_ID) { holdsString(it, SIDEBAR) && holdsString(it, SHORTS_SIDEBAR) }
     val factory = factories.singleOrNull()
         ?: throw PatchException("$PATCH: expected one shared sidebar factory naming $WHATSAPP_BUTTON_ID, found ${factories.size}")

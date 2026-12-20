@@ -85,10 +85,10 @@ class ReelCommentButtonFixtureTest {
                 val owners = FixtureDex.classes(bundle, setOf(builder.definingClass) + helpers.map { it.definingClass })
                 val classes = (owners.values + button + factoryClass).distinctBy { it.type }
                 assertThrows("$name: no factory must refuse the patch", PatchException::class.java) {
-                    PatchContexts.of(classes.filter { it.type != factoryClass.type }).showReelCommentButton()
+                    PatchContexts.of(classes.filter { it.type != factoryClass.type }).run { showReelCommentButton() }
                 }
                 val context = PatchContexts.of(classes)
-                context.showReelCommentButton()
+                showReelCommentButton()
                 // 589's builder and factory read no key and leave the answer to the helper they share,
                 // so they stay as they are.
                 val (gated, left) = listOf(builder, factory).partition { commentGateReads(it, alternate!!).isNotEmpty() }

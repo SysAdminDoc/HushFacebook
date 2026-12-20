@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
@@ -255,7 +254,7 @@ private fun hookSpeakerStays(site: SpeakerSite, slot: Int) {
  * [footer] is where the corner builds it and [controls] where the video controls do. Everything is
  * read before anything is written, so a build this refuses is left as Facebook has it.
  */
-internal fun BytecodePatchContext.moveReelSpeakerAboveMenu(footer: SpeakerSite, controls: SpeakerSite?) {
+internal fun moveReelSpeakerAboveMenu(footer: SpeakerSite, controls: SpeakerSite?) {
     val toggles = classDefByStrings(SOUND_TOGGLE_STRING, StringComparisonType.EQUALS)
         .map { it.type }.filterNot { it.startsWith(EXTENSION_PACKAGE) }.toSet()
     val builder = footer.method.code()[footer.build.call].calledMethod()!!

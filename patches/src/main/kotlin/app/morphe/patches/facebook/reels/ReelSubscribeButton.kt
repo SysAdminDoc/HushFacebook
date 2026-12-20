@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.reels
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
@@ -438,7 +437,7 @@ private fun slotHook(slot: PillSlot, descriptor: String) = PillHook(slot.method,
  * shared builder are each found once with the owner check, the fan builder is found once, and each
  * builder's pill lands in at least one slot.
  */
-internal fun BytecodePatchContext.hideSubscribePill() {
+internal fun hideSubscribePill() {
     val ownerChecks = mutableMapOf<String, Boolean>()
     val isOwnerCheck = { call: MethodReference ->
         ownerChecks.getOrPut(call.toString()) { resolve(call)?.let(::isSubscribeOwnerCheck) == true }

@@ -8,7 +8,6 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
@@ -1073,7 +1072,7 @@ internal fun captionBlockSkip(method: Method, block: Int, flow: ControlFlow = Co
  * The reel caption's render: the one method naming [CAPTION_RENDER] that adds its caption a date row,
  * mutable, in its class.
  */
-internal fun BytecodePatchContext.captionRender(): MutableMethod {
+internal fun captionRender(): MutableMethod {
     val renders = classDefByStrings(CAPTION_RENDER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { classDef -> classDef.methods.filter { captionDateReads(it.readOnly()).isNotEmpty() }.map { classDef.type to it } }
@@ -1132,7 +1131,7 @@ internal fun captionOpenTest(method: Method, above: Int, skip: Int, flow: Contro
  * the start of each row no switch guards (589), and hands it the open flag tested above each one
  * ([CAPTION_DATE_OPEN]).
  */
-internal fun BytecodePatchContext.dropCaptionDate() {
+internal fun dropCaptionDate() {
     val method = captionRender()
     val owner = method.definingClass
     val gates = captionDateGates(method)
@@ -1253,7 +1252,7 @@ internal fun captionDateScratch(method: Method, at: Int, liveness: RegisterLiven
  * Hands the words of each caption date row's formatter to [CAPTION_DATE_TEXT] with the time they were
  * made from, and puts its answer in their place.
  */
-internal fun BytecodePatchContext.wordCaptionDates() {
+internal fun wordCaptionDates() {
     val types = captionDateTypes(captionRender())
     if (types.isEmpty()) throw PatchException("$PATCH: the reel caption's render adds no date row of its own")
     types.forEach { type ->

@@ -394,7 +394,7 @@ class ReelSoundButtonFixtureTest {
         val controlsSite = hideReelSoundButton()
         val footerSite = hideReelFooterSoundButton()
         if (downloadFirst) hookSidebarLayout(layoutOf(), VERTICAL_UFI)
-        context.moveReelSpeakerAboveMenu(footerSite, controlsSite)
+        moveReelSpeakerAboveMenu(footerSite, controlsSite)
         if (!downloadFirst) hookSidebarLayout(layoutOf(), VERTICAL_UFI)
 
         // The layout's flag passes through both, back to back, and only through them.

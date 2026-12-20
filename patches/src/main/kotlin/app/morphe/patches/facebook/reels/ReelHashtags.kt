@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.reels
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -111,7 +110,7 @@ private const val PATCH = "Clean up Reels"
  * the builder's register, which holds the builder from its making to its build. First thing in the
  * method, the caption's label ([captionLabelRead]) goes through [CAPTION_LABEL] the same way.
  */
-internal fun BytecodePatchContext.hideCaptionHashtags() {
+internal fun hideCaptionHashtags() {
     val caption = try {
         findCaptionBuild()
     } catch (exception: PatchException) {
@@ -224,7 +223,7 @@ private fun branchLandings(method: Method): Set<Int> {
  * then the caption. Up to 589 the builder takes them in the same places; 590's sibling takes each one
  * place earlier (read 2026-12-13), so the places are read off the sibling's own wrap.
  */
-internal fun BytecodePatchContext.findOtherCaptionBuild(): OtherCaptionBuild {
+internal fun findOtherCaptionBuild(): OtherCaptionBuild {
     val builder = findCaptionBuild().builder
     val host = builder.definingClass
     val builderTypes = builder.parameterTypes.map { it.toString() }
@@ -265,7 +264,7 @@ internal fun BytecodePatchContext.findOtherCaptionBuild(): OtherCaptionBuild {
  * First thing in the other method building a reel's caption ([findOtherCaptionBuild]), the caption
  * goes through [CAPTION_TEXT] and its label through [CAPTION_LABEL], each back into its own register.
  */
-internal fun BytecodePatchContext.hideOtherCaptionHashtags() {
+internal fun hideOtherCaptionHashtags() {
     val other = findOtherCaptionBuild()
     val extension = classDefByOrNull("$EXTENSION_PACKAGE/reels/ReelDeclutter;")
         ?: throw PatchException("$PATCH: the extension has no ReelDeclutter")
@@ -291,7 +290,7 @@ internal fun BytecodePatchContext.hideOtherCaptionHashtags() {
 }
 
 /** The caption's row labels and the video row's label go through [CAPTION_LABEL] too (#594). */
-internal fun BytecodePatchContext.labelReelCaptions() {
+internal fun labelReelCaptions() {
     val extension = classDefByOrNull("$EXTENSION_PACKAGE/reels/ReelDeclutter;")
         ?: throw PatchException("$PATCH: the extension has no ReelDeclutter")
     if (extension.methods.none { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == CAPTION_LABEL }) {
@@ -345,7 +344,7 @@ internal fun labelWrites(method: Method, classOf: (String) -> ClassDef?): List<I
 }
 
 /** The caption's row labels: each goes through [CAPTION_LABEL] into a free register, then into the field. */
-private fun BytecodePatchContext.labelCaptionRows() {
+private fun labelCaptionRows() {
     val render = captionRender()
     val writes = labelWrites(render) { classDefByOrNull(it) }
     if (writes.isEmpty()) throw PatchException("$PATCH: ${render.definingClass} gives the caption's row no label")
@@ -405,7 +404,7 @@ internal fun textPuts(method: Method, text: FieldReference): List<Int> {
  * A reel's open description ([OPEN_DESCRIPTION]) hands each text it puts into its text builder to
  * [CAPTION_TEXT] and its row's label to [CAPTION_LABEL] on the way in.
  */
-internal fun BytecodePatchContext.hideDescriptionHashtags() {
+internal fun hideDescriptionHashtags() {
     val extension = classDefByOrNull("$EXTENSION_PACKAGE/reels/ReelDeclutter;")
         ?: throw PatchException("$PATCH: the extension has no ReelDeclutter")
     for (hook in listOf(CAPTION_TEXT, CAPTION_LABEL)) {
@@ -437,7 +436,7 @@ internal fun videoRowLabelReads(method: Method): List<Int> {
 }
 
 /** The video row's label goes through [CAPTION_LABEL] right after it's read, back into its own register. */
-private fun BytecodePatchContext.labelVideoRow() {
+private fun labelVideoRow() {
     val renders = methodsNaming(VIDEO_ROW) { videoRowLabelReads(it).isNotEmpty() }
     val found = renders.singleOrNull()
         ?: throw PatchException("$PATCH: expected one video row render reading a caption label, found ${renders.size}")

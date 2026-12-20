@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByStrings
@@ -131,7 +130,7 @@ internal fun fillFollowStatusStub(status: FollowStatus) {
  * Puts the followed-only filter on every way a page of reels enters the Reels list, with the reel
  * model's class beside it so the extension can find the model each item keeps.
  */
-internal fun BytecodePatchContext.keepFollowedReels() {
+internal fun keepFollowedReels() {
     val status = followStatus()
     fillFollowStatusStub(status)
     val pages = reelPages(PATCH)

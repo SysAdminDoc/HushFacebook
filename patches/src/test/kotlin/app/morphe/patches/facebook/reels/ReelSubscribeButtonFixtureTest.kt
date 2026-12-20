@@ -126,10 +126,10 @@ class ReelSubscribeButtonFixtureTest {
                 val classes = (holders + footerHolders + fanHolders + called.values +
                     FixtureDex.classes(bundle, callers + fanCallers + askers).values).distinctBy { it.type }
                 assertThrows("$name: no owner check must refuse the patch", PatchException::class.java) {
-                    PatchContexts.of(classes.filter { it.type != ownerClass.type }).hideSubscribePill()
+                    PatchContexts.of(classes.filter { it.type != ownerClass.type }).run { hideSubscribePill() }
                 }
                 val context = PatchContexts.of(classes)
-                context.hideSubscribePill()
+                hideSubscribePill()
 
                 val patchedRow = context.mutableClassDefBy(row.method.definingClass).method(row.method)
                 val rowCode = patchedRow.code()

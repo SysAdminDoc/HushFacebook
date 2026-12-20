@@ -836,10 +836,10 @@ class ReelPostDateFixtureTest {
                 val render = renders.single()
                 assertEquals("$name: two caption date rows", 2, rowsOf(render).size)
                 assertThrows("$name: no caption render must refuse the patch", PatchException::class.java) {
-                    PatchContexts.of(emptyList()).dropCaptionDate()
+                    PatchContexts.of(emptyList()).run { dropCaptionDate() }
                 }
                 val context = PatchContexts.of(classes)
-                context.dropCaptionDate()
+                dropCaptionDate()
                 val patched = patchedOf(context, render)
                 val hooks = patched.calling(CAPTION_DATE_SHOWS)
                 assertEquals("$name: one hook for each caption date row", 2, hooks.size)
@@ -963,7 +963,7 @@ class ReelPostDateFixtureTest {
                 assertEquals("$name: one class of caption date row", 1, types.size)
                 val rows = FixtureDex.classes(bundle, types).values.toList()
                 assertThrows("$name: a date row's class missing must refuse the patch", PatchException::class.java) {
-                    PatchContexts.of(classes).wordCaptionDates()
+                    PatchContexts.of(classes).run { wordCaptionDates() }
                 }
                 val method = rows.single().methods.single { captionDateFormat(it) >= 0 }
                 val at = captionDateFormat(method)
@@ -978,7 +978,7 @@ class ReelPostDateFixtureTest {
                 val liveness = RegisterLiveness.of(method)
 
                 val context = PatchContexts.of((classes + rows).distinctBy { it.type })
-                context.wordCaptionDates()
+                wordCaptionDates()
                 val patched = patchedOf(context, method)
                 val hook = patched.calling(CAPTION_DATE_TEXT).single()
                 assertEquals("$name: the hook right after the words and their copy", at + 4, hook)

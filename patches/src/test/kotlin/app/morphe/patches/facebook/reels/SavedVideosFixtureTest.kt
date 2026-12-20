@@ -134,7 +134,7 @@ class SavedVideosFixtureTest {
                 val dashboard = FixtureDex.classes(bundle, setOf(fallback.definingClass)).values.single()
                 val extension = ExtensionDex.classDef(SAVED_VIDEOS)
                 val context = PatchContexts.of(viewers + types.values + dashboard + extension)
-                context.keepNativeSavedVideosInPlayer()
+                keepNativeSavedVideosInPlayer()
                 val body = context.mutableClassDefBy(native.definingClass).methods.single { it.sameAs(native) }.body()
                 val at = body.indexOfFirst { it.called()?.name == "openSaved" && it.called()?.definingClass == SAVED_VIDEOS }
                 assertTrue("${bundle.name}: no native Saved route", at > 1)

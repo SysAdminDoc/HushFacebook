@@ -90,14 +90,14 @@ class ReelHashtagsFixtureTest {
                     extension.annotations, extension.fields.toList(), extension.methods.filter { it.name != "captionText" },
                 )
                 assertThrows("$name: hooked with no captionText in the extension", PatchException::class.java) {
-                    PatchContexts.of(classes.values.toList() + bare).hideCaptionHashtags()
+                    PatchContexts.of(classes.values.toList() + bare).run { hideCaptionHashtags() }
                 }
                 val noLabel = ImmutableClassDef(
                     extension.type, extension.accessFlags, extension.superclass, extension.interfaces, extension.sourceFile,
                     extension.annotations, extension.fields.toList(), extension.methods.filter { it.name != "captionLabel" },
                 )
                 assertThrows("$name: hooked with no captionLabel in the extension", PatchException::class.java) {
-                    PatchContexts.of(classes.values.toList() + noLabel).hideCaptionHashtags()
+                    PatchContexts.of(classes.values.toList() + noLabel).run { hideCaptionHashtags() }
                 }
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
@@ -113,7 +113,7 @@ class ReelHashtagsFixtureTest {
                 val read = original[label.index] as ReferenceInstruction
                 assertTrue("$name: the label is read as a string", read.reference.toString().endsWith(";->toString()Ljava/lang/String;"))
                 assertTrue("$name: the label is read after the caption's put", label.index > caption.textIndex)
-                context.hideCaptionHashtags()
+                hideCaptionHashtags()
 
                 // The helper reads the caption, asks the extension, and puts its answer back.
                 val text = "${caption.text.definingClass}->${caption.text.name}:${caption.text.type}"
@@ -232,17 +232,17 @@ class ReelHashtagsFixtureTest {
                     extension.annotations, extension.fields.toList(), extension.methods.filter { it.name != "captionLabel" },
                 )
                 assertThrows("$name: hooked with no captionLabel in the extension", PatchException::class.java) {
-                    PatchContexts.of(classes + noLabel).labelReelCaptions()
+                    PatchContexts.of(classes + noLabel).run { labelReelCaptions() }
                 }
                 assertThrows("$name: hooked with no reel caption render", PatchException::class.java) {
-                    PatchContexts.of(listOf(extension)).labelReelCaptions()
+                    PatchContexts.of(listOf(extension)).run { labelReelCaptions() }
                 }
 
                 // Read off the unpatched dex: the render's label puts, and the video row's one read of another
                 // class's caption, which it goes on to hand to a CharSequence setter.
                 val byType = classes.associateBy { it.type }
                 val before = PatchContexts.of(classes)
-                val render = before.captionRender()
+                val render = captionRender()
                 val renderCode = render.code()
                 val puts = labelPuts(render) { byType[it] }
                 assertEquals("$name: the caption's render labels its row at each of the row's two builds", 2, puts.size)
@@ -267,7 +267,7 @@ class ReelHashtagsFixtureTest {
                 })
 
                 val context = PatchContexts.of(classes + extension)
-                context.labelReelCaptions()
+                labelReelCaptions()
 
                 // The row labels: the put becomes the call on the label, its answer goes to a register below 16
                 // that nothing reads from there on, and that answer goes into the same field of the same builder.
@@ -355,7 +355,7 @@ class ReelHashtagsFixtureTest {
                 assertEquals("$name: it labels its row once", 1, labels.size)
 
                 val context = PatchContexts.of(classes + extension)
-                context.hideDescriptionHashtags()
+                hideDescriptionHashtags()
                 val patched = mutableIn(context, render)
                 val patchedCode = patched.code()
                 val liveness = RegisterLiveness.of(patched)
@@ -385,10 +385,10 @@ class ReelHashtagsFixtureTest {
                     extension.annotations, extension.fields.toList(), extension.methods.filter { it.name != "captionText" },
                 )
                 assertThrows("$name: hooked with no captionText in the extension", PatchException::class.java) {
-                    PatchContexts.of(classes + bare).hideDescriptionHashtags()
+                    PatchContexts.of(classes + bare).run { hideDescriptionHashtags() }
                 }
                 assertThrows("$name: hooked with no open description", PatchException::class.java) {
-                    PatchContexts.of(host + extension).hideDescriptionHashtags()
+                    PatchContexts.of(host + extension).run { hideDescriptionHashtags() }
                 }
                 checked += version
                 abis += name.substringAfter("-$version-").substringBefore(".apkm")
@@ -496,12 +496,12 @@ class ReelHashtagsFixtureTest {
 
                 // In the patch's order: the builder's hooks first, then this one.
                 val context = PatchContexts.of(classes + extension)
-                context.hideCaptionHashtags()
-                val other = context.findOtherCaptionBuild()
+                hideCaptionHashtags()
+                val other = findOtherCaptionBuild()
                 assertEquals("$name: the finder's method", sibling.name to sibling.parameterTypes.map { it.toString() },
                     other.method.name to other.method.parameterTypes.map { it.toString() })
                 assertEquals("$name: the finder's registers", text to label, other.text to other.label)
-                context.hideOtherCaptionHashtags()
+                hideOtherCaptionHashtags()
 
                 val patchedMethod = mutableIn(context, sibling)
                 val patched = patchedMethod.code()
@@ -525,7 +525,7 @@ class ReelHashtagsFixtureTest {
                         extension.annotations, extension.fields.toList(), extension.methods.filter { it.name != missing },
                     )
                     assertThrows("$name: hooked with no $missing in the extension", PatchException::class.java) {
-                        PatchContexts.of(classes + bare).hideOtherCaptionHashtags()
+                        PatchContexts.of(classes + bare).run { hideOtherCaptionHashtags() }
                     }
                 }
                 val alone = classes.map { owner ->
@@ -535,7 +535,7 @@ class ReelHashtagsFixtureTest {
                     )
                 }
                 assertThrows("$name: hooked with no other method building a caption", PatchException::class.java) {
-                    PatchContexts.of(alone + extension).hideOtherCaptionHashtags()
+                    PatchContexts.of(alone + extension).run { hideOtherCaptionHashtags() }
                 }
                 checked += version
                 abis += name.substringAfter("-$version-").substringBefore(".apkm")

@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
@@ -148,7 +147,7 @@ internal fun sharedCommentChecks(builder: Method, factory: Method, alternate: In
  * ([sharedCommentChecks]), to the extension, which answers yes while the switch is on. Refuses unless the comment button's builder and the shared factory are each
  * found once, the second key is learned, and each method reads both keys.
  */
-internal fun BytecodePatchContext.showReelCommentButton() {
+internal fun showReelCommentButton() {
     val buttons = classDefByStrings(COMMENT_TAP, StringComparisonType.EQUALS).filter { owner ->
         owner.methods.count { isCommentClick(it, owner) } == 1
     }
