@@ -177,6 +177,8 @@ public class StoryPicturePromptTest {
         long now = SystemClock.uptimeMillis();
         MotionEvent first = MotionEvent.obtain(now, now, MotionEvent.ACTION_UP, 150, 200, 0);
         MotionEvent tap = MotionEvent.obtain(now + 500, now + 500, MotionEvent.ACTION_UP, 151, 204, 0);
+        MotionEvent viewStory = MotionEvent.obtain(now + 900, now + 900, MotionEvent.ACTION_UP, 130, 600, 0);
+        MotionEvent afterPlay = MotionEvent.obtain(now + 1200, now + 1200, MotionEvent.ACTION_UP, 150, 200, 0);
         int[] reads = { 0 };
         StoryPicturePrompt.Actions reentry = (target, key) -> {
             reads[0]++;
@@ -204,12 +206,14 @@ public class StoryPicturePromptTest {
                     StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo", reentry));
             assertEquals("menu reentry found a gesture", 0, reads[0]);
             GestureDetector.OnGestureListener choice = new GestureDetector.SimpleOnGestureListener();
-            StoryPicturePrompt.tapped(choice, tap);
+            StoryPicturePrompt.tapFinished();
+            StoryPicturePrompt.tapped(choice, viewStory);
             assertFalse("a new tap on View story should launch the viewer",
                     StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo",
                             (target, key) -> target == listener ? listener : null));
+            StoryPicturePrompt.tapFinished();
             StoryPicturePrompt.played(player);
-            StoryPicturePrompt.tapped(listener, tap);
+            StoryPicturePrompt.tapped(listener, afterPlay);
             shown[0] = false;
             assertFalse(StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo",
                     (target, key) -> listener));
@@ -217,6 +221,8 @@ public class StoryPicturePromptTest {
         } finally {
             StoryPicturePrompt.tapFinished();
             first.recycle();
+            viewStory.recycle();
+            afterPlay.recycle();
             tap.recycle();
         }
     }
