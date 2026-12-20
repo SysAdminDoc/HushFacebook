@@ -805,7 +805,7 @@ public final class TabBarScrollAway {
      * {@link CenteredFeed} leaves it the whole screen even when its pages no longer match its
      * height, as the pages Facebook made before a tablet turned don't (#680).
      */
-    static boolean isReelsList(@Nullable View view) {
+    public static boolean isReelsList(@Nullable View view) {
         if (view == null) return false;
         if (view == reelsList.get() || view == reelsTabList.get()) return true;
         int id = reelsListId();

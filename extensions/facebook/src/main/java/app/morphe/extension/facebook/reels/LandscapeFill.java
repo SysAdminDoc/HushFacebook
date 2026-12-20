@@ -22,11 +22,13 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.facebook.navigation.TabBarScrollAway;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.Setting;
 
 /**
  * A landscape video opened full screen fills the turned screen too, with Fill the screen with reels
@@ -55,6 +57,13 @@ public final class LandscapeFill {
 
     /** The videos scaled here, each set back to its own size once it no longer should fill. */
     private static final Map<View, Boolean> filled = new WeakHashMap<>();
+
+    /** Portrait players fitted on a sideways tablet. Recycled players lose only our own scale. */
+    private static final Map<View, Float> fitted = new WeakHashMap<>();
+    private static final View.OnAttachStateChangeListener recycle = new View.OnAttachStateChangeListener() {
+        @Override public void onViewAttachedToWindow(View video) { }
+        @Override public void onViewDetachedFromWindow(View video) { restoreFit(video); }
+    };
 
     /** The application this process's callbacks went on, so a second start adds none. */
     private static WeakReference<Application> watching = new WeakReference<>(null);
@@ -122,9 +131,18 @@ public final class LandscapeFill {
      */
     static void laidOut(View decor) {
         try {
-            if (filled.isEmpty() && !(decor.getWidth() > decor.getHeight())) return;
-            boolean on = Utils.settingsReady() && Settings.FILL_REELS.get();
-            View video = on && decor.getWidth() > decor.getHeight() ? player(decor) : null;
+            boolean wide = decor.getWidth() > decor.getHeight();
+            if (!wide && filled.isEmpty() && fitted.isEmpty()) return;
+            boolean ready = wide && Utils.settingsReady() && !Setting.isPaused();
+            boolean on = ready && Settings.FILL_REELS.get();
+            boolean tablet = ready && decor.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+            if (!tablet && !fitted.isEmpty()) {
+                for (View earlier : new ArrayList<>(fitted.keySet())) {
+                    if (earlier != null && earlier.getRootView() == decor) restoreFit(earlier);
+                }
+            }
+            View best = on || tablet ? player(decor, tablet) : null;
+            View video = on ? best : null;
             for (View earlier : new ArrayList<>(filled.keySet())) {
                 if (earlier != null && earlier != video && earlier.getRootView() == decor) unfill(earlier);
             }
@@ -169,24 +187,78 @@ public final class LandscapeFill {
      */
     @Nullable
     static View player(View decor) {
+        return player(decor, false);
+    }
+
+    @Nullable
+    private static View player(View decor, boolean tablet) {
         View[] best = {null};
-        find(decor, decor.getWidth(), decor.getHeight(), best);
+        find(decor, decor.getWidth(), decor.getHeight(), best, tablet);
         return best[0];
     }
 
-    private static void find(View view, int screenWidth, int screenHeight, View[] best) {
+    private static void find(View view, int screenWidth, int screenHeight, View[] best, boolean tablet) {
         if (view.getVisibility() != View.VISIBLE) return;
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) find(group.getChildAt(i), screenWidth, screenHeight, best);
+            for (int i = 0; i < group.getChildCount(); i++) find(group.getChildAt(i), screenWidth, screenHeight, best, tablet);
             return;
         }
         if (!(view instanceof SurfaceView) && !(view instanceof TextureView)) return;
+        if (tablet) fitPortrait(view, screenWidth, screenHeight);
         int width = view.getWidth();
         int height = view.getHeight();
         if (!ReelFill.fullScreen(false, width, height, screenWidth, screenHeight)) return;
         View found = best[0];
         if (found == null || (long) width * height > (long) found.getWidth() * found.getHeight()) best[0] = view;
+    }
+
+    /**
+     * Facebook sometimes fills the first page with a portrait video (#531). On 590 that put a
+     * 2289x4070 surface in a 2289x1540 row. The next page got 867x1540. Check the actual player
+     * after layout, since Facebook can size it before the Reels tab opens.
+     */
+    private static void fitPortrait(View video, int screenWidth, int screenHeight) {
+        Float previous = fitted.get(video);
+        if (ReelFitPinch.keeping(video) || !wideReel(video, screenWidth, screenHeight)) {
+            if (previous != null) restoreFit(video);
+            return;
+        }
+        if (filled.containsKey(video)) unfill(video);
+        float scale = ReelFitPinch.target(video, true);
+        if (video.getScaleX() == scale && video.getScaleY() == scale) return;
+        if (previous == null) {
+            if (video.getScaleX() != 1f || video.getScaleY() != 1f) return;
+            video.addOnAttachStateChangeListener(recycle);
+        }
+        fitted.put(video, scale);
+        video.setScaleX(scale);
+        video.setScaleY(scale);
+        Logger.printDebug(() -> "Reel fit: " + video.getWidth() + "x" + video.getHeight() + " scaled " + scale);
+    }
+
+    /** A portrait surface that fills a wide Reels page by width, excluding near-square foldables. */
+    private static boolean wideReel(View video, int screenWidth, int screenHeight) {
+        int width = video.getWidth();
+        if (video.getHeight() <= width || !(video.getParent() instanceof View)) return false;
+        View frame = (View) video.getParent();
+        int height = frame.getHeight();
+        if (width != frame.getWidth() || width < height * ReelFill.SQUARE_SLACK
+                || !ReelFill.fullScreen(false, width, height, screenWidth, screenHeight)) return false;
+        for (View page = frame; page.getParent() instanceof View; page = (View) page.getParent()) {
+            if (TabBarScrollAway.isReelsList((View) page.getParent())) {
+                return page.getWidth() == width && page.getHeight() == height;
+            }
+        }
+        return false;
+    }
+
+    private static void restoreFit(View video) {
+        video.removeOnAttachStateChangeListener(recycle);
+        Float scale = fitted.remove(video);
+        if (scale == null || ReelFitPinch.keeping(video)) return;
+        if (video.getScaleX() == scale) video.setScaleX(1f);
+        if (video.getScaleY() == scale) video.setScaleY(1f);
     }
 
     private static void unfill(View video) {
@@ -197,6 +269,9 @@ public final class LandscapeFill {
     }
 
     static void resetForTests() {
+        for (View video : new ArrayList<>(fitted.keySet())) {
+            if (video != null) restoreFit(video);
+        }
         for (View video : new ArrayList<>(filled.keySet())) {
             if (video == null) continue;
             video.setScaleX(1f);

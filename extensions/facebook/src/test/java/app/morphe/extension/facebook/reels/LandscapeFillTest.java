@@ -26,6 +26,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import app.morphe.extension.facebook.navigation.ReelsTabForTests;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -45,6 +46,8 @@ public class LandscapeFillTest {
     private static final int SCREEN_HEIGHT = 1080;
     /** The S22's landscape player box for a 16:9 video. */
     private static final int PLAYER_WIDTH = 1922;
+    private static final int REELS_LIST = 42;
+    private static final String TABLET = "sw800dp-w1200dp-h800dp-land-xhdpi";
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
@@ -72,9 +75,11 @@ public class LandscapeFillTest {
     @After
     public void restore() {
         PauseForTests.resume();
+        ReelsTabForTests.identifyList(0, null);
         LandscapeFill.resetForTests();
         ReelFitPinch.resetForTests();
         Settings.FILL_REELS.resetToDefault();
+        Settings.FILL_EVERY_REEL.resetToDefault();
         HookStatus.clear();
     }
 
@@ -130,6 +135,74 @@ public class LandscapeFillTest {
     @Test
     public void thePlayerIsTheBiggestVideoOnTheScreen() {
         assertSame(video, LandscapeFill.player(decor()));
+    }
+
+    // #531. The first reel on a 2400x1600 tablet started at y=61. Facebook put a 2289x4070
+    // surface at y=-1204. The next page got the same 9:16 video shape at 867x1540.
+    private FrameLayout firstPage(int width, int height) {
+        ReelsTabForTests.identifyList(REELS_LIST, null);
+        FrameLayout list = (FrameLayout) box.getParent();
+        list.setId(REELS_LIST);
+        int tall = (int) Math.ceil(width * 16.0 / 9);
+        box.setLayoutParams(new FrameLayout.LayoutParams(width, height));
+        video.setLayoutParams(new FrameLayout.LayoutParams(width, tall));
+        video.setTranslationY((height - tall) / 2f);
+        layOut(2400, 1600);
+        return list;
+    }
+
+    @Test
+    @Config(qualifiers = TABLET)
+    public void firstPortraitReelFitsTheWidePageWithEitherDefaultOrLimitedFill() {
+        Settings.FILL_REELS.resetToDefault();
+        firstPage(2289, 1540);
+        LandscapeFill.laidOut(decor());
+        assertEquals(1540f, video.getHeight() * video.getScaleY(), 0.5f);
+        assertEquals(867f, video.getWidth() * video.getScaleX(), 1f);
+        assertEquals(video.getScaleX(), video.getScaleY(), 0f);
+        Settings.FILL_REELS.save(true);
+        LandscapeFill.laidOut(decor());
+        assertEquals(1540f, video.getHeight() * video.getScaleY(), 0.5f);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        LandscapeFill.laidOut(decor());
+        assertEquals(1f, video.getScaleX(), 0f);
+        assertEquals(1f, video.getScaleY(), 0f);
+    }
+
+    @Test
+    @Config(qualifiers = TABLET)
+    public void aFeedPlayerAndTheAlreadyFittedNextReelKeepTheirSize() {
+        FrameLayout list = firstPage(2289, 1540);
+        list.setId(View.NO_ID);
+        LandscapeFill.laidOut(decor());
+        assertEquals(1f, video.getScaleY(), 0f);
+        list.setId(REELS_LIST);
+        LandscapeFill.laidOut(decor());
+        assertTrue(video.getScaleY() < 1f);
+        video.setLayoutParams(new FrameLayout.LayoutParams(867, 1540, Gravity.CENTER));
+        video.setTranslationY(0);
+        layOut(2400, 1600);
+        LandscapeFill.laidOut(decor());
+        assertEquals(1f, video.getScaleX(), 0f);
+        assertEquals(1f, video.getScaleY(), 0f);
+    }
+
+    @Test
+    @Config(qualifiers = "sw411dp-w915dp-h411dp-land-xxhdpi")
+    public void aTurnedPhoneKeepsItsOwnPlayer() {
+        firstPage(2289, 1540);
+        LandscapeFill.laidOut(decor());
+        assertEquals(1f, video.getScaleY(), 0f);
+    }
+
+    @Test
+    @Config(qualifiers = TABLET)
+    public void fillEveryReelStillFillsANearlySquarePage() {
+        Settings.FILL_EVERY_REEL.save(true);
+        firstPage(1800, 1540);
+        layOut(1800, 1600);
+        LandscapeFill.laidOut(decor());
+        assertEquals(1f, video.getScaleY(), 0f);
     }
 
     /** A pinch in shows the whole video and a pinch out fills the screen again. */
