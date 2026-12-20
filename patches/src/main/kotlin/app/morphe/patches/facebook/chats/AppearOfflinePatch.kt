@@ -21,13 +21,16 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.readsAfter
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -40,7 +43,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * presence stream that brings other people's status in, and it feeds the places that report yours
  * out, so turning it off in Facebook takes everyone else's green dots away too. The preference is left
  * alone here and only the outbound half is answered, the way HushMessenger's Appear offline does it.
- * Read from 589 and 590 (2026-12-13), where Facebook reports your status three ways:
+ * Read from 589 and 590, where Facebook reports your status in these places:
  *
  * - the self-report: DefaultPresenceManager's one instance (boolean)V that traces
  *   "UnifiedPresenceMailboxImpl.reportUserStatus" and hands "available" or "unavailable" to Mailbox.
@@ -55,11 +58,14 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  *   what they are instead: an onSharedPreferenceChanged(FbSharedPreferences, key) of a class naming one
  *   of the two kept MQTT client types, putting exactly one boolean into a JSON object. The hook goes
  *   right before that put, so the JSON and the analytics event after it agree.
+ * - the initial MQTT connection: Xplat's ConnectionConfig.chatOnEnabled and mqttlite's Thrift
+ *   makeUserAvailableInForeground carry the same preference even when it hasn't changed. Only the
+ *   outgoing field gets the answer. Both clients keep their separate app foreground flags.
  *
  * What brings other people's presence in isn't touched: the stream's subscription, the presence
  * topic Facebook receives (onPresenceTopicReceived) and the Active status preference itself all stay
- * as Facebook wrote them. The reports only go out when the app comes to the foreground or leaves it,
- * so the switch lands the next time Facebook goes to the background or comes back.
+ * as Facebook wrote them. The stream and Mailbox are alternative transports. Foreground changes
+ * needn't trigger a preference update or a fresh connection.
  */
 
 internal const val APPEAR_OFFLINE_PATCH = "Appear offline"
@@ -86,6 +92,10 @@ internal val MQTT_CLIENTS = setOf(
     "Lcom/facebook/mqttlite/MqttServiceDelegate;",
     "Lcom/facebook/push/mqtt/service/xplat/MqttXplatServiceDelegate;",
 )
+
+private const val XPLAT_CONFIG = "Lcom/facebook/mqtt/service/ConnectionConfig;"
+private const val MQTT_AVAILABILITY = "makeUserAvailableInForeground"
+private const val BOXED_BOOLEAN = "Ljava/lang/Boolean;"
 
 internal const val APPEAR_OFFLINE_CLASS = "$EXTENSION_PACKAGE/chats/AppearOffline;"
 internal const val SELF_REPORT_CALL = "$APPEAR_OFFLINE_CLASS->selfReport(Z)Z"
@@ -191,8 +201,32 @@ internal fun statusRegister(method: Method): Int {
     return register
 }
 
+internal class ConnectionPut(val method: Method, val index: Int, val register: Int, val type: String)
+
+/** A single outgoing store. Never change a register still needed by another part of the request. */
+private fun connectionPut(owner: ClassDef, name: String, type: String): ConnectionPut {
+    val field = "${owner.type}->$name:$type"
+    val opcode = if (type == "Z") Opcode.IPUT_BOOLEAN else Opcode.IPUT_OBJECT
+    val stores = owner.methods.filter { it.name == "<init>" }.flatMap { method ->
+        method.code().mapIndexedNotNull { index, instruction ->
+            if (instruction.opcode != opcode || instruction.reference().toString() != field) return@mapIndexedNotNull null
+            val source = (instruction as TwoRegisterInstruction).registerA
+            if (index in jumpTargets(method) || ControlFlow.of(method).exceptional[index].isNotEmpty() ||
+                method.readsAfter(index, source).isNotEmpty()
+            ) offlineChanged("no isolated store for $field")
+            ConnectionPut(method, index, source, type)
+        }
+    }
+    return stores.singleOrNull() ?: offlineChanged("${stores.size} constructor stores for $field")
+}
+
 /** The methods each hook goes on, found and checked before anything changes. */
-internal class OfflineTargets(val selfReport: Method, val presenceWrite: Method, val publishers: List<Method>)
+internal class OfflineTargets(
+    val selfReport: Method,
+    val presenceWrite: Method,
+    val publishers: List<Method>,
+    val connections: List<ConnectionPut>,
+)
 
 internal fun findOfflineTargets(): OfflineTargets {
     val reports = mutableListOf<Method>()
@@ -215,7 +249,17 @@ internal fun findOfflineTargets(): OfflineTargets {
     statusRegister(report)
     statusRegister(write)
     publishers.forEach(::availabilityPut)
-    return OfflineTargets(report, write, publishers)
+    val config = classDefByOrNull(XPLAT_CONFIG) ?: offlineChanged("no Xplat connection config")
+    val thrift = mutableListOf<ClassDef>()
+    classDefForEachReferencing(strings = listOf(MQTT_AVAILABILITY)) { owner ->
+        if (owner.fields.any { it.name == MQTT_AVAILABILITY && it.type == BOXED_BOOLEAN }) thrift += owner
+    }
+    val payload = thrift.singleOrNull() ?: offlineChanged("${thrift.size} MQTT connection payloads")
+    val connections = listOf(
+        connectionPut(config, "chatOnEnabled", "Z"),
+        connectionPut(payload, MQTT_AVAILABILITY, BOXED_BOOLEAN),
+    )
+    return OfflineTargets(report, write, publishers, connections)
 }
 
 /** Puts the hooks in: each report asks the extension before it picks a status. */
@@ -238,5 +282,13 @@ internal fun appearOffline() {
     for (publisher in targets.publishers.map(::mutable)) {
         val put = availabilityPut(publisher)
         publisher.addInstructions(put.index, "invoke-static {v${put.register}}, $CLIENT_SETTING_CALL\nmove-result v${put.register}")
+    }
+
+    for (put in targets.connections) {
+        val call = "$APPEAR_OFFLINE_CLASS->connectionSetting(${put.type})${put.type}"
+        val move = if (put.type == "Z") "move-result" else "move-result-object"
+        mutable(put.method).addInstructions(
+            put.index, "invoke-static {v${put.register}}, $call\n$move v${put.register}",
+        )
     }
 }

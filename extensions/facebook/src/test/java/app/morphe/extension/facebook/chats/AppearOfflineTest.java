@@ -82,16 +82,34 @@ public class AppearOfflineTest {
     }
 
     @Test
+    public void bothClientsReportAwayOnConnectEvenWithoutAPreferenceChange() {
+        assertFalse(AppearOffline.connectionSetting(true));
+        assertSame(Boolean.FALSE, AppearOffline.connectionSetting(Boolean.TRUE));
+        assertFalse(AppearOffline.connectionSetting(false));
+        assertSame(Boolean.FALSE, AppearOffline.connectionSetting(Boolean.FALSE));
+        assertSame(null, AppearOffline.connectionSetting(null));
+        assertTrue(Settings.APPEAR_OFFLINE.get());
+        String line = statusLine();
+        assertNotNull(line);
+        assertTrue(line, line.contains(AppearOffline.CONNECTION_HELD + " 2"));
+        assertFalse(line, line.contains(AppearOffline.CLIENT_SETTING_HELD));
+    }
+
+    @Test
     public void offOrPausedFacebookReportsYouAsItWould() {
         Settings.APPEAR_OFFLINE.save(false);
         assertTrue(AppearOffline.selfReport(true));
         assertSame(PresenceStatus.ACTIVE, AppearOffline.presenceWrite(PresenceStatus.ACTIVE));
         assertTrue(AppearOffline.clientSetting(true));
+        assertTrue(AppearOffline.connectionSetting(true));
+        assertSame(Boolean.TRUE, AppearOffline.connectionSetting(Boolean.TRUE));
         Settings.APPEAR_OFFLINE.save(true);
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         assertTrue(AppearOffline.selfReport(true));
         assertSame(PresenceStatus.ACTIVE, AppearOffline.presenceWrite(PresenceStatus.ACTIVE));
         assertTrue(AppearOffline.clientSetting(true));
+        assertTrue(AppearOffline.connectionSetting(true));
+        assertSame(Boolean.TRUE, AppearOffline.connectionSetting(Boolean.TRUE));
         PauseForTests.resume();
         assertFalse(AppearOffline.selfReport(true));
     }

@@ -9,6 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -16,7 +17,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.Assert.assertEquals
@@ -60,6 +63,38 @@ class AppearOfflineFixtureTest {
 
     private fun Instruction.reads() = (this as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE).take(it.registerCount) }
 
+    private fun writes(code: List<Instruction>) = code.mapNotNull { instruction ->
+        val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference ?: return@mapNotNull null
+        val registers = instruction as? TwoRegisterInstruction ?: return@mapNotNull null
+        Triple(field.toString(), registers.registerA, registers.registerB)
+    }
+
+    /** Only the client's availability goes through the hook. Keep every other field and its source. */
+    private fun checkConnection(stock: ClassDef, patched: ClassDef, field: String, type: String) {
+        val target = "${stock.type}->$field:$type"
+        val opcode = if (type == "Z") Opcode.IPUT_BOOLEAN else Opcode.IPUT_OBJECT
+        fun store(it: Instruction) = it.opcode == opcode &&
+            (it as ReferenceInstruction).reference.toString() == target
+        val constructor = stock.methods.single { it.name == "<init>" && code(it).any(::store) }
+        val before = code(constructor)
+        val at = before.indices.single { store(before[it]) }
+        val source = (before[at] as TwoRegisterInstruction).registerA
+        val body = code(patched.method(constructor))
+        val ask = "$APPEAR_OFFLINE_CLASS->connectionSetting($type)$type"
+        assertEquals("$field on connect", 1, body.count { (it as? ReferenceInstruction)?.reference.toString() == ask })
+        assertEquals("$field just before the store", ask, call(body[at]))
+        assertEquals("$field reads the outgoing value", listOf(source), body[at].reads())
+        val move = if (type == "Z") Opcode.MOVE_RESULT else Opcode.MOVE_RESULT_OBJECT
+        assertEquals("$field answer", move, body[at + 1].opcode)
+        assertEquals("$field register", source, (body[at + 1] as OneRegisterInstruction).registerA)
+        assertTrue("$field stored next", store(body[at + 2]))
+        assertEquals("$field leaves the other flags alone", writes(before), writes(body))
+        assertEquals("$field leaves the constructor intact", kinds(before), kinds(body.take(at) + body.drop(at + 2)))
+        for (method in stock.methods.filter { it.implementation != null && !same(it, constructor) }) {
+            assertEquals("$field leaves ${method.name} alone", kinds(code(method)), kinds(code(patched.method(method))))
+        }
+    }
+
     @Test
     fun `each declared build reports only your own status through the extension`() = bundles { bundle ->
         // Probed on the arm64 589 and 590 builds (2026-12-13).
@@ -79,15 +114,24 @@ class AppearOfflineFixtureTest {
         assertEquals("${bundle.name}: one client-settings publisher per MQTT client", 2, publishers.size)
         val publisherClasses = FixtureDex.classes(bundle, publishers.map { it.definingClass }.toSet())
 
+        val thrift = FixtureDex.classesHolding(bundle, "makeUserAvailableInForeground").single()
+        val config = FixtureDex.classes(bundle, setOf("Lcom/facebook/mqtt/service/ConnectionConfig;")).values.single()
+        val puts = publishers.associate { it.definingClass to availabilityPut(it) }
+        val read = publishers.map { method ->
+            val put = puts.getValue(method.definingClass)
+            val result = method.writersReaching(put.index, put.register).single()
+            (code(method)[result - 1] as ReferenceInstruction).reference as MethodReference
+        }.distinctBy { it.toString() }.single()
+        val preferences = FixtureDex.classes(bundle, setOf(read.definingClass)).getValue(read.definingClass)
+
         val context = PatchContexts.of(
-            listOf(manager, writeRequest) + publisherClasses.values + ExtensionDex.classDef(SETTINGS_STATUS),
+            listOf(manager, writeRequest, thrift, config, preferences, ExtensionDex.classDef(SETTINGS_STATUS)) +
+                publisherClasses.values,
         )
         val found = findOfflineTargets()
         assertTrue("${bundle.name}: the patch finds the same self-report", same(found.selfReport, report))
         assertEquals("${bundle.name}: the patch finds the same publishers",
             publishers.map { it.definingClass }.toSet(), found.publishers.map { it.definingClass }.toSet())
-        val puts = publishers.associate { it.definingClass to availabilityPut(it) }
-
         appearOfflinePatch.execute(context)
 
         // The self-report: its boolean parameter, the status, goes through the extension first.
@@ -143,6 +187,12 @@ class AppearOfflineFixtureTest {
             // read is as Facebook wrote it: the subscription to other people's status isn't asked.
             assertEquals("$at: the rest", kinds(stock), kinds(body.take(put.index) + body.drop(put.index + 2)))
         }
+
+        checkConnection(config, context.mutableClassDefBy(config.type), "chatOnEnabled", "Z")
+        checkConnection(thrift, context.mutableClassDefBy(thrift.type), "makeUserAvailableInForeground", "Ljava/lang/Boolean;")
+        val getter = preferences.methods.single { it.toString() == read.toString() }
+        assertEquals("Facebook still reads the real preference", kinds(code(getter)),
+            kinds(code(context.mutableClassDefBy(preferences.type).method(getter))))
 
         val statusMethod = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == "appearOffline" }
             .implementation!!.instructions.toList()
