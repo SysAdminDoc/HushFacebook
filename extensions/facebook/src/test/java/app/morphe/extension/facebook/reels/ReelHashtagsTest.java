@@ -229,6 +229,31 @@ public class ReelHashtagsTest {
         assertSame("paused, the caption changed", caption, ReelDeclutter.captionText(caption));
     }
 
+    @Test
+    public void collapsedCaptionDoesNotAnnounceTheLastTagBeforeTheMoreAction() {
+        SpannableString label = new SpannableString("Another day.  #travel, more");
+        URLSpan link = new URLSpan("https://example.org");
+        StyleSpan action = new StyleSpan(android.graphics.Typeface.BOLD);
+        label.setSpan(link, 0, 7, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        label.setSpan(action, label.length() - 4, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        assertSame(label, ReelDeclutter.captionLabel(label));
+
+        Settings.HIDE_REEL_HASHTAGS.save(true);
+        Spanned result = (Spanned) ReelDeclutter.captionLabel(label);
+        assertEquals("Another day., more", result.toString());
+        assertEquals(0, result.getSpanStart(link));
+        assertEquals(result.length() - 4, result.getSpanStart(action));
+        assertEquals(result.length(), result.getSpanEnd(action));
+        assertEquals("more", ReelDeclutter.captionLabel("#video #travel, more").toString());
+        assertEquals("See #Paris in spring, more", ReelDeclutter.captionLabel("See #Paris in spring #travel, more").toString());
+        for (String text : new String[]{"See #Paris, more photos tomorrow", "https://example.org/#faq, more", "more"}) {
+            assertSame(text, ReelDeclutter.captionLabel(text));
+        }
+        assertSame("only the accessibility label adds the action", label, ReelDeclutter.captionText(label));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame(label, ReelDeclutter.captionLabel(label));
+    }
+
     /**
      * The caption's label, the full caption Facebook hands screen readers and the large text viewer,
      * drops the same runs, so TalkBack doesn't read out tags the screen no longer shows (#594). It

@@ -29,7 +29,23 @@ final class ReelHashtags {
      * with spans comes back as a {@link SpannableStringBuilder} that keeps them.
      */
     static CharSequence without(CharSequence text) {
-        List<int[]> cuts = cuts(text);
+        return remove(text, cuts(text));
+    }
+
+    /** Facebook appends the expand action to the collapsed button's description. */
+    static CharSequence withoutLabelTags(CharSequence label) {
+        final String action = ", more";
+        int end = label.length() - action.length();
+        if (end < 1 || !android.text.TextUtils.regionMatches(label, end, action, 0, action.length())) {
+            return without(label);
+        }
+        List<int[]> cuts = cuts(label.subSequence(0, end));
+        // If nothing but hashtags preceded the action, omit the separator too.
+        if (cuts.size() == 1 && cuts.get(0)[0] == 0 && cuts.get(0)[1] == end) cuts.get(0)[1] += 2;
+        return remove(label, cuts);
+    }
+
+    private static CharSequence remove(CharSequence text, List<int[]> cuts) {
         if (cuts.isEmpty()) return text;
         if (text instanceof Spanned) {
             SpannableStringBuilder kept = new SpannableStringBuilder(text);

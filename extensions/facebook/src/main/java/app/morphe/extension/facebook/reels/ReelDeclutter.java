@@ -572,7 +572,7 @@ public final class ReelDeclutter {
         try {
             if (label == null || label.length() == 0) return label;
             if (!Utils.settingsReady() || !Settings.HIDE_REEL_HASHTAGS.get()) return label;
-            return ReelHashtags.runsLeftOff(label) == 0 ? label : ReelHashtags.without(label);
+            return ReelHashtags.withoutLabelTags(label);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel caption label hashtags", failure);
             Logger.printException(() -> "Reel caption hashtags: could not read the caption's label", failure);
