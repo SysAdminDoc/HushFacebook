@@ -1320,9 +1320,11 @@ public final class CommentSheetOptions {
             for (int i = 0; i < list.getChildCount() && page == null; i++) {
                 View child = list.getChildAt(i);
                 int at = child.getTop() + Math.round(child.getTranslationY());
-                if (child.getVisibility() == View.VISIBLE && Math.abs(at - top) <= 1) page = child;
+                // A 1 px header can precede the first video opened from a post (#758).
+                if (child.getVisibility() == View.VISIBLE && Math.abs(at - top) <= 1
+                        && child.getHeight() * 2 >= inner) page = child;
             }
-            if (page == null || page.getHeight() * 2 < inner) return false;
+            if (page == null) return false;
             int end = page.getTop() + Math.round(page.getTranslationY()) + page.getHeight();
             int gap = bottom - end;
             if (gap <= 0 || gap > most) return false;

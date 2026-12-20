@@ -248,6 +248,22 @@ public class UpNextBackdropTest {
     }
 
     @Test
+    public void aOnePixelHeaderDoesNotStandInForTheCurrentReel() {
+        // In the main activity the list starts with a 1 px LithoView, then the first video.
+        list.addView(new View(screen), 0, new FrameLayout.LayoutParams(WIDTH, 1, Gravity.TOP));
+        thisReel.setTranslationY(1);
+        nextReel.setTranslationY(1);
+        pill.setVisibility(View.GONE);
+        assertEquals(BAND, sized());
+        Bitmap shot = drawn();
+        assertColour("last pixel of the video", THIS_REEL, shot.getPixel(4, ROW));
+        assertColour("first pixel of the gap", Color.BLACK, shot.getPixel(4, ROW + 1));
+        thisReel.setTranslationY(-8);
+        nextReel.setTranslationY(-8);
+        assertColour("leave a swipe alone", NEXT_REEL, drawn().getPixel(4, ROW + 2));
+    }
+
+    @Test
     public void aReelOverHomeCoversOnlyItsOwnBandEvenWithTheFeedBehindIt() {
         FbMainTabActivity main = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
         main.currentTab = new FeedTab();
