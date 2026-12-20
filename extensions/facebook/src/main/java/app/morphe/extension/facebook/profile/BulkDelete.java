@@ -21,8 +21,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * The engine behind Delete your posts (#635): what a run may delete and how fast.
  *
  * <p>A run takes a copy of the list you read and waits before each call, including the first.
- * Every attempt counts, even a failure or opening Facebook's confirmation for one comment. That
- * confirmation ends the run without claiming the comment was deleted. Stop cancels the next call.
+ * Every attempt counts, even a failure or opening Facebook's confirmation for one item. That
+ * confirmation ends the run without claiming the item was deleted. Stop cancels the next call.
  */
 public final class BulkDelete {
     /** The wait between two deletes, about what a person tapping through the menus takes. */
@@ -43,7 +43,13 @@ public final class BulkDelete {
         /** Someone else's post you shared. */
         SHARE,
         /** A comment you wrote. */
-        COMMENT
+        COMMENT,
+        /** A story from the signed-in account's archive. */
+        ARCHIVE;
+
+        public boolean needsReview() {
+            return this == COMMENT || this == ARCHIVE;
+        }
     }
 
     /** One thing of yours the list can show and a run can delete. */
@@ -121,7 +127,7 @@ public final class BulkDelete {
         void after(long delayMs, Runnable step);
     }
 
-    /** True for a completed post delete or an opened comment prompt. Cancellation means no dispatch. */
+    /** True for a completed post delete or a single native prompt. Cancellation means no dispatch. */
     public interface Deleter {
         boolean delete(Item item) throws Exception;
     }
@@ -154,7 +160,7 @@ public final class BulkDelete {
         STOPPED,
         /** The day's limit was used up first. */
         CAP,
-        /** The user must finish this comment's deletion in Facebook. */
+        /** The user must finish the deletion in Facebook. */
         REVIEW
     }
 
@@ -294,7 +300,7 @@ public final class BulkDelete {
             } catch (Throwable failure) {
                 gone = false;
             }
-            if (item.kind == Kind.COMMENT && gone) {
+            if (item.kind.needsReview() && gone) {
                 end(End.REVIEW);
                 inFlight = false;
                 return;
@@ -309,7 +315,7 @@ public final class BulkDelete {
             }
             inFlight = false;
             listener.progress(progress());
-            if (stopped || item.kind == Kind.COMMENT) {
+            if (stopped || item.kind.needsReview()) {
                 end(End.STOPPED);
                 return;
             }

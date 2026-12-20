@@ -180,6 +180,25 @@ public class BulkDeleteTest {
         return new Run(reviewed, deleter, clock, tally, cap, heard);
     }
 
+    @Test
+    public void eachArchivePromptNeedsAFreshTapAndCountsEvenWhenDismissed() {
+        Kind archive = Kind.valueOf("ARCHIVE");
+        Item a = new Item("a", null, archive, 1, "a");
+        Item b = new Item("b", null, archive, 2, "b");
+        run(Arrays.asList(a, b), 1).start();
+        clock.runUntil(MORNING + 2_999L);
+        assertTrue(deleter.asked.isEmpty());
+        clock.runUntil(MORNING + 60_000L);
+        assertEquals(Arrays.asList("a"), deleter.asked);
+        assertEquals(End.REVIEW, heard.end);
+        assertEquals(0, heard.last.deleted);
+        assertEquals(1, tally.used(clock.now()));
+        run(Arrays.asList(b), 1).start();
+        clock.runUntil(MORNING + 90_000L);
+        assertEquals(End.CAP, heard.end);
+        assertEquals(Arrays.asList("a"), deleter.asked);
+    }
+
     /** Five items take one delete every 3 seconds and the run ends after the fifth. */
     @Test
     public void deletesOneEveryThreeSeconds() {

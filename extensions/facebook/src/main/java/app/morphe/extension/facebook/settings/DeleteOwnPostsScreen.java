@@ -16,6 +16,7 @@ import android.preference.Preference;
 import android.text.TextUtils;
 import android.text.format.DateUtils;
 import android.util.TypedValue;
+import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -41,6 +42,7 @@ import app.morphe.extension.facebook.profile.BulkDelete.End;
 import app.morphe.extension.facebook.profile.BulkDelete.Item;
 import app.morphe.extension.facebook.profile.BulkDelete.Kind;
 import app.morphe.extension.facebook.profile.BulkDelete.Progress;
+import app.morphe.extension.facebook.profile.OwnArchivedStories;
 import app.morphe.extension.facebook.profile.OwnPosts;
 import app.morphe.extension.facebook.settings.RecentlyWatchedScreen.Host;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
@@ -59,7 +61,7 @@ import app.morphe.extension.shared.Utils;
  * read is the question. The button stays off on a build the patch couldn't fill.
  */
 @SuppressWarnings("deprecation") // Framework preferences, as the rest of the screen.
-final class DeleteOwnPostsScreen {
+public final class DeleteOwnPostsScreen {
     /** The row's key, for the settings search. No setting is behind it. */
     static final String ROW = "action_delete_own_posts";
 
@@ -92,9 +94,21 @@ final class DeleteOwnPostsScreen {
         long untilSeconds;
         final Set<Item> ticked = new LinkedHashSet<>();
         boolean comments;
+        boolean archive;
+
+        void archive() {
+            comments = false;
+            archive = true;
+            ticked.clear();
+        }
+
+        boolean needsReview() {
+            return archive || comments;
+        }
 
         /** A post run and an individual Facebook confirmation never share a selection. */
         void comments(boolean on) {
+            if (archive) return;
             comments = on;
             ticked.clear();
         }
@@ -105,6 +119,7 @@ final class DeleteOwnPostsScreen {
 
         BulkDelete.Filter filter() {
             Set<Kind> kinds = EnumSet.noneOf(Kind.class);
+            if (archive) return new BulkDelete.Filter(EnumSet.of(Kind.ARCHIVE), fromSeconds, untilSeconds);
             if (comments) kinds.add(Kind.COMMENT);
             if (!comments && posts) kinds.add(Kind.POST);
             if (!comments && shares) kinds.add(Kind.SHARE);
@@ -187,8 +202,22 @@ final class DeleteOwnPostsScreen {
     /** The list over [host], built from [found]. Delete stays off unless [canDelete]. */
     @Nullable
     static AlertDialog show(Host host, Context context, List<Item> found, boolean canDelete) {
+        return show(host, context, new Picker(found), canDelete);
+    }
+
+    /** The archive's More menu owns this list. A new viewer gets a fresh selection. */
+    public static void openArchive(Activity viewer, List<Item> stories) {
+        ScreenColors colors = ScreenColors.forScreen(viewer);
+        if (colors == null) colors = ScreenColors.black();
+        Picker picker = new Picker(stories);
+        picker.archive();
+        show(RecentlyWatchedScreen.over(viewer, colors), new ContextThemeWrapper(viewer, colors.theme()),
+                picker, OwnPosts.canDelete());
+    }
+
+    @Nullable
+    static AlertDialog show(Host host, Context context, Picker picker, boolean canDelete) {
         ScreenColors palette = host.palette();
-        Picker picker = new Picker(found);
         Listing listing = new Listing(context, palette, picker);
         BulkDelete.Run[] running = new BulkDelete.Run[1];
         boolean[] approved = {false};
@@ -213,6 +242,7 @@ final class DeleteOwnPostsScreen {
             button.setAllCaps(false);
             mode.addView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
+        if (picker.archive) mode.setVisibility(View.GONE);
         content.addView(mode, wide());
 
         LinearLayout kinds = new LinearLayout(context);
@@ -270,24 +300,26 @@ final class DeleteOwnPostsScreen {
             List<Item> reviewed = picker.reviewed();
             int selected = reviewed.size();
             boolean comments = picker.comments;
+            boolean review = picker.needsReview();
             String yourComments = L10n.t("Your comments");
-            dialog.setTitle(comments ? yourComments : L10n.t("Your posts to delete"));
+            dialog.setTitle(picker.archive ? OwnArchivedStories.title() : comments ? yourComments : L10n.t("Your posts to delete"));
             switchKind.setText(comments ? L10n.t("Posts") : yourComments);
             switchKind.setEnabled(!busy);
             archive.setEnabled(!busy && canDelete && owner.getAsBoolean());
-            kinds.setVisibility(comments ? View.GONE : View.VISIBLE);
+            kinds.setVisibility(review ? View.GONE : View.VISIBLE);
             int postsFound = 0;
-            for (Item item : picker.found) if (item.kind != Kind.COMMENT) postsFound++;
-            foundLine.setText(comments ? L10n.t("Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.")
+            for (Item item : picker.found) if (!item.kind.needsReview()) postsFound++;
+            foundLine.setText(picker.archive ? L10n.t("Open each archived story's menu to add it here. Confirm each deletion in Facebook.")
+                    : comments ? L10n.t("Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.")
                     : foundLine(postsFound, canDelete));
-            empty.setText(comments ? statusLine(null, 0) : emptyMessage());
+            empty.setText(review ? statusLine(null, 0) : emptyMessage());
             if (!busy) {
                 String line = statusLine(null, selected);
-                if (comments && selected > 0) line += " · " + L10n.isolate(firstLine(reviewed.get(0)));
+                if (review && selected > 0) line += " · " + L10n.isolate(firstLine(reviewed.get(0)));
                 status.setText(line);
             }
             if (delete != null) {
-                delete.setText(comments ? L10n.t("Review next") : L10n.f("Delete %1$d", selected));
+                delete.setText(review ? L10n.t("Review next") : L10n.f("Delete %1$d", selected));
                 delete.setEnabled(canDelete && !busy && selected > 0);
             }
             if (stop != null) {
@@ -379,10 +411,10 @@ final class DeleteOwnPostsScreen {
                     public void finished(Progress progress, End end) {
                         Utils.runOnMainThread(() -> {
                             running[0] = null;
-                            picker.replace(OwnPosts.reviewList());
+                            picker.replace(picker.archive ? OwnArchivedStories.items(host.activity()) : OwnPosts.reviewList());
                             listing.notifyDataSetChanged();
                             refresh.run();
-                            if (picker.comments) {
+                            if (picker.needsReview()) {
                                 if (end == End.CAP) Utils.showToastShort(L10n.t("Daily limit reached."));
                                 return;
                             }
@@ -393,7 +425,7 @@ final class DeleteOwnPostsScreen {
                 });
                 running[0] = run;
                 refresh.run();
-                if (!picker.comments) status.setText(statusLine(new Progress(reviewed.size(), 0, 0, 0), 0));
+                if (!picker.needsReview()) status.setText(statusLine(new Progress(reviewed.size(), 0, 0, 0), 0));
                 run.start();
             });
         }
@@ -545,6 +577,7 @@ final class DeleteOwnPostsScreen {
 
     /** A row's second line: Post or Shared post, and the day it was posted when it said. */
     static String secondLine(Context context, Item item) {
+        if (item.kind == Kind.ARCHIVE) return L10n.t("Story archive");
         String kind = item.kind == Kind.COMMENT ? L10n.t("Your comments")
                 : item.kind == Kind.SHARE ? L10n.t("Shared post") : L10n.t("Post");
         if (item.postedSeconds <= 0L) return kind;

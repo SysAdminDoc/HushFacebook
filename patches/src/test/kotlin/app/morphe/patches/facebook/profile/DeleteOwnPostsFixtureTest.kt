@@ -17,6 +17,8 @@ import app.morphe.patches.facebook.comments.options.OPTION_REPORT_TO_ADMIN
 import app.morphe.patches.facebook.comments.options.glimpseHandler
 import app.morphe.patches.facebook.comments.options.optionHelper
 import app.morphe.patches.facebook.comments.options.optionKinds
+import app.morphe.patches.facebook.downloads.story.LIST_BUILDER
+import app.morphe.patches.facebook.downloads.story.STORY_VIEWER_MORE_MENU
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -113,14 +115,46 @@ class DeleteOwnPostsFixtureTest {
                 }
                 assertTrue("$name: the third argument is the option kind", original.parameters()[2] in kinds)
                 assertEquals("$name: the last argument is the action", "Lkotlin/jvm/functions/Function0;", original.parameters().last())
+                val menuClass = FixtureDex.classes(bundle, setOf(STORY_VIEWER_MORE_MENU)).getValue(STORY_VIEWER_MORE_MENU)
+                val archiveMenu = menuClass.methods.single {
+                    it.parameters().lastOrNull() == LIST_BUILDER && it.body().any { ins -> ins.string == "Delete_Menu_Test_Key" }
+                }
+                val make = archiveMenu.body().mapNotNull { it.call }.single {
+                    it.name == "<init>" && it.parameterTypes.getOrNull(3)?.toString() == FB_USER_SESSION
+                }
+                val audience = "Lcom/facebook/stories/model/AudienceControlData;"
+                val regular = "Lcom/facebook/audience/snacks/model/RegularStoryCard;"
+                val support = FixtureDex.classes(bundle, setOf(make.definingClass, make.parameterTypes.first().toString(), audience, regular))
+                val listener = support.getValue(make.definingClass)
+                val click = listener.methods.single { it.name != "<init>" }
+                val constructors = click.body().mapNotNull { it.call }.filter { it.name == "<init>" }.map { it.definingClass }
+                val dialogs = FixtureDex.classes(bundle, constructors.toSet()).values
+                val archive = OWN_POSTS.replace("OwnPosts;", "OwnArchivedStories;")
                 val context = PatchContexts.of(
                     (listOf(helper, future, component, story, options) + holders + enums + lookups +
+                        support.values + dialogs + menuClass + ExtensionDex.classDef(archive) +
                         listOf(ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(OWN_POSTS))).distinctBy { it.type },
                 )
                 val found = with(context) { timelineStory() }
                 val own = with(context) { mutableRender(found) }.implementation!!.instructions.toList()
                 deleteOwnPostsPatch.execute(context)
                 assertOwnPostsFilled(name, context, helper, delete)
+                val patchedMenu = context.mutableClassDefBy(menuClass.type).methods.single {
+                    it.name == archiveMenu.name && it.parameters() == archiveMenu.parameters()
+                }.body()
+                val calls = patchedMenu.mapNotNull { it.call }
+                val addAt = calls.indexOfFirst { it.definingClass == LIST_BUILDER && it.name == "add" }
+                assertTrue("$name: keep the native delete action", addAt >= 0)
+                assertEquals("$name: only after Facebook adds Delete", archive, calls[addAt + 1].definingClass)
+                assertEquals("offered", calls[addAt + 1].name)
+                assertEquals(2, calls.count { it.definingClass == LIST_BUILDER && it.name == "add" })
+                assertEquals("$name: the original listener still chooses the dialog",
+                    click.body().map { it.opcode }, context.mutableClassDefBy(listener.type).methods
+                        .single { it.name == click.name }.body().map { it.opcode })
+                val reader = context.mutableClassDefBy(archive).methods.single { it.name == "inspect" }.body()
+                assertEquals("$name: read only the window and bucket owner before taking a snapshot",
+                    listOf("Landroid/app/Activity;", audience, "Ljava/lang/Object;"), reader.mapNotNull { it.call?.returnType })
+                assertEquals("snapshot", reader.mapNotNull { it.call }.last().name)
                 val menu = context.mutableClassDefBy(options.type).methods.single {
                     it.name == original.name && it.parameters() == original.parameters()
                 }.body()

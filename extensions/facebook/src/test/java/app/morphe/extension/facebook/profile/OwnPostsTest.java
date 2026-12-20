@@ -185,6 +185,170 @@ public class OwnPostsTest {
         assertFalse(OwnPosts.deleteNow(new Item("c1", null, Kind.COMMENT, 1L, "")));
     }
 
+    private enum StoryMode { ACTIVE, ARCHIVED, HIGHLIGHTED }
+    private interface MenuClick { void open(MenuRow item); }
+    private static final class MenuRow { }
+    private static final class StoryClick implements MenuClick {
+        MenuRow opened;
+        int count;
+        @Override public void open(MenuRow item) { opened = item; count++; }
+    }
+
+    private static final class Archive {
+        final StoryClick click = new StoryClick();
+        final MenuRow row = new MenuRow();
+        final Object card = new Object();
+        final GraphQLStory model = OwnPostsForTests.story(YOU, "story", null, "archive", 1_700_000_000L);
+        final List<Object> cards = Arrays.asList(card);
+        StoryMode mode = StoryMode.ARCHIVED;
+        String owner = YOU;
+        Session session = new Session(YOU);
+        Activity host;
+
+        Archive(Activity host) { this.host = host; }
+
+        static Class<?> type() throws Exception {
+            return Class.forName(OwnPosts.class.getPackage().getName() + ".OwnArchivedStories");
+        }
+
+        Object offer() throws Exception {
+            java.util.function.Supplier<Object> read = () -> {
+                try {
+                    return type().getDeclaredMethod("snapshot", Object.class, Object.class, Object.class,
+                            Object.class, Activity.class, String.class, Object.class)
+                            .invoke(null, mode, session, this, card, host, owner, model);
+                } catch (Exception failure) {
+                    throw new AssertionError(failure);
+                }
+            };
+            return type().getDeclaredMethod("offer", Object.class, Object.class, String.class,
+                    java.util.function.Supplier.class).invoke(null, click, row, YOU, read);
+        }
+
+        @SuppressWarnings("unchecked")
+        List<Item> list() throws Exception {
+            return (List<Item>) type().getDeclaredMethod("items", Activity.class, String.class)
+                    .invoke(null, host, YOU);
+        }
+
+        boolean review(Item item, String account) throws Exception {
+            return (boolean) type().getDeclaredMethod("review", Item.class, String.class, Activity.class)
+                    .invoke(null, item, account, host);
+        }
+    }
+
+    @Test
+    public void onlyAnArchivedCardInMyOwnBucketAndSessionCanAppear() throws Exception {
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            Archive story = new Archive(window.get());
+            assertNull(story.offer());
+            Settings.DELETE_OWN_POSTS.save(true);
+            for (StoryMode mode : Arrays.asList(StoryMode.ACTIVE, StoryMode.HIGHLIGHTED)) {
+                story.mode = mode;
+                assertNull(story.offer());
+            }
+            story.mode = StoryMode.ARCHIVED;
+            story.owner = "200002";
+            assertNull(story.offer());
+            story.owner = YOU;
+            story.session = new Session("200002");
+            assertNull(story.offer());
+            story.session = new Session(YOU);
+            story.cards.set(0, new Object());
+            assertNull(story.offer());
+            story.cards.set(0, story.card);
+            story.owner = null;
+            assertNull(story.offer());
+            story.owner = YOU;
+            story.model.with("actors", Arrays.asList(new GraphQLActor("200002", "Someone")));
+            assertNull(story.offer());
+            story.model.with("actors", Arrays.asList(new GraphQLActor(YOU, "You")));
+            story.model.with("creation_time", 0L);
+            assertNull(story.offer());
+            assertTrue(story.list().isEmpty());
+            assertEquals(0, story.click.count);
+        }
+    }
+
+    @Test
+    public void onlyTheExactOriginalArchiveRowCanOpenOnePrompt() throws Exception {
+        Settings.DELETE_OWN_POSTS.save(true);
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            Archive first = new Archive(window.get());
+            Archive second = new Archive(window.get());
+            second.model.with("id", "another");
+            assertTrue(first.offer() instanceof MenuClick);
+            Item stale = first.list().get(0);
+            assertNotNull(first.offer());
+            assertNotNull(second.offer());
+            assertEquals(2, first.list().size());
+            assertFalse(first.review(stale, YOU));
+            Item selected = first.list().stream().filter(i -> "story".equals(i.id)).findFirst().get();
+            assertEquals("ARCHIVE", selected.kind.name());
+            assertEquals(1_700_000_000L, selected.postedSeconds);
+            assertEquals(0, first.click.count);
+            assertTrue(first.review(selected, YOU));
+            assertFalse(first.review(selected, YOU));
+            assertEquals(1, first.click.count);
+            assertTrue(first.row == first.click.opened);
+            assertEquals(0, second.click.count);
+            assertEquals(1, second.list().size());
+        }
+    }
+
+    @Test
+    public void aStaleOrTransferredArchiveCallbackNeverOpens() throws Exception {
+        Settings.DELETE_OWN_POSTS.save(true);
+        try (var window = Robolectric.buildActivity(Activity.class).setup();
+             var other = Robolectric.buildActivity(Activity.class).setup()) {
+            Archive story = new Archive(window.get());
+            assertNotNull(story.offer());
+            Item item = story.list().get(0);
+            assertFalse(story.review(item, "200002"));
+            assertNotNull(story.offer());
+            item = story.list().get(0);
+            story.host = other.get();
+            assertFalse(story.review(item, YOU));
+            story.host = window.get();
+            assertNotNull(story.offer());
+            item = story.list().get(0);
+            story.owner = "200002";
+            assertFalse(story.review(item, YOU));
+            story.owner = YOU;
+            assertNotNull(story.offer());
+            item = story.list().get(0);
+            story.model.with("id", "new");
+            assertFalse(story.review(item, YOU));
+            assertNotNull(story.offer());
+            item = story.list().get(0);
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertFalse(story.review(item, YOU));
+            assertNull(story.offer());
+            assertEquals(0, story.click.count);
+        }
+    }
+
+    @Test
+    public void emptyReleasedAndFinishedArchivesHaveNoReviewAction() throws Exception {
+        Settings.DELETE_OWN_POSTS.save(true);
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            Archive story = new Archive(window.get());
+            assertTrue(story.list().isEmpty());
+            assertNotNull(story.offer());
+            Item item = story.list().get(0);
+            story.model.releasedTree();
+            assertFalse(story.review(item, YOU));
+            assertFalse(story.model.readAfterRelease);
+            Archive next = new Archive(window.get());
+            assertNotNull(next.offer());
+            Item other = next.list().get(0);
+            window.get().finish();
+            assertFalse(next.review(other, YOU));
+            assertTrue(next.list().isEmpty());
+            assertEquals(0, next.click.count);
+        }
+    }
+
     private enum Option { DELETE, REMOVE, BLOCK }
 
     private static final class Session extends FbUserSession implements Parcelable {

@@ -2867,6 +2867,8 @@ Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank fo
 Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	حتى %1$s يوميًا بفاصل 3 ثوانٍ. بعد الإخفاق، حتى 25 يوميًا بفاصل 5 ثوانٍ.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	تعليقاتك
+Review archived stories	مراجعة القصص المؤرشفة
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	افتح قائمة كل قصة مؤرشفة لإضافتها هنا. أكّد حذف كل قصة في فيسبوك.
 Story archive	أرشيف القصص
 Review next	مراجعة التالي
 Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	اضغط مطولًا على تعليقك. إذا أتاح فيسبوك خيار الحذف، فسيظهر التعليق هنا. أكّد حذف كل تعليق في فيسبوك.

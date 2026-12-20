@@ -1018,9 +1018,11 @@
     {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/BulkDelete.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/OwnArchivedStories.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/OwnComments.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/OwnPosts.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/DeleteOwnPostsScreen.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/profile/ArchiveStoryMenu.kt",
         "patches/src/main/kotlin/app/morphe/patches/facebook/profile/DeleteOwnPostsPatch.kt"
       ],
       "origin": "original",

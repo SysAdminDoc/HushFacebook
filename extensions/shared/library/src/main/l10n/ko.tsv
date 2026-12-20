@@ -3775,6 +3775,8 @@ Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank fo
 Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	3초 간격으로 하루 최대 %1$s개입니다. 실패 후에는 5초 간격으로 하루 최대 25개입니다.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	내 댓글
+Review archived stories	보관된 스토리 검토
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	보관된 스토리의 메뉴를 열면 여기에 추가됩니다. Facebook에서 스토리마다 삭제를 확인하세요.
 Story archive	스토리 보관함
 Review next	다음 댓글 검토
 Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	내 댓글을 길게 누르세요. Facebook 메뉴에 삭제가 있으면 여기에 표시됩니다. Facebook에서 하나씩 삭제를 확인하세요.

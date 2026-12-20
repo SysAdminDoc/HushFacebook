@@ -3775,6 +3775,8 @@ Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank fo
 Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	3 saniye arayla günde en fazla %1$s. Bir hata olursa 5 saniye arayla günde en fazla 25.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	Yorumların
+Review archived stories	Arşivlenen hikayeleri incele
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	Arşivdeki her hikayeyi buraya eklemek için menüsünü aç. Her silme işlemini Facebook'ta onayla.
 Story archive	Hikaye arşivi
 Review next	Sıradakini incele
 Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	Kendi yorumuna basılı tut. Facebook Sil seçeneğini sunarsa yorumun burada görünür. Her silme işlemini Facebook'ta onayla.

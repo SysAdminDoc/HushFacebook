@@ -3775,6 +3775,8 @@ Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank fo
 Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	До %1$s на ден през 3 секунди. След грешка най-много 25 на ден през 5 секунди.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	Вашите коментари
+Review archived stories	Преглед на архивираните истории
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	Отвори менюто на всяка архивирана история, за да я добавиш тук. Потвърди всяко изтриване във Facebook.
 Story archive	Архив с истории
 Review next	Прегледай следващия
 Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	Натиснете и задръжте свой коментар. Ако Facebook предлага „Изтриване“, ще го видите тук. Потвърдете всяко изтриване във Facebook.

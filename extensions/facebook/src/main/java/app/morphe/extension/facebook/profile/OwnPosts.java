@@ -50,8 +50,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>A delete goes through the helper Facebook's own post menu Delete runs (the one that names
  * itself DeleteStoryHelper), with the parameters that menu sends: the post's legacy API id, its id,
  * and LOCAL_AND_SERVER. The patch fills {@link #deleteStory} with that helper and {@link #userSession}
- * with one of Facebook's Context-to-session lookups. Comments use a separate native confirmation,
- * held only while its window is alive ({@link OwnComments}).
+ * with one of Facebook's Context-to-session lookups. Comments and archived stories keep their own
+ * native confirmations only while the window that offered them is alive.
  */
 public final class OwnPosts {
     static final String FAMILY = FamilyNames.DELETE_OWN_POSTS;
@@ -242,6 +242,7 @@ public final class OwnPosts {
     static synchronized void clear() {
         KEPT_POSTS.clear();
         OwnComments.clear();
+        OwnArchivedStories.clear();
         viewer = null;
     }
 
@@ -266,7 +267,7 @@ public final class OwnPosts {
     }
 
     private static boolean deleteNow(Item item, BooleanSupplier approved) throws Exception {
-        if (item.kind == Kind.COMMENT || item.legacyId == null) return false;
+        if (item.kind.needsReview() || item.legacyId == null) return false;
         Context context = Utils.getContext();
         if (context == null || !patched()) return false;
         Object future = onMain(() -> {
@@ -329,8 +330,9 @@ public final class OwnPosts {
     public static BulkDelete.Deleter deleter(BooleanSupplier approved, @Nullable Activity host) {
         return item -> {
             try {
-                if (item.kind == Kind.COMMENT) {
-                    Object opened = onMain(() -> approved.getAsBoolean() && OwnComments.review(item, viewer(), host));
+                if (item.kind.needsReview()) {
+                    Object opened = onMain(() -> approved.getAsBoolean() && (item.kind == Kind.ARCHIVE
+                            ? OwnArchivedStories.review(item, viewer(), host) : OwnComments.review(item, viewer(), host)));
                     if (!Boolean.TRUE.equals(opened)) throw new CancellationException();
                     return true;
                 }

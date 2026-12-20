@@ -51,6 +51,36 @@ public class DeleteOwnPostsDialogTest {
     }
 
     @Test
+    public void archiveSelectAllAllowsOnlyReviewAndCanStopBeforeTheFirstPrompt() throws Exception {
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = window.get();
+            BulkDelete.Kind archive = BulkDelete.Kind.valueOf("ARCHIVE");
+            DeleteOwnPostsScreen.Picker picker = new DeleteOwnPostsScreen.Picker(Arrays.asList(
+                    new BulkDelete.Item("a", null, archive, 1, "first"),
+                    new BulkDelete.Item("b", null, archive, 2, "second")));
+            picker.getClass().getDeclaredMethod("archive").invoke(picker);
+            AlertDialog dialog = (AlertDialog) DeleteOwnPostsScreen.class.getDeclaredMethod("show",
+                    RecentlyWatchedScreen.Host.class, android.content.Context.class, DeleteOwnPostsScreen.Picker.class,
+                    boolean.class).invoke(null, RecentlyWatchedScreen.over(activity, ScreenColors.DEFAULT), activity, picker, true);
+            try {
+                Button review = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+                assertEquals("Review next", review.getText().toString());
+                assertFalse(review.isEnabled());
+                CheckBox all = selectAll(dialog.findViewById(android.R.id.custom));
+                all.performClick();
+                assertEquals(2, picker.reviewed().size());
+                assertTrue(review.isEnabled());
+                review.performClick();
+                assertFalse(review.isEnabled());
+                assertFalse(all.isEnabled());
+                dialog.getButton(DialogInterface.BUTTON_NEUTRAL).performClick();
+            } finally {
+                dialog.dismiss();
+            }
+        }
+    }
+
+    @Test
     public void stopIsAvailableFromTheFirstClickAndTheSelectionIsLocked() {
         try (var window = Robolectric.buildActivity(Activity.class).setup()) {
             Activity activity = window.get();

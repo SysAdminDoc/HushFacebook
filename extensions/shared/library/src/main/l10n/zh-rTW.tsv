@@ -3779,6 +3779,8 @@ Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank fo
 Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	每天最多 %1$s 次，間隔 3 秒。失敗後每天最多 25 次，間隔 5 秒。
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	你的留言
+Review archived stories	檢視典藏的限時動態
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	開啟每則典藏限時動態的選單，即可將它加到這裡。請在 Facebook 逐一確認刪除。
 Story archive	限時動態典藏
 Review next	檢視下一則
 Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	長按自己的留言。如果 Facebook 選單中有刪除選項，留言就會出現在這裡。請在 Facebook 逐則確認刪除。
