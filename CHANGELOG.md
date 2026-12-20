@@ -75,6 +75,10 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Appear offline now applies as soon as Facebook connects, even if you haven't changed Active status. (#452)
+* On tablets, pausing the first reel leaves room between the speaker and the seek bar. (#531, #756)
+* Hide hashtags keeps the end of a link when an emoji comes right before the #. (#594)
+* Changing the app icon updates the card in recent apps even when you come back to the same screen. (#697)
 * On tablets with the tabs at the bottom, the seek bar leaves room for the speaker and stays clear of the tabs, even when it only appears on pause. (#531, #756)
 * When you open a Reel over Home, hiding the comment box no longer leaves a strip of the next video below the seek bar. (#758)
 * The speaker stays in reach when playback controls fade. Dragging along the seek bar just under it moves the video instead of trying to unmute it. (#759)
