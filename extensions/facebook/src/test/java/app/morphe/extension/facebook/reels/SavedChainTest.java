@@ -1440,12 +1440,69 @@ public class SavedChainTest {
     }
 
     @Test
+    public void aSameWidthButtonInASavedGridIsNeverTheNextCard() {
+        openSaved(4, true);
+        press(1);
+        openViewer(SAVED);
+        SavedChain.Card pressed = SavedChain.chainForTests().card;
+        android.widget.Button action = new android.widget.Button(page);
+        action.setClickable(true);
+        page.list.removeViewAt(2);
+        page.list.addView(action, 2);
+        action.layout(0, CARD_H, CARD_W, CARD_H + 32);
+        assertFalse("an unrelated button became the next post",
+                action == SavedChain.nextTile(page.list, pressed));
+    }
+
+    @Test
+    public void aCardReusedForAnActionIsSkippedEvenWhenTheRowKeptItsPosition() {
+        openSaved(2, true);
+        press(0);
+        openViewer(SAVED);
+        SavedChain.Card pressed = SavedChain.chainForTests().card;
+        FrameLayout wrap = (FrameLayout) card(1);
+        wrap.removeAllViews();
+        FrameLayout inner = new FrameLayout(page);
+        android.widget.Button button = new android.widget.Button(page);
+        button.setClickable(true);
+        inner.addView(button);
+        wrap.addView(inner);
+        inner.layout(0, 0, CARD_W, CARD_H);
+        button.layout(0, 0, CARD_W, CARD_H);
+        assertNull("the known tile is now an action", SavedChain.nextTile(page.list, pressed));
+    }
+
+    @Test
+    public void aFullSizeDialogWithoutPostControlsKeepsItsOwnSwipe() {
+        Settings.SAVED_POSTS_IN_ROW.save(true);
+        openSaved(6, true);
+        page.getIntent().putExtra("route_name", "SaveDashboardCollectionRoute");
+        press(1);
+        PostWindow dialog = openFullPostWindow();
+        idle(SavedChain.POST_CHECK_MS + 100);
+        swipe(dialog, 350, 100);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertTrue(dialog.isShowing());
+        assertEquals(0, dialog.backs);
+        for (int i = 0; i < 6; i++) assertTrue(touchesOf(i).isEmpty());
+    }
+
+    @Test
     public void aPostTappedDirectlyInACollectionCanStartTheRow() {
         Settings.SAVED_POSTS_IN_ROW.save(true);
         openSaved(6, true);
         page.getIntent().putExtra("route_name", "SaveDashboardCollectionRoute");
         press(1);
         PostWindow post = openFullPostWindow();
+        // Unlike a generic full-screen dialog, a post has its own action row.
+        android.widget.LinearLayout actions = new android.widget.LinearLayout(page);
+        for (String label : new String[]{"Like", "Comment", "Share"}) {
+            View action = new View(page);
+            action.setContentDescription(label);
+            action.setClickable(true);
+            actions.addView(action, 48, 32);
+        }
+        contentOf(post).addView(actions, 144, 32);
         idle(SavedChain.POST_CHECK_MS + 100);
         assertFalse(black(post));
         assertTrue(post.isShowing());
@@ -1509,6 +1566,12 @@ public class SavedChainTest {
             page.list.getViewTreeObserver().dispatchOnPreDraw();
             assertEquals(1f, preview.getAlpha(), 0f);
             preview.setContentDescription("1 reaction");
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(0f, preview.getAlpha(), 0f);
+            page.getIntent().putExtra("route_name", "OtherRoute");
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals("a reused activity is no longer Saved", 1f, preview.getAlpha(), 0f);
+            page.getIntent().putExtra("route_name", "SaveDashboardRoute");
             page.list.getViewTreeObserver().dispatchOnPreDraw();
             assertEquals(0f, preview.getAlpha(), 0f);
             Settings.HIDE_POST_REACTIONS.save(false);

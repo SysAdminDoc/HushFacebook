@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -30,11 +31,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 /** The native Saved grid has its own reaction row and can open a post without opening a video first. */
 final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeObserver.OnGlobalLayoutListener {
     private static final Pattern REACTIONS = Pattern.compile("[\\p{Nd}.,\\p{Zs}]+ reactions?", Pattern.CASE_INSENSITIVE);
+    private final Activity activity;
     private final View root;
     private final Set<View> hidden = Collections.newSetFromMap(new WeakHashMap<>());
 
-    private SavedCards(View root) {
-        this.root = root;
+    private SavedCards(Activity activity) {
+        this.activity = activity;
+        this.root = activity.getWindow().getDecorView();
     }
 
     /** A collection's named route, or the native Saved dashboard's own filter strip. */
@@ -72,16 +75,47 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
         return false;
     }
 
+    /** A full-sized dialog can also be a picker. A post has its own row of actions. */
+    static boolean postActions(View view) {
+        if (!(view instanceof ViewGroup) || view.getVisibility() != View.VISIBLE) return false;
+        ViewGroup group = (ViewGroup) view;
+        int actions = 0;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            if (child.isClickable() && child.isEnabled()) {
+                String label = SavedChain.labelOf(child);
+                if (label == null || label.length() > 80) continue;
+                String name = label.split(",", 2)[0].trim();
+                if ("Like".equalsIgnoreCase(name) || L10n.t(view.getContext(), "Like").equalsIgnoreCase(name)) {
+                    actions |= 1;
+                } else if ("Share".equalsIgnoreCase(name) || L10n.t(view.getContext(), "Share").equalsIgnoreCase(name)) {
+                    actions |= 2;
+                } else if ("Comment".equalsIgnoreCase(name)) {
+                    actions |= 4;
+                }
+                if (Integer.bitCount(actions) >= 2) return true;
+            } else if (postActions(child)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** 590: the same horizontal list holds Reels, Posts, Marketplace and Collections. */
     private static boolean savedTabs(View root) {
         ArrayList<View> matches = new ArrayList<>();
-        root.findViewsWithText(matches, "Collections", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+        String reels = L10n.t(root.getContext(), "Reels");
+        String posts = L10n.t(root.getContext(), "Posts");
+        String market = L10n.t(root.getContext(), "Marketplace");
+        root.findViewsWithText(matches, reels, View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+        if (!"Reels".equals(reels)) root.findViewsWithText(matches, "Reels", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
         for (View view : matches) {
             if (!(view.getParent() instanceof View)) continue;
             View parent = (View) view.getParent();
             for (int i = 0; i < 4 && parent instanceof ViewGroup; i++) {
                 ViewGroup strip = (ViewGroup) parent;
-                if (SavedChain.isList(strip)) {
+                if (SavedChain.isList(strip) || strip.canScrollHorizontally(1) || strip.canScrollHorizontally(-1)) {
                     int found = 0;
                     for (int j = 0; j < strip.getChildCount(); j++) {
                         String label = SavedChain.labelOf(strip.getChildAt(j));
@@ -89,8 +123,13 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
                         if (label.startsWith("Reels, ")) found |= 1;
                         if (label.startsWith("Posts, ")) found |= 2;
                         if (label.startsWith("Collections, ")) found |= 4;
+                        // In a translated strip, require the three consecutive filters in their
+                        // Saved positions. A lone translated label also occurs on Search.
+                        if (j == 1 && label.startsWith(reels + ",")) found |= 8;
+                        if (j == 2 && label.startsWith(posts + ",")) found |= 16;
+                        if (j == 3 && label.startsWith(market + ",")) found |= 32;
                     }
-                    if (found == 7) return true;
+                    if ((found & 7) == 7 || (!"Posts".equals(posts) && (found & 56) == 56)) return true;
                     break;
                 }
                 if (!(parent.getParent() instanceof View)) break;
@@ -105,7 +144,7 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
         if (!Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get()) return null;
         boolean named = savedRoute(activity);
         if (!named && !nativePage(activity)) return null;
-        SavedCards page = new SavedCards(activity.getWindow().getDecorView());
+        SavedCards page = new SavedCards(activity);
         if (named || savedTabs(page.root)) page.root.getViewTreeObserver().addOnPreDrawListener(page);
         else page.root.getViewTreeObserver().addOnGlobalLayoutListener(page);
         return page;
@@ -124,6 +163,10 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
             observer.removeOnPreDrawListener(this);
             observer.removeOnGlobalLayoutListener(this);
         }
+        restore();
+    }
+
+    private void restore() {
         for (View view : hidden) if (view.getAlpha() == 0f) view.setAlpha(1f);
         hidden.clear();
     }
@@ -133,6 +176,10 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
         try {
             if (!Settings.HIDE_POST_REACTIONS.get()) {
                 detach();
+                return true;
+            }
+            if (!onSaved(activity)) {
+                restore();
                 return true;
             }
             for (Iterator<View> it = hidden.iterator(); it.hasNext(); ) {
@@ -163,8 +210,7 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
     /** The count and up to three faces share this label. Share is a separate sibling. */
     private static boolean preview(View view) {
         CharSequence label = view.getContentDescription();
-        if (label == null || view.isClickable() || !(view instanceof ViewGroup)
-                || !REACTIONS.matcher(label).matches()) return false;
+        if (label == null || view.isClickable() || !(view instanceof ViewGroup)) return false;
         ViewGroup group = (ViewGroup) view;
         int size = group.getChildCount();
         if (size < 2 || size > 4) return false;
@@ -175,6 +221,16 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
             }
             if (!(icon instanceof ImageView)) return false;
         }
-        return true;
+        if (REACTIONS.matcher(label).matches()) return true;
+        // With translated labels, require both the local reaction word and the same
+        // numeric count on its own child. Never hide a row on the number alone.
+        CharSequence number = group.getChildAt(size - 1).getContentDescription();
+        if (number == null || number.length() == 0 || !Character.isDigit(number.charAt(0))) return false;
+        String word = L10n.t(view.getContext(), "Reaction");
+        if ("Reaction".equals(word)) return false;
+        String text = label.toString().trim();
+        if (!text.startsWith(number + " ") && !text.endsWith(" " + number)) return false;
+        String noun = text.replace(number, "").trim();
+        return noun.equalsIgnoreCase(word) || noun.equalsIgnoreCase(word + "s");
     }
 }
