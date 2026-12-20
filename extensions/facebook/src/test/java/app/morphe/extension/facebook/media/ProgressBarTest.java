@@ -1005,6 +1005,41 @@ public class ProgressBarTest {
     }
 
     @Test
+    public void openingAPageReelDoesNotHideTheReelsTabsBarOnReturn() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Object tab = new Object();
+        Object page = new Object();
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        scrubberViews(label, bar);
+        ProgressBar.asksHandOver(tab, null, null, null, null, null, null, 1, 0);
+        ProgressBar.handsOver(label, bar, "a", "a");
+        ProgressBar.leftOnLastReel();
+
+        // The Page viewer asks before its scrubber loads. Back resumes the tab with just a passive look.
+        ProgressBar.asksHandOver(page, null, null, null, null, null, null, 2, 0);
+        ProgressBar.noScrubber();
+        LinearLayout pageLabel = new LinearLayout(RuntimeEnvironment.getApplication());
+        SeekBar pageBar = new SeekBar(RuntimeEnvironment.getApplication());
+        scrubberViews(pageLabel, pageBar);
+        ProgressBar.asksHandOver(page, null, null, null, null, null, null, 2, 0);
+        ProgressBar.handsOver(pageLabel, pageBar, null, "b");
+        ProgressBar.mounts(pageLabel, null);
+        ProgressBar.leftOnLastReel();
+        assertEquals("the tab's passive look was suppressed", Integer.valueOf(0), ProgressBar.lookFor(label, 0));
+        assertEquals(View.VISIBLE, bar.getVisibility());
+        assertEquals(View.VISIBLE, label.getVisibility());
+
+        // A card with no scrubber in the tab must still hide the tab's bar, never the Page's.
+        ProgressBar.asksHandOver(tab, null, null, null, null, null, null, 3, 1);
+        ProgressBar.noScrubber();
+        assertEquals(View.INVISIBLE, bar.getVisibility());
+        assertEquals(View.INVISIBLE, label.getVisibility());
+        assertEquals(View.VISIBLE, pageBar.getVisibility());
+        assertEquals(View.VISIBLE, pageLabel.getVisibility());
+    }
+
+    @Test
     public void aScrubberLoadingAReelEndsTheHoldOnItsBar() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());

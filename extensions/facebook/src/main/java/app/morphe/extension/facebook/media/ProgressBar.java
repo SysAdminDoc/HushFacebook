@@ -599,16 +599,26 @@ public final class ProgressBar {
     @Nullable
     private static WeakReference<View> handingOver;
 
+    /** The registry making the current request, from {@link #asksHandOver}. */
+    private static WeakReference<Object> askingRegistry = new WeakReference<>(null);
+
     /**
-     * The scrubber the registry last picked for a reel on screen, as {@link #handsOver} saw it: its
-     * time label, its bar and the reel it was handed. {@link #noScrubber} hides that one.
+     * Each registry's last pick. Opening a Page reel starts another registry before its scrubber
+     * loads. Hiding the tab's bar then would block its passive look when Back resumes the tab.
      */
-    @Nullable
-    private static WeakReference<View> lastLabel;
-    @Nullable
-    private static WeakReference<View> lastBar;
-    @Nullable
-    private static String lastShown;
+    private static final Map<Object, Pick> lastPicks = new WeakHashMap<>();
+
+    private static final class Pick {
+        final WeakReference<View> label;
+        final WeakReference<View> bar;
+        @Nullable final String shown;
+
+        Pick(View label, @Nullable View bar, @Nullable String shown) {
+            this.label = new WeakReference<>(label);
+            this.bar = new WeakReference<>(bar);
+            this.shown = shown;
+        }
+    }
 
     /**
      * The reel length the bar info builder last logged, so a bar info built again for the same reel
@@ -655,9 +665,8 @@ public final class ProgressBar {
         handOvers.clear();
         scrubbers.clear();
         handingOver = null;
-        lastLabel = null;
-        lastBar = null;
-        lastShown = null;
+        askingRegistry.clear();
+        lastPicks.clear();
         lastBarInfo = null;
         barLengthMs = 0;
         missedHandOver = null;
@@ -863,7 +872,7 @@ public final class ProgressBar {
      * neither the reel's own nor the one it falls back on, just before it returns without handing
      * one over. The scrubber on screen then still holds the last reel, its bar and time stopped
      * where that reel was (#120). While the bar is kept, this hides the bar and time of the scrubber
-     * the last hand-over picked, as {@link #leftOnLastReel} does, until a reel takes it.
+     * this registry last picked, as {@link #leftOnLastReel} does, until a reel takes it.
      */
     public static void noScrubber() {
         try {
@@ -871,16 +880,15 @@ public final class ProgressBar {
             HookStatus.invoked(FAMILY);
             if (!Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()) return;
             HookStatus.bound(FAMILY, "reel registry");
-            WeakReference<View> labels = lastLabel;
-            View label = labels == null ? null : labels.get();
+            Pick pick = lastPicks.get(askingRegistry.get());
+            View label = pick == null ? null : pick.label.get();
             if (label == null) {
                 Logger.printDebug(() -> "Reel bar: Facebook's registry has no scrubber for the reel on screen, and none was picked before");
                 return;
             }
             HandOver over = handOvers.get(label);
             if (over == null) {
-                WeakReference<View> bars = lastBar;
-                over = new HandOver(bars == null ? null : bars.get(), lastShown, null);
+                over = new HandOver(pick.bar.get(), pick.shown, null);
                 handOvers.put(label, over);
             }
             hide(label, over);
@@ -938,6 +946,7 @@ public final class ProgressBar {
                                     @Nullable Object origin, @Nullable Integer key, int index) {
         try {
             currentAsk = null;
+            askingRegistry = new WeakReference<>(registry);
             if (handingHeld) return;
             if (!askingAgain) {
                 noPlayerAsk = null;
@@ -1143,9 +1152,7 @@ public final class ProgressBar {
             }
             // Facebook's registry saw the reel on screen and picked this scrubber for it (#738).
             ReelBarFollow.taken(label);
-            lastLabel = new WeakReference<>(label);
-            lastBar = new WeakReference<>(bar);
-            lastShown = shown;
+            lastPicks.put(askingRegistry.get(), new Pick(label, bar, shown));
             if (shown != null && shown.equals(held)) {
                 HandOver over = handOvers.remove(label);
                 if (over != null && showBarAgain(over)) {
