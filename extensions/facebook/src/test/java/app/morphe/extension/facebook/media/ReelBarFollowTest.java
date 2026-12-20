@@ -411,6 +411,22 @@ public class ReelBarFollowTest {
     }
 
     @Test
+    public void aHomeTabMountedAfterTheScrubberStillClearsTheThumb() {
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(0f, host.getTranslationY(), 0f);
+
+        addTabBar(1980);
+        frame();
+        assertEquals(-liftOver(1980), host.getTranslationY(), 0f);
+
+        screen.removeView(tabBar);
+        layOut();
+        frame();
+        assertEquals(0f, host.getTranslationY(), 0f);
+    }
+
+    @Test
     public void aTabBarFacebookBuildsAgainIsTheOneTheLineClears() {
         addTabBar(1980);
         ReelBarFollow.updated(label);
@@ -492,6 +508,26 @@ public class ReelBarFollowTest {
         frame();
 
         assertEquals(-liftOver(2000), host.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void theHomeSwipeCanReachAboveTheVisibleNavigationBar() {
+        navigationStripFrom(2060);
+        int bottom = screen.getRootView().getHeight() - topOnScreen(screen);
+        ReelBarFollow.insetsForTests = new WindowInsets.Builder(ReelBarFollow.insetsForTests)
+                .setInsets(WindowInsets.Type.mandatorySystemGestures(), Insets.of(0, 0, 0, bottom - 2000))
+                .build();
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(-liftOver(2000), host.getTranslationY(), 0f);
+
+        // Switching to three buttons replaces the swipe area. Don't add the two insets.
+        navigationStripFrom(1980);
+        frame();
+        assertEquals(-liftOver(1980), host.getTranslationY(), 0f);
+        navigationStripFrom(2060);
+        frame();
+        assertEquals(0f, host.getTranslationY(), 0f);
     }
 
     @Test

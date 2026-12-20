@@ -190,6 +190,7 @@ final class ReelBarFollow {
                 if (pager != null) {
                     Follow follow = new Follow(label, up, pager);
                     follows.put(label, follow);
+                    follow.tree.addOnGlobalLayoutListener(follow);
                     follow.tree.addOnPreDrawListener(follow);
                     HookStatus.bound(FAMILY, HOOK);
                     Logger.printDebug(() -> "Reel bar: following the reel beside " + pager.getClass().getName());
@@ -278,12 +279,16 @@ final class ReelBarFollow {
         return at[1] + reelSide.getHeight() > tabTop;
     }
 
-    /** How much of the window's bottom the navigation bar or gesture strip takes, whatever the keyboard does. */
+    /** The home swipe can reach higher than the visible navigation bar (#756). Neither includes the keyboard. */
     private static int navigationInset(View root) {
         WindowInsets insets = insetsForTests != null ? insetsForTests : root.getRootWindowInsets();
         if (insets == null) return 0;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            return insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
+            return insets.getInsets(WindowInsets.Type.navigationBars()
+                    | WindowInsets.Type.mandatorySystemGestures()).bottom;
+        }
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
+            return Math.max(insets.getStableInsetBottom(), insets.getMandatorySystemGestureInsets().bottom);
         }
         return insets.getStableInsetBottom();
     }
@@ -334,13 +339,14 @@ final class ReelBarFollow {
         return lowest;
     }
 
-    private static final class Follow implements ViewTreeObserver.OnPreDrawListener {
+    private static final class Follow implements ViewTreeObserver.OnPreDrawListener, ViewTreeObserver.OnGlobalLayoutListener {
         private final WeakReference<View> heldLabel;
         private final WeakReference<View> heldMover;
         private final WeakReference<ViewGroup> heldPager;
         final ViewTreeObserver tree;
         @Nullable
         private WeakReference<View> heldTabBar;
+        private boolean searchedForTabs;
         @Nullable
         private WeakReference<View> heldPage;
         /** What this added to the host's own translation, which Facebook may set as well. */
@@ -369,8 +375,12 @@ final class ReelBarFollow {
             heldMover = new WeakReference<>(mover);
             heldPager = new WeakReference<>(pager);
             tree = pager.getViewTreeObserver();
-            View tabBar = tabBarIn(label.getRootView(), TAB_BAR_LEVELS);
-            heldTabBar = tabBar == null ? null : new WeakReference<>(tabBar);
+        }
+
+        @Override
+        public void onGlobalLayout() {
+            // Facebook can mount Home after the scrubber. Retry a miss once per layout, not per frame.
+            searchedForTabs = false;
         }
 
         @Override
@@ -448,10 +458,10 @@ final class ReelBarFollow {
             View tabBar = heldTabBar == null ? null : heldTabBar.get();
             View label = heldLabel.get();
             if (label == null) return 0;
-            if (tabBar != null && !tabBar.isAttachedToWindow()) {
-                // Facebook built the tab bar again, so the one held no longer shows where the tabs are.
+            if (tabBar == null ? !searchedForTabs : !tabBar.isAttachedToWindow()) {
                 tabBar = tabBarIn(label.getRootView(), TAB_BAR_LEVELS);
                 heldTabBar = tabBar == null ? null : new WeakReference<>(tabBar);
+                searchedForTabs = true;
             }
             View bar = barBeside(label);
             if (bar == null) {
@@ -592,7 +602,10 @@ final class ReelBarFollow {
             if (mover != null && applied != 0) mover.setTranslationY(mover.getTranslationY() - applied);
             applied = 0;
             footer.giveBack();
-            if (tree.isAlive()) tree.removeOnPreDrawListener(this);
+            if (tree.isAlive()) {
+                tree.removeOnPreDrawListener(this);
+                tree.removeOnGlobalLayoutListener(this);
+            }
             View label = heldLabel.get();
             if (label != null) follows.remove(label);
         }
