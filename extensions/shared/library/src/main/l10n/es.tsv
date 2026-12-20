@@ -778,7 +778,7 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	Ocultar publicaciones con personajes de IA
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	Oculta las publicaciones con personajes de IA de Meta, los chatbots que la gente crea con Meta AI Studio. Apagado por defecto, porque aún no se ha probado en un feed real.
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Oculta también las publicaciones que su creador marcó como hechas con IA, no solo las que detecta Facebook. Apagado por defecto, porque aún no se ha probado en un feed real.
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	Oculta las publicaciones que Facebook o su autor marcaron como hechas con IA. También oculta las de páginas que Facebook identifica como generadas por IA, aunque alguien las comparta. Desactivado de forma predeterminada.
 Return to regular Facebook	Volver a Facebook normal
 Restore the normal tabs at the next restart. Your other settings stay saved.	Restaura las pestañas normales al reiniciar. Tus otros ajustes se conservan.
 Marketplace and Events only are off. Restart Facebook.	Solo Marketplace/Eventos apagados. Reinicia Facebook.

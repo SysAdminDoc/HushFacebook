@@ -778,7 +778,7 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	Ẩn bài viết của nhân vật AI
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	Ẩn bài viết có nhân vật AI của Meta, tức các chatbot mọi người tạo bằng Meta AI Studio. Mặc định tắt vì chưa được thử trên bảng tin thật.
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Ẩn cả bài viết được người tạo gắn nhãn là tạo bằng AI, không chỉ những bài Facebook tự nhận diện. Mặc định tắt vì chưa được thử trên bảng tin thật.
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	Ẩn bài viết mà Facebook hoặc tác giả đánh dấu là do AI tạo. Cũng ẩn bài viết từ các Trang được Facebook gắn nhãn do AI tạo, kể cả khi người khác chia sẻ lại. Mặc định tắt.
 Return to regular Facebook	Quay lại Facebook thông thường
 Restore the normal tabs at the next restart. Your other settings stay saved.	Khôi phục các tab bình thường ở lần khởi động lại tiếp theo. Các cài đặt khác của bạn vẫn được lưu.
 Marketplace and Events only are off. Restart Facebook.	Đã tắt Chỉ Marketplace và Chỉ Sự kiện. Khởi động lại.

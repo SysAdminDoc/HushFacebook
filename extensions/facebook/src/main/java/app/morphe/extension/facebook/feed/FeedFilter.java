@@ -608,6 +608,7 @@ public final class FeedFilter {
             }
             if (reason == null && aiLabelled) {
                 reason = flagReason(GenAiLabel.SELF_LABEL, AI_LABEL_ROUTE, feedUnit, aiLabelAccessor);
+                if (reason == null) reason = GenAiLabel.pageReason(feedUnit);
             }
             // A share's AI label sits on the post it wraps, whose header Facebook draws inside it (#651).
             if (reason == null && aiPatched && (aiLabelled || Settings.HIDE_AI_DETECTED_POSTS.get())) {
@@ -740,8 +741,8 @@ public final class FeedFilter {
     /**
      * The GenAI rules for a share (#651). Facebook draws a shared post's header, AI label included,
      * inside the share, and the flag behind that label sits on the wrapped post, not on the share.
-     * Reads the wrapped post's detected flag, then its creator label when [label] is passed (that
-     * switch on), and answers the flag that hides it with {@link #SHARED} in front, otherwise null. A
+     * Reads the wrapped post's detected flag, then its creator and Page labels when [label] is
+     * passed, and answers the reason with {@link #SHARED} in front, otherwise null. A
      * post that shares nothing, or a build whose attached story stub wasn't filled in, isn't counted.
      */
     @Nullable
@@ -759,11 +760,16 @@ public final class FeedFilter {
             }
         }
         String why = (flag == GenAiLabel.SELF_LABEL ? "creator label " : "") + flag.reason(outcome);
+        String reason = outcome.hides ? flag.flag : null;
+        if (reason == null && label != null) {
+            reason = GenAiLabel.pageReason(wrapped);
+            if (reason != null) why = reason;
+        }
         FeedFilterCounters.sawList(AI_SHARED_ROUTE, 1);
         FeedFilterCounters.sawKind(AI_SHARED_ROUTE, why);
-        if (!outcome.hides) return null;
+        if (reason == null) return null;
         FeedFilterCounters.removed(AI_SHARED_ROUTE, 1, why);
-        return SHARED + flag.flag;
+        return SHARED + reason;
     }
 
     /**

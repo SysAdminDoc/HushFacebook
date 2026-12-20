@@ -614,8 +614,8 @@ final class L10nTableFr {
                 "Masquer aussi les publications \u00e9tiquet\u00e9es IA");
         table.put("Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.",
                 "Masque aussi les publications dans le fil d'un groupe et dans l'onglet Groupes venant de personnes, Pages ou sites de votre liste, partages compris. Un groupe de la liste dispara\u00eet de l'onglet Groupes mais affiche toujours ses publications quand vous l'ouvrez.");
-        table.put("Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.",
-                "Masque aussi les publications que leur cr\u00e9ateur a \u00e9tiquet\u00e9es comme faites avec l'IA, pas seulement celles que Facebook d\u00e9tecte lui-m\u00eame. D\u00e9sactiv\u00e9 par d\u00e9faut, car pas encore test\u00e9 sur un vrai fil.");
+        table.put("Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.",
+                "Masque les publications que Facebook ou leur auteur a signal\u00e9es comme cr\u00e9\u00e9es par IA. Masque aussi les publications des Pages que Facebook indique comme g\u00e9n\u00e9r\u00e9es par IA, m\u00eame si elles sont partag\u00e9es. D\u00e9sactiv\u00e9 par d\u00e9faut.");
         table.put("Always use Clean mode",
                 "Toujours utiliser le mode \u00e9pur\u00e9");
         table.put("Amber",

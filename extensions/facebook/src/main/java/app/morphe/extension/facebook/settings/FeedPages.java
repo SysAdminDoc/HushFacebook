@@ -596,8 +596,8 @@ final class FeedPages {
                         L10n.t("Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled "
                                 + "stay. Off by default, since it hasn't been tried on a real feed yet.")));
                 feed.addPreference(toggle(context, Settings.HIDE_AI_LABELLED_POSTS,
-                        L10n.t("Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. "
-                                + "Off by default, since it hasn't been tried on a real feed yet.")));
+                        L10n.t("Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages "
+                                + "Facebook labels as AI-generated, including shares. Off by default.")));
                 feed.addPreference(toggle(context, Settings.HIDE_META_AI_FEED_UNITS,
                         L10n.t("Hides Meta AI cards between posts and cards promoting the Vibes app. People's posts stay, whatever "
                                 + "they say about AI.")));

@@ -778,7 +778,7 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	Yapay zekâ karakteri gönderilerini gizle
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	Meta'nın yapay zeka karakterlerini, yani insanların Meta AI Studio ile yaptığı sohbet botlarını içeren gönderileri gizler. Varsayılan olarak kapalı, çünkü gerçek bir akışta henüz denenmedi.
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Yalnızca Facebook'un kendi tespit ettiklerini değil, yaratıcısının yapay zekayla üretildi olarak işaretlediği gönderileri de gizler. Varsayılan olarak kapalı, çünkü gerçek bir akışta henüz denenmedi.
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	Facebook'un veya yazarın yapay zekâyla oluşturulduğunu belirttiği gönderileri gizler. Facebook'un yapay zekâ ürünü olarak etiketlediği Sayfaların gönderilerini de başkaları paylaşsa bile gizler. Varsayılan olarak kapalıdır.
 Return to regular Facebook	Normal Facebook'a dön
 Restore the normal tabs at the next restart. Your other settings stay saved.	Bir sonraki yeniden başlatmada normal sekmeleri geri getirir. Diğer ayarlarınız kayıtlı kalır.
 Marketplace and Events only are off. Restart Facebook.	Marketplace/Etkinlikler modu kapalı. Yeniden başlat.

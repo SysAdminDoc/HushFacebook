@@ -8,6 +8,7 @@
  */
 package app.morphe.extension.facebook.feed;
 
+import app.morphe.extension.facebook.download.PostDetails;
 import app.morphe.extension.facebook.settings.FamilyNames;
 
 /**
@@ -50,6 +51,23 @@ public final class GenAiLabel {
     static final int SELF_DISCLOSURE_INFO_TYPE_TAG = SELF_LABEL.modelTypeTag;
 
     static final StoryFlag.Accessor SELF_LABEL_PATCHED = GenAiLabel::selfDisclosureInfo;
+
+    /**
+     * In 589 and 590 the feed menu reads a separate disclosure from the story, beside its actors.
+     * The first flag gates the ai_creator_row menu item. The second is the is_page value passed
+     * to the ai_creator_disclosure sheet. The first two field names aren't in the client.
+     */
+    private static final int CREATOR_DISCLOSURE = 0x641add47;
+    private static final int SHOW_DISCLOSURE = 0x631b6320;
+    private static final int IS_PAGE = "is_page".hashCode();
+
+    static String pageReason(Object unit) {
+        Class<?> story = StoryFlag.members().story;
+        if (story == null || !story.isInstance(unit)) return null;
+        Object disclosure = PostDetails.tree(unit, CREATOR_DISCLOSURE);
+        return Boolean.TRUE.equals(PostDetails.flag(disclosure, SHOW_DISCLOSURE))
+                && Boolean.TRUE.equals(PostDetails.flag(disclosure, IS_PAGE)) ? "AI-generated Page" : null;
+    }
 
     private GenAiLabel() {
     }

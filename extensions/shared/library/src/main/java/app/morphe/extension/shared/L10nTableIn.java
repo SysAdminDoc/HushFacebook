@@ -614,8 +614,8 @@ final class L10nTableIn {
                 "Sembunyikan juga postingan berlabel AI");
         table.put("Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.",
                 "Juga menyembunyikan postingan di feed grup dan di tab Grup dari orang, Halaman, atau situs di daftarmu, termasuk yang dibagikan. Grup yang ada di daftar hilang dari tab Grup, tetapi tetap menampilkan postingannya sendiri saat kamu membukanya.");
-        table.put("Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.",
-                "Juga menyembunyikan postingan yang ditandai pembuatnya sebagai buatan AI, bukan hanya yang dideteksi Facebook sendiri. Mati secara bawaan, karena belum dicoba di feed sungguhan.");
+        table.put("Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.",
+                "Menyembunyikan postingan yang ditandai oleh Facebook atau pembuatnya sebagai buatan AI. Postingan dari Halaman yang diberi label buatan AI oleh Facebook juga disembunyikan, termasuk yang dibagikan ulang. Nonaktif secara default.");
         table.put("Always use Clean mode",
                 "Selalu gunakan mode bersih");
         table.put("Amber",

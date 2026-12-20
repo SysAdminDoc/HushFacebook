@@ -11,6 +11,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.facebook.graphql.model.GraphQLStory;
 import com.facebook.graphql.modelutil.BaseModelWithTree;
+import com.facebook.graphservice.tree.TreeJNI;
 
 import org.junit.After;
 import org.junit.Rule;
@@ -111,6 +112,46 @@ public class GenAiLabelRuleTest {
         assertFalse("the switch has to start off until a labelled post has been seen going on a signed-in feed",
                 Settings.HIDE_AI_LABELLED_POSTS.defaultValue);
         assertFalse(Settings.HIDE_AI_LABELLED_POSTS.get());
+    }
+
+    /** The story fragment behind the feed menu's ai_creator_row on 589 and 590. */
+    private static GraphQLStory withDisclosure(TreeJNI disclosure) {
+        GraphQLStory post = new GraphQLStory();
+        post.with(0x641add47, disclosure);
+        return post;
+    }
+
+    @Test
+    public void aPageDisclosureFollowsOnlyTheLabelSwitchOnPostsAndShares() {
+        TreeJNI disclosure = new TreeJNI().holding(0x631b6320, true).holding("is_page", true);
+        GraphQLStory post = withDisclosure(disclosure);
+        GraphQLStory share = new GraphQLStory();
+        Answer none = new Answer(null);
+
+        Settings.HIDE_AI_DETECTED_POSTS.save(true);
+        assertFalse(guard(post, none, none));
+        assertFalse(shareGuard(share, story -> post, none, none));
+        assertEquals(0, disclosure.booleanReads);
+
+        Settings.HIDE_AI_DETECTED_POSTS.save(false);
+        Settings.HIDE_AI_LABELLED_POSTS.save(true);
+        assertTrue(guard(post, none, none));
+        assertTrue(feedLine(), feedLine().contains("Last reason: AI-generated Page"));
+        assertTrue(shareGuard(share, story -> post, none, none));
+        assertTrue(feedLine(), feedLine().contains("Last reason: shared AI-generated Page"));
+    }
+
+    @Test
+    public void aPageAndAnActiveDisclosureAreBothRequired() {
+        Settings.HIDE_AI_LABELLED_POSTS.save(true);
+        Answer none = new Answer(null);
+        assertFalse(guard(withDisclosure(new TreeJNI().holding(0x631b6320, true).holding("is_page", false)), none, none));
+        assertFalse(guard(withDisclosure(new TreeJNI().holding(0x631b6320, false).holding("is_page", true)), none, none));
+        assertFalse(guard(withDisclosure(new TreeJNI().holding(0x631b6320, true)), none, none));
+        assertFalse(guard(withDisclosure(new TreeJNI().holding("is_page", true)), none, none));
+        TreeJNI released = new TreeJNI().holding(0x631b6320, true).holding("is_page", true).releasedTree();
+        assertFalse(guard(withDisclosure(released), none, none));
+        assertEquals(0, released.booleanReads);
     }
 
     /** With the switch on, a post only its creator labelled goes, on the label's own route and kind. */

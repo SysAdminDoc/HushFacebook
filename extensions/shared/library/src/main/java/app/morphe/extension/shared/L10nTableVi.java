@@ -614,8 +614,8 @@ final class L10nTableVi {
                 "\u1ea8n c\u1ea3 b\u00e0i vi\u1ebft \u0111\u01b0\u1ee3c g\u1eafn nh\u00e3n AI");
         table.put("Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.",
                 "C\u0169ng \u1ea9n b\u00e0i vi\u1ebft trong b\u1ea3ng tin c\u1ee7a nh\u00f3m v\u00e0 tr\u00ean tab Nh\u00f3m t\u1eeb ng\u01b0\u1eddi, Trang ho\u1eb7c trang web trong danh s\u00e1ch c\u1ee7a b\u1ea1n, k\u1ec3 c\u1ea3 b\u00e0i chia s\u1ebb. Nh\u00f3m c\u00f3 trong danh s\u00e1ch s\u1ebd bi\u1ebfn kh\u1ecfi tab Nh\u00f3m nh\u01b0ng v\u1eabn hi\u1ec7n b\u00e0i vi\u1ebft c\u1ee7a nh\u00f3m khi b\u1ea1n m\u1edf nh\u00f3m \u0111\u00f3.");
-        table.put("Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.",
-                "\u1ea8n c\u1ea3 b\u00e0i vi\u1ebft \u0111\u01b0\u1ee3c ng\u01b0\u1eddi t\u1ea1o g\u1eafn nh\u00e3n l\u00e0 t\u1ea1o b\u1eb1ng AI, kh\u00f4ng ch\u1ec9 nh\u1eefng b\u00e0i Facebook t\u1ef1 nh\u1eadn di\u1ec7n. M\u1eb7c \u0111\u1ecbnh t\u1eaft v\u00ec ch\u01b0a \u0111\u01b0\u1ee3c th\u1eed tr\u00ean b\u1ea3ng tin th\u1eadt.");
+        table.put("Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.",
+                "\u1ea8n b\u00e0i vi\u1ebft m\u00e0 Facebook ho\u1eb7c t\u00e1c gi\u1ea3 \u0111\u00e1nh d\u1ea5u l\u00e0 do AI t\u1ea1o. C\u0169ng \u1ea9n b\u00e0i vi\u1ebft t\u1eeb c\u00e1c Trang \u0111\u01b0\u1ee3c Facebook g\u1eafn nh\u00e3n do AI t\u1ea1o, k\u1ec3 c\u1ea3 khi ng\u01b0\u1eddi kh\u00e1c chia s\u1ebb l\u1ea1i. M\u1eb7c \u0111\u1ecbnh t\u1eaft.");
         table.put("Always use Clean mode",
                 "Lu\u00f4n d\u00f9ng Ch\u1ebf \u0111\u1ed9 g\u1ecdn g\u00e0ng");
         table.put("Amber",

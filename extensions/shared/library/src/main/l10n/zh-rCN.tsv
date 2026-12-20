@@ -778,7 +778,7 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	隐藏 AI 角色帖子
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	隐藏包含 Meta AI 角色的帖子，即用户通过 Meta AI Studio 制作的聊天机器人。默认关闭，因为尚未在真实动态上试过。
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	同时隐藏创作者自行标注为 AI 制作的帖子，而不只是 Facebook 自己检测到的。默认关闭，因为尚未在真实动态上试过。
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	隐藏 Facebook 或作者标为由 AI 生成的帖子。对于被 Facebook 标为由 AI 生成的公共主页，也会隐藏其帖子，包括他人分享的帖子。默认关闭。
 Return to regular Facebook	恢复为普通 Facebook
 Restore the normal tabs at the next restart. Your other settings stay saved.	下次重启时恢复正常的标签页。你的其他设置仍会保存。
 Marketplace and Events only are off. Restart Facebook.	已关闭仅 Marketplace 和仅活动。请重启 Facebook。

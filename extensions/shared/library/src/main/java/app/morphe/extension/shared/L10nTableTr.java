@@ -614,8 +614,8 @@ final class L10nTableTr {
                 "Yapay zek\u00e2 olarak etiketlenen g\u00f6nderileri de gizle");
         table.put("Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.",
                 "Listenizdeki ki\u015filerin, sayfalar\u0131n veya sitelerin bir grubun ak\u0131\u015f\u0131ndaki ve Gruplar sekmesindeki g\u00f6nderilerini de payla\u015f\u0131mlar dahil gizler. Listedeki bir grup Gruplar sekmesinden kalkar ama onu a\u00e7t\u0131\u011f\u0131n\u0131zda kendi g\u00f6nderilerini g\u00f6stermeye devam eder.");
-        table.put("Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.",
-                "Yaln\u0131zca Facebook'un kendi tespit ettiklerini de\u011fil, yarat\u0131c\u0131s\u0131n\u0131n yapay zekayla \u00fcretildi olarak i\u015faretledi\u011fi g\u00f6nderileri de gizler. Varsay\u0131lan olarak kapal\u0131, \u00e7\u00fcnk\u00fc ger\u00e7ek bir ak\u0131\u015fta hen\u00fcz denenmedi.");
+        table.put("Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.",
+                "Facebook'un veya yazar\u0131n yapay zek\u00e2yla olu\u015fturuldu\u011funu belirtti\u011fi g\u00f6nderileri gizler. Facebook'un yapay zek\u00e2 \u00fcr\u00fcn\u00fc olarak etiketledi\u011fi Sayfalar\u0131n g\u00f6nderilerini de ba\u015fkalar\u0131 payla\u015fsa bile gizler. Varsay\u0131lan olarak kapal\u0131d\u0131r.");
         table.put("Always use Clean mode",
                 "Her zaman temiz modu kullan");
         table.put("Amber",

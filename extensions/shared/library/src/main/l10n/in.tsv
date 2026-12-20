@@ -778,7 +778,7 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	Sembunyikan postingan karakter AI
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	Menyembunyikan postingan yang menampilkan karakter AI Meta, chatbot yang dibuat orang dengan Meta AI Studio. Mati secara bawaan, karena belum dicoba di feed sungguhan.
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Juga menyembunyikan postingan yang ditandai pembuatnya sebagai buatan AI, bukan hanya yang dideteksi Facebook sendiri. Mati secara bawaan, karena belum dicoba di feed sungguhan.
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	Menyembunyikan postingan yang ditandai oleh Facebook atau pembuatnya sebagai buatan AI. Postingan dari Halaman yang diberi label buatan AI oleh Facebook juga disembunyikan, termasuk yang dibagikan ulang. Nonaktif secara default.
 Return to regular Facebook	Kembali ke Facebook biasa
 Restore the normal tabs at the next restart. Your other settings stay saved.	Pulihkan tab biasa saat aplikasi dimulai ulang. Setelan lainnya tetap tersimpan.
 Marketplace and Events only are off. Restart Facebook.	Hanya Marketplace/Acara mati. Mulai ulang Facebook.

@@ -69,7 +69,12 @@ public class TreeJNI {
 
     /** Sets the boolean field named {@code field}, the way a fetched tree holds it. */
     public TreeJNI holding(String field, boolean value) {
-        booleans.put(field.hashCode(), value);
+        return holding(field.hashCode(), value);
+    }
+
+    /** Sets a boolean by id when Facebook's client doesn't spell out the GraphQL field name. */
+    public TreeJNI holding(int field, boolean value) {
+        booleans.put(field, value);
         return this;
     }
 

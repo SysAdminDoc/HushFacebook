@@ -778,7 +778,7 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	AI 캐릭터 게시물 숨기기
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	사람들이 Meta AI Studio로 만든 챗봇인 Meta의 AI 캐릭터가 등장하는 게시물을 숨겨요. 아직 실제 피드에서 테스트하지 않아서 기본적으로 꺼져 있어요.
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Facebook이 직접 감지한 게시물뿐 아니라 작성자가 AI로 만들었다고 표시한 게시물도 숨겨요. 아직 실제 피드에서 테스트하지 않아서 기본적으로 꺼져 있어요.
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	Facebook이나 작성자가 AI로 만들었다고 표시한 게시물을 숨깁니다. Facebook이 AI로 생성된 페이지로 표시한 페이지의 게시물과 해당 게시물을 공유한 글도 숨깁니다. 기본값은 꺼짐입니다.
 Return to regular Facebook	일반 Facebook으로 돌아가기
 Restore the normal tabs at the next restart. Your other settings stay saved.	다음에 다시 시작할 때 원래 탭을 복원해요. 다른 설정은 저장된 상태로 남아요.
 Marketplace and Events only are off. Restart Facebook.	마켓플레이스만/이벤트만이 꺼졌어요. 다시 시작하세요.

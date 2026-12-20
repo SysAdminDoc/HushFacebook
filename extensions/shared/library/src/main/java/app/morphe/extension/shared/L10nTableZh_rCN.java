@@ -614,8 +614,8 @@ final class L10nTableZh_rCN {
                 "\u540c\u65f6\u9690\u85cf\u6807\u6709 AI \u6807\u7b7e\u7684\u5e16\u5b50");
         table.put("Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.",
                 "\u540c\u6837\u9690\u85cf\u5c0f\u7ec4\u52a8\u6001\u548c\u201c\u5c0f\u7ec4\u201d\u6807\u7b7e\u9875\u4e2d\u6765\u81ea\u4f60\u5217\u8868\u91cc\u7684\u7528\u6237\u3001\u516c\u5171\u4e3b\u9875\u6216\u7f51\u7ad9\u7684\u5e16\u5b50\uff0c\u5305\u62ec\u5206\u4eab\u3002\u5217\u8868\u4e2d\u7684\u5c0f\u7ec4\u4f1a\u4ece\u201c\u5c0f\u7ec4\u201d\u6807\u7b7e\u9875\u6d88\u5931\uff0c\u4f46\u6253\u5f00\u8be5\u5c0f\u7ec4\u65f6\u4ecd\u4f1a\u663e\u793a\u5b83\u81ea\u5df1\u7684\u5e16\u5b50\u3002");
-        table.put("Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.",
-                "\u540c\u65f6\u9690\u85cf\u521b\u4f5c\u8005\u81ea\u884c\u6807\u6ce8\u4e3a AI \u5236\u4f5c\u7684\u5e16\u5b50\uff0c\u800c\u4e0d\u53ea\u662f Facebook \u81ea\u5df1\u68c0\u6d4b\u5230\u7684\u3002\u9ed8\u8ba4\u5173\u95ed\uff0c\u56e0\u4e3a\u5c1a\u672a\u5728\u771f\u5b9e\u52a8\u6001\u4e0a\u8bd5\u8fc7\u3002");
+        table.put("Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.",
+                "\u9690\u85cf Facebook \u6216\u4f5c\u8005\u6807\u4e3a\u7531 AI \u751f\u6210\u7684\u5e16\u5b50\u3002\u5bf9\u4e8e\u88ab Facebook \u6807\u4e3a\u7531 AI \u751f\u6210\u7684\u516c\u5171\u4e3b\u9875\uff0c\u4e5f\u4f1a\u9690\u85cf\u5176\u5e16\u5b50\uff0c\u5305\u62ec\u4ed6\u4eba\u5206\u4eab\u7684\u5e16\u5b50\u3002\u9ed8\u8ba4\u5173\u95ed\u3002");
         table.put("Always use Clean mode",
                 "\u59cb\u7ec8\u4f7f\u7528\u7b80\u6d01\u6a21\u5f0f");
         table.put("Amber",
