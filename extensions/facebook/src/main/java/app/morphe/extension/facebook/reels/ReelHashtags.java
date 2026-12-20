@@ -138,12 +138,18 @@ final class ReelHashtags {
             if (c == '/') {
                 if (query || i == 0 || gap(text.charAt(i - 1)) || text.charAt(i - 1) == '/') return false;
                 path = true;
-            } else if (path && (c == '.' || c == ':')) {
+            } else if (c == ':' && path) {
                 return false;
-            } else if (question && ".=:&".indexOf(c) >= 0) {
+            } else if (question && "=:&".indexOf(c) >= 0) {
                 return false;
-            } else if (c == '?' || c == '=') {
+            } else if (c == '?' && i < at - 1) {
                 query = true;
+            } else if (c == '.' && i > 0 && !gap(text.charAt(i - 1))) {
+                // A filename or host can have digits before the first letter. A decimal has none.
+                for (int k = i + 1; k < at; k++) {
+                    if (Character.isLetter(text.charAt(k))) return false;
+                    if (!Character.isDigit(text.charAt(k))) break;
+                }
             }
         }
         if (emojiEnd || question) return true;

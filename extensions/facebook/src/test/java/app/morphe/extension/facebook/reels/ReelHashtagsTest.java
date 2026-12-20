@@ -84,6 +84,14 @@ public class ReelHashtagsTest {
         assertEquals("example.org/path/❤️#top", without("example.org/path/❤️#top"));
         assertEquals("/news/🎵#top", without("/news/🎵#top"));
         assertEquals("R&B/Soul❤️", without("R&B/Soul❤️#music"));
+        assertEquals("2/2=1🎉", without("2/2=1🎉#math"));
+        assertEquals("1/2=0.5🎉", without("1/2=0.5🎉#math"));
+        assertEquals("1.5/3=0.5🎉", without("1.5/3=0.5🎉#math"));
+        assertEquals("clip.3gp?q=1🎵#top", without("clip.3gp?q=1🎵#top"));
+        assertEquals("my_file_.html?q=1❤️#top", without("my_file_.html?q=1❤️#top"));
+        assertEquals("index.html❤️#top", without("index.html❤️#top"));
+        assertEquals("docs/page?_q=1🎵#top", without("docs/page?_q=1🎵#top"));
+        assertEquals("docs/index.html❤️#top", without("docs/index.html❤️#top"));
         assertEquals("docs/index.html?lang=en❤️#top", without("docs/index.html?lang=en❤️#top"));
         assertEquals("docs/page?q=1🎵#top", without("docs/page?q=1🎵#top"));
         String link = "See https://example.com/🎵#top 🎉";
