@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.concurrent.CancellationException;
 
 import app.morphe.extension.facebook.profile.BulkDelete.End;
 import app.morphe.extension.facebook.profile.BulkDelete.Filter;
@@ -112,6 +113,15 @@ public class BulkDeleteTest {
     static final class MemoryStore implements BulkDelete.DayTally.Store {
         long day;
         int count;
+        long warningDay;
+
+        public long warningDay() {
+            return warningDay;
+        }
+
+        public void warn(long today) {
+            warningDay = today;
+        }
 
         @Override
         public long day() {
@@ -170,7 +180,7 @@ public class BulkDeleteTest {
         return new Run(reviewed, deleter, clock, tally, cap, heard);
     }
 
-    /** Five items take one delete every 3 seconds, the first at once, and the run ends after the fifth. */
+    /** Five items take one delete every 3 seconds and the run ends after the fifth. */
     @Test
     public void deletesOneEveryThreeSeconds() {
         Run run = run(items(5), 50);
@@ -178,7 +188,8 @@ public class BulkDeleteTest {
         clock.runUntil(MORNING + 60_000L);
 
         assertEquals(Arrays.asList("story1", "story2", "story3", "story4", "story5"), deleter.asked);
-        assertEquals(Arrays.asList(MORNING, MORNING + 3_000L, MORNING + 6_000L, MORNING + 9_000L, MORNING + 12_000L),
+        assertEquals(Arrays.asList(MORNING + 3_000L, MORNING + 6_000L, MORNING + 9_000L,
+                        MORNING + 12_000L, MORNING + 15_000L),
                 deleter.at);
         assertEquals(End.DONE, heard.end);
         assertEquals(1, heard.finishedCalls);
@@ -195,10 +206,100 @@ public class BulkDeleteTest {
     public void nothingGoesOutBeforeThePace() {
         run(items(3), 50).start();
         clock.runUntil(MORNING + 2_999L);
-
-        assertEquals(Arrays.asList("story1"), deleter.asked);
+        assertTrue(deleter.asked.isEmpty());
         clock.runUntil(MORNING + 3_000L);
+        assertEquals(Arrays.asList("story1"), deleter.asked);
+        clock.runUntil(MORNING + 5_999L);
+        assertEquals(Arrays.asList("story1"), deleter.asked);
+        clock.runUntil(MORNING + 6_000L);
         assertEquals(Arrays.asList("story1", "story2"), deleter.asked);
+    }
+
+    @Test
+    public void stopBeforeTheFirstDeleteLeavesTheListAndTheDailyLimitAlone() {
+        Run run = run(items(2), 50);
+        run.start();
+        clock.runUntil(MORNING + 2_999L);
+        run.stop();
+        clock.runUntil(MORNING + 60_000L);
+        assertTrue(deleter.asked.isEmpty());
+        assertEquals(0, tally.used(clock.now()));
+        assertEquals(End.STOPPED, heard.end);
+        assertEquals(0, heard.last.tried());
+        assertEquals(1, heard.finishedCalls);
+    }
+
+    @Test
+    public void lossOfApprovalBeforeFacebookIsCalledEndsTheWholeRun() {
+        Run run = new Run(items(3), item -> {
+            if ("story1".equals(item.id)) throw new CancellationException();
+            return deleter.delete(item);
+        }, clock, tally, 50, heard);
+        run.start();
+        clock.runUntil(MORNING + 60_000L);
+        assertEquals(End.STOPPED, heard.end);
+        assertTrue(deleter.asked.isEmpty());
+        assertEquals(0, heard.last.tried());
+        assertEquals(0, tally.used(clock.now()));
+    }
+
+    @Test
+    public void theFirstCommentOpensItsOwnConfirmationAndDoesNotReportADeletionOrAdvance() {
+        Item first = new Item("c1", null, Kind.COMMENT, 1L, "mine");
+        Item second = new Item("c2", null, Kind.COMMENT, 2L, "also mine");
+        run(Arrays.asList(first, second), 50).start();
+        clock.runUntil(MORNING + 60_000L);
+        assertEquals(Arrays.asList("c1"), deleter.asked);
+        assertEquals("REVIEW", heard.end.name());
+        assertEquals(0, heard.last.deleted);
+        assertEquals(0, heard.last.failed);
+        assertEquals(1, tally.used(clock.now()));
+    }
+
+    @Test
+    public void evenAnOldSavedLimitCannotSendMoreThanFifty() {
+        run(items(52), 500).start();
+        clock.runUntil(MORNING + 300_000L);
+        assertEquals(End.CAP, heard.end);
+        assertEquals(50, heard.last.cap);
+        assertEquals(50, deleter.asked.size());
+    }
+
+    @Test
+    public void aRefusalSlowsThisRunAndLaterRunsUntilTomorrow() {
+        deleter.refused.add("story1");
+        run(items(2), 50).start();
+        clock.runUntil(MORNING + 8_000L);
+        assertEquals(Arrays.asList(MORNING + 3_000L, MORNING + 8_000L), deleter.at);
+        assertEquals(25, heard.last.cap);
+
+        // Reopen the list, including the persisted day's count and warning.
+        deleter.refused.clear();
+        Heard again = new Heard();
+        new Run(items(30), deleter, clock, new BulkDelete.DayTally(store, ZONE), 50, again).start();
+        clock.runUntil(MORNING + 12_999L);
+        assertEquals(2, deleter.at.size());
+        clock.runUntil(MORNING + 300_000L);
+        assertEquals(25, deleter.at.size());
+        assertEquals(End.CAP, again.end);
+        assertEquals(25, again.last.cap);
+
+        long tomorrow = MORNING + 86_400_000L;
+        clock.runUntil(tomorrow);
+        run(items(1), 50).start();
+        clock.runUntil(tomorrow + 3_000L);
+        assertEquals(26, deleter.at.size());
+        assertEquals(50, heard.last.cap);
+    }
+
+    @Test
+    public void aFailureNeverRaisesASmallerLimit() {
+        deleter.threw.add("story1");
+        run(items(3), 2).start();
+        clock.runUntil(MORNING + 60_000L);
+        assertEquals(Arrays.asList(MORNING + 3_000L, MORNING + 8_000L), deleter.at);
+        assertEquals(End.CAP, heard.end);
+        assertEquals(2, heard.last.cap);
     }
 
     /** The day's limit ends the run and says so; the rest of the list isn't touched. */
@@ -254,7 +355,7 @@ public class BulkDeleteTest {
     public void stopHaltsMidRun() {
         Run run = run(items(6), 50);
         run.start();
-        clock.runUntil(MORNING + 4_000L);
+        clock.runUntil(MORNING + 7_000L);
         run.stop();
         clock.runUntil(MORNING + 60_000L);
 
@@ -353,9 +454,9 @@ public class BulkDeleteTest {
         assertNull(comment.legacyId);
     }
 
-    /** The Deletes a day row: blank or anything not 1 to 500 reads 50. */
+    /** The Deletes a day row: blank or anything outside 1 to 50 reads 50. */
     @Test
-    public void theCapReadsDigitsFromOneTo500() {
+    public void theCapReadsDigitsFromOneTo50() {
         assertEquals(50, BulkDelete.cap(null));
         assertEquals(50, BulkDelete.cap(""));
         assertEquals(50, BulkDelete.cap("0"));
@@ -364,7 +465,8 @@ public class BulkDeleteTest {
         assertEquals(50, BulkDelete.cap("2x"));
         assertEquals(1, BulkDelete.cap("1"));
         assertEquals(20, BulkDelete.cap(" 20 "));
-        assertEquals(500, BulkDelete.cap("500"));
+        assertEquals(50, BulkDelete.cap("51"));
+        assertEquals(50, BulkDelete.cap("500"));
     }
 
     /** An item's text form names neither its id nor its words. */

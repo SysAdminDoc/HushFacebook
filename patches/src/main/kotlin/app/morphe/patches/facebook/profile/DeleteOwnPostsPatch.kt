@@ -15,6 +15,11 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.ads.sponsoredprofile.mutableRender
 import app.morphe.patches.facebook.ads.sponsoredprofile.skipSponsoredStories
 import app.morphe.patches.facebook.ads.sponsoredprofile.timelineStory
+import app.morphe.patches.facebook.comments.options.GLIMPSE_BUBBLE
+import app.morphe.patches.facebook.comments.options.OPTION_REPORT_TO_ADMIN
+import app.morphe.patches.facebook.comments.options.glimpseHandler
+import app.morphe.patches.facebook.comments.options.optionHelper
+import app.morphe.patches.facebook.comments.options.optionKinds
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -26,6 +31,7 @@ import app.morphe.patches.facebook.misc.resignedtrust.sessionLookup
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.notifications.madeFromNothing
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -156,6 +162,33 @@ internal fun fillOwnPosts(anchors: DeleteStoryAnchors) {
     stub("patched", emptyList(), "Z").returnEarly(true)
 }
 
+/**
+ * In the held-comment menu Facebook offers DELETE separately from a moderator's REMOVE. The
+ * former's Function0 opens the confirmation. Observe the original option and its callback without
+ * changing the menu. A build without this menu keeps the post list.
+ */
+private fun observeHeldComments() {
+    fun holders(key: String) = classDefByStrings(key, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+    val kinds = optionKinds(holders(OPTION_REPORT_TO_ADMIN).filter { owner ->
+        owner.methods.any { holdsString(it, "DELETE") && holdsString(it, "REMOVE") }
+    })
+    if (kinds.size != 1) return
+    val handler = glimpseHandler(holders(GLIMPSE_BUBBLE), kinds) ?: return
+    val call = optionHelper(handler, kinds) ?: return
+    val parameters = call.parameterTypes.map(CharSequence::toString)
+    if (parameters.size != 6 || parameters.take(2).any { !it.startsWith("L") } ||
+        parameters.drop(2) != listOf(kinds.single(), "Ljava/lang/String;", "Ljava/util/LinkedHashMap;", "Lkotlin/jvm/functions/Function0;")
+    ) return
+    val helper = classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
+        it.name == call.name && it.parameterTypes.map(CharSequence::toString) == parameters &&
+            it.returnType == "V" && AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
+    } ?: return
+    val hook = "$EXTENSION_PACKAGE/profile/OwnComments;->offered(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V"
+    mutableClassDefBy(helper.definingClass).findMutableMethodOf(helper)
+        .addInstructions(0, "invoke-static/range { p2 .. p5 }, $hook")
+}
+
 @Suppress("unused")
 val deleteOwnPostsPatch = patch(
     // The README table check reads this literal; DELETE_POSTS_PATCH carries the same text for the messages.
@@ -175,6 +208,7 @@ val deleteOwnPostsPatch = patch(
         requireStatusMethod("deleteOwnPosts")
         fillOwnPosts(anchors)
         mutableRender(story).skipSponsoredStories(story.unit, OWN_POSTS_HOOK)
+        observeHeldComments()
         enableStatus("deleteOwnPosts")
     }
 }

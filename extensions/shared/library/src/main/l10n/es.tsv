@@ -3769,10 +3769,17 @@ Delete your posts in bulk	Borrar tus publicaciones en bloque
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Guarda una lista de tus publicaciones que muestra tu propio perfil mientras te desplazas, para que elijas algunas y las borres. No se borra nada hasta que tocas Borrar debajo de la lista.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Borrados al día
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	El máximo de publicaciones borradas en un día, de %1$s a %2$s. Déjalo en blanco para %3$s.
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	Hasta %1$s publicaciones al día, una cada 3 segundos.
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Las publicaciones y las revisiones de comentarios comparten un límite diario de %1$s a %2$s. Déjalo en blanco para usar %3$s.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	Hasta %1$s al día, cada 3 segundos. Tras un error, un máximo de 25 al día, cada 5 segundos.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	Tus comentarios
+Story archive	Archivo de historias
+Review next	Revisar siguiente
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	Mantén pulsado tu comentario. Si Facebook ofrece Eliminar, aparecerá aquí. Confirma cada eliminación en Facebook.
+Couldn't open the story archive.	No se pudo abrir el archivo de historias.
+Daily limit reached.	Alcanzaste el límite diario.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Tus publicaciones para borrar
 # context: summary of the Your posts to delete row (#635)

@@ -3769,10 +3769,17 @@ Delete your posts in bulk	Supprimer vos publications en masse
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Garde une liste de vos publications que votre propre profil affiche pendant que vous le faites défiler, pour que vous puissiez en choisir et les supprimer. Rien n'est supprimé tant que vous n'appuyez pas sur Supprimer sous la liste.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Suppressions par jour
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	Le nombre maximal de publications supprimées en un jour, de %1$s à %2$s. Laissez vide pour %3$s.
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	Jusqu'à %1$s publications par jour, une toutes les 3 secondes.
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	La suppression de publications et la vérification des commentaires partagent une limite de %1$s à %2$s par jour. Laissez vide pour %3$s.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	Jusqu'à %1$s par jour, toutes les 3 secondes. Après un échec, 25 par jour au maximum, toutes les 5 secondes.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	Vos commentaires
+Story archive	Archive stories
+Review next	Vérifier le suivant
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	Appuyez longuement sur votre commentaire. Si Facebook propose Supprimer, il apparaîtra ici. Confirmez chaque suppression dans Facebook.
+Couldn't open the story archive.	Impossible d'ouvrir l'archive des stories.
+Daily limit reached.	Limite quotidienne atteinte.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Vos publications à supprimer
 # context: summary of the Your posts to delete row (#635)

@@ -3825,10 +3825,17 @@ Delete your posts in bulk	Массовое удаление своих публ�
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Запоминает ваши публикации, которые показывает ваш профиль при прокрутке, чтобы вы могли выбрать некоторые и удалить их. Ничего не удаляется, пока вы не нажмёте «Удалить» под списком.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Удалений в день
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	Максимум публикаций, удаляемых за день, от %1$s до %2$s. Оставьте пустым для %3$s.
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	До %1$s публикаций в день, по одной каждые 3 секунды.
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	У публикаций и проверки комментариев общий лимит от %1$s до %2$s в день. Оставьте поле пустым, чтобы использовать %3$s.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	До %1$s в день с интервалом 3 секунды. После ошибки до 25 в день с интервалом 5 секунд.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	Ваши комментарии
+Story archive	Архив историй
+Review next	Проверить следующий
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	Нажмите и удерживайте свой комментарий. Если в меню Facebook есть пункт «Удалить», он появится здесь. Подтверждайте каждое удаление в Facebook.
+Couldn't open the story archive.	Не удалось открыть архив историй.
+Daily limit reached.	Достигнут дневной лимит.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Ваши публикации для удаления
 # context: summary of the Your posts to delete row (#635)

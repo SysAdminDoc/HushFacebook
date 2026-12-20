@@ -3769,10 +3769,17 @@ Delete your posts in bulk	Hapus postingan Anda sekaligus
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Menyimpan daftar postingan Anda yang ditampilkan profil Anda sendiri saat Anda menggulir, agar Anda bisa memilih beberapa dan menghapusnya. Tidak ada yang dihapus sampai Anda mengetuk Hapus di bawah daftar.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Penghapusan per hari
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	Jumlah postingan terbanyak yang dihapus dalam sehari, dari %1$s sampai %2$s. Kosongkan untuk %3$s.
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	Hingga %1$s postingan sehari, satu setiap 3 detik.
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Postingan dan peninjauan komentar memakai batas harian yang sama, dari %1$s hingga %2$s. Kosongkan untuk memakai %3$s.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	Maksimal %1$s per hari, tiap 3 detik. Setelah gagal, maksimal 25 per hari, tiap 5 detik.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	Komentar Anda
+Story archive	Arsip cerita
+Review next	Tinjau berikutnya
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	Tekan lama komentar Anda. Jika Facebook menawarkan Hapus, komentar akan muncul di sini. Konfirmasikan setiap penghapusan di Facebook.
+Couldn't open the story archive.	Arsip cerita tidak dapat dibuka.
+Daily limit reached.	Batas harian tercapai.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Postingan Anda untuk dihapus
 # context: summary of the Your posts to delete row (#635)

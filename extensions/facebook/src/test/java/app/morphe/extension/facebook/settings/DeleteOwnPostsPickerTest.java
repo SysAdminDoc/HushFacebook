@@ -37,6 +37,34 @@ public class DeleteOwnPostsPickerTest {
     }
 
     @Test
+    public void commentsHaveTheirOwnDatedSelectionEvenWithARepeatedId() throws Exception {
+        Item comment = new Item(post.id, null, Kind.COMMENT, MONDAY, "first comment");
+        Item another = new Item("c2", null, Kind.COMMENT, MONDAY + DAY, "later");
+        DeleteOwnPostsScreen.Picker picker = new DeleteOwnPostsScreen.Picker(
+                Arrays.asList(post, share, comment, another));
+        picker.selectAll(true);
+        assertEquals(Arrays.asList(post, share), picker.reviewed());
+        picker.getClass().getDeclaredMethod("comments", boolean.class).invoke(picker, true);
+        assertTrue(picker.reviewed().isEmpty());
+        assertEquals(Arrays.asList(comment, another), picker.shown());
+        picker.untilSeconds = MONDAY + DAY;
+        picker.selectAll(true);
+        assertEquals(Collections.singletonList(comment), picker.reviewed());
+        picker.getClass().getDeclaredMethod("comments", boolean.class).invoke(picker, false);
+        assertTrue(picker.reviewed().isEmpty());
+    }
+
+    @Test
+    public void aReplacementWithTheSameIdNeedsToBeReviewedAgain() {
+        DeleteOwnPostsScreen.Picker picker = new DeleteOwnPostsScreen.Picker(Arrays.asList(post, share));
+        picker.selectAll(true);
+        Item replacement = new Item(post.id, "new", Kind.POST, MONDAY, "changed");
+        picker.replace(Arrays.asList(replacement, share));
+        assertEquals(Collections.singletonList(share), picker.reviewed());
+        assertFalse(picker.isTicked(replacement));
+    }
+
+    @Test
     public void deleteTakesTheTickedPostsTheListShows() {
         DeleteOwnPostsScreen.Picker picker = new DeleteOwnPostsScreen.Picker(Arrays.asList(share, post, older));
         assertEquals(Collections.emptyList(), picker.reviewed());

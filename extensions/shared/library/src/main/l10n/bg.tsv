@@ -3769,10 +3769,17 @@ Delete your posts in bulk	Масово изтриване на твоите пу
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Пази списък с твоите публикации, които собственият ти профил показва, докато превърташ, за да избереш някои и да ги изтриеш. Нищо не се изтрива, докато не докоснеш „Изтрий“ под списъка.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Изтривания на ден
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	Най-много публикации, изтрити за един ден, от %1$s до %2$s. Остави празно за %3$s.
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	До %1$s публикации на ден, по една на всеки 3 секунди.
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Публикациите и прегледите на коментари имат общ дневен лимит от %1$s до %2$s. Оставете празно за %3$s.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	До %1$s на ден през 3 секунди. След грешка най-много 25 на ден през 5 секунди.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	Вашите коментари
+Story archive	Архив с истории
+Review next	Прегледай следващия
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	Натиснете и задръжте свой коментар. Ако Facebook предлага „Изтриване“, ще го видите тук. Потвърдете всяко изтриване във Facebook.
+Couldn't open the story archive.	Архивът с истории не се отвори.
+Daily limit reached.	Достигнахте дневния лимит.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Твоите публикации за изтриване
 # context: summary of the Your posts to delete row (#635)

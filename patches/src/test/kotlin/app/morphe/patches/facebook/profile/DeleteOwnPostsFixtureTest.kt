@@ -12,6 +12,11 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.ads.sponsoredprofile.SPONSORED_TEST_KEY
 import app.morphe.patches.facebook.ads.sponsoredprofile.mutableRender
 import app.morphe.patches.facebook.ads.sponsoredprofile.timelineStory
+import app.morphe.patches.facebook.comments.options.GLIMPSE_BUBBLE
+import app.morphe.patches.facebook.comments.options.OPTION_REPORT_TO_ADMIN
+import app.morphe.patches.facebook.comments.options.glimpseHandler
+import app.morphe.patches.facebook.comments.options.optionHelper
+import app.morphe.patches.facebook.comments.options.optionKinds
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -29,6 +34,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -97,14 +103,36 @@ class DeleteOwnPostsFixtureTest {
                     PatchContexts.of(lookups).run { findDeleteStoryAnchors() }
                 }
 
+                val enums = FixtureDex.classesHolding(bundle, OPTION_REPORT_TO_ADMIN)
+                val kinds = optionKinds(enums)
+                val holders = FixtureDex.classesHolding(bundle, GLIMPSE_BUBBLE)
+                val add = optionHelper(glimpseHandler(holders, kinds)!!, kinds)!!
+                val options = FixtureDex.classes(bundle, setOf(add.definingClass)).getValue(add.definingClass)
+                val original = options.methods.single {
+                    it.name == add.name && it.parameters() == add.parameterTypes.map(CharSequence::toString)
+                }
+                assertTrue("$name: the third argument is the option kind", original.parameters()[2] in kinds)
+                assertEquals("$name: the last argument is the action", "Lkotlin/jvm/functions/Function0;", original.parameters().last())
                 val context = PatchContexts.of(
-                    (listOf(helper, future, component, story) + lookups +
+                    (listOf(helper, future, component, story, options) + holders + enums + lookups +
                         listOf(ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(OWN_POSTS))).distinctBy { it.type },
                 )
                 val found = with(context) { timelineStory() }
                 val own = with(context) { mutableRender(found) }.implementation!!.instructions.toList()
                 deleteOwnPostsPatch.execute(context)
                 assertOwnPostsFilled(name, context, helper, delete)
+                val menu = context.mutableClassDefBy(options.type).methods.single {
+                    it.name == original.name && it.parameters() == original.parameters()
+                }.body()
+                val hook = menu.first()
+                assertEquals("$name: the option hook", Opcode.INVOKE_STATIC_RANGE, hook.opcode)
+                val comments = OWN_POSTS.replace("OwnPosts;", "OwnComments;")
+                assertEquals("$name: only observe what Facebook offers",
+                    "$comments->offered(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V",
+                    hook.call.toString())
+                assertEquals(original.implementation!!.registerCount - 4, (hook as RegisterRangeInstruction).startRegister)
+                assertEquals(4, hook.registerCount)
+                assertEquals("$name: original menu intact", original.body().map { it.opcode }, menu.drop(1).map { it.opcode })
 
                 val body = with(context) { mutableRender(found) }.implementation!!.instructions.toList()
                 val loaded = body.size - own.size - 5

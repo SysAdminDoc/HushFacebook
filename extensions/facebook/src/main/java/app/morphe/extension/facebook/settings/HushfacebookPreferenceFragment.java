@@ -3350,14 +3350,14 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** Delete your posts in bulk's Deletes a day row (#635): the day's limit, three digits, blank for 50. */
     static ValueRows.PercentRow deletesADayRow(Context context) {
         return percentRow(context, Settings.DELETE_POSTS_A_DAY, L10n.t("Deletes a day"),
-                L10n.f("The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.",
+                L10n.f("Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.",
                         1, BulkDelete.MAX_CAP, BulkDelete.DEFAULT_CAP),
                 BulkDelete.DEFAULT_CAP, HushfacebookPreferenceFragment::deletesADaySummary);
     }
 
     /** What the Deletes a day row says for [text], the digits typed there. */
     static String deletesADaySummary(String text) {
-        return L10n.f("Up to %1$s posts a day, one every 3 seconds.", BulkDelete.cap(text));
+        return L10n.f("Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.", BulkDelete.cap(text));
     }
 
     /** What the Fewest likes row says for [text], the digits typed there. */

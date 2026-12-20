@@ -4,10 +4,13 @@
  */
 package app.morphe.extension.facebook.settings;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.preference.Preference;
 import android.text.TextUtils;
@@ -31,6 +34,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 import app.morphe.extension.facebook.profile.BulkDelete;
 import app.morphe.extension.facebook.profile.BulkDelete.End;
@@ -86,7 +90,14 @@ final class DeleteOwnPostsScreen {
         long fromSeconds;
         /** Start of the day after the To day, in seconds, or 0 for any date. */
         long untilSeconds;
-        final Set<String> ticked = new LinkedHashSet<>();
+        final Set<Item> ticked = new LinkedHashSet<>();
+        boolean comments;
+
+        /** A post run and an individual Facebook confirmation never share a selection. */
+        void comments(boolean on) {
+            comments = on;
+            ticked.clear();
+        }
 
         Picker(List<Item> found) {
             this.found = new ArrayList<>(found);
@@ -94,8 +105,9 @@ final class DeleteOwnPostsScreen {
 
         BulkDelete.Filter filter() {
             Set<Kind> kinds = EnumSet.noneOf(Kind.class);
-            if (posts) kinds.add(Kind.POST);
-            if (shares) kinds.add(Kind.SHARE);
+            if (comments) kinds.add(Kind.COMMENT);
+            if (!comments && posts) kinds.add(Kind.POST);
+            if (!comments && shares) kinds.add(Kind.SHARE);
             return new BulkDelete.Filter(kinds, fromSeconds, untilSeconds);
         }
 
@@ -108,26 +120,24 @@ final class DeleteOwnPostsScreen {
         List<Item> reviewed() {
             List<Item> reviewed = new ArrayList<>();
             for (Item item : shown()) {
-                if (ticked.contains(item.id)) reviewed.add(item);
+                if (ticked.contains(item)) reviewed.add(item);
             }
             return reviewed;
         }
 
         boolean isTicked(Item item) {
-            return ticked.contains(item.id);
+            return ticked.contains(item);
         }
 
         void tick(Item item, boolean on) {
-            if (on) ticked.add(item.id);
-            else ticked.remove(item.id);
+            if (on) ticked.add(item);
+            else ticked.remove(item);
         }
 
         /** Ticks every post the list shows, or unticks them all. */
         void selectAll(boolean on) {
             ticked.clear();
-            if (on) {
-                for (Item item : shown()) ticked.add(item.id);
-            }
+            if (on) ticked.addAll(shown());
         }
 
         boolean allShownTicked() {
@@ -138,11 +148,7 @@ final class DeleteOwnPostsScreen {
         /** A fresh list of found posts; ticks stay on the posts still in it. */
         void replace(List<Item> found) {
             this.found = new ArrayList<>(found);
-            Set<String> still = new LinkedHashSet<>();
-            for (Item item : found) {
-                if (ticked.contains(item.id)) still.add(item.id);
-            }
-            ticked.retainAll(still);
+            ticked.retainAll(new LinkedHashSet<>(found));
         }
     }
 
@@ -186,6 +192,7 @@ final class DeleteOwnPostsScreen {
         Listing listing = new Listing(context, palette, picker);
         BulkDelete.Run[] running = new BulkDelete.Run[1];
         boolean[] approved = {false};
+        BooleanSupplier owner = OwnPosts.reviewOwner();
         Runnable stopRun = () -> {
             approved[0] = false;
             BulkDelete.Run run = running[0];
@@ -196,6 +203,17 @@ final class DeleteOwnPostsScreen {
         content.setOrientation(LinearLayout.VERTICAL);
         TextView foundLine = text(context, canDelete ? palette.summary : palette.error, 13);
         content.addView(foundLine, wide());
+
+        LinearLayout mode = new LinearLayout(context);
+        mode.setPaddingRelative(dp(context, 20), 0, dp(context, 20), 0);
+        Button switchKind = new Button(context);
+        Button archive = new Button(context);
+        archive.setText(L10n.t("Story archive"));
+        for (Button button : new Button[]{switchKind, archive}) {
+            button.setAllCaps(false);
+            mode.addView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        content.addView(mode, wide());
 
         LinearLayout kinds = new LinearLayout(context);
         kinds.setOrientation(LinearLayout.HORIZONTAL);
@@ -249,11 +267,27 @@ final class DeleteOwnPostsScreen {
 
         Runnable refresh = () -> {
             boolean busy = running[0] != null;
-            int selected = picker.reviewed().size();
-            foundLine.setText(foundLine(picker.found.size(), canDelete));
-            if (!busy) status.setText(statusLine(null, selected));
+            List<Item> reviewed = picker.reviewed();
+            int selected = reviewed.size();
+            boolean comments = picker.comments;
+            String yourComments = L10n.t("Your comments");
+            dialog.setTitle(comments ? yourComments : L10n.t("Your posts to delete"));
+            switchKind.setText(comments ? L10n.t("Posts") : yourComments);
+            switchKind.setEnabled(!busy);
+            archive.setEnabled(!busy && canDelete && owner.getAsBoolean());
+            kinds.setVisibility(comments ? View.GONE : View.VISIBLE);
+            int postsFound = 0;
+            for (Item item : picker.found) if (item.kind != Kind.COMMENT) postsFound++;
+            foundLine.setText(comments ? L10n.t("Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.")
+                    : foundLine(postsFound, canDelete));
+            empty.setText(comments ? statusLine(null, 0) : emptyMessage());
+            if (!busy) {
+                String line = statusLine(null, selected);
+                if (comments && selected > 0) line += " · " + L10n.isolate(firstLine(reviewed.get(0)));
+                status.setText(line);
+            }
             if (delete != null) {
-                delete.setText(L10n.f("Delete %1$d", selected));
+                delete.setText(comments ? L10n.t("Review next") : L10n.f("Delete %1$d", selected));
                 delete.setEnabled(canDelete && !busy && selected > 0);
             }
             if (stop != null) {
@@ -280,6 +314,25 @@ final class DeleteOwnPostsScreen {
             }
         };
         listing.changed = refresh;
+        switchKind.setOnClickListener(button -> {
+            if (running[0] != null) return;
+            picker.comments(!picker.comments);
+            listing.notifyDataSetChanged();
+            refresh.run();
+        });
+        archive.setOnClickListener(button -> {
+            Activity activity = host.activity();
+            if (activity == null || activity.isFinishing() || activity.isDestroyed() || running[0] != null
+                    || !dialog.isShowing() || !content.isAttachedToWindow() || !content.hasWindowFocus()
+                    || !owner.getAsBoolean()) return;
+            try {
+                activity.startActivity(archiveRoute(activity));
+                dialog.dismiss();
+                host.opened();
+            } catch (ActivityNotFoundException | SecurityException refused) {
+                Utils.showToastShort(L10n.t("Couldn't open the story archive."));
+            }
+        });
         posts.setOnCheckedChangeListener((box, on) -> {
             picker.posts = on;
             listing.notifyDataSetChanged();
@@ -309,7 +362,8 @@ final class DeleteOwnPostsScreen {
                 if (!canDelete || reviewed.isEmpty() || running[0] != null) return;
                 approved[0] = true;
                 BulkDelete.Run run = new BulkDelete.Run(reviewed, OwnPosts.deleter(() ->
-                        approved[0] && dialog.isShowing() && content.isAttachedToWindow() && content.hasWindowFocus()),
+                        approved[0] && dialog.isShowing() && content.isAttachedToWindow() && content.hasWindowFocus()
+                                && owner.getAsBoolean(), host.activity()),
                         OwnPosts.clock(), OwnPosts.tally(),
                         BulkDelete.cap(Settings.DELETE_POSTS_A_DAY.get()), new BulkDelete.Listener() {
                     @Override
@@ -328,6 +382,10 @@ final class DeleteOwnPostsScreen {
                             picker.replace(OwnPosts.reviewList());
                             listing.notifyDataSetChanged();
                             refresh.run();
+                            if (picker.comments) {
+                                if (end == End.CAP) Utils.showToastShort(L10n.t("Daily limit reached."));
+                                return;
+                            }
                             status.setText(statusLine(progress, 0));
                             Utils.showToastLong(endToast(progress, end));
                         });
@@ -335,7 +393,7 @@ final class DeleteOwnPostsScreen {
                 });
                 running[0] = run;
                 refresh.run();
-                status.setText(statusLine(new Progress(reviewed.size(), 0, 0, 0), 0));
+                if (!picker.comments) status.setText(statusLine(new Progress(reviewed.size(), 0, 0, 0), 0));
                 run.start();
             });
         }
@@ -364,6 +422,13 @@ final class DeleteOwnPostsScreen {
 
     static String emptyMessage() {
         return L10n.t("Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.");
+    }
+
+    /** Without an owner override this Facebook screen uses its own current user session. */
+    static Intent archiveRoute(Activity activity) {
+        return new Intent().setClassName(activity.getPackageName(), "com.facebook.audience.stories.archive.StoriesArchiveActivity")
+                .putExtra("archive_type", "USER_STORY_ARCHIVE")
+                .putExtra("archive_entry_point", "stories_surface");
     }
 
     /** A date button's text: the day, or Any date. [until] days are stored as the start of the next day. */
@@ -480,7 +545,8 @@ final class DeleteOwnPostsScreen {
 
     /** A row's second line: Post or Shared post, and the day it was posted when it said. */
     static String secondLine(Context context, Item item) {
-        String kind = item.kind == Kind.SHARE ? L10n.t("Shared post") : L10n.t("Post");
+        String kind = item.kind == Kind.COMMENT ? L10n.t("Your comments")
+                : item.kind == Kind.SHARE ? L10n.t("Shared post") : L10n.t("Post");
         if (item.postedSeconds <= 0L) return kind;
         return kind + " · " + DateUtils.formatDateTime(context, item.postedSeconds * 1000L,
                 DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_MONTH);

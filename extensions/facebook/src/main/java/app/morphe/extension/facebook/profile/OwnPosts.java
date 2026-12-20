@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.facebook.profile;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Parcel;
@@ -18,10 +19,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.Executors;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.Future;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
@@ -49,8 +50,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>A delete goes through the helper Facebook's own post menu Delete runs (the one that names
  * itself DeleteStoryHelper), with the parameters that menu sends: the post's legacy API id, its id,
  * and LOCAL_AND_SERVER. The patch fills {@link #deleteStory} with that helper and {@link #userSession}
- * with one of Facebook's Context-to-session lookups. Comments aren't offered yet: Facebook deletes a
- * comment through a mutation built inside its comment menu, with nothing a stub can call.
+ * with one of Facebook's Context-to-session lookups. Comments use a separate native confirmation,
+ * held only while its window is alive ({@link OwnComments}).
  */
 public final class OwnPosts {
     static final String FAMILY = FamilyNames.DELETE_OWN_POSTS;
@@ -181,7 +182,7 @@ public final class OwnPosts {
     }
 
     @Nullable
-    private static String viewer() {
+    static String viewer() {
         Context context = Utils.getContext();
         if (context == null || !patched()) return null;
         String id = StorySeen.account(userSession(context));
@@ -201,7 +202,9 @@ public final class OwnPosts {
             String id = switchedOn() ? viewer() : null;
             synchronized (OwnPosts.class) {
                 selectViewer(id);
-                return kept();
+                List<Item> items = kept();
+                OwnComments.appendTo(items, id);
+                return items;
             }
         } catch (RuntimeException failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
@@ -238,6 +241,7 @@ public final class OwnPosts {
     /** Empties the list and forgets the account, for tests. */
     static synchronized void clear() {
         KEPT_POSTS.clear();
+        OwnComments.clear();
         viewer = null;
     }
 
@@ -274,9 +278,16 @@ public final class OwnPosts {
             }
             return deleteStory(params(item.legacyId, item.id), session, null);
         });
-        if (!(future instanceof Future)) return false;
-        ((Future<?>) future).get(ANSWER_SECONDS, TimeUnit.SECONDS);
-        forget(item.id);
+        if (!(future instanceof Future)) throw new CancellationException();
+        try {
+            ((Future<?>) future).get(ANSWER_SECONDS, TimeUnit.SECONDS);
+        } catch (CancellationException refused) {
+            // Facebook received this one, so it still counts.
+            return false;
+        }
+        synchronized (OwnPosts.class) {
+            if (KEPT_POSTS.get(item.id) == item) forget(item.id);
+        }
         return true;
     }
 
@@ -315,10 +326,17 @@ public final class OwnPosts {
     }
 
     /** The Deleter a run uses: Facebook's delete, its failures logged without the post's id or words. */
-    public static BulkDelete.Deleter deleter(BooleanSupplier approved) {
+    public static BulkDelete.Deleter deleter(BooleanSupplier approved, @Nullable Activity host) {
         return item -> {
             try {
+                if (item.kind == Kind.COMMENT) {
+                    Object opened = onMain(() -> approved.getAsBoolean() && OwnComments.review(item, viewer(), host));
+                    if (!Boolean.TRUE.equals(opened)) throw new CancellationException();
+                    return true;
+                }
                 return deleteNow(item, approved);
+            } catch (CancellationException stopped) {
+                throw stopped;
             } catch (Exception failure) {
                 Logger.printInfo(() -> FAMILY + ": Facebook didn't delete a post: " + failure.getClass().getSimpleName());
                 throw failure;
@@ -326,13 +344,21 @@ public final class OwnPosts {
         };
     }
 
-    /** A clock that steps a run on its own background thread, so waiting for Facebook never holds the screen. */
-    public static BulkDelete.Clock clock() {
-        ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(task -> {
+    /** The next list shares the same worker so it cannot race an earlier request for the last slot. */
+    private static class Worker {
+        static final ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(1, task -> {
             Thread thread = new Thread(task, "Hushfacebook delete your posts");
             thread.setDaemon(true);
             return thread;
         });
+        static {
+            executor.setKeepAliveTime(30L, TimeUnit.SECONDS);
+            executor.allowCoreThreadTimeOut(true);
+        }
+    }
+
+    /** Wait for Facebook off the UI thread. */
+    public static BulkDelete.Clock clock() {
         return new BulkDelete.Clock() {
             @Override
             public long now() {
@@ -341,7 +367,7 @@ public final class OwnPosts {
 
             @Override
             public void after(long delayMs, Runnable step) {
-                worker.schedule(step, delayMs, TimeUnit.MILLISECONDS);
+                Worker.executor.schedule(step, delayMs, TimeUnit.MILLISECONDS);
             }
         };
     }
@@ -369,6 +395,18 @@ public final class OwnPosts {
                 SharedPreferences store = store();
                 if (store != null) store.edit().putLong("day", day).putInt("count", count).apply();
             }
+
+            @Override
+            public long warningDay() {
+                SharedPreferences store = store();
+                return store == null ? 0L : store.getLong("warning_day", 0L);
+            }
+
+            @Override
+            public void warn(long today) {
+                SharedPreferences store = store();
+                if (store != null) store.edit().putLong("warning_day", today).apply();
+            }
         }, TimeZone.getDefault());
     }
 
@@ -376,6 +414,12 @@ public final class OwnPosts {
     private static SharedPreferences store() {
         Context context = Utils.getContext();
         return context == null ? null : context.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    }
+
+    /** Bound to the viewer who opened the list. A signed-out or changed account cannot use it. */
+    public static BooleanSupplier reviewOwner() {
+        String owner = switchedOn() ? viewer() : null;
+        return () -> owner != null && switchedOn() && owner.equals(viewer());
     }
 
     // ------------------------------------------------------------------ what the patch fills in

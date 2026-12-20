@@ -3764,10 +3764,17 @@ Delete your posts in bulk	批量删除你的帖子
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	在你滚动自己的主页时，记下其中显示的你的帖子，方便你挑选一些删除。在你点按列表下方的“删除”之前，不会删除任何内容。
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	每天删除数
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	一天内最多删除的帖子数，%1$s 到 %2$s。留空则为 %3$s。
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	每天最多 %1$s 条，每 3 秒删除一条。
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	帖子和评论审核共用每天的限额，可设为 %1$s 到 %2$s。留空则为 %3$s。
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	每天最多 %1$s 次，间隔 3 秒。失败后每天最多 25 次，间隔 5 秒。
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	你的评论
+Story archive	快拍存档
+Review next	查看下一条
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	长按自己的评论。如果 Facebook 菜单提供删除选项，评论就会显示在这里。请在 Facebook 中逐条确认删除。
+Couldn't open the story archive.	无法打开快拍存档。
+Daily limit reached.	已达每日上限。
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	要删除的你的帖子
 # context: summary of the Your posts to delete row (#635)

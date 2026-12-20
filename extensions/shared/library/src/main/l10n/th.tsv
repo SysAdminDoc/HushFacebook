@@ -3769,10 +3769,17 @@ Delete your posts in bulk	ลบโพสต์ของคุณทีละห
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	เก็บรายการโพสต์ของคุณที่โปรไฟล์ของคุณแสดงขณะเลื่อนดู เพื่อให้คุณเลือกบางโพสต์แล้วลบได้ จะไม่มีอะไรถูกลบจนกว่าคุณจะแตะ ลบ ใต้รายการ
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	จำนวนที่ลบต่อวัน
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	จำนวนโพสต์สูงสุดที่ลบได้ในหนึ่งวัน ตั้งแต่ %1$s ถึง %2$s เว้นว่างไว้เพื่อใช้ %3$s
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	สูงสุด %1$s โพสต์ต่อวัน ทีละโพสต์ทุก 3 วินาที
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	โพสต์และการตรวจสอบความคิดเห็นใช้ขีดจำกัดร่วมกันที่ %1$s ถึง %2$s ครั้งต่อวัน เว้นว่างไว้เพื่อใช้ %3$s
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	สูงสุด %1$s ครั้งต่อวัน ห่างกัน 3 วินาที หากเกิดข้อผิดพลาดจะจำกัดที่ 25 ครั้งต่อวัน ห่างกัน 5 วินาที
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	ความคิดเห็นของคุณ
+Story archive	คลังสตอรี่
+Review next	ตรวจสอบรายการถัดไป
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	กดความคิดเห็นของคุณค้างไว้ หาก Facebook มีตัวเลือกลบ ความคิดเห็นนั้นจะปรากฏที่นี่ ยืนยันการลบทีละรายการใน Facebook
+Couldn't open the story archive.	เปิดคลังสตอรี่ไม่ได้
+Daily limit reached.	ถึงขีดจำกัดรายวันแล้ว
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	โพสต์ของคุณที่จะลบ
 # context: summary of the Your posts to delete row (#635)

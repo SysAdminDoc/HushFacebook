@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* You can now review your own comments by date in Delete your posts in bulk. Hold a comment to add it when Facebook offers Delete. You confirm each one in Facebook. There’s also a shortcut to your story archive. (#635, #564)
 * Turn on Local profile badge under News feed for a blue check beside your name. Only you see it on this phone. It doesn't verify your account. (#280)
 * With debug logging on, reports count group feed and grid requests handed to Facebook’s network service. The count doesn’t tell you who saw a post.
 * In Facebook Lite, double tap either side of a video to skip back or ahead. Short videos get a seek bar too. (#92, #451, D#619)
@@ -73,6 +74,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Stop now works before the first post is deleted. The daily limit tops out at 50 and drops to 25 if Facebook refuses a deletion. (#635)
 * When you turn a tablet, Reels now resizes the videos it had already loaded. (#531)
 * The seek bar stays on the first reel after you change the tab bar on Android 15 and newer. It also stays put when you come back from a Page video. (#642)
 

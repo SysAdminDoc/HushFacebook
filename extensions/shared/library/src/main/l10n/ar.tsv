@@ -2861,10 +2861,17 @@ Delete your posts in bulk	حذف منشوراتك دفعة واحدة
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	يحتفظ بقائمة بمنشوراتك التي يعرضها ملفك الشخصي أثناء التمرير، لتختار بعضها وتحذفها. لا يُحذف شيء حتى تضغط «حذف» أسفل القائمة.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	عمليات الحذف في اليوم
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	أكبر عدد من المنشورات يُحذف في يوم واحد، من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s.
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	حتى %1$s منشور في اليوم، منشور كل 3 ثوانٍ.
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	تشترك المنشورات ومراجعات التعليقات في حد يومي من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	حتى %1$s يوميًا بفاصل 3 ثوانٍ. بعد الإخفاق، حتى 25 يوميًا بفاصل 5 ثوانٍ.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	تعليقاتك
+Story archive	أرشيف القصص
+Review next	مراجعة التالي
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	اضغط مطولًا على تعليقك. إذا أتاح فيسبوك خيار الحذف، فسيظهر التعليق هنا. أكّد حذف كل تعليق في فيسبوك.
+Couldn't open the story archive.	تعذر فتح أرشيف القصص.
+Daily limit reached.	بلغت الحد اليومي.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	منشوراتك للحذف
 # context: summary of the Your posts to delete row (#635)

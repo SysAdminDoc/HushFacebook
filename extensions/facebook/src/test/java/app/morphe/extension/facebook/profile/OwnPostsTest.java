@@ -6,9 +6,18 @@ package app.morphe.extension.facebook.profile;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
+import android.os.Parcel;
+import android.os.Parcelable;
+
 import com.facebook.api.feed.method.DeleteStoryMethod;
+import com.facebook.auth.usersession.FbUserSession;
+import com.facebook.graphql.model.GraphQLActor;
+import com.facebook.graphql.model.GraphQLComment;
 import com.facebook.graphql.model.GraphQLStory;
 import com.facebook.graphservice.tree.TreeJNI;
 
@@ -16,6 +25,7 @@ import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -173,5 +183,107 @@ public class OwnPostsTest {
         assertFalse(OwnPosts.canDelete());
         assertFalse(OwnPosts.deleteNow(new Item("s1", "l1", Kind.POST, 1L, "")));
         assertFalse(OwnPosts.deleteNow(new Item("c1", null, Kind.COMMENT, 1L, "")));
+    }
+
+    private enum Option { DELETE, REMOVE, BLOCK }
+
+    private static final class Session extends FbUserSession implements Parcelable {
+        final String viewer;
+        Session(String viewer) { this.viewer = viewer; }
+        public int describeContents() { return 0; }
+        public void writeToParcel(Parcel parcel, int flags) { parcel.writeString(viewer); }
+    }
+
+    private static final class Wrapper {
+        final Object model;
+        Wrapper(Object model) { this.model = model; }
+    }
+
+    // The DELETE callback holds an activity, a session and a wrapped comment. No menu text is read.
+    private static final class Action {
+        final Object context;
+        final Object session;
+        final Object wrapper;
+        int prompts;
+        Action(Activity activity, String viewer, GraphQLComment comment) {
+            context = activity;
+            session = new Session(viewer);
+            wrapper = new Wrapper(comment);
+        }
+        public Object invoke() { prompts++; return null; }
+    }
+
+    private static Item capture(Option option, Action action) throws Exception {
+        return (Item) Class.forName(OwnPosts.class.getPackage().getName() + ".OwnComments")
+                .getDeclaredMethod("capture", Object.class, Object.class, String.class)
+                .invoke(null, option, action, YOU);
+    }
+
+    private static boolean review(Item item, String viewer, Activity host) throws Exception {
+        return (boolean) Class.forName(OwnPosts.class.getPackage().getName() + ".OwnComments")
+                .getDeclaredMethod("review", Item.class, String.class, Activity.class)
+                .invoke(null, item, viewer, host);
+    }
+
+    private static GraphQLComment comment(String actor) {
+        GraphQLComment comment = new GraphQLComment(null);
+        comment.with("id", "comment1");
+        comment.with("author", new GraphQLActor(actor, "author"));
+        comment.with("body", new TreeJNI().with("text", "my comment"));
+        comment.with("creation_time", 1_600_000_000L);
+        return comment;
+    }
+
+    @Test
+    public void onlyFacebooksOwnDeleteActionOnMyCommentCanOpenItsConfirmation() throws Exception {
+        Settings.DELETE_OWN_POSTS.save(true);
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = window.get();
+            Action mine = new Action(activity, YOU, comment(YOU));
+            assertNull(capture(Option.REMOVE, mine));
+            assertNull(capture(Option.BLOCK, mine));
+            assertNull(capture(Option.DELETE, new Action(activity, YOU, comment("200002"))));
+            assertNull(capture(Option.DELETE, new Action(activity, "200002", comment(YOU))));
+            Item item = capture(Option.DELETE, mine);
+            assertNotNull(item);
+            assertEquals(Kind.COMMENT, item.kind);
+            assertEquals("my comment", item.preview);
+            assertEquals(1_600_000_000L, item.postedSeconds);
+            assertNull(item.legacyId);
+            assertEquals(0, mine.prompts);
+            assertTrue(review(item, YOU, activity));
+            assertFalse(review(item, YOU, activity));
+            assertEquals(1, mine.prompts);
+        }
+    }
+
+    @Test
+    public void aChangedAccountModelWindowOrSwitchInvalidatesTheCommentAction() throws Exception {
+        Settings.DELETE_OWN_POSTS.save(true);
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = window.get();
+            GraphQLComment model = comment(YOU);
+            Action mine = new Action(activity, YOU, model);
+            Item item = capture(Option.DELETE, mine);
+            assertNotNull(item);
+            assertFalse(review(item, "200002", activity));
+            item = capture(Option.DELETE, mine);
+            assertFalse(review(item, YOU, null));
+            item = capture(Option.DELETE, mine);
+            model.with("author", new GraphQLActor("200002", "someone else"));
+            assertFalse(review(item, YOU, activity));
+            model.with("author", new GraphQLActor(YOU, "author"));
+            item = capture(Option.DELETE, mine);
+            assertNotNull(item);
+            Settings.DELETE_OWN_POSTS.save(false);
+            assertFalse(review(item, YOU, activity));
+            assertNull(capture(Option.DELETE, mine));
+            Settings.DELETE_OWN_POSTS.save(true);
+            item = capture(Option.DELETE, mine);
+            model.released();
+            assertFalse(review(item, YOU, activity));
+            assertFalse(model.readAfterRelease);
+            assertEquals(0, mine.prompts);
+        }
     }
 }

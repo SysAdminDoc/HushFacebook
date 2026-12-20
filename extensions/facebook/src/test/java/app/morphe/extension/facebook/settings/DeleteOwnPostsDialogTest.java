@@ -11,6 +11,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -32,6 +33,22 @@ import app.morphe.extension.shared.SettingsContextRule;
 @Config(sdk = 30)
 public class DeleteOwnPostsDialogTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+
+    @Test
+    public void theStoryArchiveOpensForTheCurrentUserWithoutAnOwnerOverrideOrAnAction() throws Exception {
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity host = window.get();
+            Intent route = (Intent) DeleteOwnPostsScreen.class.getDeclaredMethod("archiveRoute", Activity.class)
+                    .invoke(null, host);
+            assertEquals(host.getPackageName(), route.getComponent().getPackageName());
+            assertEquals("com.facebook.audience.stories.archive.StoriesArchiveActivity",
+                    route.getComponent().getClassName());
+            assertEquals("USER_STORY_ARCHIVE", route.getStringExtra("archive_type"));
+            assertEquals("stories_surface", route.getStringExtra("archive_entry_point"));
+            assertEquals(2, route.getExtras().size());
+            assertFalse(route.hasExtra("owner_id"));
+        }
+    }
 
     @Test
     public void stopIsAvailableFromTheFirstClickAndTheSelectionIsLocked() {

@@ -3769,10 +3769,17 @@ Delete your posts in bulk	내 게시물 한꺼번에 삭제
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	내 프로필을 스크롤할 때 보이는 내 게시물을 목록으로 모아 두어 일부를 골라 삭제할 수 있습니다. 목록 아래의 삭제를 누르기 전에는 아무것도 삭제되지 않습니다.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	하루 삭제 수
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	하루에 삭제할 최대 게시물 수(%1$s~%2$s). 비워 두면 %3$s입니다.
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	하루 최대 %1$s개, 3초마다 1개씩.
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	게시물과 댓글 검토에 적용할 하루 한도를 %1$s~%2$s 사이로 입력하세요. 비워 두면 %3$s입니다.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	3초 간격으로 하루 최대 %1$s개입니다. 실패 후에는 5초 간격으로 하루 최대 25개입니다.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	내 댓글
+Story archive	스토리 보관함
+Review next	다음 댓글 검토
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	내 댓글을 길게 누르세요. Facebook 메뉴에 삭제가 있으면 여기에 표시됩니다. Facebook에서 하나씩 삭제를 확인하세요.
+Couldn't open the story archive.	스토리 보관함을 열 수 없습니다.
+Daily limit reached.	하루 한도에 도달했습니다.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	삭제할 내 게시물
 # context: summary of the Your posts to delete row (#635)
