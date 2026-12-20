@@ -1427,6 +1427,99 @@ public class SavedChainTest {
     }
 
     @Test
+    public void aShortSavedGridCanContinueOntoAShorterPost() {
+        openSaved(4, true);
+        assertFalse(page.list.canScrollVertically(1));
+        card(2).layout(0, CARD_H, CARD_W, CARD_H + CARD_H / 2);
+        press(1);
+        openViewer(SAVED);
+        SavedChain.Card pressed = SavedChain.chainForTests().card;
+        assertEquals("a shorter post was skipped as a different kind of tile", card(2),
+                SavedChain.nextTile(page.list, pressed));
+        assertEquals(card(0), SavedChain.previousTile(page.list, pressed));
+    }
+
+    @Test
+    public void aPostTappedDirectlyInACollectionCanStartTheRow() {
+        Settings.SAVED_POSTS_IN_ROW.save(true);
+        openSaved(6, true);
+        page.getIntent().putExtra("route_name", "SaveDashboardCollectionRoute");
+        press(1);
+        PostWindow post = openFullPostWindow();
+        idle(SavedChain.POST_CHECK_MS + 100);
+        assertFalse(black(post));
+        assertTrue(post.isShowing());
+        View decor = post.getWindow().getDecorView();
+        swipe(post, decor.getHeight() * 0.7f, decor.getHeight() * 0.2f);
+        assertEquals(TAKEN, contentOf(post).touches);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertEquals(1, post.backs);
+        pageController.windowFocusChanged(true);
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+        assertEquals(TAP, touchesOf(2));
+        for (int other : new int[]{0, 1, 3, 4, 5}) assertTrue(touchesOf(other).isEmpty());
+    }
+
+    @Test
+    public void anUnrelatedGridCannotTakeOverAHandOpenedDialog() {
+        Settings.SAVED_POSTS_IN_ROW.save(true);
+        openSaved(6, true);
+        page.getIntent().putExtra("route_name", "OtherRoute");
+        press(1);
+        PostWindow post = openFullPostWindow();
+        idle(SavedChain.POST_CHECK_MS + 100);
+        swipe(post, 350, 100);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertTrue(post.isShowing());
+        assertEquals(0, post.backs);
+        for (int i = 0; i < 6; i++) assertTrue(touchesOf(i).isEmpty());
+    }
+
+    @Test
+    public void theSavedCardHidesItsOwnReactionPreviewAndRestoresItOnReuse() {
+        Settings.SAVED_VIDEOS_IN_ORDER.save(false);
+        Settings.HIDE_POST_REACTIONS.save(true);
+        try {
+            openSaved(4, true);
+            page.getIntent().putExtra("route_name", "SaveDashboardRoute");
+            pageController.pause().resume();
+            FrameLayout preview = new FrameLayout(page);
+            preview.setContentDescription("345 reactions");
+            for (int i = 0; i < 3; i++) {
+                FrameLayout icon = new FrameLayout(page);
+                icon.addView(new ImageView(page));
+                preview.addView(icon, 16, 16);
+            }
+            View count = new View(page);
+            count.setContentDescription("345");
+            preview.addView(count, 25, 20);
+            FrameLayout footer = new FrameLayout(page);
+            footer.addView(preview, 96, 24);
+            View share = new View(page);
+            share.setClickable(true);
+            footer.addView(share, 32, 24);
+            ((FrameLayout) card(0)).addView(footer, new FrameLayout.LayoutParams(
+                    CARD_W, 30, android.view.Gravity.BOTTOM));
+            idle(50);
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(0f, preview.getAlpha(), 0f);
+            assertEquals(1f, share.getAlpha(), 0f);
+            assertEquals(View.VISIBLE, preview.getVisibility());
+            preview.setContentDescription("345 views");
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(1f, preview.getAlpha(), 0f);
+            preview.setContentDescription("1 reaction");
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(0f, preview.getAlpha(), 0f);
+            Settings.HIDE_POST_REACTIONS.save(false);
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(1f, preview.getAlpha(), 0f);
+        } finally {
+            Settings.HIDE_POST_REACTIONS.resetToDefault();
+        }
+    }
+
+    @Test
     public void aSavedPostInTheRowStaysOnScreen() {
         assertFalse("posts in the row start on", Settings.SAVED_POSTS_IN_ROW.defaultValue);
         PostWindow post = postInTheRow();

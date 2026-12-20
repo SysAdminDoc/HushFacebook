@@ -516,6 +516,9 @@ public final class SavedChain {
     private static WeakReference<Activity> lastCreated = NO_SCREEN;
     private static long lastCreatedAt;
     private static boolean watching;
+    @Nullable private static Card directPress;
+    private static float pressX;
+    private static float pressY;
 
     private SavedChain() {
     }
@@ -549,7 +552,11 @@ public final class SavedChain {
     private static boolean read(Activity activity, MotionEvent event) {
         try {
             int action = event.getActionMasked();
-            if (action != MotionEvent.ACTION_DOWN) return dragged(activity, event, action);
+            if (action != MotionEvent.ACTION_DOWN) {
+                if (directPress != null) directTouch(activity, event, action);
+                return dragged(activity, event, action);
+            }
+            directPress = null;
             Drag old = drag;
             drag = null;
             if (old != null) old.forget();
@@ -566,6 +573,12 @@ public final class SavedChain {
                 }
             }
             if (current != null && activity.hasWindowFocus()) drag = new Drag(activity, current, event);
+            if (card != null && card.label != null && chain == null && tapped == null
+                    && savedOn() && Settings.SAVED_POSTS_IN_ROW.get()) {
+                directPress = card;
+                pressX = event.getX();
+                pressY = event.getY();
+            }
             return false;
         } catch (Throwable failure) {
             Drag lost = drag;
@@ -576,6 +589,57 @@ public final class SavedChain {
             }
             HookStatus.threw(FAMILY, TOUCH_HOOK, failure);
             return false;
+        }
+    }
+
+    /** A hand-opened post has no player origin. Wait for a short tap on a Saved card,
+     * then watch only a new full-size dialog. Never close or cover a window on this path. */
+    private static void directTouch(Activity page, MotionEvent event, int action) {
+        Card card = directPress;
+        if (card == null) return;
+        int slop = ViewConfiguration.get(page).getScaledTouchSlop();
+        boolean tap = card == lastCard && page == card.page.get()
+                && Math.abs(pressX - event.getX()) <= slop && Math.abs(pressY - event.getY()) <= slop
+                && event.getEventTime() - event.getDownTime() < ViewConfiguration.getLongPressTimeout();
+        if (tap && action == MotionEvent.ACTION_MOVE) return;
+        directPress = null;
+        if (!tap || action != MotionEvent.ACTION_UP || chain != null || tapped != null) return;
+        ViewGroup list = card.list.get();
+        if (list == null || card.height * 2 < card.width || list.canScrollHorizontally(1)
+                || list.canScrollHorizontally(-1)) return;
+        int[] at = new int[2];
+        list.getLocationInWindow(at);
+        float x = (pressX - at[0] - card.left) / card.width;
+        float y = (pressY - at[1] - card.top) / card.height;
+        // Keep the header's overflow and the footer's Share button out of the gesture.
+        if (x < .08f || x > .92f || y > .75f || !SavedCards.onSaved(page)) return;
+        List<View> before = dialogsOver(page);
+        if (!before.isEmpty()) return;
+        Tapped opened = new Tapped(page, card.at, 1, 0, false, before);
+        Utils.runOnMainThreadDelayed(() -> checkDirectPost(opened, card), POST_CHECK_MS);
+    }
+
+    private static void checkDirectPost(Tapped opened, Card card) {
+        try {
+            Activity page = opened.page.get();
+            ViewGroup list = card.list.get();
+            if (card != lastCard || chain != null || tapped != null || page == null || page != resumed.get()
+                    || page.isFinishing() || list == null || !list.isAttachedToWindow() || !savedOn()
+                    || !Settings.SAVED_POSTS_IN_ROW.get() || now() - card.at > TOUCH_WINDOW_MS) return;
+            View post = newDialogOver(page, opened);
+            if (post == null) {
+                if (now() - card.at + POST_CHECK_MS <= TOUCH_WINDOW_MS) {
+                    Utils.runOnMainThreadDelayed(() -> checkDirectPost(opened, card), POST_CHECK_MS);
+                }
+                return;
+            }
+            View base = page.getWindow().getDecorView();
+            if (post.getHeight() < base.getHeight() * .8f || post.getWidth() < base.getWidth() * .8f
+                    || dialogOf(post) == null) return;
+            opened.pictures = SavedPictures.around(list, card);
+            stopOnPost(opened, page, post, card);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, CHAIN_HOOK, failure);
         }
     }
 
@@ -986,7 +1050,7 @@ public final class SavedChain {
                 }
                 return;
             }
-            if (Settings.SAVED_POSTS_IN_ROW.get() && stopOnPost(opened, page, post)) return;
+            if (Settings.SAVED_POSTS_IN_ROW.get() && stopOnPost(opened, page, post, null)) return;
             Chain skipped = skip(opened, page, page);
             if (skipped == null) {
                 Timeline.revealed("a post, which it stops on");
@@ -1054,7 +1118,7 @@ public final class SavedChain {
      * to {@link #postTouched} first. False when the post isn't the chain's or its window can't be
      * watched, and then it's closed as before.
      */
-    private static boolean stopOnPost(Tapped opened, Activity page, View post) {
+    private static boolean stopOnPost(Tapped opened, Activity page, View post, @Nullable Card direct) {
         Window window;
         try {
             window = readWindows ? windowField(post) : null;
@@ -1069,7 +1133,7 @@ public final class SavedChain {
         Dialog dialog = dialogOf(post);
         PostStop stop;
         synchronized (SavedChain.class) {
-            if (tapped != opened || chain != null) return false;
+            if (chain != null || (direct == null ? tapped != opened : tapped != null || lastCard != direct)) return false;
             Card card = lastCard;
             if (card == null || card.page.get() != page || card.at < opened.at) return false;
             tapped = null;
@@ -1995,12 +2059,17 @@ public final class SavedChain {
     static boolean inRow(ViewGroup list, View child) {
         if (list.canScrollHorizontally(1) || list.canScrollHorizontally(-1)) return true;
         if (list.canScrollVertically(1) || list.canScrollVertically(-1)) return false;
+        boolean sideBySide = false;
         for (int i = 0; i < list.getChildCount(); i++) {
             View other = list.getChildAt(i);
             if (other == null || other == child || other.getVisibility() != View.VISIBLE) continue;
-            if (beside(other, child)) return true;
+            // A short collection fits on screen. A second line makes this a grid even
+            // when the first two videos have equal heights and the next post is shorter.
+            if (Math.abs(other.getWidth() - child.getWidth()) <= SAME_PX
+                    && (other.getTop() >= child.getBottom() || other.getBottom() <= child.getTop())) return false;
+            if (beside(other, child)) sideBySide = true;
         }
-        return false;
+        return sideBySide;
     }
 
     /**
@@ -2233,6 +2302,8 @@ public final class SavedChain {
 
     /** Follows the chain's viewer and Saved page as screens open, come back and close. */
     static final class Screens implements Application.ActivityLifecycleCallbacks {
+        @Nullable private SavedCards savedCards;
+
         @Override
         public void onActivityCreated(Activity activity, @Nullable Bundle state) {
             boolean settle;
@@ -2257,6 +2328,12 @@ public final class SavedChain {
 
         @Override
         public void onActivityResumed(Activity activity) {
+            try {
+                if (savedCards != null) savedCards.detach();
+                savedCards = SavedCards.watch(activity);
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.POST_PROMPTS, "Saved reaction preview", failure);
+            }
             Chain back = null;
             boolean ended = false;
             synchronized (SavedChain.class) {
@@ -2305,8 +2382,12 @@ public final class SavedChain {
         @Override
         public void onActivityPaused(Activity activity) {
             synchronized (SavedChain.class) {
-                if (resumed.get() == activity) resumed = NO_SCREEN;
+                if (resumed.get() != activity) return;
+                resumed = NO_SCREEN;
             }
+            if (savedCards != null) savedCards.detach();
+            savedCards = null;
+            directPress = null;
         }
 
         @Override
@@ -2409,6 +2490,7 @@ public final class SavedChain {
         if (drag != null) drag.forget();
         drag = null;
         readEvent = null;
+        directPress = null;
         cover = new WeakReference<>(null);
         coveredPage = NO_SCREEN;
         coverToken = 0;

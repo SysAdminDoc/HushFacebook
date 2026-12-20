@@ -260,9 +260,10 @@ public final class SettingsEntry {
             // And Show Reels in gray: the same screen, grayed while it shows, when Turn off HDR
             // brightness can move its video into the window (its row shows only then too).
             // And Play saved videos in a row (#404): the viewer a saved card opened, and Saved coming back.
+            // Saved has its own reaction preview even on builds without Clean up Reels.
+            if (SettingsStatus.reelDeclutter() || SettingsStatus.postPrompts()) SavedChain.watch(context);
             if (SettingsStatus.reelDeclutter()) {
                 FeedVideoAlone.watch(context);
-                SavedChain.watch(context);
                 ViewerTopBar.watch(context);
                 // And Fill the screen with reels for a landscape video opened full screen (#466).
                 LandscapeFill.watch(context);

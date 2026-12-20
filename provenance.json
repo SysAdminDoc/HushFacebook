@@ -2451,6 +2451,7 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/reels/SavedCards.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/reels/SavedChain.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/reels/SavedChain.kt"
       ],
