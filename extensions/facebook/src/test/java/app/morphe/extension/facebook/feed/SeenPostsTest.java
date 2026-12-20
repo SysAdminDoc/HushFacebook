@@ -290,6 +290,30 @@ public class SeenPostsTest {
     }
 
     @Test
+    public void theLaterCacheDwellSurvivesTheOlderStorysExpiry() {
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        Settings.SEEN_POSTS_KEEP.save(SeenPosts.Keep.ONE_DAY);
+        Story post = new Story("first");
+        post.with("id", "stable");
+        SeenPosts.seen(post);
+        now.addAndGet(HOUR);
+        Story copy = new Story("other");
+        SeenPosts.seen(copy);
+        assertNull(SeenPosts.hideReason(copy));
+        SeenPosts.seen(copy);
+        copy.with("id", "stable");
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(copy));
+        SeenPosts.writeNow();
+        restart();
+        now.addAndGet(23 * HOUR);
+        Story next = new Story("new");
+        next.with("id", "stable");
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(next));
+        now.addAndGet(HOUR);
+        assertNull(SeenPosts.hideReason(next));
+    }
+
+    @Test
     public void aBuilderCopyCanKeepItsVideoIdInTheModelCache() {
         Story post = new Story("copy");
         GraphQLMedia video = new GraphQLMedia("Video");

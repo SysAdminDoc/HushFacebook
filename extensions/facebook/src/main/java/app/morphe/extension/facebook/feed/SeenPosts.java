@@ -421,8 +421,10 @@ public final class SeenPosts {
         if (cache == null || cache.equals(id)) return post;
         Seen old = liveLocked(cache, now, keepMs);
         if (post == null) return old;
-        if (old != null && old.stage > post.stage) {
-            post.stage = old.stage;
+        if (old != null && (old.stage > post.stage || old.at > post.at)) {
+            // A later dwell under the cache id also extends the story's retention window.
+            post = new Seen(Math.max(post.at, old.at), Math.max(post.stage, old.stage));
+            STORE.put(id, post);
             dirty = true;
             scheduleWriteLocked();
         }
