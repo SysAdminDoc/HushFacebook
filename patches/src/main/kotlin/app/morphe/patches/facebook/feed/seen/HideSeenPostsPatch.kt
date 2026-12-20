@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.feed.seen
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByStrings
@@ -146,7 +145,7 @@ private fun hookReelShelf() {
         SEEN_POSTS, stub.name, stub.parameters, stub.returnType, stub.accessFlags, null, null,
         MutableMethodImplementation(2),
     ).toMutable()
-    reader.addInstructionsWithLabels(
+    reader.addInstructions(
         0,
         """
             instance-of v0, p0, $card
