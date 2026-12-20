@@ -5,6 +5,8 @@
 package app.morphe.extension.facebook.media;
 
 import android.os.SystemClock;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
 
 import androidx.annotation.Nullable;
 
@@ -91,17 +93,90 @@ public final class StoryPicturePrompt {
     static boolean prompt(@Nullable String owner) {
         try {
             if (owner == null || !on()) return false;
-            boolean held;
-            synchronized (LOCK) {
-                Opened opened = owners.get(owner);
-                held = opened != null && opened.waiting;
-            }
-            if (!held) return false;
+            if (!waiting(owner)) return false;
             HookStatus.counted(FAMILY, PROMPTED);
             if (!logged) {
                 logged = true;
                 Logger.printDebug(() -> "Video stories wait for a tap: a profile picture shows its prompt over a held story");
             }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+            return false;
+        }
+    }
+
+    private static boolean waiting(String owner) {
+        synchronized (LOCK) {
+            Opened opened = owners.get(owner);
+            return opened != null && opened.waiting;
+        }
+    }
+
+    // A Bloks Page passes neither pictureRing nor headerPrompt. Its own long press shows the
+    // picture menu. Use it only during a short tap on that same surface, never from a menu choice.
+    private static final ThreadLocal<PictureTap> tap = new ThreadLocal<>();
+
+    private static final class PictureTap {
+        final GestureDetector.OnGestureListener listener;
+        final MotionEvent event;
+
+        PictureTap(GestureDetector.OnGestureListener listener, MotionEvent event) {
+            this.listener = listener;
+            this.event = event;
+        }
+    }
+
+    /** Leave Facebook's gesture callbacks unread unless a story might wait for a tap. */
+    public static boolean tapEnabled() {
+        try {
+            return on();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+            return false;
+        }
+    }
+
+    /** The event belongs to Facebook and stays here only while its gesture runs. */
+    public static void tapped(@Nullable GestureDetector.OnGestureListener listener, @Nullable MotionEvent event) {
+        if (listener != null && event != null) tap.set(new PictureTap(listener, event));
+    }
+
+    public static void tapFinished() {
+        tap.remove();
+    }
+
+    /** Filled with the listener's own action lookup on the supported builds. */
+    @Nullable
+    public static Object menuAction(GestureDetector.OnGestureListener listener, int key) {
+        return null;
+    }
+
+    interface Actions {
+        @Nullable Object get(GestureDetector.OnGestureListener listener, int key);
+    }
+
+    /** The timeline's story click. Preloading a story never reaches this hook. */
+    public static boolean beforeTimelineLaunch(@Nullable String bucket, @Nullable String surface) {
+        return beforeTimelineLaunch(bucket, surface, StoryPicturePrompt::menuAction);
+    }
+
+    static boolean beforeTimelineLaunch(@Nullable String bucket, @Nullable String surface, Actions actions) {
+        PictureTap current = tap.get();
+        tapFinished();
+        try {
+            if (!on() || bucket == null || bucket.isEmpty()) return false;
+            boolean picture = "timeline_profile_photo".equals(surface) || "profile_pic_in_profile".equals(surface);
+            Logger.printDebug(() -> "Picture tap: timeline launch, picture " + picture + ", captured gesture " + (current != null));
+            if (!picture || current == null) return false;
+            if (!waiting(bucket)) {
+                opened(bucket);
+                return false;
+            }
+            // Looking up a callback populates Facebook's cache. Only ask on a held picture.
+            if (actions.get(current.listener, 35) == null && actions.get(current.listener, 61) == null) return false;
+            current.listener.onLongPress(current.event);
+            headerPrompt(bucket);
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
@@ -177,6 +252,7 @@ public final class StoryPicturePrompt {
 
     /** Forgets every profile followed. Tests only. */
     static void forget() {
+        tapFinished();
         synchronized (LOCK) {
             owners.clear();
             opening = null;

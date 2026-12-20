@@ -4,11 +4,14 @@
  */
 package app.morphe.extension.facebook.media;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.os.SystemClock;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
 
 import org.junit.After;
 import org.junit.Before;
@@ -166,6 +169,100 @@ public class StoryPicturePromptTest {
         StoryPicturePrompt.held(next, SystemClock.uptimeMillis());
         StoryPicturePrompt.played(next);
         assertFalse(StoryPicturePrompt.headerPrompt(PAGE));
+    }
+
+    @Test
+    public void aPageThatSkipsTheNativeHeaderShowsItsOwnMenuOnTheSecondTap() {
+        Settings.TAP_TO_PLAY_STORIES.save(true);
+        long now = SystemClock.uptimeMillis();
+        MotionEvent first = MotionEvent.obtain(now, now, MotionEvent.ACTION_UP, 150, 200, 0);
+        MotionEvent tap = MotionEvent.obtain(now + 500, now + 500, MotionEvent.ACTION_UP, 151, 204, 0);
+        int[] reads = { 0 };
+        StoryPicturePrompt.Actions reentry = (target, key) -> {
+            reads[0]++;
+            return null;
+        };
+        Object player = new Object();
+        boolean[] shown = { false };
+        GestureDetector.OnGestureListener listener = new GestureDetector.SimpleOnGestureListener() {
+            @Override public void onLongPress(MotionEvent event) {
+                shown[0] = event == tap;
+                StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo", reentry);
+            }
+        };
+        try {
+            StoryPicturePrompt.tapped(listener, first);
+            assertFalse(StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo", reentry));
+            StoryPicturePrompt.tapFinished();
+            StoryPicturePrompt.held(player, now + 200);
+            assertFalse(shown[0]);
+            StoryPicturePrompt.tapped(listener, tap);
+            assertTrue(StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo",
+                    (target, key) -> target == listener && key == 61 ? listener : null));
+            assertTrue(shown[0]);
+            assertFalse("menu choices are separate from the original tap",
+                    StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo", reentry));
+            assertEquals("menu reentry found a gesture", 0, reads[0]);
+            GestureDetector.OnGestureListener choice = new GestureDetector.SimpleOnGestureListener();
+            StoryPicturePrompt.tapped(choice, tap);
+            assertFalse("a new tap on View story should launch the viewer",
+                    StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo",
+                            (target, key) -> target == listener ? listener : null));
+            StoryPicturePrompt.played(player);
+            StoryPicturePrompt.tapped(listener, tap);
+            shown[0] = false;
+            assertFalse(StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo",
+                    (target, key) -> listener));
+            assertFalse("the menu reopened for a story that played", shown[0]);
+        } finally {
+            StoryPicturePrompt.tapFinished();
+            first.recycle();
+            tap.recycle();
+        }
+    }
+
+    @Test
+    public void aHeldStoryNeverBorrowsAnotherTapOrSuppressesAPlainLaunch() {
+        Settings.TAP_TO_PLAY_STORIES.save(true);
+        StoryPicturePrompt.opened(PAGE);
+        StoryPicturePrompt.held(new Object(), SystemClock.uptimeMillis());
+        MotionEvent tap = MotionEvent.obtain(0, 0, MotionEvent.ACTION_UP, 1, 1, 0);
+        GestureDetector.OnGestureListener listener = new GestureDetector.SimpleOnGestureListener() {
+            @Override public void onLongPress(MotionEvent event) {
+                throw new IllegalStateException("no menu here");
+            }
+        };
+        try {
+            assertTrue(StoryPicturePrompt.tapEnabled());
+            StoryPicturePrompt.tapped(listener, tap);
+            StoryPicturePrompt.tapFinished();
+            assertFalse(StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo"));
+            StoryPicturePrompt.tapped(listener, tap);
+            int[] calls = { 0 };
+            StoryPicturePrompt.Actions failing = (target, key) -> {
+                calls[0]++;
+                throw new IllegalStateException("lookup failed");
+            };
+            assertFalse(StoryPicturePrompt.beforeTimelineLaunch("another", "timeline_profile_photo", failing));
+            StoryPicturePrompt.tapped(listener, tap);
+            assertFalse(StoryPicturePrompt.beforeTimelineLaunch(PAGE, "search_nullstate", failing));
+            assertEquals(0, calls[0]);
+            StoryPicturePrompt.tapped(listener, tap);
+            assertFalse(StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo", failing));
+            assertFalse(StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo", failing));
+            assertEquals(1, calls[0]);
+            StoryPicturePrompt.tapped(listener, tap);
+            assertFalse(StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo", (target, key) -> null));
+            StoryPicturePrompt.tapped(listener, tap);
+            assertFalse(StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo", (target, key) -> target));
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertFalse(StoryPicturePrompt.tapEnabled());
+            StoryPicturePrompt.tapped(listener, tap);
+            assertFalse(StoryPicturePrompt.beforeTimelineLaunch(PAGE, "timeline_profile_photo"));
+        } finally {
+            StoryPicturePrompt.tapFinished();
+            tap.recycle();
+        }
     }
 
     /** The rule Video stories wait for a tap runs, holding and playing a story the picture opened. */

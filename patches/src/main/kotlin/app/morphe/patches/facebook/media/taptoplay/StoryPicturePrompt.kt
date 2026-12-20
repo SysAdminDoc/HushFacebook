@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
@@ -22,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -36,6 +38,11 @@ internal const val PICTURE_RING =
     "$STORY_PICTURE_PROMPT->pictureRing(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val PICTURE_OPENED = "$STORY_PICTURE_PROMPT->opened(Ljava/lang/String;)V"
 private const val HEADER_PROMPT = "$STORY_PICTURE_PROMPT->headerPrompt(Ljava/lang/String;)Z"
+private const val TIMELINE_PROMPT = "$STORY_PICTURE_PROMPT->beforeTimelineLaunch(Ljava/lang/String;Ljava/lang/String;)Z"
+private const val BLOKS_TAP =
+    "$STORY_PICTURE_PROMPT->tapped(Landroid/view/GestureDetector\$OnGestureListener;$MOTION_EVENT)V"
+private const val TAP_ENABLED = "$STORY_PICTURE_PROMPT->tapEnabled()Z"
+private const val TAP_FINISHED = "$STORY_PICTURE_PROMPT->tapFinished()V"
 
 /** A surface name the ringed profile picture's component holds, the one its viewer sheet gives it. */
 internal const val STORY_RING_SURFACE = "viewer_sheet_story_ring"
@@ -248,13 +255,80 @@ internal fun hookStoryPicturePrompt() {
     }
     val native = nativeTaps.singleOrNull()
         ?: refuse("expected one native header picture tap, found " + nativeTaps.size)
+    // Bloks Pages launch stories directly. The preloader shares the click's signature and
+    // controller tag, but only the click calls the helper that checks for a missing bucket.
+    val controller = classDefByStrings("timeline_story_bucket_id_is_null", StringComparisonType.EQUALS).singleOrNull()
+        ?: refuse("expected one timeline story controller")
+    val launchBucket = controller.methods.singleOrNull { holdsString(it, "timeline_story_bucket_id_is_null") }
+        ?: refuse("expected one timeline story bucket check")
+    val timeline = controller.methods.singleOrNull { method ->
+        val params = method.parameterTypes.map(CharSequence::toString)
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && params.size == 6 &&
+            params[0] == "Landroid/content/Context;" && params[1] == "Lcom/facebook/auth/usersession/FbUserSession;" &&
+            params[2].startsWith("L") && params.drop(3).all { it == PICTURE_STRING } &&
+            holdsString(method, "TimelineStoriesController") && method.implementation!!.registerCount > 7 &&
+            method.implementation!!.instructions.any { instruction ->
+                instruction.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                    (instruction as ReferenceInstruction).reference == launchBucket
+            }
+    } ?: refuse("expected one timeline story click")
+    // The Bloks image isn't clickable. Its gesture listener handles both actions on the same node.
+    val listener = classDefByStrings("BloksFoaExtensionsGestureListener", StringComparisonType.EQUALS)
+        .singleOrNull { it.superclass == "Landroid/view/GestureDetector\$SimpleOnGestureListener;" }
+        ?: refuse("expected one Bloks gesture listener")
+    val singleTaps = listener.methods.filter { it.name == "onSingleTapUp" || it.name == "onSingleTapConfirmed" }
+    val dispatch = listener.methods.singleOrNull { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
+            method.parameterTypes.map(CharSequence::toString) == listOf(MOTION_EVENT, listener.type) &&
+            method.implementation!!.registerCount in 3..16 && singleTaps.size == 2 && singleTaps.all { caller ->
+                caller.implementation!!.instructions.any { callsLaunch(it, method) }
+            }
+    } ?: refuse("expected one shared Bloks tap dispatch")
+    val longPress = listener.methods.single { it.name == "onLongPress" }.implementation!!.instructions.toList()
+    // Read both callbacks through the listener's own lookup, just as its onLongPress does.
+    val lookups = longPress.indices.mapNotNull { i ->
+        val id = (longPress[i] as? NarrowLiteralInstruction)?.narrowLiteral ?: return@mapNotNull null
+        val call = longPress.getOrNull(i + 1) as? FiveRegisterInstruction ?: return@mapNotNull null
+        val getter = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+        if (call.opcode != Opcode.INVOKE_VIRTUAL || getter.definingClass != listener.type ||
+            getter.parameterTypes.map(CharSequence::toString) != listOf("I") || !getter.returnType.startsWith("L") ||
+            call.registerD != (longPress[i] as OneRegisterInstruction).registerA
+        ) return@mapNotNull null
+        id to getter
+    }
+    if (lookups.map { it.first } != listOf(35, 61) || lookups[0].second != lookups[1].second) {
+        refuse("expected both Bloks long press actions")
+    }
+    val getter = lookups.first().second
+    val lookup = "${listener.type}->${getter.name}(I)${getter.returnType}"
     val extension = mutableClassDefBy(STORY_PICTURE_PROMPT)
-    for (hook in listOf(PICTURE_RING, PICTURE_OPENED, HEADER_PROMPT)) {
+    for (hook in listOf(PICTURE_RING, PICTURE_OPENED, HEADER_PROMPT, TIMELINE_PROMPT, BLOKS_TAP, TAP_ENABLED, TAP_FINISHED)) {
         extension.methods.singleOrNull {
             "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
                 AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
         } ?: refuse("$STORY_PICTURE_PROMPT has no public static $hook")
     }
+    // Resolve long press callbacks inside the timeline guard. The lookup can throw and fills a
+    // per-listener cache, so it must never run as a side effect of unrelated Bloks gestures.
+    if (!AccessFlags.PUBLIC.isSet(listener.accessFlags) || listener.methods.none {
+            it.name == getter.name && it.parameterTypes == getter.parameterTypes &&
+                it.returnType == getter.returnType && AccessFlags.PUBLIC.isSet(it.accessFlags)
+        }
+    ) refuse("inaccessible Bloks action lookup")
+    val action = extension.methods.singleOrNull {
+        it.name == "menuAction" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/GestureDetector\$OnGestureListener;", "I") &&
+            it.returnType == "Ljava/lang/Object;"
+    } ?: refuse("missing Bloks action stub")
+    action.addInstructions(
+        0,
+        """
+            check-cast p0, ${listener.type}
+            invoke-virtual { p0, p1 }, $lookup
+            move-result-object p0
+            return-object p0
+        """,
+    )
     val mutable = mutableClassDefBy(tap.method.definingClass).findMutableMethodOf(tap.method)
     check(mutable.getInstruction<Instruction>(tap.seenCompare).opcode == Opcode.IF_EQ)
 
@@ -283,5 +357,57 @@ internal fun hookStoryPicturePrompt() {
             if-nez $id, :picture
         """.trimIndent(),
         ExternalLabel("picture", click.getInstruction(native.prompt)),
+    )
+
+    // Restrict the event to this short tap. Branches to either return must run cleanup too.
+    val shortTap = mutableClassDefBy(listener.type).findMutableMethodOf(dispatch)
+    val body = shortTap.implementation!!
+    if (body.tryBlocks.isNotEmpty()) refuse("unexpected handler on the Bloks tap")
+    val code = body.instructions.toList()
+    for (at in code.indices.reversed()) {
+        if (code[at].opcode == Opcode.RETURN) {
+            shortTap.addInstructionsAtControlFlowLabel(at, "invoke-static {}, $TAP_FINISHED")
+        }
+    }
+    shortTap.addInstructions(
+        0,
+        """
+            invoke-static {}, $TAP_FINISHED
+            invoke-static {}, $TAP_ENABLED
+            move-result v0
+            if-eqz v0, :stock
+            invoke-static { p1, p0 }, $BLOKS_TAP
+        """,
+        ExternalLabel("stock", shortTap.getInstruction(0)),
+    )
+
+    // Facebook can catch a failed action above the dispatcher. Never reuse its event or listener.
+    val capture = body.instructions.indexOfFirst {
+        val ref = (it as? ReferenceInstruction)?.reference as? MethodReference ?: return@indexOfFirst false
+        ref.definingClass == STORY_PICTURE_PROMPT && ref.name == "tapped"
+    }
+    if (capture < 0) refuse("missing Bloks tap capture")
+    val handler = body.instructions.size
+    shortTap.addInstructions(
+        handler,
+        """
+            move-exception v0
+            invoke-static {}, $TAP_FINISHED
+            throw v0
+        """,
+    )
+    body.addCatch(body.newLabelForIndex(capture), body.newLabelForIndex(handler), body.newLabelForIndex(handler))
+
+    // Keep the original click intact unless the extension actually showed a menu.
+    val storyClick = mutableClassDefBy(controller.type).findMutableMethodOf(timeline)
+    storyClick.addInstructions(
+        0,
+        """
+            invoke-static/range { p4 .. p5 }, $TIMELINE_PROMPT
+            move-result v0
+            if-eqz v0, :stock
+            return-void
+        """,
+        ExternalLabel("stock", storyClick.getInstruction(0)),
     )
 }

@@ -9,12 +9,15 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.holdsString
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -22,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
@@ -114,8 +118,85 @@ class StoryPicturePromptFixtureTest {
                     }
                 }.single()
                 val nativeClass = FixtureDex.classes(fixture, setOf(nativeTap.definingClass)).getValue(nativeTap.definingClass)
-                val context = PatchContexts.of(components + tapClass + header + nativeClass + ExtensionDex.classDef(STORY_PICTURE_PROMPT))
+                val controller = FixtureDex.classesHolding(fixture, "timeline_story_bucket_id_is_null").single()
+                val timeline = controller.methods.filter { holdsString(it, "TimelineStoriesController") }
+                val click = timeline.single { !holdsString(it, "load_ui") }
+                val preload = timeline.single { it != click }
+                val listener = FixtureDex.classesHolding(fixture, "BloksFoaExtensionsGestureListener").single()
+                val single = listener.methods.single { it.name == "onSingleTapUp" }
+                val dispatch = single.implementation!!.instructions.mapNotNull {
+                    (it as? ReferenceInstruction)?.reference as? MethodReference
+                }.single { it.definingClass == listener.type && it.parameterTypes.size == 2 }
+                val context = PatchContexts.of(
+                    components + tapClass + header + nativeClass + controller + listener + ExtensionDex.classDef(STORY_PICTURE_PROMPT),
+                )
                 hookStoryPicturePrompt()
+
+                // A Bloks Page can skip both picture components. Only a click can show the menu.
+                val methods = context.mutableClassDefBy(controller.type).methods
+                val code = methods.single { it.name == click.name }.implementation!!.instructions.toList()
+                assertEquals("$name: timeline launch guard", Opcode.INVOKE_STATIC_RANGE, code.first().opcode)
+                assertEquals(
+                    "$STORY_PICTURE_PROMPT->beforeTimelineLaunch(Ljava/lang/String;Ljava/lang/String;)Z",
+                    signature(code.first()),
+                )
+                val args = code.first() as RegisterRangeInstruction
+                assertEquals(2, args.registerCount)
+                assertEquals(click.implementation!!.registerCount - 3, args.startRegister)
+                assertEquals(Opcode.MOVE_RESULT, code[1].opcode)
+                assertEquals(Opcode.IF_EQZ, code[2].opcode)
+                assertEquals((code[1] as OneRegisterInstruction).registerA, (code[2] as OneRegisterInstruction).registerA)
+                assertEquals(4, (code[2] as BuilderOffsetInstruction).target.location.index)
+                assertEquals(Opcode.RETURN_VOID, code[3].opcode)
+                assertEquals(click.implementation!!.instructions.map(::kind), code.drop(4).map(::kind))
+                assertEquals(preload.implementation!!.instructions.map(::kind),
+                    methods.single { it.name == preload.name }.implementation!!.instructions.map(::kind))
+
+                // Only read actions when the timeline asks, never in the global tap callback.
+                val gestures = context.mutableClassDefBy(listener.type).methods
+                val shortTap = gestures.single { it.name == dispatch.name }.implementation!!
+                val clicks = shortTap.instructions.toList()
+                val finished = "$STORY_PICTURE_PROMPT->tapFinished()V"
+                assertEquals(finished, signature(clicks.first()))
+                assertEquals("$STORY_PICTURE_PROMPT->tapEnabled()Z", signature(clicks[1]))
+                assertEquals(Opcode.MOVE_RESULT, clicks[2].opcode)
+                assertEquals(Opcode.IF_EQZ, clicks[3].opcode)
+                val start = (clicks[3] as BuilderOffsetInstruction).target.location.index
+                assertEquals(5, start)
+                val longPress = gestures.single { it.name == "onLongPress" }.implementation!!.instructions.toList()
+                val getter = longPress.indexOfFirst { it.opcode == Opcode.INVOKE_VIRTUAL }
+                // Facebook uses this same lookup for its own short-tap actions.
+                fun keys(list: List<Instruction>) = list.indices.filter {
+                    list[it].opcode == Opcode.INVOKE_VIRTUAL && signature(list[it]) == signature(longPress[getter])
+                }.map { (list[it - 1] as NarrowLiteralInstruction).narrowLiteral }
+                val stockTaps = listener.methods.single { it.name == dispatch.name }.implementation!!.instructions.toList()
+                assertEquals("unrelated taps gained an action lookup", keys(stockTaps), keys(clicks))
+                assertFalse("unrelated taps read long press actions", keys(clicks).any { it == 35 || it == 61 })
+                val menu = context.mutableClassDefBy(STORY_PICTURE_PROMPT).methods.single { it.name == "menuAction" }
+                    .implementation!!
+                val lookup = menu.instructions.toList()
+                assertEquals(Opcode.CHECK_CAST, lookup[0].opcode)
+                assertEquals(signature(longPress[getter]), signature(lookup[1]))
+                assertEquals(listOf(menu.registerCount - 2, menu.registerCount - 1), arguments(lookup[1]))
+                assertEquals(Opcode.MOVE_RESULT_OBJECT, lookup[2].opcode)
+                assertEquals(Opcode.RETURN_OBJECT, lookup[3].opcode)
+                assertEquals("$STORY_PICTURE_PROMPT->tapped(Landroid/view/GestureDetector\$OnGestureListener;Landroid/view/MotionEvent;)V",
+                    signature(clicks[4]))
+                assertEquals(listOf(shortTap.registerCount - 1, shortTap.registerCount - 2), arguments(clicks[4]))
+                val returns = clicks.indices.filter { clicks[it].opcode == Opcode.RETURN }
+                assertTrue(returns.isNotEmpty())
+                for (at in returns) assertEquals(finished, signature(clicks[at - 1]))
+                assertTrue("a jump bypassed cleanup", branchesOf(clicks).none { it.second in returns })
+
+                val handle = clicks.size - 3
+                assertEquals(Opcode.MOVE_EXCEPTION, clicks[handle].opcode)
+                assertEquals(finished, signature(clicks[handle + 1]))
+                assertEquals(Opcode.THROW, clicks.last().opcode)
+                val handler = shortTap.tryBlocks.single().exceptionHandlers.single()
+                assertEquals(null, handler.exceptionType)
+                assertEquals(clicks.take(handle).sumOf { it.codeUnits }, handler.handlerCodeAddress)
+                assertEquals(clicks.take(4).sumOf { it.codeUnits }, shortTap.tryBlocks.single().startCodeAddress)
+
                 val nativeCode = context.mutableClassDefBy(nativeClass.type).methods.single {
                     it.name == nativeTap.name && it.parameterTypes.map(CharSequence::toString) ==
                         nativeTap.parameterTypes.map(CharSequence::toString)
