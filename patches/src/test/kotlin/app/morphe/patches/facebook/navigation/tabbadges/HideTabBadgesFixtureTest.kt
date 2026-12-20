@@ -114,7 +114,7 @@ class HideTabBadgesFixtureTest {
                 val classes = FixtureDex.classesHolding(bundle, PROFILE_SWITCHER)
                     .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
                 val context = PatchContexts.of(classes)
-                val constructor = context.profileSwitcherConstructor()
+                val constructor = profileSwitcherConstructor()
                 val owner = classes.single { it.type == constructor.definingClass }
                 val implementation = constructor.implementation!!
                 val original = implementation.instructions.toList()
@@ -129,7 +129,7 @@ class HideTabBadgesFixtureTest {
                     it.opcode == Opcode.IGET && ((it as ReferenceInstruction).reference as FieldReference).name == field.name
                 })
 
-                context.hookProfileSwitcherCount()
+                hookProfileSwitcherCount()
                 val code = context.mutableClassDefBy(owner.type).methods
                     .single { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == constructor.parameterTypes.map(CharSequence::toString) }
                     .implementation!!.instructions.toList()

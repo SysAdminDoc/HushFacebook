@@ -86,7 +86,7 @@ class SearchTabFlagFixtureTest {
         val readerTypes = readers.map { it.definingClass }.toSet()
         val classes = known + FixtureDex.classes(bundle, readerTypes - known.keys)
         val context = PatchContexts.of(classes.values)
-        val found = context.searchTabFlag()
+        val found = searchTabFlag()
         assertEquals("${bundle.name}: the patch's flag", flag, found.id)
         assertEquals(
             "${bundle.name}: the patch finds every reader",
@@ -94,7 +94,7 @@ class SearchTabFlagFixtureTest {
             found.readers.map { "${it.definingClass}->${it.name}" }.sorted(),
         )
 
-        context.hookSearchTabFlag(found)
+        hookSearchTabFlag(found)
         for (stock in readers) {
             val where = "${bundle.name}: ${stock.definingClass}->${stock.name}"
             val code = stock.body()

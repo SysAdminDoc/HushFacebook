@@ -86,7 +86,7 @@ class BigScreenLayoutFixtureTest {
                 val types = users.map { it.definingClass }.toSet() + holders.map { it.type } + check.definingClass
                 val context = PatchContexts.of(FixtureDex.classes(bundle, types).values + ExtensionDex.classDef(SETTINGS_STATUS))
                 bottomTabBarPatch.execute(context)
-                context.hookBigScreenLayout(reads)
+                hookBigScreenLayout(reads)
 
                 val original = gateMethod.implementation!!.instructions.toList()
                 val patched = context.mutableClassDefBy(gate.definingClass).methods.single { it.sameAs(gate) }

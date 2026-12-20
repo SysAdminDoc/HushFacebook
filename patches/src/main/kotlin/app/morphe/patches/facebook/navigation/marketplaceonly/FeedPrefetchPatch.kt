@@ -5,6 +5,9 @@
 package app.morphe.patches.facebook.navigation.marketplaceonly
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -13,7 +16,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.navigation.tabbar.callRegisters
 import app.morphe.patches.facebook.shared.redexOriginalName
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -170,7 +172,7 @@ private fun constantReaching(method: Method, code: List<Instruction>, at: Int, r
 /** Hidden dependency: the single Marketplace switch owns these guards too. */
 internal val marketplaceFeedPrefetchPatch = patch {
     dependsOn(settingsPatch)
-    executeBytecode {
+    execute {
         val found = mutableListOf<Pair<ClassDef, PrefetchGuard>>()
         val dispatches = mutableListOf<Pair<ClassDef, MethodReference>>()
         classDefForEach { owner ->

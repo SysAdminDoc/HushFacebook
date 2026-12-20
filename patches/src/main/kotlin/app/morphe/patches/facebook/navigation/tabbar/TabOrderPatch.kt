@@ -5,12 +5,12 @@
 package app.morphe.patches.facebook.navigation.tabbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.Method
@@ -28,7 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 internal val tabOrderPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode { hookTabOrder() }
+    execute { hookTabOrder() }
 }
 
 /**
@@ -37,7 +37,7 @@ internal val tabOrderPatch = patch {
  * for Classic Home and Menu tabs (#724), which TabOrder hands the list to first, so a build with
  * Hide tabs and that patch carries one call whichever goes in first. Throws when the builder moved.
  */
-internal fun BytecodePatchContext.hookTabOrder() {
+internal fun hookTabOrder() {
     val stores = mutableListOf<Pair<Method, Int>>()
     // Only the classes that name NavigationConfig, since a build with both patches looks twice.
     classDefForEachReferencing(types = listOf(NAVIGATION_CONFIG)) { classDef ->

@@ -10,7 +10,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.navigation.tabbar.tabBarFilterPatch
 import app.morphe.patches.facebook.navigation.tabbar.tabLinksPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 
 /**
  * Takes the Reels tab, which some accounts call Video, off Facebook's tab bar. The tab bar filter
@@ -38,7 +37,7 @@ val hideReelsTabPatch = patch(
     dependsOn(settingsPatch, tabBarFilterPatch, tabLinksPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         enableStatus("reelsTab")
     }
 }

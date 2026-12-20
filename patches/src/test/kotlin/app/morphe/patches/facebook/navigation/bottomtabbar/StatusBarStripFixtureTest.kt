@@ -59,8 +59,8 @@ class StatusBarStripFixtureTest {
                     padding.calls().any { it.toString() == "Landroid/view/View;->setPadding(IIII)V" })
 
                 val context = PatchContexts.of(FixtureDex.classes(bundle, setOf(padding.definingClass, STATUS_BAR_UTIL)).values)
-                context.hookStatusBarStrip(candidates)
-                context.hookStatusBarStrip(candidates)
+                hookStatusBarStrip(candidates)
+                hookStatusBarStrip(candidates)
 
                 val original = padding.implementation!!.instructions.toList()
                 val patched = context.mutableClassDefBy(padding.definingClass).methods.single { it.sameAs(padding) }

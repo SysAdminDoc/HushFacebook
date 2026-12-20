@@ -145,7 +145,7 @@ class ClassicTabsFixtureTest {
                 for (both in listOf(false, true)) {
                     val context = PatchContexts.of(listOf(state, guava!!))
                     if (both) tabOrderPatch.execute(context)
-                    context.hookTabOrder()
+                    hookTabOrder()
                     val patched = context.mutableClassDefBy(state.type).methods.single { it.same(builder) }
                         .implementation!!.instructions.toList()
                     assertEquals("$name${if (both) " with Hide tabs" else ""}: order calls", 1,

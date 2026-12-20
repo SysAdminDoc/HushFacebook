@@ -52,7 +52,7 @@ class ProfileTabHoldFixtureTest {
         // onLongClick fetches your accounts for the account switcher on the profile tab.
         assertEquals("${bundle.name}: tab long-click listeners", 1, owners.mapNotNull(::tabHoldSite).size)
         val context = PatchContexts.of(owners)
-        val site = context.profileTabHoldSite()
+        val site = profileTabHoldSite()
         val type = site.method.definingClass
         assertEquals("${bundle.name}: the kept tab's type", TAB_TAG, site.tab.type)
         assertEquals("${bundle.name}: the kept tab's owner", type, site.tab.definingClass)
@@ -64,7 +64,7 @@ class ProfileTabHoldFixtureTest {
             it.opcode == Opcode.CONST_WIDE && (it as WideLiteralInstruction).wideLiteral == HOME_TAB_ID
         })
 
-        context.hookProfileTabHold(site)
+        hookProfileTabHold(site)
         val where = "${bundle.name}: $type->onLongClick"
         val body = context.mutableClassDefBy(type).methods.single { it.name == "onLongClick" }
             .implementation!!.instructions.toList()

@@ -4,9 +4,10 @@
  */
 package app.morphe.patches.facebook.navigation.sellerprofile
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -17,7 +18,6 @@ import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.cloneMutableAndPreserveParameters
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 
@@ -88,7 +88,7 @@ val showSellerViewProfilePatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val module = mutableClassDefByOrNull(CONFIG_MODULE)
             ?: throw PatchException("$PATCH: this build has no $CONFIG_MODULE")
         val reads = module.methods.filter(::isNamedBooleanRead)
@@ -125,7 +125,7 @@ internal fun Method.checkRoomForTheAnswer() {
  */
 internal fun MutableMethod.answerTrueFirst() {
     checkRoomForTheAnswer()
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { p1 }, $ANSWER_TRUE
@@ -144,7 +144,7 @@ internal fun MutableMethod.answerTrueFirst() {
  * original code reads them, so v0 is still free for the answer.
  */
 internal fun MutableMethod.answerTrueForSpecFirst() {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { p1 .. p4 }, $ANSWER_TRUE_FOR_SPEC

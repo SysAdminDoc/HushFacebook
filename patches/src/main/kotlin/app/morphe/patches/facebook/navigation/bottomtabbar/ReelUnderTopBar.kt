@@ -6,7 +6,9 @@ package app.morphe.patches.facebook.navigation.bottomtabbar
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.util.classDefForEachReferencing
@@ -76,7 +78,7 @@ internal fun topPaddingMethods(holder: ClassDef): List<Pair<Method, Int>> = hold
  * Hands each top padding answer to the extension right before the method returns it. Warns and does
  * nothing unless exactly the two methods are found and nothing jumps to their return.
  */
-internal fun BytecodePatchContext.hookReelUnderTopBar(warn: (String) -> Unit) {
+internal fun hookReelUnderTopBar(warn: (String) -> Unit) {
     val holders = classDefByStrings(CONTENT_PADDING_TRACE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
     val holder = holders.singleOrNull() ?: return warn("expected one class tracing \"$CONTENT_PADDING_TRACE\", found ${holders.size}")
@@ -128,7 +130,7 @@ internal fun reelsHeaderStore(onCreateView: Method): Pair<Int, Int>? {
  * Hands the Reels header to the extension right after VideoHomeRootFragment stores it. Warns and
  * does nothing unless there's exactly one such store and nothing jumps to the instruction after it.
  */
-internal fun BytecodePatchContext.hookReelsHeader(warn: (String) -> Unit) {
+internal fun hookReelsHeader(warn: (String) -> Unit) {
     val fragment = classDefByOrNull(VIDEO_HOME_ROOT_FRAGMENT) ?: return warn("$VIDEO_HOME_ROOT_FRAGMENT isn't in this build")
     val found = fragment.methods.singleOrNull { it.name == "onCreateView" && it.returnType == "Landroid/view/View;" }
         ?: return warn("expected one $VIDEO_HOME_ROOT_FRAGMENT->onCreateView")
@@ -356,7 +358,7 @@ internal fun tabPadField(maker: Method, helper: Method): FieldReference? {
  * or, when [logged] is a static that only logs it (588's Android 9 build: LX/0AsJ;->A0A), the one
  * method calling it. Null when that caller isn't one.
  */
-internal fun BytecodePatchContext.reelListMaker(holder: ClassDef, logged: Method): Pair<ClassDef, Method>? {
+internal fun reelListMaker(holder: ClassDef, logged: Method): Pair<ClassDef, Method>? {
     if (!AccessFlags.STATIC.isSet(logged.accessFlags) || reelRowStore(logged) != null) return holder to logged
     val callers = mutableListOf<Pair<ClassDef, Method>>()
     classDefForEachReferencing(types = listOf(logged.definingClass)) { classDef ->
@@ -370,7 +372,7 @@ internal fun BytecodePatchContext.reelListMaker(holder: ClassDef, logged: Method
  * Fills the extension's tab padding stub with a read of [field] from a maker of [makerType]. False,
  * with nothing changed, when the stub isn't there.
  */
-internal fun BytecodePatchContext.fillTabPadding(makerType: String, field: FieldReference): Boolean {
+internal fun fillTabPadding(makerType: String, field: FieldReference): Boolean {
     val stub = mutableClassDefBy(TAB_BAR_SCROLL_AWAY).methods.singleOrNull {
         it.name == TAB_PADDING_STUB && it.returnType == "I" && AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
@@ -407,7 +409,7 @@ internal fun firstViewId(helper: Method): Int? {
 }
 
 /** Fills the extension's list id stub with [id]. False, with nothing changed, when the stub isn't there. */
-internal fun BytecodePatchContext.fillReelsListId(id: Int): Boolean {
+internal fun fillReelsListId(id: Int): Boolean {
     val stub = mutableClassDefBy(TAB_BAR_SCROLL_AWAY).methods.singleOrNull {
         it.name == REELS_LIST_ID_STUB && it.returnType == "I" && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty()
     } ?: return false
@@ -422,7 +424,7 @@ internal fun BytecodePatchContext.fillReelsListId(id: Int): Boolean {
  * nothing jumping to the store. A padding field or list id that can't be found or read only costs
  * its stub, with a warning.
  */
-internal fun BytecodePatchContext.hookReelRow(warn: (String) -> Unit) {
+internal fun hookReelRow(warn: (String) -> Unit) {
     val holders = classDefByStrings(ROW_HEIGHT_LOG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
     val holder = holders.singleOrNull() ?: return warn("expected one class logging \"$ROW_HEIGHT_LOG\", found ${holders.size}")

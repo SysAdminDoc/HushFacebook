@@ -78,7 +78,7 @@ class ReelsShelfCardsFixtureTest {
             dex.classes.filter { makes(it, cardSize) }.mapTo(makers) { ImmutableClassDef.of(it) }
         }
         val context = PatchContexts.of((builders + cardSizes + makers).distinctBy { it.type })
-        val site = context.reelsShelfWidthSite()
+        val site = reelsShelfWidthSite()
         val where = "${bundle.name}: ${site.method.definingClass}->${site.method.name}"
         val code = site.method.implementation!!.instructions.toList()
 
@@ -97,7 +97,7 @@ class ReelsShelfCardsFixtureTest {
             it.opcode == Opcode.CONST_HIGH16 && (it as NarrowLiteralInstruction).narrowLiteral == java.lang.Float.floatToIntBits(12f)
         })
 
-        context.hookReelsShelfCards(site)
+        hookReelsShelfCards(site)
         val body = context.mutableClassDefBy(site.method.definingClass).methods
             .single { it.name == site.method.name && it.parameterTypes == site.method.parameterTypes }
             .implementation!!.instructions.toList()

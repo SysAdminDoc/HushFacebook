@@ -4,10 +4,11 @@
  */
 package app.morphe.patches.facebook.navigation.bottomtabbar
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.layout.theme.DarkModeFingerprint
@@ -121,7 +122,7 @@ private fun skipLightTabBar(why: String): LightTabBarSites? {
 }
 
 /** Finds [LightTabBarSites], or says what's missing and answers null. */
-internal fun BytecodePatchContext.lightTabBarSites(): LightTabBarSites? {
+internal fun lightTabBarSites(): LightTabBarSites? {
     val picker = tabBarPickers().singleOrNull()
         ?: return skipLightTabBar("expected one tab bar colour picker taking $TAB_BAR_PICKER_PARAMETERS")
     val build = otherTabsColours(picker)
@@ -161,7 +162,7 @@ internal fun BytecodePatchContext.lightTabBarSites(): LightTabBarSites? {
  * Has the tab bar's colours for every tab but Reels built from Facebook's always-light context
  * while [LIGHT_TAB_BAR] says so, or changes nothing.
  */
-internal fun BytecodePatchContext.hookLightTabBarInDarkMode() {
+internal fun hookLightTabBarInDarkMode() {
     val sites = lightTabBarSites() ?: return
     // The switch asks Facebook's own answer for dark mode.
     hookDarkModeAnswer()
@@ -170,7 +171,7 @@ internal fun BytecodePatchContext.hookLightTabBarInDarkMode() {
     val context = colours.implementation!!.registerCount - 1
     val answer = sites.answer
     val light = sites.lightContext
-    colours.addInstructionsWithLabels(
+    colours.addInstructions(
         0,
         """
             invoke-static { }, $LIGHT_TAB_BAR->lightTabBar()Z

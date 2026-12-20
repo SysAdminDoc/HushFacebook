@@ -183,7 +183,7 @@ class TopBarButtonsFixtureTest {
                         it.name == c.name && it.parameterTypes.map(CharSequence::toString) == c.parameters
                     }.code().size
                 }
-                context.hideTopBarButtons()
+                hideTopBarButtons()
 
                 val patchedBar = context.mutableClassDefBy(WORDMARK_NAVIGATION_BAR)
                 val builderAfter = patchedBar.findMutableMethodOf(glyphBuilder).code()

@@ -5,7 +5,8 @@
 package app.morphe.patches.facebook.navigation.bottomtabbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.findMutableMethodOf
@@ -91,7 +92,7 @@ internal fun loadsId(method: Method, id: Int) = method.implementation?.instructi
  * strip, says so in the patch log, and Tab bar at the bottom goes on without it. The top inset's
  * answer comes first, then the bottom inset's, each put there once however often this runs.
  */
-internal fun BytecodePatchContext.hookStatusBarStrip(candidates: List<Method>) {
+internal fun hookStatusBarStrip(candidates: List<Method>) {
     val util = classDefByOrNull(STATUS_BAR_UTIL) ?: return skipStrip("$STATUS_BAR_UTIL isn't in this build")
     val id = stripIds(util).singleOrNull() ?: return skipStrip("expected one view id $STATUS_BAR_UTIL finds on a window")
     val paddings = candidates.filter { loadsId(it, id) }.distinctBy { "${it.definingClass}->${it.name}" }

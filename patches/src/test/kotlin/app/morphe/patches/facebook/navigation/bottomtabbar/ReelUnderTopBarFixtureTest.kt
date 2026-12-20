@@ -61,7 +61,7 @@ class ReelUnderTopBarFixtureTest {
                     assertTrue("$name: ${method.name} returns what it asked", (code.last() as OneRegisterInstruction).registerA == register)
                 }
                 val context = PatchContexts.of(listOf(holder))
-                context.hookReelUnderTopBar { why -> throw AssertionError("$name: $why") }
+                hookReelUnderTopBar { why -> throw AssertionError("$name: $why") }
                 val patched = context.mutableClassDefBy(holder.type)
                 for ((method, register) in methods) {
                     val code = before.getValue(method.name)
@@ -108,7 +108,7 @@ class ReelUnderTopBarFixtureTest {
                 assertTrue("$name: LithoView casts in onCreateView", casts.size >= 2)
 
                 val context = PatchContexts.of(listOf(fragment))
-                context.hookReelsHeader { why -> throw AssertionError("$name: $why") }
+                hookReelsHeader { why -> throw AssertionError("$name: $why") }
                 val after = context.mutableClassDefBy(VIDEO_HOME_ROOT_FRAGMENT).methods.single { it.name == "onCreateView" }
                     .implementation!!.instructions.toList()
                 assertEquals("$name: onCreateView gained one instruction", before.opcodes().size + 1, after.opcodes().size)
@@ -198,7 +198,7 @@ class ReelUnderTopBarFixtureTest {
 
                 val extension = ExtensionDex.classDef(TAB_BAR_SCROLL_AWAY)
                 val context = PatchContexts.of(listOf(holder, owner, helperClass, extension).distinctBy { it.type })
-                context.hookReelRow { why -> throw AssertionError("$name: $why") }
+                hookReelRow { why -> throw AssertionError("$name: $why") }
                 val after = context.mutableClassDefBy(owner.type).methods.single { it.name == maker.name &&
                     it.parameterTypes.map(Any::toString) == maker.parameterTypes.map(Any::toString) }
                     .implementation!!.instructions.toList()

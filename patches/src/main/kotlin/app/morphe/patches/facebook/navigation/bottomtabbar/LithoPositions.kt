@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.navigation.bottomtabbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.classDefForEachReferencing
@@ -52,7 +52,7 @@ internal fun walksLithoPositions(method: Method): Boolean {
  * exactly one walk says so in the patch log and lifts the details without it. Once however often
  * this runs.
  */
-internal fun BytecodePatchContext.hookLithoPositions() {
+internal fun hookLithoPositions() {
     val walks = mutableListOf<Method>()
     classDefForEachReferencing(names = listOf("getY")) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing

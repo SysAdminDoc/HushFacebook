@@ -7,11 +7,12 @@ package app.morphe.patches.facebook.navigation.starttab
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -23,7 +24,6 @@ import app.morphe.patches.facebook.misc.settings.declaredInHierarchy
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.Method
@@ -62,7 +62,7 @@ val openOnChosenTabPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // The route the extension asks by has to be there to be taken. A build whose start tab
         // picker no longer reads the extra would apply this patch and never open the chosen tab.
         val pickers = classDefByStrings(TARGET_TAB_ID, StringComparisonType.EQUALS)
@@ -152,7 +152,7 @@ private fun <T> exactlyOne(found: List<Pair<Method, T>>, what: String): Pair<Met
 private fun listed(methods: List<Method>): String =
     if (methods.isEmpty()) "" else ": " + methods.joinToString { "${it.definingClass}->${it.name}" }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType &&
             it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
@@ -218,7 +218,7 @@ internal fun MutableMethod.askExtensionAtReturns() {
  * own code runs from its first instruction, or null, and the method answers that it took Back.
  */
 internal fun MutableMethod.askExtensionFirstOnBack() {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { p0 .. p0 }, $FEEDS_PAGE_BACK

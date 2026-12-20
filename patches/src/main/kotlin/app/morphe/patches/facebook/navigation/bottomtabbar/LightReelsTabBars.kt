@@ -5,9 +5,9 @@
 package app.morphe.patches.facebook.navigation.bottomtabbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -173,7 +173,7 @@ internal fun fragmentTabStatusBars(method: Method, type: String): List<TabStatus
 }
 
 /** [fragmentTabStatusBars] across the classes naming VideoHomeRootFragment, each target once. */
-private fun BytecodePatchContext.fragmentTabStatusBarCalls(type: String): List<TabStatusBarCall> {
+private fun fragmentTabStatusBarCalls(type: String): List<TabStatusBarCall> {
     val calls = mutableListOf<TabStatusBarCall>()
     classDefForEachReferencing(types = listOf(VIDEO_HOME_ROOT_FRAGMENT)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -186,7 +186,7 @@ private fun BytecodePatchContext.fragmentTabStatusBarCalls(type: String): List<T
  * The classes outside the extension keeping the Video tab's fragment in a field of their own: 590's
  * enter and exit listener that paints the top bar (arm64 `LX/06p5;`).
  */
-private fun BytecodePatchContext.videoHomeKeepers(): List<ClassDef> {
+private fun videoHomeKeepers(): List<ClassDef> {
     val keepers = mutableListOf<ClassDef>()
     classDefForEachReferencing(types = listOf(VIDEO_HOME_ROOT_FRAGMENT)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES) || classDef.type == VIDEO_HOME_ROOT_FRAGMENT) return@classDefForEachReferencing
@@ -320,7 +320,7 @@ private fun skipLight(why: String): LightReelsSites? {
 }
 
 /** Every tab bar colour picker ([isTabBarPicker]) outside the extension. One on each build so far. */
-internal fun BytecodePatchContext.tabBarPickers(): List<Method> {
+internal fun tabBarPickers(): List<Method> {
     val pickers = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(TAB_BAR_SESSION)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -330,7 +330,7 @@ internal fun BytecodePatchContext.tabBarPickers(): List<Method> {
 }
 
 /** Finds [LightReelsSites], or says what's missing and answers null. */
-internal fun BytecodePatchContext.lightReelsSites(): LightReelsSites? {
+internal fun lightReelsSites(): LightReelsSites? {
     val pickers = tabBarPickers()
     val picker = pickers.singleOrNull()
         ?: return skipLight("expected one tab bar colour picker taking $TAB_BAR_PICKER_PARAMETERS, found ${pickers.size}")
@@ -379,7 +379,7 @@ internal fun BytecodePatchContext.lightReelsSites(): LightReelsSites? {
 }
 
 /** Has the id [method] reads at [read] go through [extensionMethod] (a (J)J) before the comparison. */
-private fun BytecodePatchContext.hookTabIdRead(method: Method, read: Int, extensionMethod: String) {
+private fun hookTabIdRead(method: Method, read: Int, extensionMethod: String) {
     val tab = (method.body()[read] as OneRegisterInstruction).registerA
     mutableClassDefBy(method.definingClass).findMutableMethodOf(method).addInstructions(
         read + 1,
@@ -391,7 +391,7 @@ private fun BytecodePatchContext.hookTabIdRead(method: Method, read: Int, extens
 }
 
 /** Hooks the five places the Reels tab turns its bars dark into [LIGHT_REELS_TAB_BARS], or none of them. */
-internal fun BytecodePatchContext.hookLightReelsTabBars() {
+internal fun hookLightReelsTabBars() {
     val sites = lightReelsSites() ?: return
     // The switch asks Facebook's own answer for dark mode.
     hookDarkModeAnswer()
@@ -414,7 +414,7 @@ internal fun BytecodePatchContext.hookLightReelsTabBars() {
     // The Video tab's own status bar config. v0 is a local nothing has written yet.
     val otherTabs = sites.otherTabs
     mutableClassDefBy(sites.reelsBars.definingClass).findMutableMethodOf(sites.reelsBars).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static { }, $LIGHT_REELS_TAB_BARS->lightStatusBar()Z

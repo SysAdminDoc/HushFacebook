@@ -6,8 +6,11 @@ package app.morphe.patches.facebook.navigation.bottomtabbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
@@ -25,7 +28,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.argumentRegister
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findFreeRegister
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.literalReads
@@ -997,7 +999,7 @@ internal fun MutableMethod.hideLogoAfter(stockLoad: Int, logo: Int) {
  * settings dependency has to run first: the logo site is found after it has sent the logo's touch
  * listener through the settings entry.
  */
-internal fun BytecodePatchContext.hideTopBarButtons() {
+internal fun hideTopBarButtons() {
     run {
         val bar = mutableClassDefByOrNull(WORDMARK_NAVIGATION_BAR)
             ?: refuse("this Facebook has no $WORDMARK_NAVIGATION_BAR, the home feed's top bar")
@@ -1125,5 +1127,5 @@ internal fun BytecodePatchContext.hideTopBarButtons() {
 internal val topBarButtonsPatch = patch {
     dependsOn(settingsPatch, facebookExtensionPatch)
 
-    executeBytecode { hideTopBarButtons() }
+    execute { hideTopBarButtons() }
 }

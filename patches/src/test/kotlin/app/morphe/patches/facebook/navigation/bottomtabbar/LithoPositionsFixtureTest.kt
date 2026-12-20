@@ -53,8 +53,8 @@ class LithoPositionsFixtureTest {
                 assertTrue("$name: and climbs to its parent", original.any { it.opcode == Opcode.GOTO })
 
                 val context = PatchContexts.of(FixtureDex.classes(bundle, setOf(walk.definingClass)).values)
-                context.hookLithoPositions()
-                context.hookLithoPositions()
+                hookLithoPositions()
+                hookLithoPositions()
 
                 val code = context.mutableClassDefBy(walk.definingClass).methods.single { it.sameAs(walk) }
                     .implementation!!.instructions.toList()

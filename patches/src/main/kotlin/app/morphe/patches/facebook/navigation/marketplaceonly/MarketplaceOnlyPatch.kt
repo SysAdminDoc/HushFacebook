@@ -12,7 +12,6 @@ import app.morphe.patches.facebook.notifications.blockPromotionalNotificationsPa
 import app.morphe.patches.facebook.navigation.starttab.openOnChosenTabPatch
 import app.morphe.patches.facebook.navigation.tabbar.tabBarFilterPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 
 internal const val PATCH = "Marketplace only"
 
@@ -41,7 +40,7 @@ val marketplaceOnlyPatch = patch(
         blockPromotionalNotificationsPatch, marketplaceFeedPrefetchPatch, tabBarFilterPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         enableStatus("marketplaceOnly")
     }
 }

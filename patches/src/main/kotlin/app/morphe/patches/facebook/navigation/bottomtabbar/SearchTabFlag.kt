@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.navigation.bottomtabbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.shared.MOBILE_CONFIG
@@ -157,7 +158,7 @@ private fun searchTabFlagReadsIn(method: Method, flag: Long, classOf: (String) -
  * The search tab's flag from the tab list builder, and every method reading it in the classes
  * naming MobileConfigUnsafeContext or the helper the builder reads it through.
  */
-internal fun BytecodePatchContext.searchTabFlag(): SearchTabFlag {
+internal fun searchTabFlag(): SearchTabFlag {
     val builders = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(SEARCH_TAB_CLASS)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -187,7 +188,7 @@ internal fun BytecodePatchContext.searchTabFlag(): SearchTabFlag {
  * a hook of this patch may have gone in first, and every one is checked before any changes, so a
  * refusal leaves the tab bar and the top bar as Facebook has them.
  */
-internal fun BytecodePatchContext.hookSearchTabFlag(flag: SearchTabFlag) {
+internal fun hookSearchTabFlag(flag: SearchTabFlag) {
     val classOf = { type: String -> classDefByOrNull(type) }
     val sites = flag.readers.map { method ->
         val mutable = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)

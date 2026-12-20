@@ -5,10 +5,11 @@
 package app.morphe.patches.facebook.navigation.bottomtabbar
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -52,7 +53,7 @@ internal fun tabHoldSite(classDef: ClassDef): TabHoldSite? {
  * The tab bar's long-click listener. Throws when this build doesn't have exactly one, or its
  * onLongClick has fewer than the two locals the hook borrows.
  */
-internal fun BytecodePatchContext.profileTabHoldSite(): TabHoldSite {
+internal fun profileTabHoldSite(): TabHoldSite {
     val sites = classDefByStrings(TAB_HIDING_LONG_PRESS, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .mapNotNull(::tabHoldSite)
@@ -71,9 +72,9 @@ internal fun BytecodePatchContext.profileTabHoldSite(): TabHoldSite {
  * Borrows v0 and v1, which Facebook writes before it reads them, and reads `this` and the view from
  * their parameter registers, which nothing has written yet.
  */
-internal fun BytecodePatchContext.hookProfileTabHold(site: TabHoldSite) {
+internal fun hookProfileTabHold(site: TabHoldSite) {
     val method = mutableClassDefBy(site.method.definingClass).findMutableMethodOf(site.method)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             move-object/from16 v0, p0

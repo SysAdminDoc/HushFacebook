@@ -5,8 +5,8 @@
 package app.morphe.patches.facebook.navigation.listinggap
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -15,7 +15,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -177,7 +176,7 @@ internal fun insetsMapCalls(method: Method, map: Method): List<Triple<Int, Int, 
  * Every method that turns insets into the safe area map, safeAreaInsets and the decor listener, as
  * found in [context]: throws unless there is the read and at least one listener.
  */
-internal fun BytecodePatchContext.insetsMapCallers(): Pair<Method, List<MutableMethod>> {
+internal fun insetsMapCallers(): Pair<Method, List<MutableMethod>> {
     val module = mutableClassDefByOrNull(SAFE_AREA) ?: throw PatchException("$PATCH: this build has no $SAFE_AREA")
     val map = module.methods.singleOrNull(::isInsetsMap)
         ?: throw PatchException("$PATCH: expected one static ($INSETS)$WRITABLE_MAP on $SAFE_AREA")
@@ -272,7 +271,7 @@ internal fun safeAreaViewReads(method: Method, viewType: String): List<Triple<In
  * React Native's SafeAreaView, as found in [context]: its type and every insets listener its
  * onAttachedToWindow makes that pads it. Throws unless there's at least one.
  */
-internal fun BytecodePatchContext.safeAreaViewListeners(): Pair<String, List<MutableMethod>> {
+internal fun safeAreaViewListeners(): Pair<String, List<MutableMethod>> {
     val manager = mutableClassDefByOrNull(SAFE_AREA_VIEW_MANAGER)
         ?: throw PatchException("$PATCH: this build has no $SAFE_AREA_VIEW_MANAGER")
     val viewType = safeAreaViewType(manager)
@@ -332,7 +331,7 @@ val removeListingGapPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val (map, callers) = insetsMapCallers()
         val (viewType, viewListeners) = safeAreaViewListeners()
         // Every call is checked before any is changed, so a build missing a register leaves all as they were.

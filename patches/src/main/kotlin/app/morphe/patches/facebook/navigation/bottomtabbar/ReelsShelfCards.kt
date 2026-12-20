@@ -9,8 +9,10 @@ package app.morphe.patches.facebook.navigation.bottomtabbar
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -67,7 +69,7 @@ internal fun shelfBuilderTypes(builder: Method): List<String> =
         .filter { it.startsWith("L") }.distinct()
 
 /** The card size type [builder] takes: its one [shelfBuilderTypes] class that [isCardSize]. Null with none or several. */
-internal fun BytecodePatchContext.cardSizeType(builder: Method): String? =
+internal fun cardSizeType(builder: Method): String? =
     shelfBuilderTypes(builder).filter { type -> classDefByOrNull(type)?.let(::isCardSize) == true }.singleOrNull()
 
 /**
@@ -93,7 +95,7 @@ internal fun shelfWidthSite(maker: Method, cardSize: String): ShelfWidthSite? {
  * The shelf's card size maker and its width call. Throws when this build doesn't have one card
  * size type taken by the methods naming [REELS_SHELF_TRACE], or one maker of it with one width call.
  */
-internal fun BytecodePatchContext.reelsShelfWidthSite(): ShelfWidthSite {
+internal fun reelsShelfWidthSite(): ShelfWidthSite {
     val builders = classDefByStrings(REELS_SHELF_TRACE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter { holdsString(it, REELS_SHELF_TRACE) } }
@@ -115,7 +117,7 @@ internal fun BytecodePatchContext.reelsShelfWidthSite(): ShelfWidthSite {
  * Hands the shelf's width in dp to the extension with the Context it was worked out in, right after
  * Facebook's helper answers, and makes the cards from the extension's answer.
  */
-internal fun BytecodePatchContext.hookReelsShelfCards(site: ShelfWidthSite) {
+internal fun hookReelsShelfCards(site: ShelfWidthSite) {
     val method = mutableClassDefBy(site.method.definingClass).findMutableMethodOf(site.method)
     method.addInstructions(
         site.resultIndex + 1,

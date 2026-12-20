@@ -5,10 +5,11 @@
 package app.morphe.patches.facebook.navigation.reelstabdot
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -17,7 +18,6 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
@@ -45,7 +45,7 @@ internal const val CLEAR = "$REELS_TAB_DOT->clear(Ljava/lang/Object;)Z"
 internal val jewelCountHookPatch = patch {
     dependsOn(settingsPatch)
 
-    executeBytecode {
+    execute {
         applyJewelCount(findJewelCount())
     }
 }
@@ -68,7 +68,7 @@ val hideReelsTabDotPatch = patch(
     dependsOn(jewelCountHookPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         enableStatus("reelsTabDot")
     }
 }
@@ -84,7 +84,7 @@ internal fun isJewelCount(method: Method): Boolean {
 }
 
 /** The jewel controller's count for one tab. Changes nothing. */
-internal fun BytecodePatchContext.findJewelCount(): Method {
+internal fun findJewelCount(): Method {
     val counts = classDefByStrings(JEWEL_COUNT, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { holder -> holder.methods.filter(::isJewelCount) }
@@ -96,10 +96,10 @@ internal fun BytecodePatchContext.findJewelCount(): Method {
  * The extension goes first, handed the tab through the range form. Its yes returns 0 from v0, free
  * at the method's start; anything else runs Facebook's count as it was.
  */
-internal fun BytecodePatchContext.applyJewelCount(count: Method) {
+internal fun applyJewelCount(count: Method) {
     val method = mutableClassDefBy(count.definingClass).findMutableMethodOf(count)
     method.requireLocals(PATCH, 1)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static/range { p2 .. p2 }, $CLEAR

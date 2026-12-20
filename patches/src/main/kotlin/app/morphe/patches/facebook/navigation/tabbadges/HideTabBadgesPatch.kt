@@ -6,8 +6,11 @@ package app.morphe.patches.facebook.navigation.tabbadges
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -18,7 +21,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.navigation.reelstabdot.FB_USER_SESSION
 import app.morphe.patches.facebook.navigation.reelstabdot.jewelCountHookPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -81,7 +83,7 @@ val hideTabBadgesPatch = patch(
     dependsOn(jewelCountHookPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("tabBadges")
         findBadgeWriters().forEach { applyIconCount(it) }
         try {
@@ -113,7 +115,7 @@ private fun stringOf(instruction: Instruction): String? =
  * The badge writers' interface: the one interface of the class naming itself [GENERIC_BADGER], held
  * to one abstract badge write and getAnalyticsName.
  */
-internal fun BytecodePatchContext.badgeWriterInterface(): ClassDef {
+internal fun badgeWriterInterface(): ClassDef {
     val generic = classDefByStrings(GENERIC_BADGER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter { holder -> holder.methods.any { it.name == "getAnalyticsName" && holdsString(it, GENERIC_BADGER) } }
@@ -134,7 +136,7 @@ internal fun BytecodePatchContext.badgeWriterInterface(): ClassDef {
  * Each launcher badge writer's write, every class implementing [badgeWriterInterface] that names
  * itself `*LauncherBadgesInterface`. The generic writer must be among them. Changes nothing.
  */
-internal fun BytecodePatchContext.findBadgeWriters(): List<Method> {
+internal fun findBadgeWriters(): List<Method> {
     val contract = badgeWriterInterface().type
     val writers = mutableListOf<ClassDef>()
     classDefForEach { classDef ->
@@ -155,7 +157,7 @@ internal fun BytecodePatchContext.findBadgeWriters(): List<Method> {
  * a range: some writers have more than 16 registers (Htc's on 581 has 18), where the count's
  * register is past what a plain invoke can name.
  */
-internal fun BytecodePatchContext.applyIconCount(write: Method) {
+internal fun applyIconCount(write: Method) {
     val method = mutableClassDefBy(write.definingClass).findMutableMethodOf(write)
     method.addInstructions(
         0,
@@ -170,7 +172,7 @@ internal fun BytecodePatchContext.applyIconCount(write: Method) {
  * The arrow's constructor: on the one class whose render names it [PROFILE_SWITCHER] and draws
  * [SWITCHER_CAP], the one constructor taking exactly one int, which is the count.
  */
-internal fun BytecodePatchContext.profileSwitcherConstructor(): Method {
+internal fun profileSwitcherConstructor(): Method {
     val switchers = classDefByStrings(PROFILE_SWITCHER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter { holder ->
@@ -202,7 +204,7 @@ internal fun switcherCountParameter(constructor: Method): Int {
  * replaces the parameter before anything reads it. A range call, so it holds wherever the
  * parameter's register sits.
  */
-internal fun BytecodePatchContext.hookProfileSwitcherCount() {
+internal fun hookProfileSwitcherCount() {
     val constructor = profileSwitcherConstructor()
     val count = switcherCountParameter(constructor)
     mutableClassDefBy(constructor.definingClass).findMutableMethodOf(constructor).addInstructions(

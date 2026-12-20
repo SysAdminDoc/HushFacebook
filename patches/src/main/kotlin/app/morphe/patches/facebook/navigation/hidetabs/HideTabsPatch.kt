@@ -11,7 +11,6 @@ import app.morphe.patches.facebook.navigation.tabbar.tabBarFilterPatch
 import app.morphe.patches.facebook.navigation.tabbar.tabLinksPatch
 import app.morphe.patches.facebook.navigation.tabbar.tabOrderPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 
 /** The classes Facebook keeps the names of for each tab Hide tabs can take off, as the extension's HiddenTabs knows them. */
 internal val HIDEABLE_TABS = mapOf(
@@ -58,7 +57,7 @@ val hideTabsPatch = patch(
     dependsOn(settingsPatch, tabBarFilterPatch, tabLinksPatch, tabOrderPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         enableStatus("hiddenTabs")
     }
 }

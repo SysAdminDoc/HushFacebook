@@ -4,9 +4,10 @@
  */
 package app.morphe.patches.facebook.navigation.bottomtabbar
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.misc.extension.patchLog
@@ -117,7 +118,7 @@ internal fun bigScreenGate(check: Method): MethodReference? {
  * Facebook's own gate, says so in the patch log, and the switch does nothing there; Tab bar at
  * the bottom goes on without it.
  */
-internal fun BytecodePatchContext.hookBigScreenLayout(reads: List<OverrideRead>) {
+internal fun hookBigScreenLayout(reads: List<OverrideRead>) {
     val checks = reads.flatMap(::bigScreenChecks).ifEmpty {
         reads.flatMap { read -> classDefByOrNull(read.method.definingClass)?.let { bigScreenChecksInCallers(read, it) }.orEmpty() }
     }.distinctBy { it.toString() }
@@ -145,7 +146,7 @@ private fun skip(why: String) {
  * reads it, and the label binds to that real first instruction.
  */
 internal fun MutableMethod.answerPhoneLayout() {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $PHONE_LAYOUT

@@ -6,13 +6,14 @@ package app.morphe.patches.facebook.navigation.tabbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.navigation.starttab.TAB_TAG
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -27,7 +28,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 internal val tabLinksPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         val lookups = mutableListOf<Pair<Method, TabHook>>()
         // A lookup answers a TabTag.
         classDefForEachReferencing(types = listOf(TAB_TAG)) { classDef ->
