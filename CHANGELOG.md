@@ -69,6 +69,9 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Scrolling back to a post could close a group or take you back to the top of Home. A row that comes back into view now skips a media listener if Facebook has already closed it. (#755)
+* A reel's seek bar now leaves room for the Home gesture and moves up if Facebook adds its tabs after the video opens. (#756)
+* `Hide posts you've already seen` now recognizes a post when Facebook changes its cache ID. It also checks for a watched video in a copied post. Unseen older posts still follow your age filter. (#757, #754)
 * `Default playback quality` recognizes tracks like `720p60` when a video or live stream lists its frame rate. (#722)
 * With `Open saved videos in the video player` on, the native Saved page now sends the video you tap to Facebook's video player. (#404)
 * With `Tap the bar to seek` on, a tap asks for the exact frame. On some reels playback jumped a couple of seconds behind the spot you tapped.
