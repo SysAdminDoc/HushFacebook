@@ -6,7 +6,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
-* You can now review your own comments by date in Delete your posts in bulk. Hold a comment to add it when Facebook offers Delete. You confirm each one in Facebook. There's also a shortcut to your story archive. (#635, #564)
+* You can now review your own comments by date in Delete your posts in bulk. Hold a comment to add it when Facebook offers Delete. You confirm each one in Facebook. (#635, #564)
+* Open the More menu on each archived story you want to review. With Delete your posts in bulk on, you can pick stories by date and confirm each deletion in Facebook. The list lasts until you leave the viewer. (#564, #635)
 * Turn on Local profile badge under News feed for a blue check beside your name. Only you see it on this phone. It doesn't verify your account. (#280)
 * With debug logging on, reports count group feed and grid requests handed to Facebook's network service. The count doesn't tell you who saw a post.
 * In Facebook Lite, double tap either side of a video to skip back or ahead. Short videos get a seek bar too. (#92, #451, D#619)
@@ -74,7 +75,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
-* On tablets with the tabs at the bottom, the seek bar leaves room for the speaker and stays clear of the tabs. (#531, #756)
+* On tablets with the tabs at the bottom, the seek bar leaves room for the speaker and stays clear of the tabs, even when it only appears on pause. (#531, #756)
 * When you open a Reel over Home, hiding the comment box no longer leaves a strip of the next video below the seek bar. (#758)
 * The speaker stays in reach when playback controls fade. Dragging along the seek bar just under it moves the video instead of trying to unmute it. (#759)
 * A Reel you tap in a group album can play even when it falls below your minimum view or comment count. The filters still apply as you swipe. (#715)
