@@ -203,37 +203,22 @@ public class OwnPostsTest {
         StoryMode mode = StoryMode.ARCHIVED;
         String owner = YOU;
         Session session = new Session(YOU);
+        Object viewer = new Object();
         Activity host;
 
         Archive(Activity host) { this.host = host; }
 
-        static Class<?> type() throws Exception {
-            return Class.forName(OwnPosts.class.getPackage().getName() + ".OwnArchivedStories");
-        }
-
         Object offer() throws Exception {
-            java.util.function.Supplier<Object> read = () -> {
-                try {
-                    return type().getDeclaredMethod("snapshot", Object.class, Object.class, Object.class,
-                            Object.class, Activity.class, String.class, Object.class)
-                            .invoke(null, mode, session, this, card, host, owner, model);
-                } catch (Exception failure) {
-                    throw new AssertionError(failure);
-                }
-            };
-            return type().getDeclaredMethod("offer", Object.class, Object.class, String.class,
-                    java.util.function.Supplier.class).invoke(null, click, row, YOU, read);
+            return OwnArchivedStories.offer(click, row, YOU, () ->
+                    OwnArchivedStories.snapshot(mode, session, this, card, host, owner, model, viewer));
         }
 
-        @SuppressWarnings("unchecked")
-        List<Item> list() throws Exception {
-            return (List<Item>) type().getDeclaredMethod("items", Activity.class, String.class)
-                    .invoke(null, host, YOU);
+        List<Item> list() {
+            return OwnArchivedStories.items(host, YOU);
         }
 
         boolean review(Item item, String account) throws Exception {
-            return (boolean) type().getDeclaredMethod("review", Item.class, String.class, Activity.class)
-                    .invoke(null, item, account, host);
+            return OwnArchivedStories.review(item, account, host);
         }
     }
 
@@ -276,6 +261,8 @@ public class OwnPostsTest {
         try (var window = Robolectric.buildActivity(Activity.class).setup()) {
             Archive first = new Archive(window.get());
             Archive second = new Archive(window.get());
+            second.session = first.session;
+            second.viewer = first.viewer;
             second.model.with("id", "another");
             assertTrue(first.offer() instanceof MenuClick);
             Item stale = first.list().get(0);
@@ -293,6 +280,83 @@ public class OwnPostsTest {
             assertTrue(first.row == first.click.opened);
             assertEquals(0, second.click.count);
             assertEquals(1, second.list().size());
+        }
+    }
+
+    @Test
+    public void aNewViewerInTheSameActivityDropsThePreviousArchiveSelection() throws Exception {
+        Settings.DELETE_OWN_POSTS.save(true);
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            Archive first = new Archive(window.get());
+            assertNotNull(first.offer());
+            Item stale = first.list().get(0);
+            Archive reopened = new Archive(window.get());
+            reopened.session = first.session;
+            reopened.model.with("id", "new");
+            assertNotNull(reopened.offer());
+            assertFalse(first.review(stale, YOU));
+            assertEquals(0, first.click.count);
+            assertEquals(1, reopened.list().size());
+            assertTrue(reopened.review(reopened.list().get(0), YOU));
+            assertEquals(1, reopened.click.count);
+        }
+    }
+
+    @Test
+    public void aNewSessionForTheSameAccountDropsEarlierArchiveMenus() throws Exception {
+        Settings.DELETE_OWN_POSTS.save(true);
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            Archive first = new Archive(window.get());
+            assertNotNull(first.offer());
+            Item stale = first.list().get(0);
+            Archive signedBackIn = new Archive(window.get());
+            signedBackIn.viewer = first.viewer;
+            signedBackIn.model.with("id", "new");
+            assertNotNull(signedBackIn.offer());
+            assertEquals(1, signedBackIn.list().size());
+            assertFalse(first.review(stale, YOU));
+            assertEquals(0, first.click.count);
+            assertTrue(signedBackIn.review(signedBackIn.list().get(0), YOU));
+        }
+    }
+
+    @Test
+    public void archiveReviewRechecksViewerAndSessionBeforeOpeningFacebook() throws Exception {
+        Settings.DELETE_OWN_POSTS.save(true);
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            Archive story = new Archive(window.get());
+            assertNotNull(story.offer());
+            Item stale = story.list().get(0);
+            story.session = new Session(YOU);
+            assertFalse(story.review(stale, YOU));
+            assertNotNull(story.offer());
+            stale = story.list().get(0);
+            story.viewer = new Object();
+            assertFalse(story.review(stale, YOU));
+            story.viewer = null;
+            assertNull(story.offer());
+            assertEquals(0, story.click.count);
+        }
+    }
+
+    @Test
+    public void closingTheStoryViewerExpiresItsActionsWhileTheActivityStaysOpen() throws Exception {
+        Settings.DELETE_OWN_POSTS.save(true);
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            Archive first = new Archive(window.get());
+            assertNotNull(first.offer());
+            Item stale = first.list().get(0);
+            OwnArchivedStories.viewerClosed(first.viewer);
+            assertFalse(first.review(stale, YOU));
+            assertTrue(first.list().isEmpty());
+            assertEquals(0, first.click.count);
+
+            Archive reopened = new Archive(window.get());
+            reopened.session = first.session;
+            assertNotNull(reopened.offer());
+            OwnArchivedStories.viewerClosed(first.viewer);
+            assertTrue(reopened.review(reopened.list().get(0), YOU));
+            assertEquals(1, reopened.click.count);
         }
     }
 

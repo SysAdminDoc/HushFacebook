@@ -125,6 +125,11 @@ class DeleteOwnPostsFixtureTest {
                 val audience = "Lcom/facebook/stories/model/AudienceControlData;"
                 val regular = "Lcom/facebook/audience/snacks/model/RegularStoryCard;"
                 val support = FixtureDex.classes(bundle, setOf(make.definingClass, make.parameterTypes.first().toString(), audience, regular))
+                val viewerType = make.parameterTypes.last().toString()
+                val viewer = FixtureDex.classesHolding(bundle, "StoryViewerContextImpl").single { viewerType in it.interfaces }
+                val viewerSession = archiveMenu.body().mapNotNull { it.call }.single {
+                    it.returnType == FB_USER_SESSION && it.parameterTypes.map(CharSequence::toString) == listOf(viewerType)
+                }
                 val listener = support.getValue(make.definingClass)
                 val click = listener.methods.single { it.name != "<init>" }
                 val constructors = click.body().mapNotNull { it.call }.filter { it.name == "<init>" }.map { it.definingClass }
@@ -132,7 +137,7 @@ class DeleteOwnPostsFixtureTest {
                 val archive = OWN_POSTS.replace("OwnPosts;", "OwnArchivedStories;")
                 val context = PatchContexts.of(
                     (listOf(helper, future, component, story, options) + holders + enums + lookups +
-                        support.values + dialogs + menuClass + ExtensionDex.classDef(archive) +
+                        support.values + dialogs + menuClass + viewer + ExtensionDex.classDef(archive) +
                         listOf(ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(OWN_POSTS))).distinctBy { it.type },
                 )
                 val found = with(context) { timelineStory() }
@@ -152,9 +157,19 @@ class DeleteOwnPostsFixtureTest {
                     click.body().map { it.opcode }, context.mutableClassDefBy(listener.type).methods
                         .single { it.name == click.name }.body().map { it.opcode })
                 val reader = context.mutableClassDefBy(archive).methods.single { it.name == "inspect" }.body()
-                assertEquals("$name: read only the window and bucket owner before taking a snapshot",
-                    listOf("Landroid/app/Activity;", audience, "Ljava/lang/Object;"), reader.mapNotNull { it.call?.returnType })
-                assertEquals("snapshot", reader.mapNotNull { it.call }.last().name)
+                assertEquals("$name: check the viewer session, window and bucket owner before taking a snapshot",
+                    listOf(FB_USER_SESSION, "Landroid/app/Activity;", audience, "Ljava/lang/Object;"),
+                    reader.mapNotNull { it.call?.returnType })
+                val lookup = reader.indexOfFirst { it.call?.returnType == FB_USER_SESSION }
+                assertEquals(viewerSession.toString(), reader[lookup].call.toString())
+                assertEquals(Opcode.IF_NE, reader[lookup + 2].opcode)
+                val snapshot = reader.single { it.call?.name == "snapshot" } as RegisterRangeInstruction
+                assertEquals(8, snapshot.registerCount)
+                val release = context.mutableClassDefBy(viewer.type).methods.single {
+                    it.name != "<init>" && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                        it.returnType == "V" && it.parameterTypes.isEmpty()
+                }
+                assertEquals("$archive->viewerClosed(Ljava/lang/Object;)V", release.body().first().call.toString())
                 val menu = context.mutableClassDefBy(options.type).methods.single {
                     it.name == original.name && it.parameters() == original.parameters()
                 }.body()

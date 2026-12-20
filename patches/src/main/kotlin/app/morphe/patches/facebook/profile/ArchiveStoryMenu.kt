@@ -4,9 +4,11 @@
  */
 package app.morphe.patches.facebook.profile
 
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.downloads.story.LIST_BUILDER
@@ -116,6 +118,17 @@ internal fun observeArchiveMenu() {
     val window = click.calls().singleOrNull {
         it.returnType == WINDOW && it.parameterTypes.map(CharSequence::toString) == listOf(types[7])
     } ?: return
+    // The action's last field is the viewer context. It supplies both the window and the
+    // session used to build this very menu. The viewer Fragment releases it in onDestroy.
+    val session = builder.calls().singleOrNull {
+        it.returnType == FB_USER_SESSION && it.parameterTypes.map(CharSequence::toString) == listOf(types[7])
+    } ?: return
+    val viewer = classDefByStrings("StoryViewerContextImpl", StringComparisonType.EQUALS)
+        .singleOrNull { types[7] in it.interfaces } ?: return
+    val release = viewer.methods.singleOrNull {
+        it.name != "<init>" && !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
+            it.parameterTypes.isEmpty() && it.calls().any { call -> call.definingClass == "Ljava/util/Map;" && call.name == "get" }
+    } ?: return
     val owner = ownerId() ?: return
     val tree = storyTree() ?: return
     val fields = listOf(types[0], FB_USER_SESSION, BUCKET, STORY_CARD, types[7]).map { type ->
@@ -134,8 +147,12 @@ internal fun observeArchiveMenu() {
             iget-object p2, p0, ${fields[1]}
             iget-object p3, p0, ${fields[2]}
             iget-object p4, p0, ${fields[3]}
-            iget-object p5, p0, ${fields[4]}
-            invoke-static { p5 }, $window
+            iget-object p8, p0, ${fields[4]}
+            if-eqz p8, :absent
+            invoke-static { p8 }, $session
+            move-result-object p5
+            if-ne p2, p5, :absent
+            invoke-static { p8 }, $window
             move-result-object p5
             invoke-virtual { p3 }, $BUCKET->getOwner()$OWNER
             move-result-object p6
@@ -146,11 +163,15 @@ internal fun observeArchiveMenu() {
             move-object p7, p4
             check-cast p7, $REGULAR_CARD
             iget-object p7, p7, $tree
-            invoke-static/range { p1 .. p7 }, $ARCHIVE->snapshot($OBJECT$OBJECT$OBJECT$OBJECT$WINDOW$STRING$OBJECT)$OBJECT
+            invoke-static/range { p1 .. p8 }, $ARCHIVE->snapshot($OBJECT$OBJECT$OBJECT$OBJECT$WINDOW$STRING$OBJECT$OBJECT)$OBJECT
             move-result-object p0
             return-object p0
         """,
         ExternalLabel("absent", reader.getInstruction(0)),
+    )
+
+    mutableClassDefBy(viewer.type).findMutableMethodOf(release).addInstructions(
+        0, "invoke-static/range { p0 .. p0 }, $ARCHIVE->viewerClosed($OBJECT)V",
     )
 
     // The constructor arguments are still live and the method returns immediately after this add.

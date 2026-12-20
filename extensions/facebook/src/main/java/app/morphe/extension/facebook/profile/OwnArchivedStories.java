@@ -5,6 +5,7 @@
 package app.morphe.extension.facebook.profile;
 
 import android.app.Activity;
+import android.content.Context;
 import android.view.View;
 
 import androidx.annotation.Nullable;
@@ -29,33 +30,55 @@ import app.morphe.extension.facebook.profile.BulkDelete.Kind;
 import app.morphe.extension.facebook.settings.DeleteOwnPostsScreen;
 import app.morphe.extension.facebook.stories.StorySeen;
 import app.morphe.extension.shared.L10n;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
 /**
- * Only the window showing an archived story owns its menu action. The original Delete row opens
+ * Only the story viewer and session that offered a menu action can use it. The original Delete row opens
  * Facebook's confirmation, including its crosspost choices. The extra row opens only our picker.
  * No confirmation button or mutation is kept. The viewer and its callbacks stay on the UI thread.
  */
 public final class OwnArchivedStories implements View.OnAttachStateChangeListener {
     private static final String HOOK = "Archived story menu";
-    private static WeakReference<OwnArchivedStories> current = new WeakReference<>(null);
+    private static volatile WeakReference<OwnArchivedStories> current = new WeakReference<>(null);
 
     private final Activity host;
-    private final String viewer;
+    private final String account;
+    private final Object session;
+    private final Object viewer;
+    private volatile boolean closed;
     private final Map<String, Entry> entries = new LinkedHashMap<>();
 
-    private OwnArchivedStories(Activity host, String viewer) {
-        this.host = host;
-        this.viewer = viewer;
+    private OwnArchivedStories(Snapshot story) {
+        host = story.host;
+        account = story.owner;
+        session = story.session;
+        viewer = story.viewer;
         host.getWindow().getDecorView().addOnAttachStateChangeListener(this);
     }
 
     @Override public void onViewAttachedToWindow(View view) { }
 
     @Override public void onViewDetachedFromWindow(View view) {
+        closed = true;
         entries.clear();
         view.removeOnAttachStateChangeListener(this);
         if (current.get() == this) current.clear();
+    }
+
+    /** A story Fragment can leave without its host Activity being destroyed. */
+    public static void viewerClosed(Object viewer) {
+        OwnArchivedStories list = current.get();
+        if (list == null || list.viewer != viewer) return;
+        list.closed = true;
+        Utils.runOnMainThreadNowOrLater(() -> {
+            if (current.get() == list) clear();
+        });
+    }
+
+    private boolean owns(@Nullable Snapshot story) {
+        return !closed && story != null && story.host == host && story.viewer == viewer
+                && story.session == session && account.equals(story.owner);
     }
 
     static void clear() {
@@ -75,7 +98,15 @@ public final class OwnArchivedStories implements View.OnAttachStateChangeListene
                 clear();
                 return null;
             }
-            return offer(action, row, OwnPosts.viewer(), () -> inspect(action, null, null, null, null, null, null, null));
+            Context context = Utils.getContext();
+            Object login = context == null ? null : OwnPosts.userSession(context);
+            if (login == null) {
+                clear();
+                return null;
+            }
+            // Facebook's login and the viewer's session can each be replaced under the same ID.
+            return offer(action, row, OwnPosts.viewer(), () -> login == OwnPosts.userSession(context)
+                    ? inspect(action, null, null, null, null, null, null, null, null) : null);
         } catch (ReflectiveOperationException | RuntimeException failure) {
             HookStatus.threw(OwnPosts.FAMILY, HOOK, failure);
             return null;
@@ -83,16 +114,16 @@ public final class OwnArchivedStories implements View.OnAttachStateChangeListene
     }
 
     @Nullable
-    static Object offer(Object action, Object row, @Nullable String viewer, Supplier<Object> read)
+    static Object offer(Object action, Object row, @Nullable String account, Supplier<Object> read)
             throws ReflectiveOperationException {
         OwnArchivedStories list = current.get();
-        if (list != null && (!list.viewer.equals(viewer) || !live(list.host) || !OwnPosts.switchedOn())) {
+        if (list != null && (!list.account.equals(account) || !live(list.host) || !OwnPosts.switchedOn())) {
             clear();
             list = null;
         }
-        if (!OwnPosts.switchedOn() || viewer == null) return null;
+        if (!OwnPosts.switchedOn() || account == null) return null;
         Snapshot story = (Snapshot) read.get();
-        if (story == null || !viewer.equals(story.owner)) return null;
+        if (story == null || !account.equals(story.owner)) return null;
         Class<?>[] interfaces = action.getClass().getInterfaces();
         if (interfaces.length != 1) return null;
         Method[] methods = interfaces[0].getDeclaredMethods();
@@ -101,9 +132,9 @@ public final class OwnArchivedStories implements View.OnAttachStateChangeListene
         if (click.getReturnType() != void.class || click.getParameterTypes().length != 1
                 || click.getParameterTypes()[0] != row.getClass() || Modifier.isStatic(click.getModifiers())) return null;
         click.setAccessible(true);
-        if (list == null || list.host != story.host) {
+        if (list == null || !list.owns(story)) {
             clear();
-            list = new OwnArchivedStories(story.host, viewer);
+            list = new OwnArchivedStories(story);
             current = new WeakReference<>(list);
         }
         Entry entry = new Entry(story, read, () -> click.invoke(action, row));
@@ -127,7 +158,10 @@ public final class OwnArchivedStories implements View.OnAttachStateChangeListene
             OwnArchivedStories list = current.get();
             if (list == null || list.entries.get(entry.story.item.id) != entry) return;
             List<Item> stories = items(list.host);
-            if (!stories.isEmpty()) DeleteOwnPostsScreen.openArchive(list.host, stories);
+            if (stories.isEmpty()) return;
+            Snapshot now = (Snapshot) entry.read.get();
+            if (!list.owns(now) || !entry.story.sameCard(now)) return;
+            DeleteOwnPostsScreen.openArchive(list.host, stories);
         } catch (RuntimeException failure) {
             HookStatus.threw(OwnPosts.FAMILY, HOOK, failure);
         }
@@ -137,10 +171,10 @@ public final class OwnArchivedStories implements View.OnAttachStateChangeListene
         return items(host, OwnPosts.viewer());
     }
 
-    static List<Item> items(Activity host, @Nullable String viewer) {
+    static List<Item> items(Activity host, @Nullable String account) {
         OwnArchivedStories list = current.get();
         if (list == null) return Collections.emptyList();
-        if (!OwnPosts.switchedOn() || !list.viewer.equals(viewer) || !live(list.host)) {
+        if (list.closed || !OwnPosts.switchedOn() || !list.account.equals(account) || !live(list.host)) {
             clear();
             return Collections.emptyList();
         }
@@ -150,10 +184,10 @@ public final class OwnArchivedStories implements View.OnAttachStateChangeListene
         return items;
     }
 
-    static boolean review(Item item, @Nullable String viewer, @Nullable Activity host) throws ReflectiveOperationException {
+    static boolean review(Item item, @Nullable String account, @Nullable Activity host) throws ReflectiveOperationException {
         OwnArchivedStories list = current.get();
         if (list == null) return false;
-        if (list.host != host || !list.viewer.equals(viewer) || !live(host) || !OwnPosts.switchedOn()) {
+        if (list.closed || list.host != host || !list.account.equals(account) || !live(host) || !OwnPosts.switchedOn()) {
             clear();
             return false;
         }
@@ -161,10 +195,7 @@ public final class OwnArchivedStories implements View.OnAttachStateChangeListene
         if (entry == null || entry.story.item != item) return false;
         list.entries.remove(item.id);
         Snapshot now = (Snapshot) entry.read.get();
-        if (now == null || now.host != host || !now.owner.equals(viewer)
-                || now.card != entry.story.card || now.bucket != entry.story.bucket || now.model != entry.story.model
-                || !item.id.equals(now.item.id) || item.postedSeconds != now.item.postedSeconds
-                || !item.preview.equals(now.item.preview)) return false;
+        if (!list.owns(now) || !entry.story.sameCard(now)) return false;
         entry.confirm.open();
         return true;
     }
@@ -193,18 +224,28 @@ public final class OwnArchivedStories implements View.OnAttachStateChangeListene
     private static final class Snapshot {
         final Activity host;
         final String owner;
+        final Object session;
+        final Object viewer;
         final Object bucket;
         final Object card;
         final Object model;
         final Item item;
 
-        Snapshot(Activity host, String owner, Object bucket, Object card, Object model, Item item) {
+        Snapshot(Activity host, String owner, Object session, Object viewer, Object bucket, Object card, Object model, Item item) {
             this.host = host;
             this.owner = owner;
+            this.session = session;
+            this.viewer = viewer;
             this.bucket = bucket;
             this.card = card;
             this.model = model;
             this.item = item;
+        }
+
+        boolean sameCard(Snapshot other) {
+            return card == other.card && bucket == other.bucket && model == other.model
+                    && item.id.equals(other.item.id) && item.postedSeconds == other.item.postedSeconds
+                    && item.preview.equals(other.item.preview);
         }
     }
 
@@ -225,9 +266,10 @@ public final class OwnArchivedStories implements View.OnAttachStateChangeListene
     /** The action, its archive bucket and the current viewer must all agree on the account. */
     @Nullable
     public static Object snapshot(Object mode, Object session, Object bucket, Object card, Activity host,
-                                  String owner, Object model) {
+                                  String owner, Object model, Object viewer) {
         if (!(mode instanceof Enum) || !"ARCHIVED".equals(((Enum<?>) mode).name()) || !live(host)
-                || bucket == null || card == null || owner == null || !owner.equals(StorySeen.account(session))) return null;
+                || viewer == null || bucket == null || card == null || owner == null
+                || !owner.equals(StorySeen.account(session))) return null;
         try {
             if (!contains(bucket, card) || !PostDetails.isLiveTree(model)) return null;
             String id = PostDetails.string(model, "id".hashCode());
@@ -240,7 +282,7 @@ public final class OwnArchivedStories implements View.OnAttachStateChangeListene
             String words = OwnPosts.preview(PostDetails.string(PostDetails.tree(model, "message".hashCode()), "text".hashCode()));
             String time = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM).format(new Date(seconds * 1000L));
             Item item = new Item(id, null, Kind.ARCHIVE, seconds, words.isEmpty() ? time : time + " · " + words);
-            return new Snapshot(host, owner, bucket, card, model, item);
+            return new Snapshot(host, owner, session, viewer, bucket, card, model, item);
         } catch (ReflectiveOperationException | RuntimeException failure) {
             HookStatus.threw(OwnPosts.FAMILY, HOOK, failure);
             return null;
@@ -250,7 +292,7 @@ public final class OwnArchivedStories implements View.OnAttachStateChangeListene
     /** Filled by the patch. The spare registers hold the original listener's fields. */
     @Nullable
     public static Object inspect(Object action, Object mode, Object session, Object bucket, Object card,
-                                 Object window, Object owner, Object model) {
+                                 Object window, Object owner, Object model, Object viewer) {
         return null;
     }
 }
