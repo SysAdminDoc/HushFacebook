@@ -437,9 +437,14 @@ public final class TabBarScrollAway {
                     sectionWatch = new ReelLayout();
                     decor.getViewTreeObserver().addOnGlobalLayoutListener(sectionWatch);
                 }
-                sectionWatch.scope = scope;
-                sectionWatch.height = height;
-                sectionWatch.requested = 0;
+                // The last layout can arrive before the section, including during a rebind.
+                ReelLayout watch = sectionWatch;
+                if (watch.scope == null || watch.scope.get() != scope.get() || watch.height != height) {
+                    watch.scope = scope;
+                    watch.height = height;
+                    watch.requested = 0;
+                }
+                watch.onGlobalLayout();
             });
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
@@ -465,13 +470,12 @@ public final class TabBarScrollAway {
             try {
                 if (this != sectionWatch || scope == null || scope.get() == null) return;
                 View list = reelsListShown();
-                if (list == null || list.getHeight() == height || list.getHeight() == requested
-                        || behindAnotherScreen() || !onReelsTabScreen(list)) return;
+                if (list == null || behindAnotherScreen() || !onReelsTabScreen(list)) return;
                 int fit = reelsListHeight();
                 if (fit == requested || !refreshReels(height, fit)) return;
                 requested = fit;
                 WeakReference<Object> captured = scope;
-                list.post(() -> {
+                if (!list.post(() -> {
                     try {
                         Object root = captured.get();
                         if (this != sectionWatch || scope != captured || root == null || requested != fit) return;
@@ -481,13 +485,16 @@ public final class TabBarScrollAway {
                             return;
                         }
                         boolean queued = resizeRequest.test(root, fit);
+                        if (!queued && scope == captured && requested == fit) requested = 0;
                         Logger.printDebug(() -> "Top bars: Reels layout changed from " + height + " to " + fit
                                 + ", requested new rows " + queued);
                     } catch (Throwable failure) {
+                        if (scope == captured && requested == fit) requested = 0;
                         HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
                     }
-                });
+                })) requested = 0;
             } catch (Throwable failure) {
+                requested = 0;
                 HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
             }
         }

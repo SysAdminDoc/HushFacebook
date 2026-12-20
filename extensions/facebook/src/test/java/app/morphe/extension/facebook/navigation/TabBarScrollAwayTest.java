@@ -1553,6 +1553,55 @@ public class TabBarScrollAwayTest {
 
     @Test
     @Config(sdk = 35, qualifiers = "sw800dp-w800dp-h1200dp")
+    public void aNewBindingAfterLayoutStillRequestsTheUsableHeight() throws Exception {
+        checkResizeAfterLayout(true, false);
+    }
+
+    @Test
+    @Config(sdk = 35, qualifiers = "sw800dp-w800dp-h1200dp")
+    public void aPaddingChangeAndARejectedRequestBothGetAResize() throws Exception {
+        checkResizeAfterLayout(false, true);
+    }
+
+    private void checkResizeAfterLayout(boolean rebind, boolean rejectFirst) throws Exception {
+        screen = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        View list = new View(screen);
+        screen.setContentView(list);
+        screen.currentTab = new WatchTab();
+        TabBarScrollAway.mainScreenCreated(screen);
+        StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new WatchTab()), null);
+        layOut(screen);
+        ShimmerTitleTest.appVisible(list, true);
+        TabBarScrollAway.reelsList = new WeakReference<>(list);
+        Settings.BOTTOM_TAB_BAR.save(true);
+        int initial = list.getHeight();
+        Object section = new Object();
+        java.util.function.BiPredicate<Object, Integer> previous = TabBarScrollAway.resizeRequest;
+        java.util.List<Integer> heights = new java.util.ArrayList<>();
+        try {
+            TabBarScrollAway.resizeRequest = (scope, height) -> {
+                assertTrue(scope == section);
+                heights.add(height);
+                return !rejectFirst || heights.size() > 1;
+            };
+            TabBarScrollAway.bindReelSection(section, initial);
+            if (rebind) list.layout(0, 111, 1600, 2400);
+            else list.setPadding(0, 60, 0, 0);
+            list.getViewTreeObserver().dispatchOnGlobalLayout();
+            if (rebind) TabBarScrollAway.bindReelSection(section, initial);
+            shadowOf(Looper.getMainLooper()).idle();
+            int expected = rebind ? 2289 : initial - 60;
+            assertEquals(Arrays.asList(expected), heights);
+            list.getViewTreeObserver().dispatchOnGlobalLayout();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(rejectFirst ? Arrays.asList(expected, expected) : Arrays.asList(expected), heights);
+        } finally {
+            TabBarScrollAway.resizeRequest = previous;
+        }
+    }
+
+    @Test
+    @Config(sdk = 35, qualifiers = "sw800dp-w800dp-h1200dp")
     public void aTurnSchedulesAResizeForTheCurrentReelWithoutAnotherSwipe() throws Exception {
         screen = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
         View list = new View(screen);
