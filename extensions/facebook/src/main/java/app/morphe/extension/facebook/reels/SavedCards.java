@@ -69,6 +69,10 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
     }
 
     private static boolean named(Bundle args) {
+        // Native collection details on 590 have no dashboard tabs or React route.
+        Bundle screen = args.getBundle("key_screen_container_props_bundle");
+        if (screen != null && "com.bloks.www.meta.private.sharing.collections.details"
+                .equals(screen.getString("key_app_id"))) return true;
         for (String key : new String[]{"route_name", "ReactRouteName"}) {
             String name = args.getString(key);
             if ("SaveDashboardRoute".equals(name) || "SaveDashboardCollectionRoute".equals(name)) return true;

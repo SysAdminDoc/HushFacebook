@@ -1607,6 +1607,37 @@ public class SavedChainTest {
     }
 
     @Test
+    public void nativeCollectionDetailsUsesTheScreenContainerInsteadOfTheDashboardRoute() {
+        Settings.HIDE_POST_REACTIONS.save(true);
+        try {
+            openSaved(2, true);
+            Bundle screen = new Bundle();
+            screen.putString("key_app_id", "com.bloks.www.meta.private.sharing.collections.details");
+            page.getIntent().putExtra("key_screen_container_props_bundle", screen);
+            FrameLayout preview = new FrameLayout(page);
+            preview.setContentDescription("1295759 reactions");
+            preview.addView(new ImageView(page), 16, 16);
+            View count = new View(page);
+            count.setContentDescription("1.3M");
+            preview.addView(count, 25, 20);
+            ((FrameLayout) card(0)).addView(preview, 96, 24);
+            pageController.pause().resume();
+            idle(50);
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(0f, preview.getAlpha(), 0f);
+            assertTrue(SavedCards.onSaved(page));
+
+            screen.putString("key_app_id", "com.bloks.www.meta.private.sharing.collections.picker");
+            page.getIntent().putExtra("key_screen_container_props_bundle", screen);
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(1f, preview.getAlpha(), 0f);
+            assertFalse(SavedCards.onSaved(page));
+        } finally {
+            Settings.HIDE_POST_REACTIONS.resetToDefault();
+        }
+    }
+
+    @Test
     public void theSavedCardHidesItsOwnReactionPreviewAndRestoresItOnReuse() {
         Settings.SAVED_VIDEOS_IN_ORDER.save(false);
         Settings.HIDE_POST_REACTIONS.save(true);
