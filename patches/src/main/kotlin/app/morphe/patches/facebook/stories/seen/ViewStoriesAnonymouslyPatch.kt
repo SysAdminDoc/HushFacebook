@@ -5,8 +5,10 @@
 package app.morphe.patches.facebook.stories.seen
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.methodsNaming
@@ -19,7 +21,6 @@ import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -73,7 +74,7 @@ val viewStoriesAnonymouslyPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Everything is found before anything changes, so a build missing one part is left as it was.
         // Up to 585 a query class of its own names the mutation; 586 has none, and the builder makes
         // the query itself (a null mutation below).
@@ -240,7 +241,7 @@ internal class SeenMarking(val constructor: Method, val publisher: SeenPublisher
  * publishing, however many methods use it; RegularStoryBucket with one constructor; and each call
  * public in a public class, since the extension's stubs make them from another package.
  */
-internal fun BytecodePatchContext.seenMarking(): SeenMarking {
+internal fun seenMarking(): SeenMarking {
     // 583's 32-bit publisher asks a string table for the flag's name, so publishers are found by naming it.
     val resolve = { call: MethodReference -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
     val publishers = methodsNaming(BUCKET_SEEN_FIELD) { it.implementation != null }
@@ -276,7 +277,7 @@ private fun Method.sameAs(other: Method) = name == other.name && returnType == o
     parameterTypes.map(Any::toString) == other.parameterTypes.map(Any::toString)
 
 /** The extension's static stub [name] in [owner], answering [answer]. */
-private fun BytecodePatchContext.stub(owner: String, name: String, answer: String): MutableMethod =
+private fun stub(owner: String, name: String, answer: String): MutableMethod =
     mutableClassDefBy(owner).methods.singleOrNull {
         it.name == name && it.returnType == answer && AccessFlags.STATIC.isSet(it.accessFlags)
     } ?: throw PatchException("$PATCH: $owner has no static $answer $name")

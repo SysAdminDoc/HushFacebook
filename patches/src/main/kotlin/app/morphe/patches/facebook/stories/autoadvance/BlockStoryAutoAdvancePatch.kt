@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.stories.autoadvance
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -21,7 +22,6 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -99,7 +99,7 @@ val blockStoryAutoAdvancePatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val hooks = classDefByStrings(AUTO_NAVIGATION, StringComparisonType.EQUALS)
             .mapNotNull(::autoAdvanceHook)
         val hook = hooks.singleOrNull() ?: throw PatchException(
@@ -129,7 +129,7 @@ val blockStoryAutoAdvancePatch = patch(
                 it.name == method.name && it.returnType == method.returnType &&
                     it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
             }
-            mutableRelease.addInstructionsWithLabels(
+            mutableRelease.addInstructions(
                 index,
                 releaseBlock(mutableRelease.waitForTapRegister(index)),
                 ExternalLabel("held", mutableRelease.getInstruction(index + 1)),
@@ -138,7 +138,7 @@ val blockStoryAutoAdvancePatch = patch(
         val mutable = owner.methods.single {
             it.name == callback.name && it.parameterTypes == callback.parameterTypes
         }
-        mutable.addInstructionsWithLabels(
+        mutable.addInstructions(
             callIndex,
             waitForTapBlock(mutable.waitForTapRegister(callIndex), owner.type),
             ExternalLabel("navigate", mutable.getInstruction(callIndex)),
@@ -151,7 +151,7 @@ val blockStoryAutoAdvancePatch = patch(
             it.name == forward.name && it.returnType == forward.returnType &&
                 it.parameterTypes.map(CharSequence::toString) == forward.parameterTypes.map(CharSequence::toString)
         }
-        mutableForward.addInstructionsWithLabels(
+        mutableForward.addInstructions(
             branch.index,
             lastCardBlock(mutableForward.waitForTapRegister(branch.index), branch.reason, branch.autoAdvance),
             ExternalLabel("last", mutableForward.getInstruction(branch.index)),
@@ -220,7 +220,7 @@ internal fun lastCardBranch(navigation: Method, autoAdvance: String): LastCardBr
  * branch, with the completion's reason read off the navigation's reason enum. Throws naming what's
  * missing.
  */
-internal fun BytecodePatchContext.lastCardNavigation(): Pair<Method, LastCardBranch> {
+internal fun lastCardNavigation(): Pair<Method, LastCardBranch> {
     val found = classDefByStrings(NEXT_OR_EXIT, StringComparisonType.EQUALS).flatMap { def ->
         def.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && holdsString(it, NEXT_OR_EXIT) }
     }
@@ -261,7 +261,7 @@ internal fun releaseBlock(register: Int) = """
 """
 
 /** Fills the extension's restart stub with a call to [RESTART_HELPER] on [owner], answering whether it restarted. */
-internal fun BytecodePatchContext.fillRestartStub(owner: String) {
+internal fun fillRestartStub(owner: String) {
     val stub = mutableClassDefBy(STORY_ADVANCE).methods.singleOrNull {
         it.name == RESTART_STUB && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
             it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")

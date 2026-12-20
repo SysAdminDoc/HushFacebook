@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.stories.upload
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -17,7 +18,6 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.readsAfter
 import com.android.tools.smali.dexlib2.Opcode
@@ -107,7 +107,7 @@ internal fun Method.qualityPut(): QualityPut {
 }
 
 /** The publisher's quality put, found before anything changes. */
-internal fun BytecodePatchContext.findQualityPut(): QualityPut {
+internal fun findQualityPut(): QualityPut {
     val methods = classDefByStrings(VIDEO_UPLOAD_QUALITY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { owner -> owner.methods.filter(::isUploadForCreate) }
@@ -144,7 +144,7 @@ val uploadStoriesInHdPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("storyUploadHd")
         val put = findQualityPut()
         mutableClassDefBy(put.method.definingClass).findMutableMethodOf(put.method).askBeforeQualityPut(put)

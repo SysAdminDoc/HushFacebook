@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.stories.music
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -18,7 +19,6 @@ import app.morphe.patches.facebook.shared.readsMobileConfig
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -124,7 +124,7 @@ internal fun Method.clipReturns(classOf: ((String) -> ClassDef?)? = null): ClipR
 }
 
 /** The composer's music clip length and its two photo returns, found before anything changes. */
-internal fun BytecodePatchContext.findClipReturns(): ClipReturns {
+internal fun findClipReturns(): ClipReturns {
     val methods = mutableListOf<Method>()
     // By the config the clip length asks for (#216).
     classDefForEachReferencing(types = listOf(FEED_ATTACHMENT_CONFIG)) { classDef ->
@@ -171,7 +171,7 @@ val longerStoryMusicPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("storyMusicLength")
         val returns = findClipReturns()
         mutableClassDefBy(returns.method.definingClass).findMutableMethodOf(returns.method).askBeforeClipReturns(returns)

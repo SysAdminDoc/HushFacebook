@@ -79,7 +79,7 @@ class HideStoryRingsShapesTest {
 
     @Test
     fun `586's builder counts the ring state helper it calls in another class`() {
-        val (helper, constructor) = PatchContexts.of(listOf(table, movedBuilder(), statics, ringStateClass)).commentRingState(ring)
+        val (helper, constructor) = PatchContexts.of(listOf(table, movedBuilder(), statics, ringStateClass)).run { commentRingState(ring) }
         assertEquals("Lfixture/Statics;" to "ringState", helper.definingClass to helper.name)
         assertEquals(ringState, constructor.definingClass)
     }
@@ -93,7 +93,7 @@ class HideStoryRingsShapesTest {
             move-result-object v0
             return-object v0
         """, registers = 2, static = false))
-        val (helper, constructor) = PatchContexts.of(listOf(movedBuilder(), lambda, statics, ringStateClass)).commentRingState(ring)
+        val (helper, constructor) = PatchContexts.of(listOf(movedBuilder(), lambda, statics, ringStateClass)).run { commentRingState(ring) }
         assertEquals("Lfixture/Statics;" to "ringState", helper.definingClass to helper.name)
         assertEquals(ringState, constructor.definingClass)
     }
@@ -101,26 +101,26 @@ class HideStoryRingsShapesTest {
     @Test
     fun `a builder calling only a static that answers something else is refused`() {
         val context = PatchContexts.of(listOf(table, movedBuilder("label", "Ljava/lang/String;"), statics, ringStateClass))
-        assertThrows(PatchException::class.java) { context.commentRingState(ring) }
+        assertThrows(PatchException::class.java) { commentRingState(ring) }
     }
 
     @Test
     fun `585's builder is the one class holding the plugin's name`() {
-        val (helper, constructor) = PatchContexts.of(listOf(builder("Lfixture/Builder;"), ringStateClass)).commentRingState(ring)
+        val (helper, constructor) = PatchContexts.of(listOf(builder("Lfixture/Builder;"), ringStateClass)).run { commentRingState(ring) }
         assertEquals("Lfixture/Builder;" to "ringState", helper.definingClass to helper.name)
         assertEquals(ringState, constructor.definingClass)
     }
 
     @Test
     fun `586's table of plugin names is passed over for the builder`() {
-        val (helper, _) = PatchContexts.of(listOf(table, builder("Lfixture/Builder;"), ringStateClass)).commentRingState(ring)
+        val (helper, _) = PatchContexts.of(listOf(table, builder("Lfixture/Builder;"), ringStateClass)).run { commentRingState(ring) }
         assertEquals("Lfixture/Builder;" to "ringState", helper.definingClass to helper.name)
     }
 
     @Test
     fun `two classes with a ring state helper are refused`() {
         val context = PatchContexts.of(listOf(table, builder("Lfixture/Builder;"), builder("Lfixture/Other;"), ringStateClass))
-        assertThrows(PatchException::class.java) { context.commentRingState(ring) }
+        assertThrows(PatchException::class.java) { commentRingState(ring) }
     }
 
     /** 587's ring state (`LX/0Cvl;`): a third argument after the ring kind, of [third] type. */
@@ -151,7 +151,7 @@ class HideStoryRingsShapesTest {
     @Test
     fun `587's plugin static that only calls the helper counts the helper, whose state takes three arguments`() {
         val function = "Lkotlin/jvm/functions/Function0;"
-        val (helper, constructor) = PatchContexts.of(listOf(table, pluginLookup, statics3(function), ringState3(function))).commentRingState(ring)
+        val (helper, constructor) = PatchContexts.of(listOf(table, pluginLookup, statics3(function), ringState3(function))).run { commentRingState(ring) }
         assertEquals("Lfixture/Statics;" to "ringState", helper.definingClass to helper.name)
         assertEquals(listOf("Ljava/lang/Object;", ring, function), constructor.parameterTypes.map { it.toString() })
     }
@@ -159,12 +159,12 @@ class HideStoryRingsShapesTest {
     @Test
     fun `a ring state whose argument after the ring kind is a number isn't one null can build`() {
         val context = PatchContexts.of(listOf(table, pluginLookup, statics3("I"), ringState3("I")))
-        assertThrows(PatchException::class.java) { context.commentRingState(ring) }
+        assertThrows(PatchException::class.java) { commentRingState(ring) }
     }
 
     @Test
     fun `a table alone is refused`() {
         val context = PatchContexts.of(listOf(table, ringStateClass))
-        assertThrows(PatchException::class.java) { context.commentRingState(ring) }
+        assertThrows(PatchException::class.java) { commentRingState(ring) }
     }
 }

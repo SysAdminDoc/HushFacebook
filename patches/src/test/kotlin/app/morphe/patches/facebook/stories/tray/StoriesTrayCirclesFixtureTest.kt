@@ -96,7 +96,7 @@ class StoriesTrayCirclesFixtureTest {
                 assertEquals("$name: the render asks the tile width itself", version.startsWith("590.") && !android9,
                     tileSizeHelperCall(render) == null)
                 val context = PatchContexts.of(classes)
-                tileSizeHelperCall(render)?.let { context.storiesMethod(it) }?.let { helper ->
+                tileSizeHelperCall(render)?.let { storiesMethod(it) }?.let { helper ->
                     assertEquals("$name: the helper asks the width through a wrapper", version.startsWith("590.") && android9,
                         runCatching { tileWidthCall(helper) }.isFailure)
                 }

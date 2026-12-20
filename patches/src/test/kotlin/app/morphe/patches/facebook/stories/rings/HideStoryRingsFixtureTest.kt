@@ -147,10 +147,10 @@ class HideStoryRingsFixtureTest {
                 val all = (decorators + components + commentHolder + loaded + photo + renders).distinctBy { it.type }
 
                 val context = PatchContexts.of(all + ExtensionDex.classDef(SETTINGS_STATUS))
-                val feedChecks = context.feedRingChecks()
-                val ring = context.ringEnum()
-                val (helper, ringState) = context.commentRingState(ring)
-                val profileRenders = context.profileRingRenders()
+                val feedChecks = feedRingChecks()
+                val ring = ringEnum()
+                val (helper, ringState) = commentRingState(ring)
+                val profileRenders = profileRingRenders()
 
                 // Positive controls: the story decorator asks the LIVE static too, so the two are the
                 // feed's ring statics rather than two unrelated checks; the comment helper builds a
@@ -191,7 +191,7 @@ class HideStoryRingsFixtureTest {
                 val bucketField = stateClass.instanceFields.single { it.type == "Ljava/lang/String;" }
                 val searchRender = stateReads.entries.single { it.value.isNotEmpty() }.key
 
-                context.hideStoryRings()
+                hideStoryRings()
                 enableStatus("storyRings")
 
                 for (check in feedChecks) {

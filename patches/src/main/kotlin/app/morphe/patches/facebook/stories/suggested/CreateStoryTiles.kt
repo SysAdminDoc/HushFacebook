@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.stories.suggested
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.tableIndices
@@ -50,7 +52,7 @@ internal class TrayTiles(val tile: String, val kind: String, val kinds: Set<Int>
  * ADD_TO_STORY_TILE or ADD_TO_STORY_SPLIT_TILE. Anything not found leaves the tray as Facebook
  * builds it, with a warning, since the rest of Hide suggested stories doesn't depend on it.
  */
-internal fun BytecodePatchContext.hideCreateStoryTile() {
+internal fun hideCreateStoryTile() {
     try {
         val tiles = trayTiles()
         val (builder, index, register) = tileListBuilt()
@@ -77,7 +79,7 @@ internal fun BytecodePatchContext.hideCreateStoryTile() {
  * asks the tile's interface for its kind and switches on it, and the cases that answer
  * [ADD_TO_STORY_TILE] and [ADD_TO_STORY_SPLIT_TILE] give the kinds.
  */
-internal fun BytecodePatchContext.trayTiles(): TrayTiles {
+internal fun trayTiles(): TrayTiles {
     val namers = classDefByStrings(ADD_TO_STORY_SPLIT_TILE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef ->
@@ -110,7 +112,7 @@ internal fun BytecodePatchContext.trayTiles(): TrayTiles {
  * the register is the built list's. The instruction after it can't be a branch target, or a path
  * that never built the list would run the hook.
  */
-internal fun BytecodePatchContext.tileListBuilt(): Triple<Method, Int, Int> {
+internal fun tileListBuilt(): Triple<Method, Int, Int> {
     val builders = classDefByStrings(SET_TILE_LIST, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter { holdsString(it, SET_TILE_LIST) } }
@@ -176,7 +178,7 @@ private fun Instruction.methodCall(vararg opcodes: Opcode): MethodReference? =
  * interface whose kind is one of the Create story kinds. The kind goes in the spare int parameter's
  * register, which nothing reads, so the stub needs no more registers than it has.
  */
-internal fun BytecodePatchContext.fillTileStub(tiles: TrayTiles) {
+internal fun fillTileStub(tiles: TrayTiles) {
     val stub = mutableClassDefBy(CREATE_STORY_TILE).methods.singleOrNull {
         it.name == CREATE_STORY_STUB && it.returnType == "I" && AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.parameterTypes.map { type -> type.toString() } == listOf("Ljava/lang/Object;", "I")

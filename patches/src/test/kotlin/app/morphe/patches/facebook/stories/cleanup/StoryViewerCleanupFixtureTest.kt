@@ -140,7 +140,7 @@ class StoryViewerCleanupFixtureTest {
 
                 val originals = listOf(creditLine, rotating, suggestions).associate { it.type to renderOf(it)!!.code() }
                 val context = PatchContexts.of(listOf(creditLine, rotating, suggestions) + tables.values)
-                context.cleanUpStoryViewer()
+                cleanUpStoryViewer()
                 fun patched(classDef: ClassDef) = context.mutableClassDefBy(classDef.type).methods.single {
                     it.name == "render" && it.parameterTypes.size == 1
                 }.code()
@@ -233,7 +233,7 @@ class StoryViewerCleanupFixtureTest {
                 }
 
                 val context = PatchContexts.of((listeners + looked.values.filterNotNull()).distinctBy { it.type })
-                context.followStoryProgress()
+                followStoryProgress()
                 for ((listener, method) in methods) {
                     val move = moves.getValue(method)!!
                     val where = "$name: ${listener.type}->${method.name}"
@@ -316,7 +316,7 @@ class StoryViewerCleanupFixtureTest {
                 }
 
                 val context = PatchContexts.of(listOf(column, enum))
-                context.dropCredits(walker)
+                dropCredits(walker)
                 val code = context.mutableClassDefBy(column.type).methods.single {
                     it.name == "render" && it.parameterTypes.size == 1
                 }.code()
@@ -367,7 +367,7 @@ class StoryViewerCleanupFixtureTest {
                     it.methods.any { m -> holdsString(m, "Playing ") }
                 }
                 val context = PatchContexts.of((holders + builder).distinctBy { it.type })
-                context.hideSongPill()
+                hideSongPill()
                 val patched = context.mutableClassDefBy(builder.type)
                 val song = patched.methods.single { holdsString(it, "Playing ") }.code()
                 val songQuestion = song.indexOfFirst { it.opcode == Opcode.INVOKE_STATIC && it.reference() == HIDE_CREDITS }
@@ -429,7 +429,7 @@ class StoryViewerCleanupFixtureTest {
                 assertTrue("$name: the Subscribe pill never answers null itself", returnsNull(original))
 
                 val context = PatchContexts.of((holders + looked.values.filterNotNull()).distinctBy { it.type })
-                context.hideSubscribePill()
+                hideSubscribePill()
                 val code = context.mutableClassDefBy(pill.type).methods.single {
                     it.name == "render" && it.parameterTypes.size == 1
                 }.code()
@@ -495,7 +495,7 @@ class StoryViewerCleanupFixtureTest {
                 assertTrue("$name: the story Follow button never answers null itself", returnsNull(original))
 
                 val context = PatchContexts.of(holders)
-                context.hideStoryFollow()
+                hideStoryFollow()
                 val code = context.mutableClassDefBy(button.type).methods.single { it.signature() == layout.signature() }.code()
                 assertEquals("$name: answers null on a yes",
                     listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN_OBJECT),
@@ -552,7 +552,7 @@ class StoryViewerCleanupFixtureTest {
                 val stock = classes.values.filter { it.type != page.definingClass }
                     .associate { it.type to it.methods.filter { m -> m.implementation != null }.associate { m -> m.signature() to m.code().unpadded() } }
                 val context = PatchContexts.of((listOf(card) + classes.values).distinctBy { it.type })
-                context.skipUpNextCard()
+                skipUpNextCard()
                 val code = context.mutableClassDefBy(page.definingClass).methods.single { it.signature() == page.signature() }.code()
                 val calls = code.indices.filter { code[it].opcode in listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) &&
                     code[it].reference() == SHOW_UP_NEXT }
@@ -617,7 +617,7 @@ class StoryViewerCleanupFixtureTest {
 
                 val classes = FixtureDex.classes(bundle, setOf(check.definingClass, factory.definingClass)).values + overlays
                 val context = PatchContexts.of(classes.distinctBy { it.type })
-                context.skipUpNextChooser()
+                skipUpNextChooser()
 
                 val code = context.mutableClassDefBy(check.definingClass).methods.single { it.signature() == check.signature() }.code()
                 assertEquals("$name: the check says no on a yes",
@@ -674,7 +674,7 @@ class StoryViewerCleanupFixtureTest {
                 assertEquals("$name: the take-down doesn't pass false", 0, (flagSet as NarrowLiteralInstruction).narrowLiteral)
 
                 val context = PatchContexts.of(FixtureDex.classes(bundle, setOf(show.definingClass)).values.toList())
-                context.hideInterestPrompt()
+                hideInterestPrompt()
                 val code = context.mutableClassDefBy(show.definingClass).methods.single { it.signature() == show.signature() }.code()
                 val at = cleared + 1
                 assertEquals("$name: the take-down isn't Facebook's own", stock.take(at).map { it.opcode }, code.take(at).map { it.opcode })
@@ -752,7 +752,7 @@ class StoryViewerCleanupFixtureTest {
                 val stockCheck = check.code()
 
                 val context = PatchContexts.of((sections + strips + classes.values).distinctBy { it.type })
-                context.hideStoryReplyBar()
+                hideStoryReplyBar()
                 for ((bar, type) in bars) {
                     val render = context.mutableClassDefBy(type).methods.single {
                         it.name == "render" && it.parameterTypes.size == 1
@@ -808,7 +808,7 @@ class StoryViewerCleanupFixtureTest {
                 assertEquals("$name: the taken check goes elsewhere", offsets[check.done], offsets[at + 1] + taken.codeOffset)
 
                 val context = PatchContexts.of(holders)
-                context.keepSwipeUpReplyClosed()
+                keepSwipeUpReplyClosed()
                 val patched = context.mutableClassDefBy(handler.definingClass).methods.single(::isStoryDragHandler).code()
                 assertEquals("$name: the swipe up asks the switch before the taken check",
                     listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_NEZ), patched.subList(at, at + 3).map { it.opcode })
@@ -850,7 +850,7 @@ class StoryViewerCleanupFixtureTest {
                 })
 
                 val context = PatchContexts.of(classes)
-                context.hideCreateStoryCards()
+                hideCreateStoryCards()
                 val code = context.mutableClassDefBy(source.definingClass).methods.single {
                     it.name == source.name && it.parameterTypes.map(CharSequence::toString) ==
                         source.parameterTypes.map(CharSequence::toString)
@@ -907,7 +907,7 @@ class StoryViewerCleanupFixtureTest {
                 val guava = FixtureDex.classes(bundle, setOf(immutableList)).values
 
                 val context = PatchContexts.of(runners + cardHolders + guava + ExtensionDex.classDef(STORY_VIEWER_CLEANUP))
-                context.dropCreateCardsFromViewerList()
+                dropCreateCardsFromViewerList()
                 val code = context.mutableClassDefBy(runner.definingClass).methods.single {
                     it.name == runner.name && it.parameterTypes.map(CharSequence::toString) ==
                         runner.parameterTypes.map(CharSequence::toString)
@@ -983,7 +983,7 @@ class StoryViewerCleanupFixtureTest {
 
                 val context = PatchContexts.of((holders + positioners).distinctBy { it.type } +
                     ExtensionDex.classDef(STORY_VIEWER_CLEANUP))
-                context.flattenStoryCube()
+                flattenStoryCube()
                 for (method in context.mutableClassDefBy(cube.type).methods) {
                     val code = method.implementation?.instructions?.toList() ?: continue
                     val where = "$name: ${cube.type}->${key(method)}"
@@ -1044,7 +1044,7 @@ class StoryViewerCleanupFixtureTest {
 
                 val (_, row) = timeLineRows(bundle, check.definingClass)
                 val context = PatchContexts.of(storyTimeClasses(bundle, check.definingClass, row.single().definingClass).values.toList())
-                context.showStoryTime()
+                showStoryTime()
                 val code = context.mutableClassDefBy(check.definingClass).methods.single { it.signature() == check.signature() }.code()
                 val returns = code.indices.filter { code[it].opcode == Opcode.RETURN }
                 assertEquals("$name: answers", answers.size, returns.size)
@@ -1135,7 +1135,7 @@ class StoryViewerCleanupFixtureTest {
                 val original = row.code()
 
                 val context = PatchContexts.of(storyTimeClasses(bundle, builder, row.definingClass).values.toList())
-                context.showStoryTime()
+                showStoryTime()
                 val code = context.mutableClassDefBy(row.definingClass).methods.single { it.signature() == row.signature() }.code()
                 assertEquals("$name: nothing reads the line before the return", Opcode.IGET_OBJECT, code[at].opcode)
                 val read = code[at] as TwoRegisterInstruction
@@ -1203,7 +1203,7 @@ class StoryViewerCleanupFixtureTest {
                 val original = line.code()
 
                 val context = PatchContexts.of(classes.values.toList())
-                context.showStoryTime()
+                showStoryTime()
                 val patched = context.mutableClassDefBy(builder)
                 val code = patched.methods.single { it.signature() == line.signature() }.code()
                 val helper = "$builder->$STORY_TIME_HELPER($builder$card)Ljava/lang/String;"
@@ -1309,7 +1309,7 @@ class StoryViewerCleanupFixtureTest {
                 val original = init.code()
 
                 val context = PatchContexts.of(classes.values.toList())
-                context.showStoryTime()
+                showStoryTime()
                 val patched = context.mutableClassDefBy(subtitle.type)
                 val code = patched.methods.single { it.name == "<init>" && it.signature() == init.signature() }.code()
                 val end = code.indexOfLast { it.opcode == Opcode.RETURN_VOID }

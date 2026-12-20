@@ -6,9 +6,10 @@ package app.morphe.patches.facebook.stories.cleanup
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -103,7 +104,7 @@ internal fun timeAnswers(check: Method): List<Pair<Int, Int>> =
         .map { (index, answer) -> index to (answer as OneRegisterInstruction).registerA }
 
 /** Every answer of the time check goes through the extension, which may turn a yes into a no. */
-internal fun BytecodePatchContext.showStoryTime() {
+internal fun showStoryTime() {
     val checks = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(TIME_BUCKET)) { classDef ->
         classDef.methods.filterTo(checks, ::isStoryTimeCheck)
@@ -241,7 +242,7 @@ private fun storyTimeSource(line: Method, builderType: String): StoryTimeSource 
     return sources.groupBy { it.sessionGetter.toString() }.maxBy { it.value.size }.value.first()
 }
 
-internal fun BytecodePatchContext.showTimeBesideLabel(check: Method) {
+internal fun showTimeBesideLabel(check: Method) {
     val builderType = check.definingClass
     val builder = mutableClassDefBy(builderType)
     val line = builder.storyLine(check)
@@ -294,7 +295,7 @@ internal fun BytecodePatchContext.showTimeBesideLabel(check: Method) {
     if (listOf(temp, builderRegister, cardRegister, labelRegister).any { it > 15 }) {
         refuse("${line.definingClass}->${line.name} keeps the attachment label past v15")
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         at + 2,
         """
             invoke-static { }, $SHOWS_TIME_BESIDE_LABEL
@@ -398,7 +399,7 @@ internal fun subtitleParts(init: Method): SubtitleParts? {
  * renders), and one that, with the switch on, puts the time after the text shown last and its screen
  * reader text. The constructor calls that last, before it returns.
  */
-internal fun BytecodePatchContext.showTimeInSubtitle(check: Method) {
+internal fun showTimeInSubtitle(check: Method) {
     val builderType = check.definingClass
     val builder = classDefBy(builderType)
     val source = storyTimeSource(builder.storyLine(check), builderType)
@@ -454,7 +455,7 @@ internal fun BytecodePatchContext.showTimeInSubtitle(check: Method) {
         null,
         MutableMethodImplementation(3),
     ).toMutable().apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static { }, $SHOWS_TIME_IN_SUBTITLE
@@ -565,7 +566,7 @@ internal fun timeLineRowSites(
  * there (arm64 `LX/0CP4;->invoke`, read 2026-12-13), so when no static method taking the builder has the
  * place, [timeLineRowSites] looks in the instance methods of classes keeping a builder instead.
  */
-internal fun BytecodePatchContext.showTimeLine(builderType: String) {
+internal fun showTimeLine(builderType: String) {
     val holders = mutableListOf<ClassDef>()
     classDefForEachReferencing(types = listOf(builderType)) { classDef ->
         if (classDef.type != builderType) holders += classDef

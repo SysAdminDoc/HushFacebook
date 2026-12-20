@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.stories.suggested
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.layout.theme.branchTargets
@@ -91,7 +93,7 @@ internal fun isTileShown(method: Method): Boolean =
  * with none, its method named as the one holding the string in a story tile answering the same
  * interface.
  */
-internal fun BytecodePatchContext.trayPagingAnchors(): TrayPagingAnchors {
+internal fun trayPagingAnchors(): TrayPagingAnchors {
     val holders = classDefByStrings(PLACEHOLDER_BUCKET, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val handler = holders.filter { classDef -> classDef.methods.any(::isTileShown) }
@@ -146,7 +148,7 @@ internal fun BytecodePatchContext.trayPagingAnchors(): TrayPagingAnchors {
  * its placeholder flag answer through the extension, and tells the extension first thing when a
  * placeholder leaves view.
  */
-internal fun BytecodePatchContext.pageShortTrays(anchors: TrayPagingAnchors) {
+internal fun pageShortTrays(anchors: TrayPagingAnchors) {
     val handler = mutableClassDefBy(anchors.handler)
     if (TRAY_PAGER !in handler.interfaces) handler.interfaces.add(TRAY_PAGER)
     val shown = handler.methods.single { it.name == anchors.shown.name && isTileShown(it) }
@@ -210,7 +212,7 @@ internal class PlaceholderGate(val method: Method, val index: Int, val register:
  * the one holding [APPEND_TAIL_TILES], both in the tray controller. Both have to test the same
  * model field and add the same tile class.
  */
-internal fun BytecodePatchContext.placeholderGates(): List<PlaceholderGate> {
+internal fun placeholderGates(): List<PlaceholderGate> {
     val builders = listOf(SET_TILE_LIST, APPEND_TAIL_TILES).map { literal ->
         classDefByStrings(literal, StringComparisonType.EQUALS)
             .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
@@ -283,7 +285,7 @@ internal fun placeholderGate(method: Method): PlaceholderGate {
  * tests its answer instead. The gates are read again on the methods being changed, so a hook added
  * earlier in the same method can't move them.
  */
-internal fun BytecodePatchContext.leaveOutStuckPlaceholders(gates: List<PlaceholderGate>) {
+internal fun leaveOutStuckPlaceholders(gates: List<PlaceholderGate>) {
     for (found in gates) {
         val parameters = found.method.parameterTypes.map { it.toString() }
         val method = mutableClassDefBy(found.method.definingClass).methods.single {
@@ -302,7 +304,7 @@ internal fun BytecodePatchContext.leaveOutStuckPlaceholders(gates: List<Placehol
  * [leaveOutStuckPlaceholders] on the tray's builders. Anything not found leaves the gray tiles as
  * Facebook adds them, with a warning, since paging and the filters don't depend on it.
  */
-internal fun BytecodePatchContext.endRowsWithoutStuckPlaceholders() {
+internal fun endRowsWithoutStuckPlaceholders() {
     try {
         leaveOutStuckPlaceholders(placeholderGates())
     } catch (missing: PatchException) {

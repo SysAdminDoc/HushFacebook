@@ -152,7 +152,7 @@ class StorySeenMarkingFixtureTest {
 
         // The same, found the way the patch finds it, from the classes involved.
         val context = PatchContexts.of((sources + classes.values).distinctBy { it.type })
-        val marking = context.seenMarking()
+        val marking = seenMarking()
         assertEquals("$name: the patch's publisher", publisher, marking.publisher)
         assertEquals("$name: the patch's cards", buckets!!.cards.name, marking.buckets.cards.name)
         assertEquals("$name: the patch's answer", buckets.hasUnwatched.name, marking.buckets.hasUnwatched.name)

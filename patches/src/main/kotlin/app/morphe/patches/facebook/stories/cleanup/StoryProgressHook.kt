@@ -5,7 +5,9 @@
 package app.morphe.patches.facebook.stories.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.isStringTable
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -110,12 +112,12 @@ internal fun keeps(method: Method, register: Int, at: Int): Boolean = method.wri
  * listeners (LX/0bWy;) asks, so a listener is a holder or a caller of a table holding it, never the
  * table itself.
  */
-internal fun BytecodePatchContext.progressListeners(): List<Pair<ClassDef, Method>> =
+internal fun progressListeners(): List<Pair<ClassDef, Method>> =
     methodsNaming(PROGRESS_TRACE) { !isStringTable(it) }.distinct()
         .map { method -> classDefBy(method.definingClass) to method }
 
 /** Hands the extension each listener's segments and progress, right after the listener moves them. */
-internal fun BytecodePatchContext.followStoryProgress() {
+internal fun followStoryProgress() {
     val listeners = progressListeners()
     if (listeners.isEmpty()) refuse("no progress listener writes $PROGRESS_TRACE")
     for ((listener, method) in listeners) {

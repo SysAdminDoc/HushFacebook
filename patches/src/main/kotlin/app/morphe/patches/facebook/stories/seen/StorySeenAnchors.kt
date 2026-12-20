@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.stories.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -325,7 +324,7 @@ internal fun MutableMethod.filterViews() {
         refuse("the sender $definingClass->$name doesn't take a callback and ${SENDER_SHAPE.joinToString("")}")
     }
     requireLocals(PATCH, 2)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { p0 .. p8 }, $TO_SEND
@@ -579,7 +578,7 @@ internal fun storyBuckets(bucket: ClassDef, regular: ClassDef): StoryBuckets? {
  */
 internal fun MutableMethod.hearViewedCards(launch: LaunchSource) {
     requireLocals(PATCH, 4)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, p1
@@ -630,7 +629,7 @@ internal const val READS_WATCHED = "$STORY_SEEN->readsWatched(${OBJECT})Z"
 internal fun MutableMethod.answerWatchedFirst() {
     requireLocals(PATCH, 1)
     val self = localRegisterCount()
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { v$self .. v$self }, $READS_WATCHED
@@ -732,7 +731,7 @@ internal fun startCheck(owner: ClassDef, classOf: (String) -> ClassDef?): Method
 internal fun MutableMethod.skipWatchedCards() {
     val answer = freeLocalsAt(PATCH, 0, 1, parameters = true).single()
     val card = parameterRegisterNumber(0)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { v$card .. v$card }, $WATCHED_HERE
@@ -782,7 +781,7 @@ internal fun MutableMethod.nameStartCard(owner: String) {
     val cards = parameterRegisterNumber(0)
     val bucket = parameterRegisterNumber(1)
     val cardId = parameterRegisterNumber(2)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, v$cards
