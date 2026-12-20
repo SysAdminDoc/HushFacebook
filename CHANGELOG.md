@@ -74,6 +74,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* On tablets with the tabs at the bottom, the seek bar leaves room for the speaker and stays clear of the tabs. (#531, #756)
 * When you open a Reel over Home, hiding the comment box no longer leaves a strip of the next video below the seek bar. (#758)
 * The speaker stays in reach when playback controls fade. Dragging along the seek bar just under it moves the video instead of trying to unmute it. (#759)
 * A Reel you tap in a group album can play even when it falls below your minimum view or comment count. The filters still apply as you swipe. (#715)
