@@ -32,6 +32,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 /** The native Saved grid has its own reaction row and can open a post without opening a video first. */
 final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeObserver.OnGlobalLayoutListener {
     private static final Pattern REACTIONS = Pattern.compile("[\\p{Nd}.,\\p{Zs}]+ reactions?", Pattern.CASE_INSENSITIVE);
+    private static final Pattern COMMENT_COUNT = Pattern.compile("Comment, [\\p{Nd}.,\\p{Zs}KM]+ comments?", Pattern.CASE_INSENSITIVE);
     private final Activity activity;
     private final View root;
     private final Set<View> hidden = Collections.newSetFromMap(new WeakHashMap<>());
@@ -94,11 +95,15 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
                 if (label == null || label.length() > 80) continue;
                 String name = label.trim();
                 int action;
-                if ("Like".equalsIgnoreCase(name) || L10n.t(view.getContext(), "Like").equalsIgnoreCase(name)) {
+                // In 590 the labels include spoken hints. Keep the action and its hint
+                // together so a choice named "Like, checkbox" still cannot match.
+                if ("Like".equalsIgnoreCase(name) || name.startsWith("Like button. Double tap and hold to react")
+                        || L10n.t(view.getContext(), "Like").equalsIgnoreCase(name)) {
                     action = 0;
-                } else if ("Share".equalsIgnoreCase(name) || L10n.t(view.getContext(), "Share").equalsIgnoreCase(name)) {
+                } else if ("Share".equalsIgnoreCase(name) || name.startsWith("Share button. Double tap to share the post")
+                        || L10n.t(view.getContext(), "Share").equalsIgnoreCase(name)) {
                     action = 1;
-                } else if ("Comment".equalsIgnoreCase(name)) {
+                } else if ("Comment".equalsIgnoreCase(name) || COMMENT_COUNT.matcher(name).matches()) {
                     action = 2;
                 } else continue;
                 // Pickers use the same labels. A post has two distinct, visible actions

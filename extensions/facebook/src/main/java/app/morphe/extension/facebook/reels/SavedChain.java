@@ -621,10 +621,10 @@ public final class SavedChain {
         List<View> before = dialogsOver(page);
         if (!before.isEmpty()) return;
         Tapped opened = new Tapped(page, card.at, 1, 0, false, before);
-        Utils.runOnMainThreadDelayed(() -> checkDirectPost(opened, card), POST_CHECK_MS);
+        Utils.runOnMainThreadDelayed(() -> checkDirectPost(opened, card, null), POST_CHECK_MS);
     }
 
-    private static void checkDirectPost(Tapped opened, Card card) {
+    private static void checkDirectPost(Tapped opened, Card card, @Nullable View candidate) {
         try {
             Activity page = opened.page.get();
             ViewGroup list = card.list.get();
@@ -632,15 +632,18 @@ public final class SavedChain {
                     || page.isFinishing() || list == null || !list.isAttachedToWindow() || !savedOn()
                     || !Settings.SAVED_POSTS_IN_ROW.get() || now() - card.at > TOUCH_WINDOW_MS) return;
             View post = newDialogOver(page, opened);
-            if (post == null) {
+            if (candidate != null && post != candidate) return;
+            View base = page.getWindow().getDecorView();
+            // A native collection opens an empty dialog before its post controls arrive.
+            // Wait only for that same window and within the original tap's time limit.
+            if (post == null || post.getHeight() < base.getHeight() * .8f
+                    || post.getWidth() < base.getWidth() * .8f || !SavedCards.postActions(post)) {
                 if (now() - card.at + POST_CHECK_MS <= TOUCH_WINDOW_MS) {
-                    Utils.runOnMainThreadDelayed(() -> checkDirectPost(opened, card), POST_CHECK_MS);
+                    Utils.runOnMainThreadDelayed(() -> checkDirectPost(opened, card, post), POST_CHECK_MS);
                 }
                 return;
             }
-            View base = page.getWindow().getDecorView();
-            if (post.getHeight() < base.getHeight() * .8f || post.getWidth() < base.getWidth() * .8f
-                    || dialogOf(post) == null || !SavedCards.onSaved(page) || !SavedCards.postActions(post)) return;
+            if (dialogOf(post) == null || !SavedCards.onSaved(page)) return;
             opened.pictures = SavedPictures.around(list, card);
             stopOnPost(opened, page, post, card);
         } catch (Throwable failure) {

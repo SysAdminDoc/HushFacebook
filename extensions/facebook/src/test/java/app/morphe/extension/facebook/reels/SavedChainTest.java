@@ -1592,6 +1592,58 @@ public class SavedChainTest {
     }
 
     @Test
+    public void aCollectionPostWithNativeActionDescriptionsCanSwipeBackFromTheTop() {
+        Settings.SAVED_POSTS_IN_ROW.save(true);
+        openSaved(3, true);
+        Bundle screen = new Bundle();
+        screen.putString("key_app_id", "com.bloks.www.meta.private.sharing.collections.details");
+        page.getIntent().putExtra("key_screen_container_props_bundle", screen);
+        press(1);
+        PostWindow post = openFullPostWindow();
+        android.widget.LinearLayout actions = new android.widget.LinearLayout(page);
+        for (String label : new String[]{
+                "Like button. Double tap and hold to react to the comment.",
+                "Comment, 159 comments", "Share button. Double tap to share the post."}) {
+            View button = new View(page);
+            button.setClickable(true);
+            button.setContentDescription(label);
+            actions.addView(button, 48, 32);
+        }
+        contentOf(post).addView(actions, 144, 32);
+        idle(SavedChain.POST_CHECK_MS + 100);
+        View decor = post.getWindow().getDecorView();
+        swipe(post, decor.getHeight() * 0.2f, decor.getHeight() * 0.7f);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertEquals(1, post.backs);
+        pageController.windowFocusChanged(true);
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+        assertEquals(TAP, touchesOf(0));
+        assertTrue(touchesOf(2).isEmpty());
+    }
+
+    @Test
+    public void aDirectPostCanFinishLoadingAfterTheFirstLookAtItsDialog() {
+        Settings.SAVED_POSTS_IN_ROW.save(true);
+        openSaved(3, true);
+        page.getIntent().putExtra("route_name", "SaveDashboardCollectionRoute");
+        press(1);
+        PostWindow post = openFullPostWindow();
+        idle(SavedChain.POST_CHECK_MS + 100);
+        android.widget.LinearLayout actions = new android.widget.LinearLayout(page);
+        for (String label : new String[]{"Like", "Share"}) {
+            View button = new View(page);
+            button.setClickable(true);
+            button.setContentDescription(label);
+            actions.addView(button, 48, 32);
+        }
+        contentOf(post).addView(actions, 96, 32);
+        idle(SavedChain.POST_CHECK_MS + 100);
+        swipe(post, 350, 100);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertEquals(1, post.backs);
+    }
+
+    @Test
     public void anUnrelatedGridCannotTakeOverAHandOpenedDialog() {
         Settings.SAVED_POSTS_IN_ROW.save(true);
         openSaved(6, true);
