@@ -1005,6 +1005,26 @@ public class TabBarScrollAwayTest {
     }
 
     @Test
+    @Config(sdk = 35)
+    public void theFirstStretchedReelReachesTheWindowBottomBelowAVisibleStatusBar() {
+        // S22, Facebook 590. The 2199 px row left room for the next reel in a 2241 px list.
+        // Only that next row matched the pager's height, so the seek bar followed it off screen.
+        TabBarScrollAway.listInsetsForTests = statusAndNavigationBars(75, true, 42);
+        onTabOf(new FeedTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        Settings.ROUNDED_TAB_BAR.save(true);
+        assertEquals("rounded tabs", 2241, TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+        Settings.BOTTOM_TAB_BAR.save(true);
+        assertEquals("rounded tabs pinned to the bottom", 2241, TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+        Settings.BOTTOM_TAB_BAR.save(false);
+        Settings.ROUNDED_TAB_BAR.save(false);
+        Settings.TRANSLUCENT_BARS.save(true);
+        assertEquals("see-through bars with Facebook's own bottom tabs", 2241,
+                TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+        Settings.TOP_TAB_BAR.save(true);
+        assertEquals("top tabs stop above navigation", 2199, TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+    }
+
+    @Test
     public void beforeAndroid15TheRowsMadeAheadWaitForTheList() {
         // Below Android 15 Facebook 588 isn't drawn edge to edge, so its window can run on under
         // the navigation bar while the Reels page stops above it.

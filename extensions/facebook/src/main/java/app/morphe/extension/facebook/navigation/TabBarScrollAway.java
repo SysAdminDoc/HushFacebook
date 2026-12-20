@@ -560,8 +560,7 @@ public final class TabBarScrollAway {
         // gets at least the list that's coming (#642).
         int ahead = list > 0 || keptForRow ? 0 : listToCome(window, tabsOnTop, under);
         if (ahead > height) {
-            Logger.printDebug(() -> "Top bars: the Reels list isn't laid out yet, and from the status bar to the"
-                    + " navigation bar it runs " + ahead);
+            Logger.printDebug(() -> "Top bars: the Reels list isn't laid out yet, expected height " + ahead);
         }
         // A list laid out while another tab shows is laid out for that tab. With the tab bar kept on
         // screen under See-through bars, Home leaves the Reels list its whole height, only pushed
@@ -639,7 +638,8 @@ public final class TabBarScrollAway {
      */
     static int listToCome(int window, boolean tabsOnTop, boolean under) {
         if (window <= 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.R || wide()) return 0;
-        if (tabsOnTop && !Settings.BOTTOM_TAB_BAR.get()) {
+        boolean top = tabsOnTop && !Settings.BOTTOM_TAB_BAR.get();
+        if (top) {
             if (!under) return 0;
         } else if (!TranslucentBars.stretchesPages() || topBarKept(tabsOnTop) || ReelsTabBarHidden.on()) {
             return 0;
@@ -648,7 +648,11 @@ public final class TabBarScrollAway {
         if (insets == null) return 0;
         int status = insets.isVisible(WindowInsets.Type.statusBars())
                 ? Math.max(0, insets.getInsets(WindowInsets.Type.statusBars()).top) : 0;
-        return Math.max(0, window - status - RoundedTabBar.navigationBottom(insets));
+        // On Android 15+ a stretched bottom page runs behind navigation even when the status
+        // bar stays above it. A shorter first row sends the seek bar to the next full-height row.
+        int navigation = !top && Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+                ? 0 : RoundedTabBar.navigationBottom(insets);
+        return Math.max(0, window - status - navigation);
     }
 
     /** The main screen's window insets, {@link #listInsetsForTests} in tests, or null before its window can say. */
