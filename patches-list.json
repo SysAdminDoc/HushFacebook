@@ -1487,6 +1487,43 @@
       "options": []
     },
     {
+      "name": "Download videos in Lite",
+      "description": "Hold the left third of a video in Facebook Lite, then tap Download video to save it in Downloads. Works on videos with a direct MP4 link. Hold elsewhere for Lite's usual action.",
+      "category": "Downloads",
+      "use": true,
+      "dependencies": [
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.lite": [
+          "543.0.0.6.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook Lite",
+          "packageName": "com.facebook.lite",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "543.0.0.6.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 517902000,
+                "ARMEABI_V7A": 517902008
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fold long text",
       "description": "Lets you pick how many lines a long post or comment shows before See more, from 1 to 20, so you can fold sooner or read more before tapping. Starts at Facebook's choice. Pick the lines for posts in Hushfacebook settings > News feed, and for comments under Comments and writing. Reel captions get a count of their own under Reels and Watch. While Show full post text is on, posts still show whole.",
       "category": "Comments",
@@ -2660,7 +2697,9 @@
       "description": "Removes sponsored posts from Facebook Lite's news feed, with no gap left behind. On by default, with no switch, since Lite has no Hushfacebook settings. Unpack Lite with Hush Unpacker before you patch it.",
       "category": "Ads",
       "use": true,
-      "dependencies": [],
+      "dependencies": [
+        "Patch"
+      ],
       "compatiblePackages": {
         "com.facebook.lite": [
           "543.0.0.6.108"
@@ -3735,7 +3774,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "Hushfacebook settings"
+        "Hushfacebook settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
@@ -4533,7 +4573,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "Hushfacebook settings"
+        "Hushfacebook settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
@@ -4813,7 +4854,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "Hushfacebook settings"
+        "Hushfacebook settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
@@ -6479,6 +6521,43 @@
               "versionCodes": {
                 "ARM64_V8A": 707827137,
                 "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Video controls in Lite",
+      "description": "Double tap the left or right side of a video in Facebook Lite to skip back or ahead. Reels also get Lite's seek bar. Leave this patch out to keep the usual gestures.",
+      "category": "Playback",
+      "use": true,
+      "dependencies": [
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.lite": [
+          "543.0.0.6.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook Lite",
+          "packageName": "com.facebook.lite",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "543.0.0.6.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 517902000,
+                "ARMEABI_V7A": 517902008
               }
             }
           ]

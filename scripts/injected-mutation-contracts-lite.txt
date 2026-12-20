@@ -6,3 +6,9 @@
 # builds and ABIs, and getHeight() loads no string, so the rule names the method alone. Left out,
 # every sponsored unit keeps its height; anywhere else, it's no longer the hook the patch wrote.
 single-call Lapp/morphe/extension/facebooklite/ads/HideSponsoredPosts;->hide(Ljava/lang/String;I)Z in getHeight
+# Lite reads the video options when it builds the row. The same player prepares the thin
+# progress line, even on accounts whose controls omit the draggable thumb.
+once-call Lapp/morphe/extension/facebooklite/video/LiteVideo;->skip(Lorg/json/JSONObject;)V in instance (Ljava/lang/String;)V holding force_enable_double_tap_skip show_progress_bar
+once-call Lapp/morphe/extension/facebooklite/video/LiteVideo;->seekBar(Lorg/json/JSONObject;)V in instance (Ljava/lang/String;)V holding force_enable_double_tap_skip show_progress_bar
+once-call Lapp/morphe/extension/facebooklite/video/LiteVideo;->bindProgress(Landroid/widget/ProgressBar;Landroid/widget/MediaController$MediaPlayerControl;Ljava/lang/String;)V in instance (Landroid/media/MediaPlayer;)V holding mediacontroller_progress
+single-call Lapp/morphe/extension/facebooklite/video/LiteVideo;->offer(Landroid/view/View;Landroid/view/MotionEvent;Ljava/lang/String;)Z in onLongPress

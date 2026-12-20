@@ -14,6 +14,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.facebooklite.liteExtensionPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
@@ -79,7 +80,7 @@ val hideSponsoredPostsInLitePatch = patch(
     default = true,
 ) {
     category("Ads")
-    extendWith("extensions/facebooklite.mpe")
+    dependsOn(liteExtensionPatch)
     compatibleWith(*AppCompatibilities.facebookLite())
 
     executeBytecode {
