@@ -421,6 +421,20 @@ public final class TabBarScrollAway {
      */
     private static volatile int restingRow;
 
+    /** The same watch items still need new rows after a tablet turns. */
+    public static boolean refreshReels(int oldHeight, int newHeight) {
+        if (oldHeight <= 0 || newHeight <= 0 || oldHeight == newHeight) return false;
+        try {
+            if (!Utils.settingsReady() || Setting.isPaused()) return false;
+            Activity screen = mainScreen.get();
+            return screen != null && screen.getResources().getConfiguration().smallestScreenWidthDp >= 600
+                    && !turnedForFullScreen() && !inWindow();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
+            return false;
+        }
+    }
+
     /**
      * Whether the main screen is on its side because a full-screen video asked for it: its window
      * is wide and the screen asks for landscape whichever way the phone is held, as Facebook's full
@@ -532,7 +546,8 @@ public final class TabBarScrollAway {
             } else if (ReelsTabBarHidden.on() && !topBarKept(tabsOnTop)) {
                 fit = Math.max(1, window - ReelsTabBarHidden.navigationStrip() - ReelsTabBarHidden.pageTop());
             } else {
-                fit = window;
+                int expected = heightBeforeLayout(window, tabsOnTop, under);
+                fit = expected > 0 ? expected : window;
             }
             Logger.printDebug(() -> "Top bars: a Reels row of " + height + " made ahead on its side is taller than the window's "
                     + window + ", worked out upright, made " + fit);
@@ -637,7 +652,11 @@ public final class TabBarScrollAway {
      * bar's showing can't be read, and a main screen with no insets to read.
      */
     static int listToCome(int window, boolean tabsOnTop, boolean under) {
-        if (window <= 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.R || wide()) return 0;
+        return wide() ? 0 : heightBeforeLayout(window, tabsOnTop, under);
+    }
+
+    private static int heightBeforeLayout(int window, boolean tabsOnTop, boolean under) {
+        if (window <= 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return 0;
         boolean top = tabsOnTop && !Settings.BOTTOM_TAB_BAR.get();
         if (top) {
             if (!under) return 0;

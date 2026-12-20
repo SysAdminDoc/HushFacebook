@@ -11,6 +11,8 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -190,15 +192,27 @@ class ReelUnderTopBarFixtureTest {
                 val listId = firstViewId(helper) ?: throw AssertionError("$name: $ask finds no view by a literal id first")
                 val helperCode = helper.implementation!!.instructions.toList()
                 val find = helperCode.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "findViewById" }
-                val list = (helperCode[find + 1] as OneRegisterInstruction).registerA
+                val listRegister = (helperCode[find + 1] as OneRegisterInstruction).registerA
                 assertTrue("$name: $ask reads the height of the view it finds", helperCode.drop(find + 2).take(4).any {
                     ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "getHeight" &&
-                        (it as FiveRegisterInstruction).registerC == list
+                        (it as FiveRegisterInstruction).registerC == listRegister
                 })
 
                 val extension = ExtensionDex.classDef(TAB_BAR_SCROLL_AWAY)
-                val context = PatchContexts.of(listOf(holder, owner, helperClass, extension).distinctBy { it.type })
+                val root = FixtureDex.classes(bundle, setOf(field.definingClass)).values.single()
+                val section = FixtureDex.classes(bundle, setOf(root.superclass!!)).values.single()
+                val list = FixtureDex.classesHolding(bundle, "DataDiffSection").single { it.superclass == section.type }
+                val callbackType = list.methods.flatMap { it.body() }.mapNotNull { it.ref() as? MethodReference }
+                    .single { it.name == "<init>" && it.parameterTypes.size == 3 &&
+                        it.parameterTypes.takeLast(2) == listOf("Ljava/util/List;", "Ljava/util/List;") }.definingClass
+                val callback = FixtureDex.classes(bundle, setOf(callbackType)).values.single()
+                val checks = FixtureDex.classes(bundle, setOf(callback.superclass!!)).values.single()
+                val context = PatchContexts.of(
+                    listOf(holder, owner, helperClass, extension, root, section, list, callback, checks).distinctBy { it.type },
+                )
                 hookReelRow { why -> throw AssertionError("$name: $why") }
+                checkReelResize(name, field, list, context.mutableClassDefBy(list.type), context.mutableClassDefBy(callback.type),
+                    checks, context.mutableClassDefBy(checks.type))
                 val after = context.mutableClassDefBy(owner.type).methods.single { it.name == maker.name &&
                     it.parameterTypes.map(Any::toString) == maker.parameterTypes.map(Any::toString) }
                     .implementation!!.instructions.toList()
@@ -225,6 +239,62 @@ class ReelUnderTopBarFixtureTest {
                         after[store + 2].opcode, ((after[store + 2] as ReferenceInstruction).reference as FieldReference).toString()))
                 assertEquals("$name: the rest of ${maker.name} is Facebook's", before.opcodes(),
                     (after.take(store) + after.drop(store + 2)).opcodes())
+            }
+        }
+    }
+
+    private fun Method.body() = implementation?.instructions?.toList().orEmpty()
+    private fun Instruction.ref() = (this as? ReferenceInstruction)?.reference
+
+    /** #531. The same reel object can go from 1540 to 2289 pixels. Keep its identity and refresh its content. */
+    private fun checkReelResize(
+        name: String, height: FieldReference, original: ClassDef, list: ClassDef, callback: ClassDef,
+        before: ClassDef, checks: ClassDef,
+    ) {
+        val compare = original.methods.single { it.returnType == "Z" && it.parameterTypes == listOf(list.superclass) }
+        val equality = list.methods.single { MethodUtil.methodSignaturesMatch(it, compare) }.body()
+        assertEquals("$name: a height change must invalidate even an equal list", Opcode.INVOKE_STATIC, equality.first().opcode)
+        val call = equality.first() as FiveRegisterInstruction
+        val self = compare.implementation!!.registerCount - 2
+        assertEquals(listOf(2, self, self + 1), listOf(call.registerCount, call.registerC, call.registerD))
+        assertEquals(listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN) +
+            compare.body().opcodes(), equality.opcodes())
+        val gate = list.methods.single { MethodUtil.methodSignaturesMatch(it, equality.first().ref() as MethodReference) }
+        val refs = gate.body().map { it.ref().toString() }
+        assertTrue("$name: only the watch_items list", "watch_items" in refs)
+        assertEquals("$name: both roots supply the very height the maker stored", 2, refs.count { it == height.toString() })
+        assertEquals("$name: the extension decides whether to refresh", 1,
+            refs.count { it == "$TAB_BAR_SCROLL_AWAY->refreshReels(II)Z" })
+
+        val diff = list.methods.single { method -> method.body().any {
+            (it.ref() as? MethodReference)?.let { ref -> ref.definingClass == callback.type && ref.name == "<init>" } == true
+        } }
+        val code = diff.body()
+        val at = code.indexOfFirst { it.ref().toString() == gate.toString() }
+        assertTrue("$name: the same gate runs when the rows themselves differ", at > 0)
+        val init = code[at - 1] as FiveRegisterInstruction
+        assertTrue(init.ref().toString().startsWith("${callback.type}-><init>("))
+        val old = diff.implementation!!.registerCount - 3
+        val args = code[at] as FiveRegisterInstruction
+        assertEquals(listOf(2, old, old + 1), listOf(args.registerCount, args.registerC, args.registerD))
+        val flag = code[at + 2] as TwoRegisterInstruction
+        assertEquals(listOf(Opcode.IPUT_BOOLEAN, init.registerC, (code[at + 1] as OneRegisterInstruction).registerA),
+            listOf(flag.opcode, flag.registerB, flag.registerA))
+        assertTrue(callback.fields.any { it.toString() == flag.ref().toString() })
+        val comparators = before.methods.filter { it.returnType == "Z" && it.parameterTypes == listOf("I", "I") }
+        assertEquals(2, comparators.size)
+        for (method in comparators) {
+            val after = checks.methods.single { MethodUtil.methodSignaturesMatch(it, method) }.body()
+            if (Opcode.IF_NE in method.body().opcodes()) {
+                val atCast = after.indexOfFirst { it.opcode == Opcode.CHECK_CAST && it.ref().toString() == callback.type }
+                val read = after[atCast + 1] as TwoRegisterInstruction
+                assertEquals("$name: the flag beats the same-object shortcut", flag.ref().toString(), read.ref().toString())
+                assertEquals((after[atCast] as OneRegisterInstruction).registerA, read.registerB)
+                val originalCode = method.body().opcodes()
+                assertEquals(originalCode.take(atCast + 1) + listOf(Opcode.IGET_BOOLEAN, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN) +
+                    originalCode.drop(atCast + 1), after.opcodes())
+            } else {
+                assertEquals("$name: keep item identity", method.body().opcodes(), after.opcodes())
             }
         }
     }

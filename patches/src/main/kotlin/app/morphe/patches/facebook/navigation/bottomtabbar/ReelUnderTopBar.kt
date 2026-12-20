@@ -468,4 +468,5 @@ internal fun hookReelRow(warn: (String) -> Unit) {
             move-result v$register
         """,
     )
+    hookReelPageResize((code[store] as ReferenceInstruction).reference as FieldReference, warn)
 }

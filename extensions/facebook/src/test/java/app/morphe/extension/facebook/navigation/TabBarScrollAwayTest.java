@@ -1502,6 +1502,44 @@ public class TabBarScrollAwayTest {
     }
 
     @Test
+    @Config(qualifiers = "sw800dp-w800dp-h1200dp")
+    public void aTabletRebindsOnlyWhenTheReelHeightActuallyChanges() {
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertTrue(TabBarScrollAway.refreshReels(1540, 2289));
+        assertTrue(TabBarScrollAway.refreshReels(2289, 1540));
+        assertFalse(TabBarScrollAway.refreshReels(1540, 1540));
+        assertFalse(TabBarScrollAway.refreshReels(0, 1540));
+        assertFalse(TabBarScrollAway.refreshReels(2289, -1));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(TabBarScrollAway.refreshReels(1540, 2289));
+    }
+
+    @Test
+    public void aPhoneDoesNotRebindReelsAsItsBarsMove() {
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertFalse(TabBarScrollAway.refreshReels(2075, 2199));
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void aTabletOpenedSidewaysKeepsTheFirstReelBelowTheStatusBar() {
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Settings.ROUNDED_TAB_BAR.save(true);
+        TabBarScrollAway.topBarsLetGo();
+        RuntimeEnvironment.setQualifiers("+land");
+        try {
+            onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+            TabBarScrollAway.listInsetsForTests = statusAndNavigationBars(60, true, 30);
+            assertEquals(1540, TabBarScrollAway.rowFor(2147, -1, 0, 1600));
+            assertEquals(1540, TabBarScrollAway.rowFor(2147, -1, 1540, 1600));
+            TabBarScrollAway.listInsetsForTests = statusAndNavigationBars(60, false, 30);
+            assertEquals(1600, TabBarScrollAway.rowFor(2147, -1, 0, 1600));
+        } finally {
+            RuntimeEnvironment.setQualifiers("+port");
+        }
+    }
+
+    @Test
     public void aRowMadeAheadOnATabletOnItsSideBeforeItsListIsLaidOutFitsTheWindow() {
         // #680 on a Xiaomi Pad 8 held on its side: Facebook made the first Reels rows with the height
         // worked out upright before the list was laid out, and they ran far past the screen's bottom.
