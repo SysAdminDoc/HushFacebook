@@ -136,6 +136,16 @@ final class ReelBarFollow {
         }
     }
 
+    /** On 590 a tablet's first scrubber gets a load but no light mount before a pause. */
+    static void loaded(View label) {
+        if (label.getResources().getConfiguration().smallestScreenWidthDp < 600 || keeps()) {
+            taken(label);
+            return;
+        }
+        if (label.isAttachedToWindow()) mounted(label);
+        else label.post(() -> mounted(label));
+    }
+
     /** From each drawing update of the scrubber, many times a second, so anything already looked at ends here. */
     static void updated(@Nullable View label) {
         try {

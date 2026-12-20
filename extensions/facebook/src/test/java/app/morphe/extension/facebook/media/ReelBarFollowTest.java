@@ -392,6 +392,32 @@ public class ReelBarFollowTest {
 
     @Test
     @Config(qualifiers = "sw800dp-w1200dp-h800dp-land-xhdpi")
+    public void aNativeTabletBarOnlyGetsALoadBeforeTheFirstPause() {
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        FrameLayout details = new FrameLayout(activity);
+        place(leaving, details, 0, 0, 1080, PAGE_HEIGHT);
+        place(leaving, new SurfaceView(activity), 0, 0, 1080, PAGE_HEIGHT);
+        Button speaker = new Button(activity);
+        place(details, speaker, 896, 1331, 984, 1419);
+        place(details, new Button(activity), 984, 1291, 1080, 1345);
+        SeekBar target = tabletBar(1458);
+        host.offsetTopAndBottom(-10);
+        leaving.offsetTopAndBottom(1);
+        line.setVisibility(View.INVISIBLE);
+        ProgressBar.loads(label, new Object(), "native");
+        frame();
+        assertEquals(0f, details.getTranslationY(), 0f);
+        line.setVisibility(View.VISIBLE);
+        frame();
+        assertEquals(topOnScreen(target) - 8, bottomOnScreen(speaker));
+        assertEquals("the line itself already cleared the tabs", 0f, host.getTranslationY(), 0f);
+        line.setVisibility(View.INVISIBLE);
+        frame();
+        assertEquals("resume gives back the original footer", 0f, details.getTranslationY(), 0f);
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1200dp-h800dp-land-xhdpi")
     public void aTabletBarCanMountBeforeItsRowsAreRefitted() {
         Settings.KEEP_PROGRESS_BAR.save(false);
         SeekBar target = tabletBar(1453);

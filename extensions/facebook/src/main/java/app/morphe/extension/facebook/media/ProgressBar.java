@@ -1270,7 +1270,7 @@ public final class ProgressBar {
                 return;
             }
             if (scrubber != null) scrubbers.put(label, new WeakReference<>(scrubber));
-            ReelBarFollow.taken(label);
+            ReelBarFollow.loaded(label);
             TranslucentBars.controlsMounted();
             HandOver over = handOvers.remove(label);
             Watch before = watches.get(label);
