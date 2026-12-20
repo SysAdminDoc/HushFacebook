@@ -207,7 +207,7 @@ class SharedPermissionsFixtureTest {
                 }
 
                 val context = PatchContexts.of(callers)
-                assertEquals("${bundle.name}: loads routed", literalLoaders.values.sum(), context.routeSharedLiterals())
+                assertEquals("${bundle.name}: loads routed", literalLoaders.values.sum(), routeSharedLiterals())
                 for (before in callers) {
                     val after = context.mutableClassDefBy(before.type).methods
                     for (original in before.methods) {
@@ -331,7 +331,7 @@ class SharedPermissionsFixtureTest {
                 assertEquals("${bundle.name}: other strings naming an authority", emptySet<String>(), elsewhere)
                 val context = PatchContexts.of(callers)
                 assertEquals("${bundle.name}: loads routed", AUTHORITY_LOADS.getValue(version),
-                    context.routeOwnAuthorities(FACEBOOK, authorities))
+                    routeOwnAuthorities(FACEBOOK, authorities))
                 for (before in callers) {
                     val after = context.mutableClassDefBy(before.type).methods
                     for (original in before.methods) {
@@ -401,7 +401,7 @@ class SharedPermissionsFixtureTest {
                 assertEquals("${bundle.name}: suffixes put after BuildConstants' name", BUILT_AUTHORITIES.getValue(version), routed)
                 assertEquals("${bundle.name}: suffixes put after anything else", OTHER_PREFIX_AUTHORITIES.getValue(version), left)
                 val context = PatchContexts.of(callers)
-                assertEquals("${bundle.name}: built names routed", results, context.routeBuiltAuthorities(FACEBOOK, authorities))
+                assertEquals("${bundle.name}: built names routed", results, routeBuiltAuthorities(FACEBOOK, authorities))
                 for (before in callers) {
                     val after = context.mutableClassDefBy(before.type).methods
                     for (original in before.methods) {
@@ -490,7 +490,7 @@ class SharedPermissionsFixtureTest {
                     it.returnType == REMOTE_VIEWS && it.remoteViewsPackageLoads(FACEBOOK).isNotEmpty()
                 }
                 assertEquals("${bundle.name}: RemoteViews package loads routed", REMOTE_VIEWS_LOADS.getValue(version).forBundle(bundle.name),
-                    context.routeRemoteViewsPackage(FACEBOOK))
+                    routeRemoteViewsPackage(FACEBOOK))
 
                 // 587's phone builds outline the templates' load into one helper that answers a
                 // RemoteViews of Facebook's package for a layout id, so routing its one load covers
@@ -552,7 +552,7 @@ class SharedPermissionsFixtureTest {
                 val holders = FixtureDex.classesHolding(bundle, FACEBOOK)
                 val context = PatchContexts.of(holders)
                 assertEquals("${bundle.name}: own package calls routed", OWN_PACKAGE_CALL_LOADS.getValue(version).forBundle(bundle.name),
-                    context.routeOwnPackageCalls(FACEBOOK))
+                    routeOwnPackageCalls(FACEBOOK))
 
                 var inFirebase = 0
                 val stillFacebook = mutableListOf<String>()
@@ -602,7 +602,7 @@ class SharedPermissionsFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val holders = FixtureDex.classesHolding(bundle, MESSENGER_DEBUG)
                 val context = PatchContexts.of(holders)
-                assertEquals("${bundle.name}: Meta app lookups routed", 1, context.routeMetaAppLookups())
+                assertEquals("${bundle.name}: Meta app lookups routed", 1, routeMetaAppLookups())
 
                 val routed = holders.flatMap { context.mutableClassDefBy(it.type).methods }
                     .map { it.instructions() }
@@ -638,7 +638,7 @@ class SharedPermissionsFixtureTest {
                 val holders = FixtureDex.classesHolding(bundle, FACEBOOK)
                 val context = PatchContexts.of(holders)
                 assertEquals("${bundle.name}: getPackageName answers routed", OWN_PACKAGE_NAME_ANSWERS.getValue(version),
-                    context.routeOwnPackageNameAnswers(FACEBOOK))
+                    routeOwnPackageNameAnswers(FACEBOOK))
 
                 val routed = holders.map { context.mutableClassDefBy(it.type) }.filter { owner ->
                     owner.methods.any { method ->

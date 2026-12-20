@@ -143,7 +143,7 @@ class SharedLiteralsTest {
             ),
         )
 
-        assertEquals(2, context.routeSharedLiterals())
+        assertEquals(2, routeSharedLiterals())
 
         val routed = context.mutableClassDefBy(facebook).methods.single().instructions()
         assertEquals(7, routed.size)

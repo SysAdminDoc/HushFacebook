@@ -7,8 +7,9 @@ package app.morphe.patches.facebook.coexist
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import com.android.tools.smali.dexlib2.Opcode
@@ -195,7 +196,7 @@ internal fun MutableMethod.routeLiterals(call: String, owner: String, literal: S
  * over. The classes are found through the patcher's string index, and the extension's own classes,
  * which hold the same literals to compare against, are left alone.
  */
-internal fun BytecodePatchContext.routeSharedLiterals(): Int {
+internal fun routeSharedLiterals(): Int {
     val owners = SHARED_LITERALS
         .flatMap { classDefByStrings(it, StringComparisonType.EQUALS) }
         .map { it.type }

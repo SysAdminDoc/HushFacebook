@@ -7,15 +7,15 @@ package app.morphe.patches.facebook.coexist
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
-import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
 import app.morphe.util.finalizeResources
 import app.morphe.util.readOnly
@@ -183,7 +183,7 @@ internal fun String.ownAuthority(authorities: Set<String>): String? {
  * which answers the running app's. Answers how many it handed over. Every one is under
  * [packageName], which the string index finds with a prefix, and the extension is left alone.
  */
-internal fun BytecodePatchContext.routeOwnAuthorities(packageName: String, authorities: Set<String>): Int {
+internal fun routeOwnAuthorities(packageName: String, authorities: Set<String>): Int {
     val owners = listOf("$packageName.", "$CONTENT$packageName.")
         .flatMap { classDefByStrings(it, StringComparisonType.STARTS_WITH) }
         .map { it.type }
@@ -281,7 +281,7 @@ internal fun Method.builtAuthorityResults(packageName: String, authorities: Set<
  * suffix read the whole index once per authority (#216); these read it at most once. The extension
  * is left alone.
  */
-internal fun BytecodePatchContext.routeBuiltAuthorities(packageName: String, authorities: Set<String>): Int {
+internal fun routeBuiltAuthorities(packageName: String, authorities: Set<String>): Int {
     val suffixes = authorities.filter { it.startsWith("$packageName.") }.map { it.removePrefix(packageName) }
     val owners = suffixes.flatMap { suffix -> listOf(suffix, "%s$suffix") }
         .flatMap { classDefByStrings(it, StringComparisonType.EQUALS) }
@@ -501,7 +501,7 @@ private fun Method.packageLoadsReadBy(
  * Hands every load of [packageName] that only builds RemoteViews to the extension, which answers
  * the running app's package. Answers how many it handed over. The extension is left alone.
  */
-internal fun BytecodePatchContext.routeRemoteViewsPackage(packageName: String): Int =
+internal fun routeRemoteViewsPackage(packageName: String): Int =
     routePackageLoads(packageName) { it.remoteViewsPackageLoads(packageName) }
 
 /**
@@ -509,7 +509,7 @@ internal fun BytecodePatchContext.routeRemoteViewsPackage(packageName: String): 
  * ([ownPackageCallLoads]) to the extension, which answers the running app's package. Answers how
  * many it handed over.
  */
-internal fun BytecodePatchContext.routeOwnPackageCalls(packageName: String): Int =
+internal fun routeOwnPackageCalls(packageName: String): Int =
     routePackageLoads(packageName) { it.ownPackageCallLoads(packageName) }
 
 /*
@@ -542,11 +542,11 @@ internal fun Method.ownPackageNameAnswers(packageName: String): List<Int> {
  * Hands the package each getPackageName() override answers for the running app
  * ([ownPackageNameAnswers]) to the extension. Answers how many it handed over.
  */
-internal fun BytecodePatchContext.routeOwnPackageNameAnswers(packageName: String): Int =
+internal fun routeOwnPackageNameAnswers(packageName: String): Int =
     routePackageLoads(packageName) { it.ownPackageNameAnswers(packageName) }
 
 /** Hands each load [loadsOf] picks out to the extension, right after it. The extension is left alone. */
-private fun BytecodePatchContext.routePackageLoads(packageName: String, loadsOf: (Method) -> List<Int>): Int {
+private fun routePackageLoads(packageName: String, loadsOf: (Method) -> List<Int>): Int {
     val owners = classDefByStrings(packageName, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_ROOT) }
         .filter { owner -> owner.methods.any { loadsOf(it).isNotEmpty() } }
@@ -614,7 +614,7 @@ internal fun Method.metaAppLookupReads(): List<Int> {
  * Hands the running package to the extension wherever Facebook looks itself up among Meta's apps
  * ([metaAppLookupReads]). Answers how many it handed over. The extension is left alone.
  */
-internal fun BytecodePatchContext.routeMetaAppLookups(): Int {
+internal fun routeMetaAppLookups(): Int {
     val owners = classDefByStrings(MESSENGER_DEBUG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_ROOT) }
         .filter { owner -> owner.methods.any { it.metaAppLookupReads().isNotEmpty() } }
@@ -672,7 +672,7 @@ private val clonedPackageManifestPatch = patch {
 internal val clonedPackagePatch = patch {
     dependsOn(clonedPackageManifestPatch, facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         routeOwnAuthorities(packageMetadata.packageName, stockAuthorities)
         routeBuiltAuthorities(packageMetadata.packageName, stockAuthorities)
         routeRemoteViewsPackage(packageMetadata.packageName)

@@ -148,7 +148,7 @@ class CloneInstallFixtureTest {
         assertEquals("$name: the comparison", "Ljava/lang/String;->equals(Ljava/lang/Object;)Z", original[at].reference())
 
         val context = PatchContexts.of(holders)
-        assertEquals(name, 1, context.routeOwnComponentChecks())
+        assertEquals(name, 1, routeOwnComponentChecks())
 
         val routed = context.mutableClassDefBy(method.definingClass).methods.single { it.signature() == method.signature() }.code()
         assertEquals("$name: the call", Opcode.INVOKE_STATIC_RANGE, routed[at].opcode)
@@ -158,6 +158,6 @@ class CloneInstallFixtureTest {
         assertEquals("$name: into the same register", register, (routed[at + 1] as OneRegisterInstruction).registerA)
         assertEquals("$name: Facebook's code stays", original.map { it.opcode },
             routed.take(at).map { it.opcode } + routed.drop(at + 2).map { it.opcode })
-        assertEquals("$name: a second run", 0, context.routeOwnComponentChecks())
+        assertEquals("$name: a second run", 0, routeOwnComponentChecks())
     }
 }

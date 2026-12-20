@@ -96,7 +96,7 @@ class ClonedPackageLiteralsTest {
             ),
         )
 
-        assertEquals(2, context.routeOwnAuthorities(facebook, authorities))
+        assertEquals(2, routeOwnAuthorities(facebook, authorities))
 
         val routed = context.mutableClassDefBy(uris).methods.single().instructions()
         assertEquals(9, routed.size)
@@ -136,7 +136,7 @@ class ClonedPackageLiteralsTest {
             shapes.map { (type, literal) -> built(type, literal) } + built(other, "content://%s$suffix/values", nameFrom = "LX/8b5;"),
         )
 
-        assertEquals(3, context.routeBuiltAuthorities(facebook, authorities))
+        assertEquals(3, routeBuiltAuthorities(facebook, authorities))
         for ((type, literal) in shapes) {
             assertEquals(literal, 8, context.mutableClassDefBy(type).methods.single().instructions().size)
         }
@@ -198,7 +198,7 @@ class ClonedPackageLiteralsTest {
             ),
         )
 
-        assertEquals(2, context.routeRemoteViewsPackage(facebook))
+        assertEquals(2, routeRemoteViewsPackage(facebook))
 
         val routed = context.mutableClassDefBy(template).methods.single().instructions()
         assertEquals(19, routed.size)
@@ -286,7 +286,7 @@ class ClonedPackageLiteralsTest {
             ),
         )
 
-        assertEquals(4, context.routeOwnPackageCalls(facebook))
+        assertEquals(4, routeOwnPackageCalls(facebook))
 
         val inFirebase = context.mutableClassDefBy(firebase).methods.single().instructions()
         assertEquals(13, inFirebase.size)
@@ -338,7 +338,7 @@ class ClonedPackageLiteralsTest {
             ),
         )
 
-        assertEquals(6, context.routeOwnPackageCalls(facebook))
+        assertEquals(6, routeOwnPackageCalls(facebook))
 
         val routed = context.mutableClassDefBy(owner).methods.single().instructions()
         assertEquals(37, routed.size)
@@ -371,7 +371,7 @@ class ClonedPackageLiteralsTest {
             ),
         )
 
-        assertEquals(1, context.routeOwnPackageCalls(facebook))
+        assertEquals(1, routeOwnPackageCalls(facebook))
 
         val routed = context.mutableClassDefBy(owner).methods.single().instructions()
         assertEquals(7, routed.size)
@@ -401,7 +401,7 @@ class ClonedPackageLiteralsTest {
             ),
         )
 
-        assertEquals(1, context.routeOwnPackageCalls(facebook))
+        assertEquals(1, routeOwnPackageCalls(facebook))
 
         val routed = context.mutableClassDefBy(owner).methods.single().instructions()
         assertEquals(facebook, routed[1].literal())
@@ -434,7 +434,7 @@ class ClonedPackageLiteralsTest {
             ),
         )
 
-        assertEquals(1, context.routeMetaAppLookups())
+        assertEquals(1, routeMetaAppLookups())
 
         val routed = context.mutableClassDefBy(lookup).methods.single().instructions()
         assertEquals(7, routed.size)
@@ -476,7 +476,7 @@ class ClonedPackageLiteralsTest {
             ),
         )
 
-        assertEquals(1, context.routeOwnPackageNameAnswers(facebook))
+        assertEquals(1, routeOwnPackageNameAnswers(facebook))
 
         val routed = context.mutableClassDefBy(renderers).methods.single().instructions()
         assertEquals(5, routed.size)

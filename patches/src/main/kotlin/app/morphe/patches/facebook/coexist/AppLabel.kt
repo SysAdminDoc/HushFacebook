@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.coexist
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.decode
 import app.morphe.patcher.patch.document
@@ -150,7 +149,7 @@ private const val TASK_DESCRIPTION = "Landroid/app/ActivityManager\$TaskDescript
  * classDefForEach for [taskLabels]: only the classes naming TaskDescription (the reference index), every class
  * [taskLabels] can find a label in. Reading every class of the app took about 1 s of the patch step.
  */
-internal fun BytecodePatchContext.forEachTaskDescriptionClass(block: (ClassDef) -> Unit) =
+internal fun forEachTaskDescriptionClass(block: (ClassDef) -> Unit) =
     classDefForEachReferencing(types = listOf(TASK_DESCRIPTION), block = block)
 
 /** A task description Facebook makes from a label: the [method], the constructor at [at] and the label's register. */

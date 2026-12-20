@@ -131,7 +131,7 @@ class CloneInstallShapesTest {
         )
         val original = context.mutableClassDefBy(holder).methods.single().code()
 
-        assertEquals(1, context.routeOwnComponentChecks())
+        assertEquals(1, routeOwnComponentChecks())
 
         val routed = context.mutableClassDefBy(holder).methods.single().code()
         assertEquals(original.size + 2, routed.size)
@@ -144,7 +144,7 @@ class CloneInstallShapesTest {
         assertEquals("Facebook's code stays", original.map { it.opcode }, routed.take(5).map { it.opcode } + routed.drop(7).map { it.opcode })
         assertEquals("the extension's copy", original.size, context.mutableClassDefBy(extension).methods.single().code().size)
 
-        assertEquals("a second run finds it done", 0, context.routeOwnComponentChecks())
+        assertEquals("a second run finds it done", 0, routeOwnComponentChecks())
         assertEquals(original.size + 2, context.mutableClassDefBy(holder).methods.single().code().size)
     }
 
@@ -165,16 +165,16 @@ class CloneInstallShapesTest {
     fun `the recent apps label is hooked once, and App name's hook counts`() {
         val type = "Lfixture/TaskLabeler;"
         val context = PatchContexts.of(listOf(labeler(type)))
-        assertEquals(1, context.labelCloneTasks())
+        assertEquals(1, labelCloneTasks())
         val hooked = context.mutableClassDefBy(type).methods.single().code()
         assertEquals(TASK_LABEL, hooked[4].reference())
         assertEquals(Opcode.MOVE_RESULT_OBJECT, hooked[5].opcode)
-        assertEquals("a second run", 0, context.labelCloneTasks())
+        assertEquals("a second run", 0, labelCloneTasks())
         assertEquals(hooked.size, context.mutableClassDefBy(type).methods.single().code().size)
 
         val byAppName = PatchContexts.of(listOf(labeler(type, hook = "invoke-static { v1 }, $TASK_LABEL\nmove-result-object v1")))
-        assertEquals("App name hooked it already", 0, byAppName.labelCloneTasks())
+        assertEquals("App name hooked it already", 0, labelCloneTasks())
         val extension = PatchContexts.of(listOf(labeler("Lapp/morphe/extension/facebook/coexist/Labeler;")))
-        assertEquals("the extension's own", 0, extension.labelCloneTasks())
+        assertEquals("the extension's own", 0, labelCloneTasks())
     }
 }
