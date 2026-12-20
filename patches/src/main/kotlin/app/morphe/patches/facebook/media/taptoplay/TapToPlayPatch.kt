@@ -33,7 +33,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.reels.feedVideoOpeningPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -46,7 +45,7 @@ internal const val PATCH = "Tap to play"
 /** The window and background player need native play and seek even without Tap to play (#750). */
 internal val playerControlsPatch = patch {
     dependsOn(settingsPatch)
-    executeBytecode {
+    execute {
         installFeedVideoControls(grootPlay())
     }
 }
@@ -71,7 +70,7 @@ val tapToPlayPatch = patch(
     dependsOn(settingsPatch, feedVideoOpeningPatch, playerControlsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val play = hookGrootPlayer()
         hookLegacyPlayer(play.parameterTypes.single().toString())
         // A build where the params moved keeps the rest of the patch.

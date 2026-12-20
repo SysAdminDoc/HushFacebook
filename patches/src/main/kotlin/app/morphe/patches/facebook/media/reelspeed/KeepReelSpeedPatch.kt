@@ -36,7 +36,6 @@ import app.morphe.patches.facebook.reels.hold.SPEED_SET as GUARD_SPEED_SET
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -98,7 +97,7 @@ val keepReelSpeedPatch = patch(
     dependsOn(settingsPatch, reelLiftGuardPatch, postMenuSheetHookPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val anchors = findReelSpeedAnchors()
         applyReelSpeedAnchors(anchors)
         // The slower speeds are the extension's third switch; a build where the menus moved keeps the rest.

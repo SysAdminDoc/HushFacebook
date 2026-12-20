@@ -137,7 +137,7 @@ class ReplaySpeedShapesTest {
         val original = builder()
         val before = original.body()
         val context = PatchContexts.of(listOf(classOf(builderType, original), speedRow()))
-        context.offerReplaySpeed(sponsored)
+        offerReplaySpeed(sponsored)
         val patched = context.mutableClassDefBy(builderType).methods.single()
         val after = patched.body()
 
@@ -204,7 +204,7 @@ class ReplaySpeedShapesTest {
         val original = fallingIntoRow()
         val before = original.body()
         val context = PatchContexts.of(listOf(classOf(builderType, original), speedRow()))
-        context.offerReplaySpeed(sponsored)
+        offerReplaySpeed(sponsored)
         val patched = context.mutableClassDefBy(builderType).methods.single()
         val after = patched.body()
         assertEquals(listOf(Opcode.IF_NEZ, Opcode.IF_NEZ, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.IF_EQZ),
@@ -251,7 +251,7 @@ class ReplaySpeedShapesTest {
         val original = builder(state = askingTable("0x156"))
         val before = original.body()
         val context = PatchContexts.of(listOf(classOf(builderType, original), speedRow(), stringTable()))
-        context.offerReplaySpeed(sponsored)
+        offerReplaySpeed(sponsored)
         val after = context.mutableClassDefBy(builderType).methods.single().body()
         assertEquals(listOf(Opcode.IF_NEZ, Opcode.IF_NEZ, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.IF_EQZ),
             after.subList(10, 16).map { it.opcode })
@@ -261,7 +261,7 @@ class ReplaySpeedShapesTest {
         // Another entry of the table names something else, so there's no builder.
         val other = builder(state = askingTable("0x157"))
         val elsewhere = PatchContexts.of(listOf(classOf(builderType, other), speedRow(), stringTable()))
-        assertThrows(PatchException::class.java) { elsewhere.offerReplaySpeed(sponsored) }
+        assertThrows(PatchException::class.java) { offerReplaySpeed(sponsored) }
         assertEquals("a builder naming nothing changed", other.body().size,
             elsewhere.mutableClassDefBy(builderType).methods.single().body().size)
     }
@@ -284,17 +284,17 @@ class ReplaySpeedShapesTest {
             val count = original.body().size
             assertThrows(shape, PatchException::class.java) { replaySpeedSite(original, rowType, sponsored) }
             val context = PatchContexts.of(listOf(classOf(builderType, original), speedRow()))
-            assertThrows(shape, PatchException::class.java) { context.offerReplaySpeed(sponsored) }
+            assertThrows(shape, PatchException::class.java) { offerReplaySpeed(sponsored) }
             assertEquals("$shape changed", count, context.mutableClassDefBy(builderType).methods.single().body().size)
         }
 
         // No speed row class, or two builders.
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(classOf(builderType, builder()))).offerReplaySpeed(sponsored) }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(classOf(builderType, builder()))).run { offerReplaySpeed(sponsored) } }
         val twice = PatchContexts.of(listOf(
             classOf(builderType, builder()),
             classOf("Lfixture/OtherMenu;", builder(owner = "Lfixture/OtherMenu;")),
             speedRow(),
         ))
-        assertThrows(PatchException::class.java) { twice.offerReplaySpeed(sponsored) }
+        assertThrows(PatchException::class.java) { offerReplaySpeed(sponsored) }
     }
 }

@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.media.audiodelay
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
@@ -35,7 +34,6 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -57,13 +55,13 @@ private const val HERO = "Lcom/facebook/video/heroplayer/service/heroexoplayer2/
 private const val INIT = "Lcom/facebook/video/heroplayer/service/heroexoplayer2/HeroExoPlayer2InitHelper;"
 private const val NO_VIDEO = "request.mVideoSource.mVideoId is null"
 
-internal fun BytecodePatchContext.addDelayRow(sheet: MoreSheet) =
+internal fun addDelayRow(sheet: MoreSheet) =
     addVideoSettingRow(PATCH, sheet, AUDIO_DELAY, "hushfacebookAudioDelayRow", "hushfacebook_audio_delay")
 
 /** A post's menu in the feed or Watch and a reel's More sheet share one playback-specific choice. */
 private val delayMenusPatch = patch {
     dependsOn(videoStartsPatch)
-    executeBytecode {
+    execute {
         val menu = postMenu()
         val sub = graphQlGetter(GRAPHQL_STORY_ATTACHMENT, IMMUTABLE_LIST, SUBATTACHMENTS_FIELD, "subattachments")
         val add = "$EXTENSION_PACKAGE/download/VideoMenuItem;->addAudioDelay(" +

@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.media.silence
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.downloads.reel.MoreSheet
@@ -40,11 +39,11 @@ private const val OBJECT = "Ljava/lang/Object;"
  * it does only while the switch is on and a video has started. The handler class is made to
  * implement the row's click interface, with the interface's one method calling its `run()`.
  */
-internal fun BytecodePatchContext.addSkipSilenceRow(patch: String, sheet: MoreSheet) =
+internal fun addSkipSilenceRow(patch: String, sheet: MoreSheet) =
     addVideoSettingRow(patch, sheet, SKIP_ROW_HANDLER, SKIP_ROW_HELPER, SKIP_ROW_ID)
 
 /** Both per-video sound controls receive the sheet's video id and supply their own title and tap. */
-internal fun BytecodePatchContext.addVideoSettingRow(patch: String, sheet: MoreSheet, handler: String, helperName: String, rowId: String) {
+internal fun addVideoSettingRow(patch: String, sheet: MoreSheet, handler: String, helperName: String, rowId: String) {
     val builder = sheet.builder
     val parameters = builder.parameterTypes.map(CharSequence::toString)
     fun parameter(type: String, what: String) = parameters.indices.filter { parameters[it] == type }

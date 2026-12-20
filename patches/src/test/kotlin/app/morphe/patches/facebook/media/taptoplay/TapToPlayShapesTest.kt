@@ -397,9 +397,9 @@ class TapToPlayShapesTest {
 
     @Test
     fun `reel cleanup refuses an inverted state branch and a reset that keeps an overlay`() {
-        assertThrows(PatchException::class.java) { PatchContexts.of(playbackClasses(compare = "if-eq")).hookReelPlayback() }
-        assertThrows(PatchException::class.java) { PatchContexts.of(playbackClasses(resetValue = 1)).hookReelPlayback() }
-        assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).hookReelPlayback() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(playbackClasses(compare = "if-eq")).run { hookReelPlayback() } }
+        assertThrows(PatchException::class.java) { PatchContexts.of(playbackClasses(resetValue = 1)).run { hookReelPlayback() } }
+        assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).run { hookReelPlayback() } }
     }
 
     @Test

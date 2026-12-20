@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.media.pip
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -62,7 +61,7 @@ internal fun sheetContext(sheet: MoreSheet): SheetContext {
  * handler back, which it does only while the window is armed on that screen. The handler class is
  * made to implement the row's click interface, with the interface's one method calling its `run()`.
  */
-internal fun BytecodePatchContext.addPictureInPictureRow(sheet: MoreSheet) {
+internal fun addPictureInPictureRow(sheet: MoreSheet) {
     val builder = sheet.builder
     val context = sheetContext(sheet)
     val list = builder.parameterTypes.map(CharSequence::toString).indices

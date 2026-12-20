@@ -81,7 +81,7 @@ class SkipSilenceRowFixtureTest {
                 val parameters = builder.parameterTypes.map(CharSequence::toString)
                 assertEquals("$name: the builder takes one String, the video id", 1, parameters.count { it == string })
 
-                context.addSkipSilenceRow("the fixture", sheet)
+                addSkipSilenceRow("the fixture", sheet)
 
                 val patchedClass = context.mutableClassDefBy(holder.type)
                 val body = patchedClass.methods.single { it.name == builder.name && it.parameterTypes.size == builder.parameterTypes.size }
@@ -120,7 +120,7 @@ class SkipSilenceRowFixtureTest {
                 assertTrue("$name: the handler answers the click's one method",
                     handler.methods.any { it.name == sheet.clickMethod && it.parameterTypes.isEmpty() && it.returnType == "V" })
                 // Both patches can add their own item to the same More sheet.
-                context.addDelayRow(sheet)
+                addDelayRow(sheet)
                 val delay = patchedClass.methods.singleOrNull { it.name == "hushfacebookAudioDelayRow" }
                 assertTrue("$name: no Audio delay helper", delay != null)
                 val added = delay!!.calls()

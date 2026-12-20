@@ -211,7 +211,7 @@ class ReplaySpeedFixtureTest {
                     AccessFlags.PUBLIC.isSet(offer.accessFlags) && AccessFlags.STATIC.isSet(offer.accessFlags))
                 val rowClasses = FixtureDex.classes(bundle, rowTypes).values
                 val context = PatchContexts.of((rows + rowClasses + holders + listOf(builderClass, extension)).distinctBy { it.type })
-                context.offerReplaySpeed(sponsored)
+                offerReplaySpeed(sponsored)
                 val patched = context.mutableClassDefBy(builder.definingClass).methods.single {
                     it.name == builder.name && it.returnType == builder.returnType &&
                         it.parameterTypes.map(CharSequence::toString) == builder.parameterTypes.map(CharSequence::toString)

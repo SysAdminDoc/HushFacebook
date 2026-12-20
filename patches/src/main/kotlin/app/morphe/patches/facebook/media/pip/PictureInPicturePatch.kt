@@ -46,7 +46,6 @@ import app.morphe.patches.facebook.reels.playerRead
 import app.morphe.patches.facebook.reels.videoCompletes
 import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -288,7 +287,7 @@ val pictureInPicturePatch = patch(
     dependsOn(settingsPatch, nextReelBindingPatch, playerControlsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val check = findPipCheck()
         val step = findArmingStep(check)
         val gate = findSurfaceGate(step)

@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.media.reelspeed
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -206,7 +205,7 @@ private fun methodsAskingState(rowTypes: Set<String>): List<Method> {
  * VideoPlayerParams' isSponsored, which the anchors found in the params' debug dump. Refuses before
  * anything changes.
  */
-internal fun BytecodePatchContext.offerReplaySpeed(sponsoredField: FieldReference) {
+internal fun offerReplaySpeed(sponsoredField: FieldReference) {
     // 586 moved the tap's name into a string table (01AE.A00 on arm64), so the row asks it for the name.
     val rowTypes = methodsNaming(GEAR_SPEED_TAP) { !isStringTable(it) }
         .map { it.definingClass }

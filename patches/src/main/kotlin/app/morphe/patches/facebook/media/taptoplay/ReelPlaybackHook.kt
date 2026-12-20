@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.media.taptoplay
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
@@ -51,7 +50,7 @@ internal val PLAYBACK_STATE_NAMES = listOf("UNINITIALIZED", "PREPARED", "ATTEMPT
  * On 583 the reset (`LX/8Mz;->A03`) hands its null to the controller's static update (`A00`), the
  * controls updater folded into the controller, which stores it as the control state.
  */
-internal fun BytecodePatchContext.hookReelPlayback() {
+internal fun hookReelPlayback() {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: Reels playback controls: $detail")
     // 588 moved the event's name into a string table, which the listener asks for it.
     val handler = methodsNaming(REELS_PLAYBACK_STARTED) {

@@ -81,7 +81,7 @@ class PictureInPictureRowFixtureTest {
                 assertNotEquals("$name: Clear mode's icon isn't the Download row's", sheet.downloadIcon.toString(),
                     sheet.clearModeIcon.toString())
 
-                context.addPictureInPictureRow(sheet)
+                addPictureInPictureRow(sheet)
 
                 val patchedClass = context.mutableClassDefBy(holder.type)
                 val body = patchedClass.methods.single { it.name == builder.name && it.parameterTypes.size == builder.parameterTypes.size }
