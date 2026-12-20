@@ -62,6 +62,28 @@ public class ReelHashtagsTest {
         assertEquals("part.#top", without("part.#top"));
     }
 
+    @Test
+    public void aRunCanStartWithAQuestionOrContainJoinedTags() {
+        Settings.HIDE_REEL_HASHTAGS.save(true);
+        for (String text : new String[]{"Which song?#quiz", "Which song? #play#quiz", "Which song?#play#quiz"}) {
+            assertEquals("Which song?", ReelDeclutter.captionText(text).toString());
+            assertEquals("Which song?", ReelDeclutter.captionLabel(text).toString());
+        }
+        assertEquals("Watch!", without("Watch!#now"));
+        assertEquals("https://example.com/?#story", without("https://example.com/?#story"));
+        assertEquals("site.org?#story", without("site.org?#story"));
+        assertEquals("a#b#c", without("a#b#c"));
+    }
+
+    @Test
+    public void aTagTailCanBeDecoratedWithEmoji() {
+        assertEquals("Birds. 💘 🐦", without("Birds.   #love 💘 #bird 🐦"));
+        assertEquals("New 👍🏽", without("New #music 👍🏽"));
+        assertEquals("A #bird 🐦 landed", without("A #bird 🐦 landed"));
+        assertEquals("A #bird. See it", without("A #bird. See it"));
+        assertEquals("👩‍🌾", without("#farm 👩‍🌾"));
+    }
+
     /** The caption from the report: its block of tags at the end goes, and the line break before it. */
     @Test
     public void theTagsAtTheEndOfACaptionGo() {

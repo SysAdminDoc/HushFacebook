@@ -52,6 +52,14 @@ final class ReelHashtags {
         if (text == null) return cuts;
         int length = text.length();
         List<int[]> tags = tags(text);
+        // A tail like "#birds 💘 #nature 🐦" leaves both emoji in place. Work back
+        // once so a tag followed by words is still part of the sentence.
+        int tail = length;
+        for (int i = tags.size() - 1; i >= 0; i--) {
+            int[] tag = tags.get(i);
+            if (!onlyDecorations(text, tag[1], tail)) break;
+            tail = tag[0];
+        }
         int at = 0;
         while (at < tags.size()) {
             int start = tags.get(at)[0];
@@ -76,7 +84,7 @@ final class ReelHashtags {
             } else if (lineStart && lineEnd) {
                 // Lines of their own: they go with the line break that ends them.
                 cuts.add(new int[]{before, after + 1});
-            } else if (count >= 2) {
+            } else if (count >= 2 || start >= tail) {
                 // Inside a line: the run goes with the spaces before it, or after it at the line's start.
                 cuts.add(lineStart ? new int[]{start, after} : new int[]{before, end});
             }
@@ -90,7 +98,8 @@ final class ReelHashtags {
         int length = text.length();
         int at = 0;
         while (at < length) {
-            if (text.charAt(at) != '#' || (at > 0 && !startsTag(text, at))) {
+            if (text.charAt(at) != '#' || (at > 0 && !startsTag(text, at)
+                    && (tags.isEmpty() || tags.get(tags.size() - 1)[1] != at))) {
                 at++;
                 continue;
             }
@@ -114,6 +123,13 @@ final class ReelHashtags {
     private static boolean startsTag(CharSequence text, int at) {
         char before = text.charAt(at - 1);
         if (gap(before) || before == 0xFE0F || before == 0x200D || before == 0x20E3) return true;
+        if ("?!？！".indexOf(before) >= 0) {
+            // A question can run straight into #quiz. Leave a URL's query and fragment alone.
+            for (int i = at - 2; i >= 0 && !gap(text.charAt(i)); i--) {
+                if ("./=:&".indexOf(text.charAt(i)) >= 0) return false;
+            }
+            return true;
+        }
         // Captions often start a run with a dot or bullet pressed against the first tag.
         // Only accept a standalone separator, never the end of a word or URL.
         int start = at;
@@ -135,6 +151,17 @@ final class ReelHashtags {
     /** Whether [c] is a space, a line break or a zero-width space, which Facebook captions carry between words. */
     static boolean gap(char c) {
         return Character.isWhitespace(c) || Character.isSpaceChar(c) || c == 0x200B || c == 0x2060 || c == 0xFEFF;
+    }
+
+    private static boolean onlyDecorations(CharSequence text, int from, int to) {
+        for (int i = from; i < to; ) {
+            int point = Character.codePointAt(text, i);
+            if (!gap(text.charAt(i)) && point != 0xFE0F && point != 0x200D && point != 0x20E3
+                    && Character.getType(point) != Character.OTHER_SYMBOL
+                    && Character.getType(point) != Character.MODIFIER_SYMBOL) return false;
+            i += Character.charCount(point);
+        }
+        return true;
     }
 
     /** Whether [text] holds only gaps from [from] to [to]. */
