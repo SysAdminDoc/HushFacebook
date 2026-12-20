@@ -66,6 +66,7 @@ public class ReelLikesTest {
     @After
     public void restore() {
         PauseForTests.resume();
+        FollowedReelsForTests.forgetOpenings();
         Settings.HIDE_FEW_LIKE_REELS.resetToDefault();
         Settings.REEL_LIKE_FLOOR.resetToDefault();
         Settings.REEL_VIEW_FLOOR.resetToDefault();
@@ -159,6 +160,36 @@ public class ReelLikesTest {
         assertEquals(Arrays.asList(at, unknown, card), new ArrayList<>(filter(page)));
         Settings.REEL_VIEW_FLOOR.save("");
         assertSame(page, filter(page));
+    }
+
+    /** The opening item and two updates on 590 shared the video, but each had a new story id. */
+    @Test
+    public void mixedAlbumLaunchKeepsTheSelectedVideoWithoutExemptingLaterPosts() {
+        Settings.REEL_VIEW_FLOOR.save("1000");
+        Settings.REEL_COMMENT_FLOOR.save("5");
+        FeedVideoAlone.feedVideoTapped();
+        for (String id : List.of("opening", "refresh", "replacement")) {
+            List<?> launch = List.of(albumItem(id, "tapped"));
+            FollowedReels.injectedVideo(launch);
+            assertSame(id, launch, filter(launch));
+            assertSame(id, launch, FollowedReels.followedOnlyAnnounced(launch, FollowedReelsForTests.MODEL));
+        }
+
+        // A regular one-item page can even reuse the same video.
+        List<?> later = List.of(albumItem("another post", "tapped"));
+        assertTrue(filter(later).isEmpty());
+        assertTrue(FollowedReels.followedOnlyAnnounced(later, FollowedReelsForTests.MODEL).isEmpty());
+        List<?> multiple = List.of(albumItem("first", "one"), albumItem("second", "two"));
+        FollowedReels.injectedVideo(multiple);
+        assertTrue(filter(multiple).isEmpty());
+    }
+
+    private Reel albumItem(String id, String video) {
+        Reel reel = counts(-1, 0);
+        reel.story.with("id", id);
+        reel.story.with("attachments", List.of(new TreeJNI().with("media",
+                new TreeJNI("Video").with("id", video).number("play_count", 1))));
+        return reel;
     }
 
     @Test

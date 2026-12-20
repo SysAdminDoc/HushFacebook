@@ -195,6 +195,24 @@ public final class FollowedReels {
         }
     }
 
+    /**
+     * Facebook can refresh the same album video with a new story id after its first item consumed the
+     * opening signal (#715). Only the controller's launch list reaches here. Keep the exact item
+     * through the insert and announcement, without exempting any later one-item page.
+     */
+    public static void injectedVideo(@Nullable Collection<?> page) {
+        try {
+            if (page == null || page.size() != 1 || !Utils.settingsReady()) return;
+            Object item = page.iterator().next();
+            if (item == null) return;
+            synchronized (VIEWERS) {
+                KEPT.add(item);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "injected reel", failure);
+        }
+    }
+
     /** Whether a player opened within {@link #OPENING_WINDOW_MS} and no page has brought its reel yet. */
     private static boolean playerOpenedLately() {
         long opened = OPENED_AT.get();
