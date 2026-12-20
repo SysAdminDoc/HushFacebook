@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.profile
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
@@ -18,7 +20,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
@@ -97,7 +98,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * What the list's read may answer: [PAGINABLE_LIST], or the class it extends when it extends one
  * (590 asks for that), which holds the fields the extension reads.
  */
-internal fun BytecodePatchContext.listTypes(): Set<String> = setOfNotNull(
+internal fun listTypes(): Set<String> = setOfNotNull(
     PAGINABLE_LIST,
     classDefByOrNull(PAGINABLE_LIST)?.superclass?.takeIf { it != "Ljava/lang/Object;" },
 )
@@ -116,7 +117,7 @@ private fun Instruction.booleanFieldOf(type: String): FieldReference? {
  * event method not reading the list the way 588 does, and a place something jumps straight to,
  * which would go around a hook. Reads only.
  */
-internal fun BytecodePatchContext.findFriendListSites(): FriendListSites {
+internal fun findFriendListSites(): FriendListSites {
     val sections = classDefByStrings(ALL_FRIENDS_SECTION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .distinctBy { it.type }
@@ -167,7 +168,7 @@ internal fun BytecodePatchContext.findFriendListSites(): FriendListSites {
 }
 
 /** Hands the list to [PAGE_HOOK] right after it's read, and the section to [SECTION_HOOK] right after its cast. */
-internal fun BytecodePatchContext.hookFriendList(sites: FriendListSites) {
+internal fun hookFriendList(sites: FriendListSites) {
     val event = mutableClassDefBy(sites.event.definingClass).findMutableMethodOf(sites.event)
     // The later place first, so the earlier one's index still holds.
     event.addInstruction(sites.read + 2, "invoke-static { v${sites.page} }, $PAGE_HOOK")
@@ -175,7 +176,7 @@ internal fun BytecodePatchContext.hookFriendList(sites: FriendListSites) {
 }
 
 /** Fills in the extension's names for the section's own-list and empty-search flags. */
-internal fun BytecodePatchContext.fillFriendListFields(sites: FriendListSites) {
+internal fun fillFriendListFields(sites: FriendListSites) {
     val extension = mutableClassDefBy(FRIEND_LIST)
     fun stub(name: String) = extension.methods.singleOrNull {
         it.name == name && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
@@ -197,7 +198,7 @@ val friendListPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val sites = findFriendListSites()
         requireStatusMethod("friendList")
         fillFriendListFields(sites)

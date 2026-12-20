@@ -5,8 +5,8 @@
 package app.morphe.patches.facebook.profile
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.confirm.methodsHolding
 import app.morphe.patches.facebook.feed.holdsString
@@ -56,7 +56,7 @@ internal fun isAttributeMapBuilder(method: Method): Boolean =
         holdsString(method, GQL_ATTRIBUTE_ERROR) && holdsString(method, GQL_PARSER)
 
 /** The one attribute map builder in the app. */
-internal fun BytecodePatchContext.attributeMapBuilder(): Method {
+internal fun attributeMapBuilder(): Method {
     val found = methodsHolding(GQL_ATTRIBUTE_ERROR).filter(::isAttributeMapBuilder)
     return found.singleOrNull() ?: throw PatchException(
         "$PROFILE_NOTES_PATCH: expected one static method answering a Map and holding \"$GQL_ATTRIBUTE_ERROR\" " +
@@ -78,7 +78,7 @@ internal fun MutableMethod.reportAttributes() {
 }
 
 /** Lets the extension read the actions of the buttons at the top of profiles and Pages. */
-internal fun BytecodePatchContext.hideProfileButtons() {
+internal fun hideProfileButtons() {
     val builder = attributeMapBuilder()
     mutableClassDefBy(builder.definingClass).methods.single {
         it.name == builder.name && it.returnType == builder.returnType &&

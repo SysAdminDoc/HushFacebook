@@ -100,7 +100,7 @@ class ProfileNotesFixtureTest {
 
                 val context = PatchContexts.of(nodes)
                 assertEquals("$name: every node class given BloksNode", nodes.map { it.type }.toSet(),
-                    context.giveBloksNodesFacts().toSet())
+                    giveBloksNodesFacts().toSet())
                 for (node in nodes) {
                     val patched = context.mutableClassDefBy(node.type)
                     val where = "$name: ${node.type}"

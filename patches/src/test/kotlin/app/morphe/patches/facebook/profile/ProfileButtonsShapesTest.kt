@@ -77,13 +77,13 @@ class ProfileButtonsShapesTest {
 
     @Test
     fun `exactly one builder is hooked`() {
-        assertEquals("build", PatchContexts.of(listOf(classOf(method()))).attributeMapBuilder().name)
+        assertEquals("build", PatchContexts.of(listOf(classOf(method()))).run { attributeMapBuilder() }.name)
         for (classes in listOf(
             listOf(classOf(method(strings = listOf(GQL_ATTRIBUTE_ERROR)))),
             listOf(classOf(method()), classOf(method(), type = "Lcom/example/Other;")),
         )) {
             try {
-                PatchContexts.of(classes).attributeMapBuilder()
+                PatchContexts.of(classes).run { attributeMapBuilder() }
                 fail("${classes.size} classes: picked a builder")
             } catch (expected: PatchException) {
                 assertTrue(expected.message, expected.message!!.contains(GQL_ATTRIBUTE_ERROR))

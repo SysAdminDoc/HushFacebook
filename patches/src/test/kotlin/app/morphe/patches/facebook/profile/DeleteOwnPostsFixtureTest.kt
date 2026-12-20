@@ -94,7 +94,7 @@ class DeleteOwnPostsFixtureTest {
                 val story = FixtureDex.classes(bundle, setOf(GRAPHQL_STORY)).getValue(GRAPHQL_STORY)
 
                 assertThrows("$name: a build without the helper must refuse the patch", PatchException::class.java) {
-                    PatchContexts.of(lookups).findDeleteStoryAnchors()
+                    PatchContexts.of(lookups).run { findDeleteStoryAnchors() }
                 }
 
                 val context = PatchContexts.of(

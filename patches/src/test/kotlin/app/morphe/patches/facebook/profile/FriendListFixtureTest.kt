@@ -77,7 +77,7 @@ class FriendListFixtureTest {
                 assertTrue("$name: nothing names \"$ALL_FRIENDS_SECTION\"", holders.isNotEmpty())
                 val paginable = FixtureDex.classes(bundle, setOf(PAGINABLE_LIST)).getValue(PAGINABLE_LIST)
                 val context = PatchContexts.of(holders + paginable)
-                val sites = context.findFriendListSites()
+                val sites = findFriendListSites()
                 val where = "$name ${sites.event.definingClass}->${sites.event.name}"
                 val stock = sites.event.body()
                 val lists = setOf(PAGINABLE_LIST, paginable.superclass)
@@ -103,10 +103,10 @@ class FriendListFixtureTest {
                 assertTrue("$where: and it's neither of the two", filters.none { it == sites.ownField || it == sites.noSearchField })
 
                 assertThrows("$name: a build with no such section must refuse the patch", PatchException::class.java) {
-                    PatchContexts.of(emptyList()).findFriendListSites()
+                    PatchContexts.of(emptyList()).run { findFriendListSites() }
                 }
 
-                context.hookFriendList(sites)
+                PatchContexts.within(context) { hookFriendList(sites) }
                 val after = context.mutableClassDefBy(sites.event.definingClass).methods.single {
                     it.name == sites.event.name && it.returnType == sites.event.returnType && it.shape() == sites.event.shape()
                 }.body()

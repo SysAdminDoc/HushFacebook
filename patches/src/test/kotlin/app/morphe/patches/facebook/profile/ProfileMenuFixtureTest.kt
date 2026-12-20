@@ -97,7 +97,7 @@ class ProfileMenuFixtureTest {
                 val name = bundle.name
                 val classes = slice(bundle)
                 val context = contextOf(classes)
-                val route = context.profileMenuRoute()
+                val route = profileMenuRoute()
                 val method = route.method
                 val before = method.implementation!!.instructions.toList()
 
@@ -130,7 +130,7 @@ class ProfileMenuFixtureTest {
                     assertTrue("$name: $it takes something", it.parameterTypes.isEmpty())
                 }
 
-                context.hideProfileMenuRows()
+                hideProfileMenuRows()
 
                 val after = context.patched(method)
                 assertEquals("$name: Facebook's code grew or shrank", before.size, after.size)
@@ -182,7 +182,7 @@ class ProfileMenuFixtureTest {
                 val gone = holding(bundle, PROFILE_MENU_SPEC).map { it.type }.toSet()
                 val context = contextOf(slice(bundle).filterNot { it.type in gone })
                 try {
-                    context.hideProfileMenuRows()
+                    hideProfileMenuRows()
                     fail("$name: a build without the profile menu section was patched")
                 } catch (expected: PatchException) {
                     assertTrue("$name: ${expected.message}", expected.message!!.contains(PROFILE_MENU_SPEC))

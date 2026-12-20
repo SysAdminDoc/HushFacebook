@@ -5,8 +5,8 @@
 package app.morphe.patches.facebook.profile
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -19,7 +19,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -78,7 +77,7 @@ val hideProfileNotesPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch, bloksNodeFactsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("profileNotes")
         val getters = childGetters(bloksNodes())
         getters.forEach { getter ->
@@ -118,7 +117,7 @@ private fun signature(method: Method): String =
  * The Bloks node classes. 584 has two: the node the interpreter builds and edits, and a lighter
  * one it reads straight from a parsed layout. Both hand out the same children.
  */
-internal fun BytecodePatchContext.bloksNodes(): List<ClassDef> {
+internal fun bloksNodes(): List<ClassDef> {
     val found = mutableListOf<ClassDef>()
     // By the SparseArray field's type, which the index keeps for declarations too (#216).
     classDefForEachReferencing(types = listOf(SPARSE_ARRAY)) { classDef ->

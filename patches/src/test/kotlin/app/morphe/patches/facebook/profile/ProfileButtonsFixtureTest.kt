@@ -65,7 +65,7 @@ class ProfileButtonsFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
                 val context = PatchContexts.of(holders(bundle))
-                val builder = context.attributeMapBuilder()
+                val builder = attributeMapBuilder()
                 // Positive controls: the builder is the parser's, static, answering the map, taking
                 // the attribute list and the two functions that name an attribute and its type.
                 assertTrue("$name: the builder isn't static", AccessFlags.STATIC.isSet(builder.accessFlags))
@@ -77,7 +77,7 @@ class ProfileButtonsFixtureTest {
                     before.any { it.opcode == Opcode.CONST_STRING && it.reference() == GQL_PARSER })
                 val returns = before.indices.filter { before[it].opcode == Opcode.RETURN_OBJECT }
                 assertTrue("$name: the builder never returns", returns.isNotEmpty())
-                context.hideProfileButtons()
+                hideProfileButtons()
                 val implementation = context.patched(builder)
                 val after = implementation.instructions.toList()
                 assertEquals("$name: the hook isn't one call per return", before.size + returns.size, after.size)
@@ -116,7 +116,7 @@ class ProfileButtonsFixtureTest {
                 val others = FixtureDex.classesHolding(bundle, GQL_PARSER).filterNot { it.type in gone }.distinctBy { it.type }
                 val context = PatchContexts.of(others)
                 try {
-                    context.hideProfileButtons()
+                    hideProfileButtons()
                     fail("$name: a build without the GraphQL attribute parser was patched")
                 } catch (expected: PatchException) {
                     assertTrue("$name: ${expected.message}", expected.message!!.contains(GQL_ATTRIBUTE_ERROR))

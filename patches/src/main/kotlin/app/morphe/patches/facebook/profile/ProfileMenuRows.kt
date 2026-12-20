@@ -5,10 +5,11 @@
 package app.morphe.patches.facebook.profile
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.confirm.methodsHolding
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -84,7 +85,7 @@ internal data class ProfileMenuRoute(
 )
 
 /** The menu's build and how it reads a row's type, found and checked before anything changes. */
-internal fun BytecodePatchContext.profileMenuRoute(): ProfileMenuRoute {
+internal fun profileMenuRoute(): ProfileMenuRoute {
     val sections = methodsHolding(PROFILE_MENU_SPEC).map { it.definingClass }.toSet()
     val found = methodsHolding(PROFILE_MENU_SECTION).filter { it.definingClass in sections }
     val method = found.singleOrNull()
@@ -160,7 +161,7 @@ internal fun BytecodePatchContext.profileMenuRoute(): ProfileMenuRoute {
  * Fills ProfileMenu's type stub with [route]: a row answers its type through the reader, a
  * category's item through its getter first, and anything else, or a null on the way, answers null.
  */
-internal fun BytecodePatchContext.fillProfileMenuStub(route: ProfileMenuRoute) {
+internal fun fillProfileMenuStub(route: ProfileMenuRoute) {
     val extension = mutableClassDefBy(PROFILE_MENU)
     val stubbed = extension.methods.singleOrNull { it.name == PROFILE_MENU_TYPE_OF && AccessFlags.STATIC.isSet(it.accessFlags) }
         ?: refuseMenu("$PROFILE_MENU has no static $PROFILE_MENU_TYPE_OF")
@@ -185,7 +186,7 @@ internal fun BytecodePatchContext.fillProfileMenuStub(route: ProfileMenuRoute) {
     }
     if (!extension.methods.remove(stubbed)) refuseMenu("$PROFILE_MENU->$PROFILE_MENU_TYPE_OF couldn't be replaced")
     extension.methods.add(method)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             instance-of v0, p0, $row
@@ -208,7 +209,7 @@ internal fun BytecodePatchContext.fillProfileMenuStub(route: ProfileMenuRoute) {
  * helper on the section's class, and fills the type stub. Everything is found first, so a build
  * missing any of it refuses before any code changes.
  */
-internal fun BytecodePatchContext.hideProfileMenuRows() {
+internal fun hideProfileMenuRows() {
     val route = profileMenuRoute()
     val owner = mutableClassDefBy(route.method.definingClass)
     val builder = route.setter.definingClass

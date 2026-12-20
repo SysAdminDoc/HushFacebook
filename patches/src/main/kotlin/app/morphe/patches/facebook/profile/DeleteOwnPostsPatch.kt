@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.profile
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.ads.sponsoredprofile.mutableRender
@@ -24,7 +26,6 @@ import app.morphe.patches.facebook.misc.resignedtrust.sessionLookup
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.notifications.madeFromNothing
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -84,7 +85,7 @@ internal fun isDeleteStory(method: Method): Boolean =
         holdsString(method, DELETE_STORY_HELPER)
 
 /** Whether [type] is, extends or implements one of [FUTURES], as far as this app's classes say. */
-private fun BytecodePatchContext.answersAFuture(type: String): Boolean {
+private fun answersAFuture(type: String): Boolean {
     val seen = mutableSetOf<String>()
     val pending = ArrayDeque(listOf(type))
     while (pending.isNotEmpty()) {
@@ -102,7 +103,7 @@ private fun BytecodePatchContext.answersAFuture(type: String): Boolean {
  * The helper Facebook's post menu Delete runs: the one class with a delete ([isDeleteStory]) that
  * can be made from nothing, whose delete answers a future. Changes nothing.
  */
-internal fun BytecodePatchContext.findDeleteStoryAnchors(): DeleteStoryAnchors {
+internal fun findDeleteStoryAnchors(): DeleteStoryAnchors {
     val found = classDefByStrings(DELETE_STORY_HELPER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter(::isDeleteStory).map { classDef to it } }
@@ -121,7 +122,7 @@ internal fun BytecodePatchContext.findDeleteStoryAnchors(): DeleteStoryAnchors {
  * Fills OwnPosts' stubs. Each uses only its parameter registers: the delete stub builds the helper
  * in its spare parameter, since its empty body has no local to borrow.
  */
-internal fun BytecodePatchContext.fillOwnPosts(anchors: DeleteStoryAnchors) {
+internal fun fillOwnPosts(anchors: DeleteStoryAnchors) {
     val extension = mutableClassDefBy(OWN_POSTS)
     fun stub(name: String, parameters: List<String>, answer: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == answer && AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -168,7 +169,7 @@ val deleteOwnPostsPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val anchors = findDeleteStoryAnchors()
         val story = timelineStory()
         requireStatusMethod("deleteOwnPosts")

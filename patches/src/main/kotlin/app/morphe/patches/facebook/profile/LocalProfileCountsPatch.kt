@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.profile
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -17,7 +18,6 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -62,7 +62,7 @@ val localProfileCountsPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch, bloksNodeFactsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("localProfileCounts")
         val nodes = bloksNodes()
         val getters = stringGetters(nodes)
@@ -98,7 +98,7 @@ internal fun isScreenCreate(method: Method): Boolean =
         method.name == "onFragmentCreate" && method.parameterTypes.map(Any::toString) == listOf("Landroid/os/Bundle;")
 
 /** The profile screen's `onFragmentCreate(Bundle)`. */
-internal fun BytecodePatchContext.profileScreenCreate(): Method {
+internal fun profileScreenCreate(): Method {
     val classDef = classDefByOrNull(PROFILE_SCREEN)
         ?: throw PatchException("$LOCAL_COUNTS_PATCH: this build has no $PROFILE_SCREEN")
     return classDef.methods.singleOrNull(::isScreenCreate)

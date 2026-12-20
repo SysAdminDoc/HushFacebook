@@ -5,8 +5,8 @@
 package app.morphe.patches.facebook.profile
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
@@ -14,7 +14,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
@@ -43,7 +42,7 @@ internal const val NODE_FACTS_FIELD = "hushfacebookFacts"
 internal val bloksNodeFactsPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         try {
             giveBloksNodesFacts()
         } catch (exception: PatchException) {
@@ -53,7 +52,7 @@ internal val bloksNodeFactsPatch = patch {
 }
 
 /** Adds BloksNode to every Bloks node class; answers their types. */
-internal fun BytecodePatchContext.giveBloksNodesFacts(): List<String> =
+internal fun giveBloksNodesFacts(): List<String> =
     bloksNodes().map { node ->
         mutableClassDefBy(node.type).giveFacts()
         node.type
