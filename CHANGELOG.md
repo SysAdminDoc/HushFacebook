@@ -6,6 +6,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* In Facebook Lite, double tap either side of a video to skip back or ahead. Short videos get a seek bar too. (#92, #451, D#619)
+* Lite can save a video with a direct MP4 link. Hold the left third of the video and tap Download video. (#92, #451, D#619)
 * Turn on Keep story order under Stories to stop new arrivals from pushing the stories you were about to open off to the right. Pull to refresh Home for a fresh order. (#715)
 * To find an older collection when saving a post or reel, turn on Sort saved collections A to Z in Reels and Watch. Facebook can still put a suggestion first. (#715)
 * Under Reels and Watch, `Reel buttons in a row` moves the side buttons above the caption. `Reel buttons in the accent color` colors the icons and counts in either layout. Both start off. (#735)
@@ -69,6 +71,9 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Saved posts can start a row of their own. Swiping follows shorter cards too, and Hide the reaction preview on posts now covers Saved. (#706)
+* Reel buttons can sit in a row and take the accent color even when More options is shorter than the other buttons. (#735)
+* When looking for places to apply a patch, the patcher skips making editable copies of methods it only needs to read.
 * Scrolling back to a post could close a group or take you back to the top of Home. A row that comes back into view now skips a media listener if Facebook has already closed it. (#755)
 * A reel's seek bar now leaves room for the Home gesture and moves up if Facebook adds its tabs after the video opens. (#756)
 * `Hide posts you've already seen` now recognizes a post when Facebook changes its cache ID. It also checks for a watched video in a copied post. Unseen older posts still follow your age filter. (#757, #754)
