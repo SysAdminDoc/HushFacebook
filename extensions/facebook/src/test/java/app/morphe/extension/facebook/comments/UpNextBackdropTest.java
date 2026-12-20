@@ -192,6 +192,37 @@ public class UpNextBackdropTest {
     }
 
     @Test
+    public void aKeptSeekBarCoversTheNextReelEvenWhenUpNextIsHidden() {
+        Settings.HIDE_UP_NEXT.save(true);
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(true);
+        pill.setVisibility(View.GONE);
+        // S22, 590: the list stops 15 dp above the window bottom, but its row
+        // ends 40 dp above it. The next reel starts inside that remaining strip.
+        int kept = sized();
+        assertEquals(40, kept);
+        int end = LIST + 15 - kept;
+        FrameLayout.LayoutParams first = new FrameLayout.LayoutParams(WIDTH, end - 1, Gravity.TOP);
+        first.topMargin = 1;
+        thisReel.setLayoutParams(first);
+        FrameLayout.LayoutParams second = new FrameLayout.LayoutParams(WIDTH, end - 1, Gravity.TOP);
+        second.topMargin = end;
+        nextReel.setLayoutParams(second);
+        Bitmap shot = drawn();
+        assertColour("the video's bottom edge", THIS_REEL, shot.getPixel(5, end - 1));
+        assertColour("the gap under the kept seek bar", Color.BLACK, shot.getPixel(5, end));
+        assertColour("the gap at the bottom", Color.BLACK, shot.getPixel(5, LIST - 1));
+
+        thisReel.setTranslationY(-100);
+        nextReel.setTranslationY(-100);
+        assertColour("the next video sliding into view", NEXT_REEL, drawn().getPixel(5, end - 50));
+        thisReel.setTranslationY(0);
+        nextReel.setTranslationY(0);
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        assertColour("the band no longer kept", NEXT_REEL, drawn().getPixel(5, end));
+    }
+
+    @Test
     public void aReelMidSwipeLetsTheNextOneSlideIn() {
         pill.setVisibility(View.GONE);
         assertEquals(BAND, sized());

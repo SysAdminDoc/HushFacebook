@@ -278,8 +278,8 @@ public final class CommentSheetOptions {
     /** Counted each time that video keeps the band for UP NEXT and a little more, so the kept time clears the caption (#585). */
     static final String TIME_OVER_UP_NEXT = "Video lifted its caption over the reel's time beside Up next";
 
-    /** Counted each time a Shorts viewer's list gets black under its reels in the band Up next keeps (#585). */
-    static final String UP_NEXT_BACKDROP = "Next reel kept out of Up next's band";
+    /** Counted when the list gets black behind Up next or the kept seek bar (#585). */
+    static final String UP_NEXT_BACKDROP = "Next reel kept out of the bottom band";
 
     /**
      * How much of the band, in dp, a Shorts viewer video and its seek bar both take while a reel's
@@ -1170,7 +1170,7 @@ public final class CommentSheetOptions {
     }
 
     /**
-     * Black under the band the UP NEXT pill keeps in the Shorts viewer, in place of the next reel
+     * Black under the band the UP NEXT pill or the kept seek bar needs, in place of the next reel
      * (#585). The list takes the band off each reel's row once, before any pill shows, and Facebook
      * draws its comment bar over the top of the next row there. With the bar dropped, a reel without
      * the pill showed the next reel in that band above the navigation buttons, and the pill's reel
@@ -1202,7 +1202,7 @@ public final class CommentSheetOptions {
         private static final Map<View, UpNextBackdrop> ON = new WeakHashMap<>();
         private static final AtomicBoolean LOOKING = new AtomicBoolean();
 
-        /** The band, in dp, the list last took off its rows for Up next. */
+        /** The band, in dp, the list last took off its rows. */
         private static volatile int owedDp;
 
         /** The UP NEXT pill's container last shown, held weakly. */
@@ -1222,7 +1222,7 @@ public final class CommentSheetOptions {
 
         /**
          * Called from {@link #shortsVideoBand} as a list in the Shorts viewer takes [dp] off each row
-         * for Up next with the comment bar dropped: the list is looked for on the main thread and
+         * with the comment bar dropped: the list is looked for on the main thread and
          * gets the black once.
          */
         static void owed(int dp) {
@@ -1260,7 +1260,7 @@ public final class CommentSheetOptions {
                 list.getOverlay().add(black);
             }
             HookStatus.counted(FAMILY, UP_NEXT_BACKDROP);
-            Logger.printDebug(() -> "Hide the video comment box: black under the band Up next keeps, up to " + most
+            Logger.printDebug(() -> "Hide the video comment box: black under the bottom band, up to " + most
                     + " px, in a list of " + list.getHeight());
             return true;
         }
@@ -1316,7 +1316,7 @@ public final class CommentSheetOptions {
             try {
                 View view = list.get();
                 if (!(view instanceof ViewGroup) || !Utils.settingsReady() || Setting.isPaused()
-                        || !Settings.HIDE_VIDEO_COMMENT_COMPOSER.get() || Settings.HIDE_UP_NEXT.get()) {
+                        || !Settings.HIDE_VIDEO_COMMENT_COMPOSER.get() || (!barRoomKept() && !bandKeptForUpNext())) {
                     return;
                 }
                 if (band((ViewGroup) view, mostPx, band, pill.get())) canvas.drawRect(band, paint);
@@ -1427,7 +1427,7 @@ public final class CommentSheetOptions {
      * a video tapped in Home opens in the main screen: {@link #shortsSeekBarBand} leaves its seek bar
      * in Facebook's band, and on some phones its caption and side buttons follow the video's bottom,
      * so a video given the band took them down onto the seek bar (#469). A band kept for Up next
-     * alone owes the list its black backdrop ({@link UpNextBackdrop}), so the next reel Facebook
+     * or the seek bar needs a black backdrop ({@link UpNextBackdrop}), so the next reel Facebook
      * draws there with its comment bar gone doesn't show under a reel at rest (#585).
      */
     public static int shortsVideoBand(int band, @Nullable Object config) {
@@ -1458,6 +1458,8 @@ public final class CommentSheetOptions {
                 HookStatus.counted(FAMILY, TIME_ROOM);
                 int kept = timeRoomVideoBand(band);
                 bandLine(VIDEO_LINE, "video band " + band + " dp, " + kept + " kept for the seek bar (in front " + screenInFront + ")");
+                // Even with Up next hidden, 590 draws the following row in this space (#585).
+                if (kept > 0) UpNextBackdrop.owed(kept);
                 return kept;
             }
             HookStatus.counted(FAMILY, FULL_HEIGHT);
