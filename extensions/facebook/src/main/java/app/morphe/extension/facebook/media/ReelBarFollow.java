@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.facebook.navigation.ReelDetailsLift;
+import app.morphe.extension.facebook.navigation.TabBarScrollAway;
 import app.morphe.extension.facebook.navigation.TranslucentBars;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -223,7 +224,8 @@ final class ReelBarFollow {
                 && PAGE.equals(child.getClass().getName())
                 && child.getWidth() > 0
                 && child.getWidth() == group.getWidth()
-                && child.getHeight() == group.getHeight();
+                && (child.getHeight() == group.getHeight()
+                || TabBarScrollAway.fillsReelsListAboveNavigation(group, child.getHeight()));
     }
 
     @Nullable

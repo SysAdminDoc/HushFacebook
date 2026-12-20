@@ -706,6 +706,13 @@ public final class TabBarScrollAway {
         return id != 0 && view.getId() == id;
     }
 
+    /** With tabs at the top, a full reel can stop at Home while its list extends behind it. */
+    public static boolean fillsReelsListAboveNavigation(View list, int height) {
+        if (height <= 0 || height >= list.getHeight() || !isReelsList(list)) return false;
+        int inside = list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
+        return height == inside - pastNavigationBar(list);
+    }
+
     /** The Reels list last found, held weakly, so each row doesn't search the main screen again. */
     static volatile WeakReference<View> reelsList = new WeakReference<>(null);
 

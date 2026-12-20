@@ -36,6 +36,7 @@ import org.robolectric.annotation.Config;
 import java.time.Duration;
 
 import app.morphe.extension.facebook.navigation.ReelDetailsLift;
+import app.morphe.extension.facebook.navigation.ReelsTabForTests;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -102,6 +103,7 @@ public class ReelBarFollowTest {
         Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
         ProgressBar.forgetHandOversForTests();
         ReelBarFollow.resetForTests();
+        ReelsTabForTests.identifyList(0, null);
         HookStatus.clear();
     }
 
@@ -484,6 +486,37 @@ public class ReelBarFollowTest {
         tabBar.setAlpha(1f);
         frame();
         assertTrue("it rises once the tabs show", host.getTranslationY() < 0f);
+    }
+
+    @Test
+    public void thePageEndsAtHomeWhileTheListContinuesBehindIt() {
+        addTabBar(0);
+        int end = PAGE_HEIGHT - 42;
+        navigationStripFrom(end);
+        pager.setId(0x7f0a1234);
+        ReelsTabForTests.identifyList(pager.getId(), ReelBarFollow.insetsForTests);
+        leaving.layout(0, 0, 1080, end);
+        coming.layout(0, end, 1080, end * 2);
+
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(-liftOver(end), host.getTranslationY(), 0f);
+        drag(-320);
+        assertEquals(-320 - liftOver(end), host.getTranslationY(), 0f);
+        drag(320);
+        assertEquals(-liftOver(end), host.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void aFeedRowEndingAtTheNavigationBarIsStillNotAReel() {
+        int end = PAGE_HEIGHT - 42;
+        navigationStripFrom(end);
+        ReelsTabForTests.identifyList(0x7f0a1234, ReelBarFollow.insetsForTests);
+        leaving.layout(0, 0, 1080, end);
+        coming.layout(0, end, 1080, end * 2);
+        ReelBarFollow.updated(label);
+        drag(-320);
+        assertEquals(0f, host.getTranslationY(), 0f);
     }
 
     @Test

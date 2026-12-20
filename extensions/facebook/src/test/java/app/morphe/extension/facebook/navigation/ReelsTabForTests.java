@@ -18,6 +18,11 @@ public final class ReelsTabForTests {
     private ReelsTabForTests() {
     }
 
+    public static void identifyList(int id, android.view.WindowInsets insets) {
+        TabBarScrollAway.listIdForTests = id;
+        TabBarScrollAway.listInsetsForTests = insets;
+    }
+
     /** Says the patch is in the build, or with null, asks SettingsStatus again. */
     public static void inBuild(Boolean inBuild) {
         ReelsTab.inBuildForTests = inBuild;
