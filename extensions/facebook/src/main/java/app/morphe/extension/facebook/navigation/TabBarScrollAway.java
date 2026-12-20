@@ -532,6 +532,16 @@ public final class TabBarScrollAway {
         IntegerSetting rowMade = wide ? Stored.WIDE_ROW_MADE : Stored.ROW_MADE;
         IntegerSetting listSeen = wide ? Stored.WIDE_LIST_HEIGHT : Stored.LIST_HEIGHT;
         IntegerSetting setupSeen = wide ? Stored.WIDE_ROW_SETUP : Stored.ROW_SETUP;
+        // A row can fit the window and still run behind a visible status bar on a tablet.
+        // Never shrink it to a passing list height while the tabs move into place.
+        if (wide && window >= height && height > 0 && !turnedForFullScreen()) {
+            int expected = heightBeforeLayout(window, tabsOnTop, under);
+            if (expected > 0 && height > expected && (list <= 0 || list == expected)) {
+                HookStatus.bound(FAMILY, "Reels row under the top bar");
+                HookStatus.counted(FAMILY, REEL_ROW_TURNED);
+                return expected;
+            }
+        }
         if (list <= 0 && window > 0 && height > window && wide && !turnedForFullScreen()) {
             // #680: a tablet held on its side makes rows ahead with the height worked out upright,
             // before its list is laid out, and those ran far past the bottom of the screen. The

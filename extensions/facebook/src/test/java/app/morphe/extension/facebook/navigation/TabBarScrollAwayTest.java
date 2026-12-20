@@ -1531,6 +1531,9 @@ public class TabBarScrollAwayTest {
             onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
             TabBarScrollAway.listInsetsForTests = statusAndNavigationBars(60, true, 30);
             assertEquals(1540, TabBarScrollAway.rowFor(2147, -1, 0, 1600));
+            assertEquals(1540, TabBarScrollAway.rowFor(1600, -1, 0, 1600));
+            assertEquals(1540, TabBarScrollAway.rowFor(1570, -1, 0, 1600));
+            assertEquals(1540, TabBarScrollAway.rowFor(1600, -1, 1540, 1600));
             assertEquals(1540, TabBarScrollAway.rowFor(2147, -1, 1540, 1600));
             TabBarScrollAway.listInsetsForTests = statusAndNavigationBars(60, false, 30);
             assertEquals(1600, TabBarScrollAway.rowFor(2147, -1, 0, 1600));
