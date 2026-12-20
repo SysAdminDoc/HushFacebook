@@ -34,6 +34,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.readOnly
 import app.morphe.util.superclassChain
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.Opcode
@@ -188,6 +189,7 @@ internal fun equalityChecks(): (MethodReference) -> Boolean {
  * whether that typeface is the phone's default, which is what Facebook means by it.
  */
 internal fun MutableMethod.sendDefaultReads(isEquality: (MethodReference) -> Boolean): Int {
+    if (readOnly().implementation?.instructions?.any { defaultRead(it) != null } != true) return 0
     val sites = (implementation ?: return 0).instructions.withIndex()
         .mapNotNull { (index, instruction) -> defaultRead(instruction)?.let { Triple(index, instruction, it) } }
         .filterNot { (index, _, read) -> read in DEFAULT_TYPEFACES && onlyCompared(index, isEquality) }

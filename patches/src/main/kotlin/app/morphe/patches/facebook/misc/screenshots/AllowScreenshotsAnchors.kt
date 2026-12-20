@@ -9,6 +9,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -73,6 +74,7 @@ internal fun setsWindowFlags(method: Method): Boolean =
  * a jump to the write, or a try block's edge on it, still reaches the extension first.
  */
 internal fun MutableMethod.allowScreenshots(): Int {
+    if (!setsWindowFlags(readOnly())) return 0
     val sites = (implementation ?: return 0).instructions.withIndex()
         .filter { (_, instruction) -> ownWindowCall(instruction) != null || writesLayoutFlags(instruction) }
         .toList()

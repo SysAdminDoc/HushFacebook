@@ -10,12 +10,19 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.isStringTable
+import app.morphe.patches.facebook.font.DEFAULT_FROM_STYLE
+import app.morphe.patches.facebook.font.OWN_DEFAULT_FROM_STYLE
+import app.morphe.patches.facebook.font.sendDefaultReads
 import app.morphe.patches.facebook.layout.theme.darkBranchLiterals
 import app.morphe.patches.facebook.media.progressbar.scrubberSeekBar
+import app.morphe.patches.facebook.misc.screenshots.ADD_FLAGS
+import app.morphe.patches.facebook.misc.screenshots.WINDOW
+import app.morphe.patches.facebook.misc.screenshots.allowScreenshots
 import app.morphe.patches.facebook.navigation.bottomtabbar.isSearchTabBuilder
 import app.morphe.patches.facebook.reels.callsBuilder
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -43,6 +50,28 @@ class ReadOnlyMethodsTest {
             null,
         ),
     )
+
+    @Test
+    fun `the font hook leaves unrelated bodies alone and sees a newly added default read`() {
+        val method = MutableMethod(stock)
+        assertEquals(0, method.sendDefaultReads { false })
+        assertEquals(false, bodyIsBuilt(method))
+
+        method.addInstruction(1, "invoke-static { v0 }, $DEFAULT_FROM_STYLE")
+        assertEquals(1, method.sendDefaultReads { false })
+        assertEquals(OWN_DEFAULT_FROM_STYLE, (method.implementation!!.instructions[1] as ReferenceInstruction).reference.toString())
+    }
+
+    @Test
+    fun `the screenshot hook leaves unrelated bodies alone and sees a newly added flag call`() {
+        val method = MutableMethod(stock)
+        assertEquals(0, method.allowScreenshots())
+        assertEquals(false, bodyIsBuilt(method))
+
+        method.addInstruction(1, "invoke-virtual { v1, v0 }, $WINDOW->addFlags(I)V")
+        assertEquals(1, method.allowScreenshots())
+        assertEquals(ADD_FLAGS, (method.implementation!!.instructions[1] as ReferenceInstruction).reference.toString())
+    }
 
     @Test
     fun `checking a static helper for feed strings leaves its body alone`() {
