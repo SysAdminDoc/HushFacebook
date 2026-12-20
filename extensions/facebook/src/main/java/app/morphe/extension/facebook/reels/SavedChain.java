@@ -9,6 +9,7 @@ import android.app.Application;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Handler;
@@ -2096,6 +2097,10 @@ public final class SavedChain {
     /** A same-width list child may be a control. Only follow the same card and hit
      * surface we saw under the original press, including on a recycled row. */
     private static boolean tapTarget(ViewGroup list, View tile, Card card) {
+        for (View part = tile; part != null; part = part.getParent() instanceof View ? (View) part.getParent() : null) {
+            if (part.getScaleX() != 1f || part.getScaleY() != 1f || part.getRotation() != 0f
+                    || part.getRotationX() != 0f || part.getRotationY() != 0f || part.getAlpha() <= 0f) return false;
+        }
         return tile.getParent() == list && tile.getClass() == card.tileClass
                 && card.hitClass != null && hitClass(tile) == card.hitClass;
     }
@@ -2123,8 +2128,18 @@ public final class SavedChain {
             for (int i = 0; i < group.getChildCount(); i++) {
                 View child = group.getChildAt(i);
                 if (child.getVisibility() != View.VISIBLE) continue;
-                float dx = x + group.getScrollX() - child.getX();
-                float dy = y + group.getScrollY() - child.getY();
+                float dx = x + group.getScrollX() - child.getLeft();
+                float dy = y + group.getScrollY() - child.getTop();
+                // Android maps the press through the child's inverse transform before
+                // testing its bounds. A scaled control can cover a neighboring tile.
+                if (!child.getMatrix().isIdentity()) {
+                    Matrix inverse = new Matrix();
+                    if (!child.getMatrix().invert(inverse)) return null;
+                    float[] point = {dx, dy};
+                    inverse.mapPoints(point);
+                    dx = point[0];
+                    dy = point[1];
+                }
                 if (dx < 0 || dy < 0 || dx >= child.getWidth() || dy >= child.getHeight()) continue;
                 Class<?> inside = hitClass(child, dx, dy, tile);
                 if (inside == null) return null;

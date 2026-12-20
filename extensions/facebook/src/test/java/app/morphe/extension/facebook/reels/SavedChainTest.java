@@ -9,6 +9,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -1470,6 +1471,44 @@ public class SavedChainTest {
         inner.layout(0, 0, CARD_W, CARD_H);
         button.layout(0, 0, CARD_W, CARD_H);
         assertNull("the known tile is now an action", SavedChain.nextTile(page.list, pressed));
+    }
+
+    @Test
+    public void aScaledControlCanCoverTheTapFromOutsideItsLayoutBounds() {
+        openSaved(2, true);
+        press(0);
+        openViewer(SAVED);
+        SavedChain.Card pressed = SavedChain.chainForTests().card;
+        FrameLayout tile = (FrameLayout) card(1);
+        assertSame(tile, SavedChain.nextTile(page.list, pressed));
+        android.widget.Button control = new android.widget.Button(page);
+        control.setClickable(true);
+        tile.addView(control);
+        control.layout(CARD_W * 3 / 5, 0, CARD_W, CARD_H);
+        control.setPivotX(control.getWidth() / 2f);
+        control.setScaleX(2f);
+        assertNull("scaled control covers the tap", SavedChain.nextTile(page.list, pressed));
+    }
+
+    @Test
+    public void aChoiceListAndAnInvisiblePostBarCannotStartSwiping() {
+        openSaved(2, true);
+        android.widget.LinearLayout choices = new android.widget.LinearLayout(page);
+        choices.setOrientation(android.widget.LinearLayout.VERTICAL);
+        for (String label : new String[]{"Like, checkbox", "Share, checkbox"}) {
+            View action = new View(page);
+            action.setContentDescription(label);
+            action.setClickable(true);
+            choices.addView(action, 90, 50);
+        }
+        choices.measure(View.MeasureSpec.makeMeasureSpec(90, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY));
+        choices.layout(0, 0, 90, 100);
+        assertFalse(SavedCards.postActions(choices));
+        choices.setAlpha(0f);
+        choices.getChildAt(0).setContentDescription("Like");
+        choices.getChildAt(1).setContentDescription("Share");
+        assertFalse(SavedCards.postActions(choices));
     }
 
     @Test

@@ -77,16 +77,22 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
 
     /** A full-sized dialog can also be a picker. A post has its own row of actions. */
     static boolean postActions(View view) {
-        if (!(view instanceof ViewGroup) || view.getVisibility() != View.VISIBLE) return false;
+        if (!(view instanceof ViewGroup) || view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0f) return false;
         ViewGroup group = (ViewGroup) view;
         int actions = 0;
+        float actionY = 0f;
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
-            if (child.getVisibility() != View.VISIBLE) continue;
+            if (child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0f) continue;
             if (child.isClickable() && child.isEnabled()) {
                 String label = SavedChain.labelOf(child);
                 if (label == null || label.length() > 80) continue;
-                String name = label.split(",", 2)[0].trim();
+                // A settings picker may also say Like and Share. Only accept a visible
+                // horizontal action bar, never checkboxes or stacked menu choices.
+                if (child instanceof android.widget.Checkable || child.getHeight() <= 0 || child.getWidth() <= 0) continue;
+                float y = child.getY() + child.getHeight() / 2f;
+                if (actions != 0 && Math.abs(y - actionY) >= child.getHeight() / 2f) continue;
+                String name = label.trim();
                 if ("Like".equalsIgnoreCase(name) || L10n.t(view.getContext(), "Like").equalsIgnoreCase(name)) {
                     actions |= 1;
                 } else if ("Share".equalsIgnoreCase(name) || L10n.t(view.getContext(), "Share").equalsIgnoreCase(name)) {
@@ -94,6 +100,7 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
                 } else if ("Comment".equalsIgnoreCase(name)) {
                     actions |= 4;
                 }
+                if (actions != 0) actionY = y;
                 if (Integer.bitCount(actions) >= 2) return true;
             } else if (postActions(child)) {
                 return true;
