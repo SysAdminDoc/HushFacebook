@@ -81,6 +81,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With View-only comments on, holding a comment now leaves just the available copy, share and download options. Turn it off to get the moderation options back.
 * Plain post text now uses the regular feed size on short posts and posts with a custom background.
 * Hiding the comment box now lets Facebook place the seek bar for that video. The 2x hint moves down too. Videos with a reply box keep their space. (#375)
 * The clock and thumb keep moving after you seek on a reel you swiped to in Search. (#575)

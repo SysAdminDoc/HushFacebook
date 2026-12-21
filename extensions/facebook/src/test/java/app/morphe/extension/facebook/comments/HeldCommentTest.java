@@ -20,6 +20,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.util.ReflectionHelpers;
+
+import java.util.Map;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -89,18 +92,23 @@ public class HeldCommentTest {
     }
 
     @Test
-    public void aReadOnlyCommentStillOffersReportingUnlessExplicitlyHidden() {
+    public void standaloneSwitchesStillOfferReportingUnlessExplicitlyHidden() {
         Settings.HIDE_HELD_COMMENT_COPY.save(true);
         Settings.HIDE_HELD_COMMENT_REACTIONS.save(true);
         Settings.HIDE_HELD_COMMENT_REPLY.save(true);
         Settings.HIDE_HELD_COMMENT_HIDE.save(true);
         Settings.HIDE_HELD_COMMENT_SHARE.save(true);
         Settings.HIDE_HELD_COMMENT_EDIT_HISTORY.save(true);
-        Settings.VIEW_ONLY_COMMENTS.save(true);
+        Settings.VIEW_ONLY_COMMENTS.save(false);
         for (Kind kind : new Kind[]{Kind.FIND_SUPPORT, Kind.REPORT, Kind.REPORT_TO_ADMIN}) {
             assertFalse(HeldComment.dropsOption(kind));
         }
         assertTrue(HeldComment.dropsOption(Kind.REPLY));
+        Settings.HIDE_HELD_COMMENT_REPORT.save(true);
+        assertTrue(HeldComment.dropsOption(Kind.FIND_SUPPORT));
+        Settings.VIEW_ONLY_COMMENTS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("", dropped());
     }
 
     @Test
@@ -128,14 +136,13 @@ public class HeldCommentTest {
     }
 
     /**
-     * View-only comments (#694): a held comment offers no reactions and no Reply, on the glimpse and on
-     * the older sheet alike, while Copy, Share, Report, Hide comment and the rest stay. Off or paused,
-     * the held comment is Facebook's.
+     * View-only comments (#694) keeps just Copy, Share and media saves on a held comment.
+     * Off or paused, the held comment is Facebook's.
      */
     @Test
     public void viewOnlyCommentsTakeTheReactionsAndReplyAndKeepCopyAndShare() {
         Settings.VIEW_ONLY_COMMENTS.save(true);
-        assertEquals("REPLY", dropped());
+        assertEquals("FIND_SUPPORT REPLY REPORT_TO_ADMIN PIN HIDE DELETE EDIT REPORT", dropped());
         Object reactions = new Object();
         assertNull("the reactions stayed", HeldComment.reactions(reactions));
         assertTrue("the older sheet's reactions stayed", HeldComment.dropsSheetReactions());
@@ -154,8 +161,78 @@ public class HeldCommentTest {
         PauseForTests.resume();
     }
 
+    private enum OtherKind { UNPIN, UNHIDE, BLOCK, REMOVE, DECLINED }
+
+    @Test
+    public void viewOnlyRespectsExplicitCopyAndShareSwitches() {
+        Settings.VIEW_ONLY_COMMENTS.save(true);
+        for (OtherKind kind : OtherKind.values()) assertTrue(kind.name(), HeldComment.dropsOption(kind));
+        Settings.HIDE_HELD_COMMENT_COPY.save(true);
+        assertTrue(HeldComment.dropsOption(Kind.COPY));
+        assertFalse(HeldComment.dropsOption(Kind.SHARE_SHEET));
+        Settings.HIDE_HELD_COMMENT_SHARE.save(true);
+        assertTrue(HeldComment.dropsOption(Kind.SHARE_SHEET));
+        assertTrue(HeldComment.dropsOption(Kind.GROUP_SHARE));
+        assertTrue(HeldComment.leftEmpty());
+        assertFalse(HeldComment.leftEmpty());
+    }
+
+    @Test
+    public void viewOnlyAppliesToTheOlderCommentSheetAlone() {
+        String report = MENU + "commentfrx.CommentFRXBottomSheetMenuPlugin";
+        String share = MENU + "commentsharing.CommentSharingPlugin";
+        String group = MENU + "commentshare.GroupCommentShareBottomSheetMenuPlugin";
+        Settings.VIEW_ONLY_COMMENTS.save(true);
+        assertTrue(HeldComment.dropsSheetPlugin(report));
+        assertTrue(HeldComment.dropsSheetPlugin(MENU + "reporttoadmin.ReportToAdminPlugin"));
+        assertTrue(HeldComment.dropsSheetPlugin(MENU + "pageprivatereply.PagePrivateReplyBottomSheetMenuPlugin"));
+        assertTrue(HeldComment.dropsSheetPlugin(MENU + "viewedithistory.ViewEditHistoryPlugin"));
+        assertFalse(HeldComment.dropsSheetPlugin(share));
+        assertFalse(HeldComment.dropsSheetPlugin(group));
+        assertFalse(HeldComment.dropsSheetPlugin("another.menu.CommentFRXBottomSheetMenuPlugin"));
+        assertFalse(HeldComment.dropsSheetPlugin(null));
+        assertFalse(HeldComment.dropsSheetRow(0));
+        assertFalse(HeldComment.dropsSheetRow(android.R.drawable.ic_menu_edit));
+        assertFalse(rowDrops("fb_ic_photo_outline_24"));
+        assertFalse(rowDrops("fb_ic_copy_outline_24"));
+        assertTrue(rowDrops("fb_ic_feedback_outline_24"));
+        assertTrue(rowDrops("fb_ic_caution_triangle_outline_24"));
+        assertTrue(rowDrops("fb_ic_hide_outline_24"));
+        assertTrue(rowDrops("fb_ic_friend_block_outline_24"));
+        assertTrue(rowDrops("fb_ic_pencil_outline_24"));
+        Settings.HIDE_HELD_COMMENT_SHARE.save(true);
+        Settings.HIDE_HELD_COMMENT_COPY.save(true);
+        assertTrue(rowDrops("fb_ic_copy_outline_24"));
+        assertTrue(HeldComment.dropsSheetPlugin(share));
+        assertTrue(HeldComment.dropsSheetPlugin(group));
+        assertFalse(HeldComment.leftEmpty());
+        Settings.VIEW_ONLY_COMMENTS.save(false);
+        assertFalse(HeldComment.dropsSheetPlugin(report));
+        assertFalse(rowDrops("fb_ic_feedback_outline_24"));
+        Settings.VIEW_ONLY_COMMENTS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(HeldComment.dropsSheetPlugin(report));
+        assertFalse(HeldComment.dropsSheetPlugin(share));
+        assertFalse(rowDrops("fb_ic_hide_outline_24"));
+        assertFalse(rowDrops("fb_ic_copy_outline_24"));
+    }
+
+    // Supply the split APK's resource name to the same row hook the sheet calls.
+    private static boolean rowDrops(String name) {
+        Map<Integer, String> names = ReflectionHelpers.getStaticField(HeldComment.class, "ICON_NAMES");
+        int id = 0x7f0100af;
+        String old = names.put(id, name);
+        try {
+            return HeldComment.dropsSheetRow(id);
+        } finally {
+            if (old == null) names.remove(id);
+            else names.put(id, old);
+        }
+    }
+
     @Test
     public void anythingButANamedKindStays() {
+        Settings.VIEW_ONLY_COMMENTS.save(true);
         Settings.HIDE_HELD_COMMENT_REPLY.save(true);
         assertFalse("a kind that isn't an enum went", HeldComment.dropsOption("REPLY"));
         assertFalse("no kind at all went", HeldComment.dropsOption(null));
@@ -285,6 +362,7 @@ public class HeldCommentTest {
 
     @Test
     public void pausedOrBeforeTheSettingsNothingChanges() {
+        Settings.VIEW_ONLY_COMMENTS.save(true);
         Settings.HIDE_HELD_COMMENT_REPLY.save(true);
         Settings.HIDE_HELD_COMMENT_REACTIONS.save(true);
         Object reactions = new Object();

@@ -23,12 +23,15 @@ import app.morphe.extension.shared.settings.BooleanSetting;
  * over the screen, a row of reactions above it and a list of options under it. Seven switches each
  * take one part away: the reactions, Reply, Copy, Report (Report comment and Report to group
  * admins alike), Hide comment, Share (Share comment and sharing to a group alike) and View edit
- * history. Every other option, Edit and Delete on your own comments among them, stays. With everything a comment offers taken away, holding it does nothing, where
+ * history. View-only comments (#694) keeps just Copy, Share and media saves. The separate Copy and
+ * Share switches can still hide those actions. With nothing left, holding a comment does nothing, where
  * Facebook would open its older comment sheet instead. Some accounts get that older sheet in place
  * of the glimpse, and the same switches take the same rows, and its row of reactions, off it.
  */
 public final class HeldComment {
     private static final String FAMILY = FamilyNames.COMMENT_SHEET_OPTIONS;
+
+    private static final String MENU = "com.facebook.feedback.comments.plugins.commentbottomsheet.commentbottomsheetmenu.";
 
     /** The hooks' names in the family's status line. */
     static final String ROWS = "held comment options";
@@ -72,17 +75,14 @@ public final class HeldComment {
 
     /**
      * The hook, first thing where a held comment's option is added, handed Facebook's name for its
-     * kind. True leaves it out while its switch is on; false adds it, as for any kind no switch
-     * covers. Never throws.
+     * kind. Only removing an option from this menu can trigger its older-sheet fallback.
      */
     public static boolean dropsOption(@Nullable Object kind) {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, ROWS);
             if (!(kind instanceof Enum) || !Utils.settingsReady()) return false;
-            BooleanSetting setting = switchFor(((Enum<?>) kind).name());
-            if (setting == null || !CommentSheetOptions.hides(setting)) return false;
-            HookStatus.counted(FAMILY, OPTION_HIDDEN);
+            if (!drops(((Enum<?>) kind).name())) return false;
             tookSomething();
             return true;
         } catch (Throwable failure) {
@@ -166,7 +166,7 @@ public final class HeldComment {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, SHEET_PLUGINS);
-            return Utils.settingsReady() && drops(pluginKind(plugin));
+            return Utils.settingsReady() && plugin != null && plugin.startsWith(MENU) && drops(pluginKind(plugin));
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, SHEET_PLUGINS, failure);
             return false;
@@ -205,7 +205,11 @@ public final class HeldComment {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, SHEET_ROWS);
-            return Utils.settingsReady() && drops(iconKind(iconName(icon)));
+            if (!Utils.settingsReady()) return false;
+            String name = iconName(icon);
+            // Save photo, Save GIF and Save video all use the sheet's photo icon.
+            if (name == null || !name.startsWith("fb_ic_") || "fb_ic_photo_outline_24".equals(name)) return false;
+            return drops(iconKind(name));
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, SHEET_ROWS, failure);
             return false;
@@ -270,10 +274,12 @@ public final class HeldComment {
         }
     }
 
-    /** Whether the switch covering [kind] is on, counting the option left out when it is. */
+    /** A confirmed held-comment row can have no standalone switch, for example Edit or Pin. */
     private static boolean drops(@Nullable String kind) {
         BooleanSetting setting = switchFor(kind);
-        if (setting == null || !CommentSheetOptions.hides(setting)) return false;
+        boolean readOnly = Settings.VIEW_ONLY_COMMENTS.get() && !"COPY".equals(kind)
+                && !"SHARE_SHEET".equals(kind) && !"GROUP_SHARE".equals(kind);
+        if (!readOnly && (setting == null || !setting.get())) return false;
         HookStatus.counted(FAMILY, OPTION_HIDDEN);
         return true;
     }
