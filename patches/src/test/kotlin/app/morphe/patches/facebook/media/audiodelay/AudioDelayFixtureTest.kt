@@ -15,6 +15,7 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.media.buffer.jumpTargets
 import app.morphe.patches.facebook.media.buffer.sameMethod
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -119,11 +120,46 @@ class AudioDelayFixtureTest {
         classes += FixtureDex.classes(bundle, setOf(hero, init))
         val listener = classes.getValue(hero)
         val request = listener.fields.single { it.name == "mVideoPlayRequest" }.type
+        val service = listener.fields.single { it.name == "mHeroServicePlayer" }.type
         classes += FixtureDex.classes(bundle, renderers(bundle).flatMap { renderer ->
             renderer.fields.map { it.type }
-        }.toSet() + listener.interfaces + request)
+        }.toSet() + listener.interfaces + request + service)
         classes += FixtureDex.classes(bundle, classes.getValue(request).fields.map { it.type }.toSet())
         return classes.values
+    }
+
+    private fun Instruction.field() = (this as ReferenceInstruction).reference as FieldReference
+
+    /** The player can switch requests before the old renderer gets its last clock read. */
+    private fun BytecodePatchContext.capturedOwner(renderer: ClassDef): FieldReference {
+        val original = renderer.methods.single { it.name == "onEnabled" }
+        val enabled = mutable(original).implementation!!
+        val added = enabled.instructions.take(enabled.instructions.size - original.implementation!!.instructions.count())
+        val reads = added.filter { it.opcode == Opcode.IGET_OBJECT }
+        assertEquals("${renderer.type}: renderer, listener, both request paths, source and id", 6, reads.size)
+        assertEquals("this renderer", enabled.registerCount - 3, (reads.first() as TwoRegisterInstruction).registerB)
+        assertEquals(renderer.type, reads.first().field().definingClass)
+        val request = reads[2].field()
+        val service = reads[3].field()
+        assertEquals("mVideoPlayRequest", request.name)
+        assertEquals("mHeroServicePlayer", service.name)
+        val getter = added.single { it.opcode == Opcode.INVOKE_INTERFACE }
+        assertEquals("the renderer listener's player supplies the request",
+            "${service.type}->getVideoPlayRequest()${request.type}", calls(getter).toString())
+        assertEquals(request.type, reads[4].field().definingClass)
+        assertEquals(reads[4].field().type, reads[5].field().definingClass)
+        assertEquals("Ljava/lang/String;", reads.last().field().type)
+        val guarded = enabled.tryBlocks.single()
+        val address = added.takeWhile { it !== getter }.sumOf { it.codeUnits }
+        assertEquals("guard only the service call", address, guarded.startCodeAddress)
+        assertEquals("a detached service cannot keep an old id", listOf(Opcode.CONST_4, Opcode.IPUT_OBJECT),
+            added.takeLast(2).map { it.opcode })
+        assertEquals(0, (added[added.lastIndex - 1] as NarrowLiteralInstruction).narrowLiteral)
+        val stored = added.last().field()
+        val owner = mutableClassDefBy(renderer.type).instanceFields.single { it.name == stored.name }
+        assertTrue(AccessFlags.PRIVATE.isSet(owner.accessFlags))
+        assertEquals("Ljava/lang/String;", owner.type)
+        return stored
     }
 
     @Test
@@ -131,6 +167,7 @@ class AudioDelayFixtureTest {
         val context = PatchContexts.of(playbackClasses(bundle) + ExtensionDex.classDef(SETTINGS_STATUS))
         val reads = renderers(bundle).flatMap { readsOf(bundle, it) }
         audioDelayPatch.execute(context)
+        val owners = renderers(bundle).associate { it.type to context.capturedOwner(it) }
         for (read in reads) {
             val where = "${bundle.name}: ${read.method.definingClass}->${read.method.name}"
             val code = read.method.implementation!!.instructions.toList()
@@ -147,17 +184,12 @@ class AudioDelayFixtureTest {
             val registers = ask as FiveRegisterInstruction
             assertEquals("$where: the ask's registers", listOf(3, unused, read.position, read.position + 1),
                 listOf(registers.registerCount, registers.registerC, registers.registerD, registers.registerE))
-            val fields = hook.filter { it.opcode == Opcode.IGET_OBJECT }
-            assertEquals("$where: dispatcher, listener, request, source, video id", 5, fields.size)
-            assertEquals("$where: starts at this renderer", read.method.implementation!!.registerCount - 1,
-                (fields.first() as TwoRegisterInstruction).registerB)
-            val path = fields.map { (it as ReferenceInstruction).reference as FieldReference }
-            assertEquals(read.method.definingClass, path.first().definingClass)
-            assertEquals("mVideoPlayRequest", path[2].name)
-            assertEquals(path[2].type, path[3].definingClass)
-            assertEquals(path[3].type, path[4].definingClass)
-            assertEquals("Ljava/lang/String;", path.last().type)
-            assertTrue("$where: an absent listener has a fallback", hook.any { it.opcode == Opcode.CONST_4 })
+            assertEquals("$where: no live player lookup even at stop",
+                listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_WIDE), hook.map { it.opcode })
+            assertEquals("$where: captured id", owners.getValue(read.method.definingClass), hook.first().field())
+            val owner = hook.first() as TwoRegisterInstruction
+            assertEquals("$where: starts at this renderer", read.method.implementation!!.registerCount - 1, owner.registerB)
+            assertEquals("$where: sends this id", unused, owner.registerA)
             val answer = hook.last()
             assertEquals("$where: the answer's form", Opcode.MOVE_RESULT_WIDE, answer.opcode)
             assertEquals("$where: the answer's register", read.position, (answer as OneRegisterInstruction).registerA)

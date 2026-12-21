@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.downloads.photo.SUBATTACHMENTS_FIELD
 import app.morphe.patches.facebook.downloads.reel.MoreSheet
@@ -47,6 +48,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 
 internal const val PATCH = "Audio delay"
 internal const val AUDIO_DELAY = "$EXTENSION_PACKAGE/media/AudioDelay;"
@@ -54,6 +56,7 @@ internal const val SHIFT = "$AUDIO_DELAY->shift(Ljava/lang/String;J)J"
 private const val HERO = "Lcom/facebook/video/heroplayer/service/heroexoplayer2/HeroExoPlayer2EventListener;"
 private const val INIT = "Lcom/facebook/video/heroplayer/service/heroexoplayer2/HeroExoPlayer2InitHelper;"
 private const val NO_VIDEO = "request.mVideoSource.mVideoId is null"
+private const val VIDEO = "hushfacebookAudioDelayVideo"
 
 internal fun addDelayRow(sheet: MoreSheet) =
     addVideoSettingRow(PATCH, sheet, AUDIO_DELAY, "hushfacebookAudioDelayRow", "hushfacebook_audio_delay")
@@ -126,11 +129,11 @@ val audioDelayPatch = patch(
             reads += clockReads(classDef, asks)
         }
         reads.forEach(::checkRead)
-        val paths = reads.map { it.method.definingClass }.distinct().associateWith { videoPath(it) }
+        val owners = reads.map { it.method.definingClass }.distinct().associateWith { captureOwner(it) }
         // Last first within a method, so an earlier read's index still holds.
         for (read in reads.sortedByDescending { it.at }) {
             val type = read.method.definingClass
-            mutableClassDefBy(type).methods.single { sameMethod(it, read.method) }.moveClock(read, paths[type])
+            mutableClassDefBy(type).methods.single { sameMethod(it, read.method) }.moveClock(read, owners[type])
         }
         enableStatus("audioDelay")
     }
@@ -207,13 +210,20 @@ internal fun checkRead(read: ClockRead) {
 }
 
 /**
- * Each audio renderer has an event dispatcher. Its listener, when it is Hero's, holds the playback
- * request even during onStopped. Find the audio callback among Hero's interfaces and the source
- * and video id by the two reads at the start of the factory that checks for a missing id.
+ * Hero builds a separate listener for the renderer. It can have a player but no request. Capture
+ * the id on enable because that player can receive a new request before the old renderer stops.
+ * A reused renderer always replaces its id, even when the new request is missing.
  */
-private fun videoPath(renderer: String): List<FieldReference>? {
+private fun captureOwner(renderer: String): FieldReference? {
     val hero = classDefByOrNull(HERO) ?: return null
     val request = hero.fields.singleOrNull { it.name == "mVideoPlayRequest" } ?: return null
+    val service = hero.fields.singleOrNull { it.name == "mHeroServicePlayer" } ?: return null
+    val player = classDefByOrNull(service.type) ?: return null
+    if (!AccessFlags.PUBLIC.isSet(player.accessFlags) || !AccessFlags.INTERFACE.isSet(player.accessFlags)) return null
+    val getter = player.methods.singleOrNull {
+        it.name == "getVideoPlayRequest" && it.returnType == request.type && it.parameterTypes.isEmpty() &&
+            AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: return null
     val callback = hero.interfaces.singleOrNull { face ->
         classDefByOrNull(face)?.methods?.any { it.name == SILENCE_CHANGED } == true
     } ?: return null
@@ -229,18 +239,60 @@ private fun videoPath(renderer: String): List<FieldReference>? {
         || (reads[0] as TwoRegisterInstruction).registerA != (reads[1] as TwoRegisterInstruction).registerB) return null
     val (source, id) = reads.map { (it as ReferenceInstruction).reference as FieldReference }
     if (source.definingClass != request.type || id.definingClass != source.type || id.type != "Ljava/lang/String;") return null
-    val path = listOf(dispatcher, listener, request, source, id)
-    for (reference in path) {
+    for (reference in listOf(dispatcher, listener, request, service, source, id)) {
         val owner = classDefByOrNull(reference.definingClass) ?: return null
         val field = owner.fields.singleOrNull { it.name == reference.name && it.type == reference.type } ?: return null
         if (!AccessFlags.PUBLIC.isSet(owner.accessFlags) || !AccessFlags.PUBLIC.isSet(field.accessFlags)
             || AccessFlags.STATIC.isSet(field.accessFlags)) return null
     }
-    return path
+    val owner = mutableClassDefBy(renderer)
+    if (owner.fields.any { it.name == VIDEO }) return null
+    val enabled = owner.methods.singleOrNull {
+        it.name == "onEnabled" && it.returnType == "V" && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.parameterTypes.map(CharSequence::toString) == listOf("Z", "Z")
+    } ?: return null
+    val body = enabled.implementation ?: return null
+    if (body.registerCount - 3 !in 3..15 || body.tryBlocks.isNotEmpty()) return null
+    val video = ImmutableField(renderer, VIDEO, id.type, AccessFlags.PRIVATE.value, null, null, null).toMutable()
+    owner.fields.add(video)
+    owner.instanceFields.add(video)
+    enabled.addInstructions(0, """
+        iget-object v0, p0, $dispatcher
+        if-eqz v0, :unknown
+        iget-object v0, v0, $listener
+        instance-of v1, v0, $HERO
+        if-eqz v1, :unknown
+        check-cast v0, $HERO
+        iget-object v1, v0, $request
+        if-nez v1, :request
+        iget-object v0, v0, $service
+        if-eqz v0, :unknown
+        invoke-interface { v0 }, $getter
+        move-result-object v1
+        if-eqz v1, :unknown
+        :request
+        iget-object v0, v1, $source
+        if-eqz v0, :unknown
+        iget-object v0, v0, $id
+        goto :bind
+        move-exception v2
+        const-string/jumbo v0, "$PATCH"
+        const-string/jumbo v1, "renderer request"
+        invoke-static { v0, v1, v2 }, Lapp/morphe/extension/shared/diagnostics/HookStatus;->threw(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+        :unknown
+        const/4 v0, 0x0
+        :bind
+        iput-object v0, p0, $video
+    """)
+    // Preload players delegate through a reference which can be detached.
+    val call = body.instructions.indexOfFirst { it.opcode == Opcode.INVOKE_INTERFACE }
+    val handler = body.instructions.indexOfFirst { it.opcode == Opcode.MOVE_EXCEPTION }
+    body.addCatch(body.newLabelForIndex(call), body.newLabelForIndex(call + 2), body.newLabelForIndex(handler))
+    return video
 }
 
 /** The following Long.MIN_VALUE write replaces both temporary registers before Facebook reads them. */
-private fun MutableMethod.moveClock(read: ClockRead, path: List<FieldReference>?) {
+private fun MutableMethod.moveClock(read: ClockRead, owner: FieldReference?) {
     checkRead(read.copyFor(this))
     val body = implementation!!
     val temporary = (body.instructions.elementAt(read.at + 1) as OneRegisterInstruction).registerA
@@ -248,7 +300,7 @@ private fun MutableMethod.moveClock(read: ClockRead, path: List<FieldReference>?
     val position = read.position
     val receiver = body.instructions.elementAt(read.at - 3) as FiveRegisterInstruction
     val ended = body.instructions.elementAt(read.at - 2) as OneRegisterInstruction
-    if (path == null || AccessFlags.STATIC.isSet(accessFlags) || parameterTypes.isNotEmpty()
+    if (owner == null || AccessFlags.STATIC.isSet(accessFlags) || parameterTypes.isNotEmpty()
         || renderer != receiver.registerC || renderer == ended.registerA || renderer > 15
         || renderer in position..position + 1 || renderer in temporary..temporary + 1
         || temporary > 14 || position > 14 || temporary in position - 1..position + 1) {
@@ -259,25 +311,9 @@ private fun MutableMethod.moveClock(read: ClockRead, path: List<FieldReference>?
         """)
         return
     }
-    val id = "v$temporary"
-    val known = "v${temporary + 1}"
     addInstructions(read.at + 1, """
-        iget-object $id, p0, ${path[0]}
-        if-eqz $id, :unknown
-        iget-object $id, $id, ${path[1]}
-        instance-of $known, $id, $HERO
-        if-eqz $known, :unknown
-        check-cast $id, $HERO
-        iget-object $id, $id, ${path[2]}
-        if-eqz $id, :unknown
-        iget-object $id, $id, ${path[3]}
-        if-eqz $id, :unknown
-        iget-object $id, $id, ${path[4]}
-        goto :shift
-        :unknown
-        const/4 $id, 0x0
-        :shift
-        invoke-static { $id, v$position, v${position + 1} }, $SHIFT
+        iget-object v$temporary, p0, $owner
+        invoke-static { v$temporary, v$position, v${position + 1} }, $SHIFT
         move-result-wide v$position
     """)
 }
