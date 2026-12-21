@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* Pinch to hide reel buttons lets you spread two fingers to hide the buttons and caption on one reel. Pinch back to show them again. You’ll find the switch under Reels and Watch.
 * Picture-in-picture now keeps a playing Story or feed video on screen when you leave Facebook. Paused videos stay put.
 * Turn on Hide tab sparkles under Tabs and navigation to stop the blue animation on Marketplace and other tabs. Your badge settings stay the same. (#690)
 * You can now review your own comments by date in Delete your posts in bulk. Hold a comment to add it when Facebook offers Delete. You confirm each one in Facebook. (#635, #564)

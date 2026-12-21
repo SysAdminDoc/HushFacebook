@@ -350,6 +350,7 @@ public final class BurnInGuard {
 
     private static void leave() {
         Activity activity = front.get();
+        ReelFitPinch.restoreDetails();
         if (activity != null) ReelCleanReturn.focused(false);
         putBack();
         if (activity != null) place(activity, false, 0L);
@@ -644,6 +645,13 @@ public final class BurnInGuard {
      */
     private static boolean onAFullPage(View surface, View decor) {
         return pageCheck(surface, decor, null) == ON_A_PAGE;
+    }
+
+    /** The settled viewer page holding this video, excluding ordinary feed rows and mid-swipe pages. */
+    @Nullable
+    static View settledPage(View surface) {
+        View[] found = new View[2];
+        return pageCheck(surface, surface.getRootView(), found) == ON_A_PAGE ? found[0] : null;
     }
 
     /** {@link #pageCheck}'s answers: the full page, and the test each miss failed. */

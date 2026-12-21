@@ -77,6 +77,8 @@ Turn on **Queue reel saves** there too, and Download on a reel adds it to a queu
 
 **Clean mode button on reels** puts a Clean mode button on that sidebar as well. Tap it and the buttons down the side go away, and they stay away on the next reels until you tap Facebook's own Clean mode button. It starts off, and it shows anyway while **Always use Clean mode** is on, since that's how a reel you took out of Clean mode goes back in.
 
+For just one reel, turn on **Pinch to hide reel buttons** under **Reels and Watch**. Spread two fingers on the video to hide the buttons and caption. Pinch them together to bring both back, or swipe to the next reel. The switch starts off. Leave **Pinch to zoom reels** and **Fill the screen with reels** off too, since both take priority.
+
 **Hide WhatsApp on reels**, also under **Reels and Watch**, removes the direct WhatsApp button beside a reel or video. It starts off. WhatsApp stays available in the Share menu.
 
 **Inline feed video controls**, under **Video and audio**, adds a separate play/pause button to feed videos, on Home and in Pages, groups and profiles. It starts off. With **Tap to play** on as well, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for you. Tap the video itself for full screen. Live videos get the button too, though not the seek bar or cast button below, since a live stream has no end to jump around in and no file to hand over. Ads keep their own controls.

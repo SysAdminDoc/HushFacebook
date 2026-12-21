@@ -18,8 +18,11 @@ import android.view.Window;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
 
 import app.morphe.extension.facebook.media.PinchZoom;
+import app.morphe.extension.facebook.navigation.ReelDetailsLift;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -44,11 +47,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * none of the rest of that gesture. Until then it sees everything. Off, paused, settings that aren't
  * ready, the story viewer (Pinch to zoom has that one) or a failure here, and the touch goes to
  * Facebook as it was. With Pinch to zoom reels on (#707), a pinch on a reel zooms it instead, so
- * this one steps aside.
+ * this one steps aside. With both zoom and fill off, Pinch to hide reel buttons uses the same
+ * gesture for just this page's details (#177), without changing Facebook's Clean mode.
  */
 public final class ReelFitPinch {
     /** The hook's name in the diagnostics report. */
     static final String HOOK = "Pinch a reel to fit or fill";
+    private static final String DETAILS_HOOK = "Pinch to hide reel buttons";
 
     /** Counted each time a pinch changes how a reel shows. */
     static final String PINCHED = "Reel pinched to fit or fill";
@@ -67,6 +72,8 @@ public final class ReelFitPinch {
 
     /** The video view two fingers came down on, until the pinch counts or the fingers lift. */
     @Nullable private static WeakReference<View> candidate;
+    private static boolean forDetails;
+    private static WeakReference<Hidden> hidden = new WeakReference<>(null);
     private static float startSpan;
     /** True from the event Facebook got as a cancel to the end of that gesture. */
     private static boolean taken;
@@ -100,6 +107,8 @@ public final class ReelFitPinch {
             candidate = null;
             Kept last = kept;
             if (last != null) last.check(false);
+            Hidden details = hidden.get();
+            if (details != null) details.check();
             return false;
         }
         if (taken) {
@@ -109,12 +118,14 @@ public final class ReelFitPinch {
         if (action == MotionEvent.ACTION_POINTER_DOWN) {
             candidate = null;
             if (event.getPointerCount() != 2) return false;
-            if (!Utils.settingsReady() || !Settings.FILL_REELS.get()) return false;
+            if (!Utils.settingsReady()) return false;
+            forDetails = !Settings.FILL_REELS.get();
+            if (forDetails && (!Settings.PINCH_HIDE_REEL_DETAILS.get() || BurnInGuard.camera(activity))) return false;
             if (PinchZoom.storyViewer(activity)) return false;
             // Pinch to zoom reels zooms the reel with this pinch instead (#707).
             if (PinchZoom.zoomsReels()) return false;
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
-            HookStatus.bound(FamilyNames.REEL_DECLUTTER, HOOK);
+            HookStatus.bound(FamilyNames.REEL_DECLUTTER, forDetails ? DETAILS_HOOK : HOOK);
             Window window = activity.getWindow();
             if (window == null) return false;
             View root = window.getDecorView();
@@ -129,22 +140,141 @@ public final class ReelFitPinch {
         }
         if (action == MotionEvent.ACTION_MOVE && candidate != null && event.getPointerCount() >= 2) {
             float spread = span(event) / startSpan;
-            boolean fit;
-            if (spread <= PINCH_IN) fit = true;
-            else if (spread >= PINCH_OUT) fit = false;
+            boolean inward;
+            if (spread <= PINCH_IN) inward = true;
+            else if (spread >= PINCH_OUT) inward = false;
             else return false;
             View video = candidate.get();
             candidate = null;
-            if (video == null || Math.abs(target(video, fit) - video.getScaleX()) < SAME) return false;
-            pinch(video, fit);
-            HookStatus.counted(FamilyNames.REEL_DECLUTTER, PINCHED);
-            Logger.printDebug(() -> "Reel fit pinch: " + (fit ? "whole picture" : "filling the screen"));
+            if (video == null) return false;
+            if (forDetails) {
+                if (!detailsOn() || !changeDetails(video, inward)) return false;
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, inward ? "Reel details restored" : "Reel details hidden");
+            } else {
+                if (Math.abs(target(video, inward) - video.getScaleX()) < SAME) return false;
+                pinch(video, inward);
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, PINCHED);
+                Logger.printDebug(() -> "Reel fit pinch: " + (inward ? "whole picture" : "filling the screen"));
+            }
             taken = true;
             event.setAction(MotionEvent.ACTION_CANCEL);
             return false;
         }
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) candidate = null;
         return false;
+    }
+
+    private static boolean detailsOn() {
+        return Utils.settingsReady() && Settings.PINCH_HIDE_REEL_DETAILS.get()
+                && !Settings.FILL_REELS.get() && !PinchZoom.zoomsReels();
+    }
+
+    /** A pinch in can only undo a pinch out on this video. */
+    private static boolean changeDetails(View video, boolean show) {
+        Hidden last = hidden.get();
+        if (last != null && last.video == video) {
+            if (show) last.restore();
+            return show;
+        }
+        if (last != null) last.restore();
+        if (show || !video.isShown()) return false;
+        View page = BurnInGuard.settledPage(video);
+        if (page == null) return false;
+        Hidden now = new Hidden(video, page);
+        hidden = new WeakReference<>(now);
+        now.check();
+        // An empty frame during a redraw is fine once this pinch hid a host.
+        if (now.parts.isEmpty()) now.restore();
+        return !now.parts.isEmpty();
+    }
+
+    /** The viewer's activity left the front. */
+    static void restoreDetails() {
+        Hidden last = hidden.get();
+        if (last != null) last.restore();
+    }
+
+    /**
+     * Hide only the hosts the tab bar lifts. INVISIBLE keeps their layout and stops a tap reaching
+     * an unseen Like button. The video and full-size tap layer keep their own visibility. The
+     * video owns the listeners until it leaves this page, including when Litho recycles the row.
+     */
+    private static final class Hidden implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+        final View video;
+        final View page;
+        final ViewTreeObserver tree;
+        final List<View> parts = new ArrayList<>();
+
+        Hidden(View video, View page) {
+            this.video = video;
+            this.page = page;
+            tree = video.getViewTreeObserver();
+            video.addOnAttachStateChangeListener(this);
+            tree.addOnPreDrawListener(this);
+        }
+
+        @Override public boolean onPreDraw() {
+            check();
+            return true;
+        }
+
+        void check() {
+            if (hidden.get() != this) return;
+            try {
+                if (!detailsOn() || !video.isShown() || BurnInGuard.settledPage(video) != page) {
+                    restore();
+                    return;
+                }
+                ViewGroup branch = ReelDetailsLift.branchOf(page);
+                if (branch != null) hideIn(branch);
+            } catch (Throwable failure) {
+                restore();
+                HookStatus.threw(FamilyNames.REEL_DECLUTTER, DETAILS_HOOK, failure);
+            }
+        }
+
+        private void hideIn(ViewGroup branch) {
+            // Never hide the video, even when it's deeper than the lift normally looks.
+            View holder = video;
+            while (holder.getParent() != branch) {
+                if (!(holder.getParent() instanceof View)) return;
+                holder = (View) holder.getParent();
+            }
+            // Litho can replace a host or make it visible again while this reel plays.
+            for (int i = 0; i < branch.getChildCount(); i++) {
+                View part = branch.getChildAt(i);
+                if (part == holder || !ReelDetailsLift.lifts(part, branch)) continue;
+                if (!parts.contains(part)) {
+                    parts.add(part);
+                    part.addOnAttachStateChangeListener(this);
+                }
+                part.setVisibility(View.INVISIBLE);
+            }
+        }
+
+        @Override public void onViewAttachedToWindow(View view) { }
+
+        @Override public void onViewDetachedFromWindow(View view) {
+            if (view == video) {
+                restore();
+            } else {
+                parts.remove(view);
+                putBack(view);
+            }
+        }
+
+        void restore() {
+            if (hidden.get() == this) hidden.clear();
+            if (tree.isAlive()) tree.removeOnPreDrawListener(this);
+            video.removeOnAttachStateChangeListener(this);
+            for (View part : parts) putBack(part);
+            parts.clear();
+        }
+
+        private void putBack(View part) {
+            part.removeOnAttachStateChangeListener(this);
+            if (part.getVisibility() == View.INVISIBLE) part.setVisibility(View.VISIBLE);
+        }
     }
 
     /** Shows {@code video} whole ({@code fit}) or filling its reel, and keeps it that way while it's on the screen. */
@@ -225,6 +355,7 @@ public final class ReelFitPinch {
     }
 
     static void resetForTests() {
+        restoreDetails();
         Kept now = kept;
         if (now != null) now.drop();
         kept = null;

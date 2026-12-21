@@ -1648,6 +1648,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting FILL_EVERY_REEL =
             new BooleanSetting("hushfacebook_fill_every_reel", FALSE);
 
+    /** Hide a reel's buttons and caption with a pinch, unless the pinch already zooms or fits it (#177). */
+    public static final BooleanSetting PINCH_HIDE_REEL_DETAILS =
+            new BooleanSetting("hushfacebook_pinch_hide_reel_details", FALSE);
+
     /**
      * The batches of watched reels the Reels viewer sends as FbShortsSeenStateMutation: only their
      * ids, the record Facebook ranks the Reels feed with, which nobody else sees. Held back, reels

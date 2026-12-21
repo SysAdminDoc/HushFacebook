@@ -6,6 +6,7 @@ package app.morphe.extension.facebook.reels;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -22,6 +23,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
+import androidx.recyclerview.widget.RecyclerView;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -37,8 +40,10 @@ import app.morphe.extension.facebook.media.PinchZoomForTests;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
+import app.morphe.extension.shared.settings.Setting;
 
 /**
  * A pinch on a reel with Fill the screen with reels on (#466). Pinching in on a reel whose video
@@ -62,6 +67,10 @@ public class ReelFitPinchTest {
     private Activity activity;
     private FrameLayout reel;
     private TextureView video;
+    private BooleanSetting hideDetails;
+    private FrameLayout page;
+    private FrameLayout details;
+    private View taps;
 
     @Before
     public void setUp() {
@@ -79,6 +88,7 @@ public class ReelFitPinchTest {
     @After
     public void restore() {
         PauseForTests.resume();
+        if (hideDetails != null) hideDetails.resetToDefault();
         ReelFitPinch.resetForTests();
         PinchZoomForTests.inBuild(null);
         Settings.FILL_REELS.resetToDefault();
@@ -220,6 +230,144 @@ public class ReelFitPinchTest {
         layOut();
         assertEquals(1f, video.getScaleX(), 0.001f);
         assertFalse(ReelFitPinch.keeping(video));
+    }
+
+    /** The tap layer and the caption and action buttons sit beside the video holder on one page. */
+    private void reelWithDetails() {
+        Settings.FILL_REELS.save(false);
+        hideDetails = (BooleanSetting) Setting.getSettingFromPath("hushfacebook_pinch_hide_reel_details");
+        assertNotNull("hiding a reel's details needs its own switch", hideDetails);
+        RecyclerView pager = new RecyclerView(activity, true);
+        activity.setContentView(pager);
+        page = new FrameLayout(activity);
+        pager.addView(page);
+        taps = new View(activity);
+        taps.setClickable(true);
+        page.addView(taps);
+        details = new FrameLayout(activity);
+        page.addView(details);
+        details.addView(new View(activity), 600, 100); // caption
+        for (int i = 0; i < 2; i++) {
+            View button = new View(activity); // Like and Comment
+            button.setClickable(true);
+            details.addView(button, 120, 120);
+        }
+        page.addView(reel);
+        layOut();
+    }
+
+    @Test
+    public void spreadingHidesOnlyThisReelsDetailsAndClosingRestoresThem() {
+        reelWithDetails();
+        assertFalse(hideDetails.defaultValue);
+        assertEquals(MotionEvent.ACTION_MOVE, pinch(1.6f));
+        hideDetails.save(true);
+        assertEquals(MotionEvent.ACTION_MOVE, pinch(0.6f));
+        assertEquals(MotionEvent.ACTION_MOVE, pinch(1.1f));
+        assertTrue(details.isShown());
+        long down = SystemClock.uptimeMillis();
+        assertEquals(MotionEvent.ACTION_CANCEL, squeeze(1.6f, 960, down));
+        assertTrue(ReelFitPinch.touch(activity, event(MotionEvent.ACTION_UP, new float[][] {{540, 960}}, down)));
+        for (int i = 0; i < details.getChildCount(); i++) assertFalse(details.getChildAt(i).isShown());
+        assertTrue(taps.isShown());
+        assertTrue(video.isShown());
+        assertEquals(1f, video.getScaleX(), 0f);
+        assertEquals(MotionEvent.ACTION_MOVE, pinch(1.6f));
+        assertEquals(MotionEvent.ACTION_CANCEL, pinch(0.6f));
+        assertTrue(details.isShown());
+        assertEquals(MotionEvent.ACTION_MOVE, pinch(0.6f));
+    }
+
+    @Test
+    public void zoomAndFillKeepThePinchEvenWithHideDetailsOn() {
+        reelWithDetails();
+        hideDetails.save(true);
+        PinchZoomForTests.inBuild(true);
+        Settings.PINCH_TO_ZOOM.save(true);
+        Settings.PINCH_TO_ZOOM_REELS.save(true);
+        assertEquals(MotionEvent.ACTION_MOVE, pinch(1.6f));
+        Settings.PINCH_TO_ZOOM_REELS.save(false);
+        Settings.FILL_REELS.save(true);
+        assertEquals("already filled", MotionEvent.ACTION_MOVE, pinch(1.6f));
+        assertEquals(MotionEvent.ACTION_CANCEL, pinch(0.6f));
+        settle();
+        assertTrue(video.getScaleX() < 1f);
+        assertEquals(MotionEvent.ACTION_CANCEL, pinch(1.6f));
+        settle();
+        assertEquals(1f, video.getScaleX(), 0.001f);
+        assertTrue(details.isShown());
+    }
+
+    @Test
+    public void swipingAwayOrPausingRestoresTheDetailsBeforeReuse() {
+        reelWithDetails();
+        hideDetails.save(true);
+        assertEquals(MotionEvent.ACTION_CANCEL, pinch(1.6f));
+        page.setTranslationY(-SCREEN_HEIGHT / 2f);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertTrue(details.isShown());
+        page.setTranslationY(0);
+        assertEquals(MotionEvent.ACTION_CANCEL, pinch(1.6f));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertTrue(details.isShown());
+        assertEquals(MotionEvent.ACTION_MOVE, pinch(1.6f));
+        PauseForTests.resume();
+        assertEquals(MotionEvent.ACTION_CANCEL, pinch(1.6f));
+        reel.removeView(video);
+        assertTrue(details.isShown());
+    }
+
+    @Test
+    public void anEmptyFrameWhileTheDetailsAreReplacedDoesNotCancelThePinch() {
+        reelWithDetails();
+        hideDetails.save(true);
+        assertEquals(MotionEvent.ACTION_CANCEL, pinch(1.6f));
+        page.removeView(details);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        page.addView(details);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertFalse(details.isShown());
+        assertEquals(MotionEvent.ACTION_CANCEL, pinch(0.6f));
+        assertTrue(details.isShown());
+    }
+
+    @Test
+    public void aRedrawnOverlayStaysHiddenUntilTheSwitchOrViewerCloses() {
+        reelWithDetails();
+        BurnInGuard.resumed(activity);
+        try {
+            hideDetails.save(true);
+            assertEquals(MotionEvent.ACTION_CANCEL, pinch(1.6f));
+            details.setVisibility(View.VISIBLE);
+            page.getViewTreeObserver().dispatchOnPreDraw();
+            assertFalse(details.isShown());
+            hideDetails.save(false);
+            page.getViewTreeObserver().dispatchOnPreDraw();
+            assertTrue(details.isShown());
+            hideDetails.save(true);
+            assertEquals(MotionEvent.ACTION_CANCEL, pinch(1.6f));
+            assertFalse(details.isShown());
+        } finally {
+            BurnInGuard.paused(activity);
+        }
+        assertTrue(details.isShown());
+    }
+
+    @Test
+    public void aFeedRowAndAReelWithNoVisibleDetailsKeepTheirTouches() {
+        reelWithDetails();
+        hideDetails.save(true);
+        details.setVisibility(View.INVISIBLE);
+        assertEquals(MotionEvent.ACTION_MOVE, pinch(1.6f));
+        assertEquals(MotionEvent.ACTION_MOVE, pinch(0.6f));
+        assertFalse(details.isShown());
+        details.setVisibility(View.VISIBLE);
+        page.setLayoutParams(new FrameLayout.LayoutParams(SCREEN_WIDTH, 1500));
+        layOut();
+        assertSame(video, ReelFitPinch.videoUnder(page, 540, 960, SCREEN_WIDTH, SCREEN_HEIGHT));
+        assertEquals(MotionEvent.ACTION_MOVE, pinch(1.6f));
+        assertTrue(details.isShown());
     }
 
     /** Two fingers come down around the middle of the screen and close or spread to {@code spread} of their start. */

@@ -647,7 +647,7 @@ public final class ReelDetailsLift {
 
     /** The first view down from [row] with more than one child, through single-child hosts only, or null. */
     @Nullable
-    static ViewGroup branchOf(View row) {
+    public static ViewGroup branchOf(View row) {
         View at = row;
         for (int depth = 0; depth <= BRANCH_DEPTH && at instanceof ViewGroup; depth++) {
             ViewGroup group = (ViewGroup) at;
@@ -659,7 +659,7 @@ public final class ReelDetailsLift {
     }
 
     /** Whether [part], a child of [branch], is details to lift: shown, with a small button and no video under it. */
-    static boolean lifts(View part, ViewGroup branch) {
+    public static boolean lifts(View part, ViewGroup branch) {
         if (part.getVisibility() != View.VISIBLE || part.getHeight() <= 0) return false;
         long quarter = (long) branch.getWidth() * branch.getHeight() / 4;
         return holdsButton(part, quarter, BUTTON_DEPTH) && !holdsVideo(part, VIDEO_DEPTH);

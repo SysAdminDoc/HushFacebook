@@ -393,6 +393,7 @@ public final class SettingsBackup {
             Settings.SKIP_STILL_WATCHING,
             Settings.FILL_REELS,
             Settings.FILL_EVERY_REEL,
+            Settings.PINCH_HIDE_REEL_DETAILS,
             Settings.PLAY_FEED_REELS_WHOLE,
             Settings.UNCROPPED_FEED_REELS,
             Settings.DONT_SEND_REEL_WATCH_HISTORY,
