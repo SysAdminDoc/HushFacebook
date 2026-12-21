@@ -64,6 +64,9 @@ public final class ReelLikes {
     }
 
     private static final int TOTAL_COUNT = "total_count".hashCode();
+    // The feedback child read by the Reels sidebar on 589 and 590 (03tv.Cwc and 03mq.Czr).
+    private static final int COMMENT_CONTEXT = -444159457;
+    private static final int COMMENTS = "comments".hashCode();
     private static final int TOP_LEVEL_COMMENTS = "top_level_comments".hashCode();
     private static final int ATTACHMENTS = "attachments".hashCode();
     private static final int MEDIA = "media".hashCode();
@@ -76,10 +79,12 @@ public final class ReelLikes {
     static final Counts PROBED = new Counts() {
         @Override
         public long comments(Object story) {
-            // Facebook 589 through 591 read total_count from GraphQLFeedback's top_level_comments.
-            // A connection can omit count even when it carries the total.
-            Object comments = PostDetails.cachedTree(PostDetails.cachedTree(story, FEEDBACK), TOP_LEVEL_COMMENTS);
-            long total = PostDetails.cachedCount(comments, TOTAL_COUNT);
+            Object feedback = PostDetails.cachedTree(story, FEEDBACK);
+            Object context = PostDetails.cachedTree(feedback, COMMENT_CONTEXT);
+            long total = PostDetails.cachedCount(PostDetails.cachedTree(context, COMMENTS), TOTAL_COUNT);
+            if (total >= 0) return total;
+            Object comments = PostDetails.cachedTree(feedback, TOP_LEVEL_COMMENTS);
+            total = PostDetails.cachedCount(comments, TOTAL_COUNT);
             return total >= 0 ? total : PostDetails.cachedCount(comments, COUNT);
         }
 

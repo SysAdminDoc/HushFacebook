@@ -193,6 +193,36 @@ public class ReelLikesTest {
     }
 
     @Test
+    public void sidebarCommentTotalWinsAndAnAbsentTotalStillFallsBackOrStaysUnknown() {
+        // The comment button reads this feedback field before top_level_comments on 589 and 590.
+        int context = -444159457;
+        Reel under = reel(200);
+        under.story.with("feedback", new TreeJNI().with(context,
+                new TreeJNI().with("comments", new TreeJNI().number("total_count", 104))));
+        Reel at = counts(500, 4);
+        at.story.getTree("feedback".hashCode()).with(context,
+                new TreeJNI().with("comments", new TreeJNI().number("total_count", 1000)));
+        Reel quiet = counts(500, 2000);
+        quiet.story.getTree("feedback".hashCode()).with(context,
+                new TreeJNI().with("comments", new TreeJNI().number("total_count", 0)));
+        Reel missing = reel(200);
+        missing.story.with("feedback", new TreeJNI().with(context,
+                new TreeJNI().with("comments", new TreeJNI().number("count", 2))));
+        Reel fallback = counts(500, 3);
+        fallback.story.getTree("feedback".hashCode()).with(context, new TreeJNI().with("comments", new TreeJNI()));
+        assertEquals(104, ReelLikes.PROBED.comments(under.story));
+        assertEquals(1000, ReelLikes.PROBED.comments(at.story));
+        assertEquals(0, ReelLikes.PROBED.comments(quiet.story));
+        assertEquals(-1, ReelLikes.PROBED.comments(missing.story));
+        assertEquals(3, ReelLikes.PROBED.comments(fallback.story));
+        Settings.REEL_COMMENT_FLOOR.save("1000");
+        List<Object> page = Arrays.asList(under, at, quiet, missing, fallback);
+        assertEquals(List.of(at, missing), new ArrayList<>(filter(page)));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame(page, filter(page));
+    }
+
+    @Test
     public void commentTotalIncludesRepliesEvenWhenTheTopLevelCountIsMissingOrLower() {
         Reel totalOnly = reel(200);
         totalOnly.story.with("feedback", new TreeJNI().with("top_level_comments",
