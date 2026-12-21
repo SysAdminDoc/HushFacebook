@@ -231,6 +231,22 @@ public class AnalyticsUploadsTest {
     }
 
     @Test
+    public void aGroupEventReachingTheQueueIsSeparateFromItsRequestAndAnyUpload() {
+        Settings.DEBUG.save(true);
+        for (String other : new String[] {null, "group_unit_impression_extra", "group_unit_vpv_duration?extra",
+                "group_post_impression", "group_id", "GroupHomeFeedQuery", "GroupMarkContentViewSeenMutation"}) {
+            AnalyticsUploads.observeGroupQueue(other);
+        }
+        assertNull(statusLine());
+        AnalyticsUploads.observeGroupQueue("group_unit_impression");
+        Settings.HOLD_ANALYTICS_UPLOADS.save(false);
+        AnalyticsUploads.observeGroupQueue("group_unit_vpv_duration");
+        assertEquals(FamilyNames.ANALYTICS_UPLOADS + ": invoked 0, 0 found, 0 missing. Counted: "
+                + "group unit impression handed to queue 1, group unit duration handed to queue 1", statusLine());
+        assertNull(counterLine());
+    }
+
+    @Test
     public void historyPatchesAloneDoNotCountGroupEvents() {
         Settings.DEBUG.save(true);
         assertFalse(AnalyticsEvents.keepOut("group_unit_impression"));
@@ -246,6 +262,8 @@ public class AnalyticsUploadsTest {
             assertFalse(AnalyticsEvents.keepOut("group_unit_vpv_duration"));
             AnalyticsUploads.observeGroupFeedDispatch("GroupHomeFeedQuery");
             AnalyticsUploads.observeGroupFeedDispatch("GroupHomeGridViewFeedQuery");
+            AnalyticsUploads.observeGroupQueue("group_unit_impression");
+            AnalyticsUploads.observeGroupQueue("group_unit_vpv_duration");
         };
         dispatch.run();
         Settings.DEBUG.save(true);

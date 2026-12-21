@@ -10,6 +10,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.reels.watchhistory.callRegisters
 import app.morphe.util.ControlFlow
@@ -55,6 +56,7 @@ class AnalyticsUploadsFixtureTest {
                 checkAnalytics2Retry(bundle)
                 checkUploadObservers(bundle)
                 checkGroupDispatch(bundle)
+                checkGroupQueue(bundle)
                 checked += version
             }
         }
@@ -127,6 +129,32 @@ class AnalyticsUploadsFixtureTest {
             null, null, null, owner.methods.toList() + extra)
         val remaining = uploadObservations { if (it == owner.type) ambiguous else read(it) }
         assertEquals(sites.filterNot { it.hook.contains("Success") || it.hook.contains("Failure") }, remaining)
+    }
+
+    private fun checkGroupQueue(bundle: File) {
+        val method = FixtureDex.classesHolding(bundle, GROUP_CAPTURE).flatMap { it.methods }
+            .single { holdsString(it, GROUP_CAPTURE) && holdsString(it, "Expected non null sampling result!") }
+        val patched = MutableMethod(method)
+        assertTrue("${bundle.name}: no observer for sampled events reaching the queue", patched.observeGroupQueue())
+        val flow = ControlFlow.of(patched)
+        val code = flow.instructions
+        val at = code.indices.single { (code[it] as? ReferenceInstruction)?.reference.toString() == OBSERVE_GROUP_QUEUE }
+        val sender = (code[at - 1] as ReferenceInstruction).reference as MethodReference
+        assertEquals(Opcode.INVOKE_VIRTUAL, code[at - 1].opcode)
+        assertEquals(setOf(at - 1), code.indices.filter { at in flow.normal[it] }.toSet())
+        val event = sender.parameterTypes.single().toString()
+        val built = code.indices.single {
+            ((code[it] as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                ref.name == "<init>" && ref.definingClass == event
+            } == true
+        }
+        val arguments = code[built].callRegisters()
+        assertEquals(arguments.first(), code[at - 1].callRegisters().last())
+        assertEquals(listOf(arguments[3]), code[at].callRegisters())
+        assertEquals(patched.writersReaching(built, arguments[3]), patched.writersReaching(at, arguments[3]))
+        assertEquals(ControlFlow.of(method).instructions.map { it.opcode },
+            code.filterIndexed { i, _ -> i != at }.map { it.opcode })
+        assertFalse("the queue must not be counted twice", patched.observeGroupQueue())
     }
 
     private fun checkGroupDispatch(bundle: File) {

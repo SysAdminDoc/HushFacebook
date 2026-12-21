@@ -68,11 +68,56 @@ internal const val HOLD_XANALYTICS_RESUME = "$ANALYTICS_UPLOADS->holdXAnalyticsR
 internal const val PAPAYA_ON = "$ANALYTICS_UPLOADS->papayaOn(Z)Z"
 internal const val ANALYTICS2_JOB_RAN = "com.facebook.analytics2.action.UPLOAD_JOB_RAN"
 internal const val OBSERVE_ANALYTICS2_RETRY = "$ANALYTICS_UPLOADS->observeAnalytics2Retry(Z)V"
+internal const val GROUP_CAPTURE = "event.captured"
+internal const val OBSERVE_GROUP_QUEUE = "$ANALYTICS_UPLOADS->observeGroupQueue(Ljava/lang/String;)V"
 internal const val OBSERVE_GROUP_DISPATCH = "$ANALYTICS_UPLOADS->observeGroupFeedDispatch(Ljava/lang/String;)V"
 internal const val GRAPHQL_SERVICE_JNI = "Lcom/facebook/graphservice/fb/GraphQLServiceJNI;"
 private const val GRAPH_INTERFACES = "Lcom/facebook/graphservice/interfaces"
 private const val QUERY_TYPE = "$GRAPH_INTERFACES/GraphQLQuery;"
 private const val TOKEN_TYPE = "$GRAPH_INTERFACES/GraphQLService\$Token;"
+
+/**
+ * Falco builds one record after its size check, then passes it to a local Handler. Read
+ * only the name that also labels event.captured. The next String is a trace ID and must
+ * never reach the extension. Nothing here identifies an upload or a Seen by update.
+ */
+internal fun MutableMethod.observeGroupQueue(): Boolean {
+    if (returnType != "V" || parameterTypes.isNotEmpty() || !holdsString(this, "event.filters.exceeded_size")) return false
+    val code = implementation?.instructions?.toList() ?: return false
+    fun ref(i: Int) = (code.getOrNull(i) as? ReferenceInstruction)?.reference as? MethodReference
+    if (code.indices.any { ref(it)?.toString() == OBSERVE_GROUP_QUEUE }) return false
+    val captured = code.indices.singleOrNull {
+        ((code[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == GROUP_CAPTURE
+    } ?: return false
+    // The capture count takes the event name last, then the same accessor supplies
+    // the record's first String. No value comes from the payload or the trace ID.
+    val stamp = captured + 1
+    val getter = ref(stamp + 1) ?: return false
+    val name = (code.getOrNull(stamp + 2) as? OneRegisterInstruction)?.registerA ?: return false
+    if (code[stamp].opcode != Opcode.INVOKE_DIRECT || code[stamp + 1].opcode != Opcode.INVOKE_STATIC ||
+        code[stamp + 2].opcode != Opcode.MOVE_RESULT_OBJECT || getter.definingClass != definingClass ||
+        getter.returnType != "Ljava/lang/String;" || getter.parameterTypes.map { it.toString() } != listOf(definingClass)) return false
+    val before = code[stamp].callRegisters().lastOrNull() ?: return false
+    val first = writersReaching(stamp, before).singleOrNull() ?: return false
+    if (first < 1 || code[first].opcode != Opcode.MOVE_RESULT_OBJECT || ref(first - 1) != getter) return false
+    val build = code.indices.singleOrNull { i ->
+        val init = ref(i) ?: return@singleOrNull false
+        i > stamp + 2 && code[i].opcode == Opcode.INVOKE_DIRECT_RANGE && init.name == "<init>" &&
+            init.parameterTypes.size == 8 && init.parameterTypes.drop(2).map { it.toString() } ==
+            listOf("Ljava/lang/String;", "Ljava/lang/String;", "J", "J", "J", "Z") &&
+            code[i].callRegisters().getOrNull(3) == name
+    } ?: return false
+    val record = code[build].callRegisters().first()
+    val type = ref(build)!!.definingClass
+    val send = (build + 1 until code.lastIndex).singleOrNull { i ->
+        val call = ref(i) ?: return@singleOrNull false
+        code[i].opcode == Opcode.INVOKE_VIRTUAL && call.returnType == "V" &&
+            call.parameterTypes.singleOrNull()?.toString() == type && code[i].callRegisters().lastOrNull() == record
+    } ?: return false
+    if (writersReaching(build, name) != listOf(stamp + 2) || writersReaching(send, name) != listOf(stamp + 2)) return false
+    addInstructions(send + 1, "invoke-static/range {v$name .. v$name}, $OBSERVE_GROUP_QUEUE")
+    return true
+}
 
 internal data class GroupDispatchSite(val saveAt: Int, val returnAt: Int, val name: Int, val spare: Int)
 

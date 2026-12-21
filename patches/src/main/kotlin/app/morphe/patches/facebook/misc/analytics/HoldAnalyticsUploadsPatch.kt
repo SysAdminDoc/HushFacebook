@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -110,6 +111,12 @@ val holdAnalyticsUploadsPatch = patch(
             if (!mutable(method).observeUploads(sites)) {
                 patchLog.info("$PATCH: the upload calls moved in ${method.definingClass}->${method.name}. Skipping their debug counts.")
             }
+        }
+        val capture = classDefByStrings(GROUP_CAPTURE, StringComparisonType.EQUALS).flatMap { owner ->
+            owner.methods.filter { holdsString(it, GROUP_CAPTURE) && holdsString(it, "Expected non null sampling result!") }
+        }.singleOrNull()
+        if (capture == null || !mutable(capture).observeGroupQueue()) {
+            patchLog.info("$PATCH: the local event queue moved. Debug reports omit its group counts.")
         }
         val dispatch = classDefByOrNull(GRAPHQL_SERVICE_JNI)?.methods?.singleOrNull { groupDispatchSite(it) != null }
         if (dispatch == null || !mutable(dispatch).observeGroupDispatch()) {

@@ -118,6 +118,12 @@ public final class AnalyticsUploads {
         else if ("GroupHomeGridViewFeedQuery".equals(queryName)) countGroup("group grid dispatch");
     }
 
+    /** Past sampling and the size filter. The in-process queue can still drop the event. */
+    public static void observeGroupQueue(String event) {
+        if ("group_unit_impression".equals(event)) countGroup("group unit impression handed to queue");
+        else if ("group_unit_vpv_duration".equals(event)) countGroup("group unit duration handed to queue");
+    }
+
     /** Only fixed labels from this class and AnalyticsEvents reach the report. */
     static void countGroup(String count) {
         try {
