@@ -1,21 +1,26 @@
 {
   "schema": 2,
-  "facebook": "589.0.0.103.55",
-  "written": "2026-12-12",
-  "patchBuild": "sha256=a86920aeac1ed126a9ea173e37dcc08ca64e81552f83c6a74b2d681ed9ca4ef8; source=clean:1a38ccba54db7634e15cb7132e17e5ac6e6a3996; tree=f170a006f3f1414f39d84d3c923d7064bb2e594f; inputs=05a005be794f772729befae587ff881e7b37f0c34179fdb69471602944cb90bf",
-  "installedApkSha256": "d36a39fa1063b0933977408a3d0136ed1ce4c7e4885538baa50bc1c2615c7297",
+  "facebook": "590.1.0.55.111",
+  "written": "2026-12-20",
+  "patchBuild": "sha256=f7f35787df35d6345cf236758138c62ef59b057cf4520e8b3ebc983439ae75fe; source=dirty:e4eaa9c4be722275854567dfe36a5717a9adb66f; tree=c82c64be399442adb305cb4165d763f43e92f7cd; inputs=b53542e6fc6bddee9aa567d65670a57d36761533380fa4edfdc71739a311fb6b",
+  "installedApkSha256": "443566974b5ff9258ff2a236b990d4095682d71b52ab6ab0d847721682dcd304",
   "abi": "arm64-v8a",
   "sdk": 36,
   "device": "SM-S908U1",
-  "settingsSha256": "c4dad9cae7e26d19579e52e1020a748a1a79c2ba1ad35ee36010eb0caa413808",
+  "settingsSha256": "890feb350d34625dc862162e4e20373c31ce6be7ccb2f39398d62c4a940296cd",
   "profile": {
     "name": "all-on",
     "on": [],
     "off": [
+      "hushfacebook_classic_tabs",
+      "hushfacebook_force_dark_mode",
       "hushfacebook_hide_post_comment_button",
       "hushfacebook_hide_reel_sound_button",
+      "hushfacebook_hide_suggested_for_you",
       "hushfacebook_hold_reel_right_edge",
-      "hushfacebook_long_press_opens_comments"
+      "hushfacebook_keep_menu_settings_expanded",
+      "hushfacebook_long_press_opens_comments",
+      "hushfacebook_open_menu_see_more"
     ],
     "visit": [
       "fb://feed",
@@ -65,6 +70,8 @@
   "ranOnWalk": [
     "Accent color",
     "AMOLED black theme",
+    "Appear offline",
+    "Audio delay",
     "Badge and logo colors",
     "Block background-return feed refresh",
     "Block screenshot detection",
@@ -139,6 +146,7 @@
     "Search posts tab",
     "Show full post text",
     "Skip silent parts",
+    "Sort group search results",
     "Tab bar at the bottom",
     "Tap to play",
     "Translate posts",
@@ -153,7 +161,6 @@
   "notOnWalk": [
     "Allow screenshots",
     "Ask before a like",
-    "Audio delay",
     "Block ad telemetry",
     "Block background ad prefetch",
     "Block Instant Games ads",
@@ -162,6 +169,7 @@
     "Clean up Facebook's chat list",
     "Clean up the story viewer",
     "Clone install under another package name",
+    "Delete your posts",
     "Disable Play Store updates",
     "Download any reel",
     "Download any story",
@@ -179,6 +187,7 @@
     "Longer music on photo stories",
     "Open in Facebook from the share menu",
     "Open links in external browser",
+    "Pinch to zoom",
     "Post menu items",
     "Sanitize sharing links",
     "Save files to Downloads",
@@ -197,6 +206,7 @@
     "Tag suggestions only after @",
     "Tap shows the controls",
     "Turn off double tap to like",
+    "Upload photos in HD",
     "Upload Stories in HD",
     "View stories anonymously"
   ],

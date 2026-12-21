@@ -690,7 +690,15 @@ function Send-Profile([string]$Json) {
 # off, as the extension applies off after on.
 function Get-AuditOff([string[]]$OnKeys, [string[]]$OffKeys,
     [string[]]$WalkKeys = @('hushfacebook_hold_reel_right_edge', 'hushfacebook_long_press_opens_comments',
-        'hushfacebook_hide_post_comment_button', 'hushfacebook_hide_reel_sound_button')) {
+        'hushfacebook_hide_post_comment_button', 'hushfacebook_hide_reel_sound_button',
+        # Keep a real Comment target on accounts whose entire feed is recommendations.
+        'hushfacebook_hide_suggested_for_you',
+        # Classic replaces Profile with Menu. The 590 profile link would land on Home.
+        'hushfacebook_classic_tabs',
+        # Leave Settings and privacy visible and collapsed for the walk's tap.
+        'hushfacebook_open_menu_see_more', 'hushfacebook_keep_menu_settings_expanded',
+        # Follow Android when switching themes for the second settings pass.
+        'hushfacebook_force_dark_mode')) {
     $keys = [System.Collections.Generic.List[string]]::new()
     foreach ($key in @(@($WalkKeys | Where-Object { $OnKeys -cnotcontains $_ }) + @($OffKeys))) {
         if ($key -and -not $keys.Contains($key)) { $keys.Add($key) }
