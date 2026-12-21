@@ -57,6 +57,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Changed
 
+* With debug logging on and Hold back analytics uploads off, reports show when Facebook asks to retry an upload. They list upload callbacks and job results separately.
 * Debug reports separate group feed queries from requests to record an impression or time spent viewing a post. The counts don’t identify viewers.
 * Debug reports now count requests to resume analytics separately from upload attempts. Neither count tells you how many uploads reached Facebook.
 * The description of `Following feed on Home` now mentions that Facebook sometimes leaves the Reels row out of this feed. (#145)

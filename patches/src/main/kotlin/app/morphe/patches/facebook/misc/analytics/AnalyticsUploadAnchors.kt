@@ -163,6 +163,117 @@ internal fun MutableMethod.observeAnalytics2Retry(index: Int, resolve: (MethodRe
     addInstructions(index + 1, "invoke-static/range { v$value .. v$value }, $OBSERVE_ANALYTICS2_RETRY")
 }
 
+private const val HTTP_UPLOADER = "Lcom/facebook/analytics2/uploader/fbhttp/FbHttpUploader;"
+private const val LEGACY = "Lcom/facebook/analytics2/logger/legacy/uploader"
+private const val DELEGATE = "$LEGACY/LollipopUploadServiceDelegate;"
+private const val FALCO_JOB = "Lcom/facebook/analytics2/fabric/onefabric/FFAlarmUploadJobService;"
+private const val FALCO_FLUSH =
+    "Lcom/facebook/falco/fabric/FFSingletonJNILogger;->triggerUploadFlushDirectlyForInternalUse()V"
+private const val JOB_FINISHED = "Landroid/app/job/JobService;->jobFinished(${JOB_PARAMETERS}Z)V"
+
+internal data class UploadObservation(val method: Method, val index: Int, val target: MethodReference, val hook: String)
+
+/** All observed calls return void. Only JobService's retry bit crosses into the extension. */
+private fun Method.voidCalls(opcode: Opcode): List<Pair<Int, MethodReference>> =
+    implementation?.instructions?.mapIndexedNotNull { index, instruction ->
+        val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        if (instruction.opcode == opcode && call?.returnType == "V") index to call else null
+    }.orEmpty()
+
+private fun Method.constructors(vararg parameters: String): Set<String> =
+    voidCalls(Opcode.INVOKE_DIRECT).mapNotNull { (_, call) ->
+        call.definingClass.takeIf { call.name == "<init>" && call.parameterTypes.map(Any::toString) == parameters.toList() }
+    }.toSet()
+
+/** The HTTP sender can report an IOException itself. Its response wrapper also has a success path. */
+private fun analytics2Callbacks(classOf: (String) -> ClassDef?): List<UploadObservation>? {
+    val controlled = classOf("$LEGACY/PrivacyControlledUploader;")?.methods?.singleOrNull {
+        it.returnType == "V" && it.parameterTypes.size == 3
+    } ?: return null
+    val sender = classOf(HTTP_UPLOADER)?.methods?.singleOrNull {
+        it.name == controlled.name && it.returnType == "V" && it.parameterTypes == controlled.parameterTypes
+    } ?: return null
+    val (early, failure) = sender.voidCalls(Opcode.INVOKE_INTERFACE).singleOrNull { (_, call) ->
+        call.parameterTypes.map(Any::toString) == listOf("Ljava/io/IOException;")
+    } ?: return null
+    val wrapper = sender.constructors(sender.parameterTypes.first().toString()).singleOrNull() ?: return null
+    val response = classOf(wrapper)?.methods?.singleOrNull {
+        it.returnType == "Ljava/lang/Object;" && it.parameterTypes.size == 2 &&
+            it.parameterTypes.last().toString() == "Ljava/lang/Object;"
+    } ?: return null
+    val callbacks = response.voidCalls(Opcode.INVOKE_INTERFACE).filter { it.second.definingClass == failure.definingClass }
+    if (callbacks.size != 2) return null
+    val (ok, success) = callbacks.singleOrNull { it.second.name == "onSuccess" && it.second.parameterTypes.isEmpty() }
+        ?: return null
+    val (error, _) = callbacks.singleOrNull { it.second == failure } ?: return null
+    return listOf(
+        UploadObservation(sender, early, failure, "observeAnalytics2Failure()V"),
+        UploadObservation(response, ok, success, "observeAnalytics2Success()V"),
+        UploadObservation(response, error, failure, "observeAnalytics2Failure()V"),
+    )
+}
+
+private fun Method.jobFinishes(hook: String) = voidCalls(Opcode.INVOKE_VIRTUAL).mapNotNull { (index, call) ->
+    if (call.toString() == JOB_FINISHED) UploadObservation(this, index, call, hook) else null
+}
+
+private fun analytics2Job(classOf: (String) -> ClassDef?): UploadObservation? {
+    val start = classOf(DELEGATE)?.methods?.singleOrNull {
+        it.returnType == "Z" && it.parameterTypes.map(Any::toString) == listOf(JOB_PARAMETERS)
+    } ?: return null
+    val callback = start.constructors(JOB_PARAMETERS, DELEGATE).singleOrNull() ?: return null
+    val finish = classOf(callback)?.methods?.singleOrNull {
+        it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("Z")
+    } ?: return null
+    return finish.jobFinishes("observeAnalytics2Job(Z)V").singleOrNull()
+}
+
+/** 589 finishes in both workers. On 590 they construct one shared completion runnable instead. */
+private fun falcoJobs(classOf: (String) -> ClassDef?): List<UploadObservation>? {
+    fun worker(type: String): Method? {
+        val owner = classOf(type) ?: return null
+        if (RUNNABLE !in owner.interfaces || owner.methods.count { it.name == "<init>" } != 1) return null
+        return owner.methods.singleOrNull { it.name == "run" && it.returnType == "V" && it.parameterTypes.isEmpty() }
+    }
+    fun flushes(method: Method) = method.voidCalls(Opcode.INVOKE_STATIC).mapNotNull { (index, call) ->
+        if (call.toString() == FALCO_FLUSH) UploadObservation(method, index, call, "observeFalcoFlush()V") else null
+    }
+    val start = classOf(FALCO_JOB)?.methods?.singleOrNull(::isJobStart) ?: return null
+    val types = start.constructors(JOB_PARAMETERS, FALCO_JOB)
+    if (types.size != 2) return null
+    val workers = types.map { worker(it) ?: return null }
+    val direct = flushes(start).singleOrNull() ?: return null
+    val deferred = workers.flatMap(::flushes).singleOrNull() ?: return null
+    val nested = workers.map { it.constructors(JOB_PARAMETERS, FALCO_JOB) - types }
+    val finishers = if (nested.all { it.isEmpty() }) workers else {
+        val shared = nested.distinct().singleOrNull()?.singleOrNull() ?: return null
+        if (workers.any { it.jobFinishes("observeFalcoJob(Z)V").isNotEmpty() }) return null
+        listOf(worker(shared) ?: return null)
+    }
+    return listOf(direct, deferred) + finishers.map { it.jobFinishes("observeFalcoJob(Z)V").singleOrNull() ?: return null }
+}
+
+/** A missing or ambiguous route never changes the other observers or Facebook's upload work. */
+internal fun uploadObservations(classOf: (String) -> ClassDef?): List<UploadObservation> =
+    analytics2Callbacks(classOf).orEmpty() + listOfNotNull(analytics2Job(classOf)) + falcoJobs(classOf).orEmpty()
+
+internal fun MutableMethod.observeUploads(sites: List<UploadObservation>): Boolean {
+    val code = implementation?.instructions?.toList() ?: return false
+    if (sites.map { it.index }.distinct().size != sites.size || sites.any { site ->
+            val call = code.getOrNull(site.index) ?: return@any true
+            (call as? ReferenceInstruction)?.reference != site.target ||
+                (site.target.toString() == JOB_FINISHED && call.callRegisters().size != 3)
+        }) return false
+    for (site in sites.sortedByDescending { it.index }) {
+        val invoke = if (site.target.toString() == JOB_FINISHED) {
+            val flag = code[site.index].callRegisters().last()
+            "invoke-static/range { v$flag .. v$flag }"
+        } else "invoke-static { }"
+        addInstructions(site.index + 1, "$invoke, $ANALYTICS_UPLOADS->${site.hook}")
+    }
+    return true
+}
+
 /** Whether [method] is the Papaya job's start: onStartJob(JobParameters)Z with a body. */
 internal fun isJobStart(method: Method): Boolean =
     method.name == "onStartJob" && method.returnType == "Z" && method.implementation != null &&

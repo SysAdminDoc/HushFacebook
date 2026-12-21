@@ -70,13 +70,42 @@ public final class AnalyticsUploads {
      * retry was requested, not that an upload succeeded. No job, payload or retry delay is received.
      */
     public static void observeAnalytics2Retry(boolean willRetry) {
+        countUpload(willRetry ? "retry requested" : "finished without retry");
+    }
+
+    /**
+     * These callbacks have returned normally. A success callback counts Facebook's answer,
+     * and says nothing about how many individual events reached a server.
+     */
+    public static void observeAnalytics2Success() {
+        countUpload("Analytics2 success callbacks");
+    }
+
+    public static void observeAnalytics2Failure() {
+        countUpload("Analytics2 failure callbacks");
+    }
+
+    /** Android's retry request at jobFinished is separate from the Analytics2 state machine flag. */
+    public static void observeAnalytics2Job(boolean retry) {
+        countUpload(retry ? "Analytics2 job retry requested" : "Analytics2 job finished without retry");
+    }
+
+    /** A flush call returned. The native uploader can still defer it or fail. */
+    public static void observeFalcoFlush() {
+        countUpload("Falco flush calls");
+    }
+
+    public static void observeFalcoJob(boolean retry) {
+        countUpload(retry ? "Falco job retry requested" : "Falco job finished without retry");
+    }
+
+    private static void countUpload(String label) {
         try {
             if (!Utils.settingsReady() || HushfacebookPause.isPaused() || !Settings.DEBUG.get()
                     || Settings.HOLD_ANALYTICS_UPLOADS.get()) return;
-            HookStatus.counted(FamilyNames.ANALYTICS_UPLOADS,
-                    willRetry ? "retry requested" : "finished without retry");
+            HookStatus.counted(FamilyNames.ANALYTICS_UPLOADS, label);
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.ANALYTICS_UPLOADS, "Analytics2 retry observation", failure);
+            HookStatus.threw(FamilyNames.ANALYTICS_UPLOADS, "Analytics upload observation", failure);
         }
     }
 

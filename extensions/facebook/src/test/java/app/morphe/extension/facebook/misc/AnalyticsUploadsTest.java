@@ -167,6 +167,26 @@ public class AnalyticsUploadsTest {
                 + "finished without retry 1", statusLine());
     }
 
+    /** The injected descriptors are part of the contract. No host object or exception may cross them. */
+    @Test
+    public void uploadCallbacksAndJobOutcomesAreSeparateFromRetryFlagsAndHolds() throws ReflectiveOperationException {
+        Settings.HOLD_ANALYTICS_UPLOADS.save(false);
+        Settings.DEBUG.save(true);
+        AnalyticsUploads.observeAnalytics2Retry(false);
+        AnalyticsUploads.class.getMethod("observeAnalytics2Success").invoke(null);
+        AnalyticsUploads.class.getMethod("observeAnalytics2Failure").invoke(null);
+        AnalyticsUploads.class.getMethod("observeAnalytics2Job", boolean.class).invoke(null, true);
+        AnalyticsUploads.class.getMethod("observeAnalytics2Job", boolean.class).invoke(null, false);
+        AnalyticsUploads.class.getMethod("observeFalcoFlush").invoke(null);
+        AnalyticsUploads.class.getMethod("observeFalcoJob", boolean.class).invoke(null, true);
+        AnalyticsUploads.class.getMethod("observeFalcoJob", boolean.class).invoke(null, false);
+        assertEquals(FamilyNames.ANALYTICS_UPLOADS + ": invoked 0, 0 found, 0 missing. Counted: "
+                + "finished without retry 1, Analytics2 success callbacks 1, Analytics2 failure callbacks 1, "
+                + "Analytics2 job retry requested 1, Analytics2 job finished without retry 1, Falco flush calls 1, "
+                + "Falco job retry requested 1, Falco job finished without retry 1", statusLine());
+        assertNull(counterLine());
+    }
+
     @Test
     public void groupDispatchCountsOnlyTheTwoExactQueriesWithoutCountingUploads() {
         Settings.DEBUG.save(true);
@@ -235,6 +255,33 @@ public class AnalyticsUploadsTest {
             if (reason == HushfacebookPause.Reason.NONE) continue;
             PauseForTests.pause(reason);
             dispatch.run();
+            PauseForTests.resume();
+        }
+        assertNull(statusLine());
+        assertNull(counterLine());
+    }
+
+    @Test
+    public void uploadObserversNeedDebugReadySettingsNoPauseAndHoldOff() {
+        Runnable observe = () -> {
+            AnalyticsUploads.observeAnalytics2Success();
+            AnalyticsUploads.observeAnalytics2Failure();
+            AnalyticsUploads.observeAnalytics2Job(true);
+            AnalyticsUploads.observeFalcoFlush();
+            AnalyticsUploads.observeFalcoJob(false);
+        };
+        Settings.DEBUG.save(true);
+        observe.run();
+        Settings.HOLD_ANALYTICS_UPLOADS.save(false);
+        Settings.DEBUG.save(false);
+        observe.run();
+        Settings.DEBUG.save(true);
+        SettingsContextRule.withoutContext(observe);
+        SettingsContextRule.beforeThePauseIsDecided(observe);
+        for (HushfacebookPause.Reason reason : HushfacebookPause.Reason.values()) {
+            if (reason == HushfacebookPause.Reason.NONE) continue;
+            PauseForTests.pause(reason);
+            observe.run();
             PauseForTests.resume();
         }
         assertNull(statusLine());

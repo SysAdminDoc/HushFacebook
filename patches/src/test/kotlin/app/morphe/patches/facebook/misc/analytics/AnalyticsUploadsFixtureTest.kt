@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -52,11 +53,80 @@ class AnalyticsUploadsFixtureTest {
                 checkPapaya(bundle)
                 checkXAnalytics(bundle)
                 checkAnalytics2Retry(bundle)
+                checkUploadObservers(bundle)
                 checkGroupDispatch(bundle)
                 checked += version
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    private fun checkUploadObservers(bundle: File) {
+        val classes = HashMap<String, ClassDef?>()
+        fun read(type: String) = classes.getOrPut(type) { FixtureDex.classes(bundle, setOf(type))[type] }
+        val sites = uploadObservations(::read)
+        val finishes = if ("-589." in bundle.name) 2 else 1
+        assertEquals(bundle.name, mapOf(
+            "observeAnalytics2Success()V" to 1,
+            "observeAnalytics2Failure()V" to 2,
+            "observeAnalytics2Job(Z)V" to 1,
+            "observeFalcoFlush()V" to 2,
+            "observeFalcoJob(Z)V" to finishes,
+        ), sites.groupingBy { it.hook }.eachCount())
+        for ((method, group) in sites.groupBy { it.method }) {
+            val stock = ControlFlow.of(method)
+            val patched = MutableMethod(method)
+            assertFalse("duplicate site", patched.observeUploads(group + group.first()))
+            assertTrue("observer missing in $method", patched.observeUploads(group))
+            assertEquals(method.implementation!!.registerCount, patched.implementation!!.registerCount)
+            val flow = ControlFlow.of(patched)
+            val code = flow.instructions
+            val inserted = group.sortedBy { it.index }.mapIndexed { offset, site ->
+                val host = site.index + offset
+                val observer = code[host + 1]
+                val call = (code[host] as ReferenceInstruction).reference as MethodReference
+                assertEquals("V", call.returnType)
+                assertEquals(site.target, call)
+                val extension = (observer as ReferenceInstruction).reference as MethodReference
+                assertEquals("Lapp/morphe/extension/facebook/misc/AnalyticsUploads;->${site.hook}", extension.toString())
+                if (call.name == "jobFinished") {
+                    assertEquals("Landroid/app/job/JobService;->jobFinished(Landroid/app/job/JobParameters;Z)V", call.toString())
+                    assertEquals(Opcode.INVOKE_STATIC_RANGE, observer.opcode)
+                    assertEquals(listOf(code[host].callRegisters()[2]), observer.callRegisters())
+                } else {
+                    assertEquals(Opcode.INVOKE_STATIC, observer.opcode)
+                    assertTrue(observer.callRegisters().isEmpty())
+                    when (site.hook) {
+                        "observeAnalytics2Success()V" -> assertEquals("onSuccess", call.name)
+                        "observeAnalytics2Failure()V" -> assertEquals(listOf("Ljava/io/IOException;"), call.parameterTypes)
+                        else -> assertEquals("triggerUploadFlushDirectlyForInternalUse", call.name)
+                    }
+                }
+                assertEquals(listOf(host + 1), flow.normal[host])
+                assertEquals(listOf(host + 2), flow.normal[host + 1])
+                host + 1
+            }
+            val original = code.indices.filterNot { it in inserted }
+            assertEquals(stock.instructions.size, original.size)
+            for ((i, at) in original.withIndex()) {
+                val before = stock.instructions[i]
+                assertEquals(before.opcode, code[at].opcode)
+                assertEquals(before.namedRegisters(), code[at].namedRegisters())
+                assertEquals((before as? ReferenceInstruction)?.reference, (code[at] as? ReferenceInstruction)?.reference)
+                assertEquals(stock.exceptional[i].map { original[it] }, flow.exceptional[at])
+                if (at + 1 !in inserted) assertEquals(stock.normal[i].map { original[it] }, flow.normal[at])
+            }
+        }
+
+        // A second response method with the same shape makes the callbacks ambiguous. Keep the job observers.
+        val response = sites.single { it.hook == "observeAnalytics2Success()V" }.method
+        val owner = read(response.definingClass)!!
+        val extra = ImmutableMethod(owner.type, "otherResponse", response.parameters, response.returnType,
+            response.accessFlags, null, null, response.implementation)
+        val ambiguous = ImmutableClassDef(owner.type, owner.accessFlags, owner.superclass, owner.interfaces,
+            null, null, null, owner.methods.toList() + extra)
+        val remaining = uploadObservations { if (it == owner.type) ambiguous else read(it) }
+        assertEquals(sites.filterNot { it.hook.contains("Success") || it.hook.contains("Failure") }, remaining)
     }
 
     private fun checkGroupDispatch(bundle: File) {

@@ -106,6 +106,11 @@ val holdAnalyticsUploadsPatch = patch(
         } else {
             patchLog.warning("$PATCH: found ${retryOutcomes.size} Analytics2 retry stores. Debug reports go on without retry outcomes.")
         }
+        uploadObservations { classDefByOrNull(it) }.groupBy { it.method }.forEach { (method, sites) ->
+            if (!mutable(method).observeUploads(sites)) {
+                patchLog.info("$PATCH: the upload calls moved in ${method.definingClass}->${method.name}. Skipping their debug counts.")
+            }
+        }
         val dispatch = classDefByOrNull(GRAPHQL_SERVICE_JNI)?.methods?.singleOrNull { groupDispatchSite(it) != null }
         if (dispatch == null || !mutable(dispatch).observeGroupDispatch()) {
             patchLog.info("$PATCH: no matching group query dispatcher. Debug reports omit its counts.")
