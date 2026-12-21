@@ -56,6 +56,12 @@ private const val CONFIGURE_SHAPE = "Landroid/media/MediaFormat;Landroid/view/Su
 internal const val CODEC_CONFIGURE = "$MEDIA_CODEC->configure(${CONFIGURE_SHAPE})V"
 internal const val OWN_CODEC_CONFIGURE = "$HDR_BRIGHTNESS->configure($MEDIA_CODEC${CONFIGURE_SHAPE})V"
 
+/** The same player decision serves every tool that needs a readable reel, even without HDR settings. */
+internal val textureVideoPatch = patch {
+    dependsOn(settingsPatch, facebookExtensionPatch)
+    execute { hookTextureVideo(textureHooks()) }
+}
+
 /**
  * Keeps HDR video and photos from turning the screen up to full brightness. Facebook asks Android
  * for an HDR window as the feed, a story or a reel comes to the front, and on Android 15 for as
@@ -106,7 +112,7 @@ val turnOffHdrBrightnessPatch = patch(
         "phones that show them that way. Its switches start off. Turn them on in Hushfacebook settings > Video and audio.",
 ) {
     category("Playback")
-    dependsOn(settingsPatch, facebookExtensionPatch)
+    dependsOn(settingsPatch, facebookExtensionPatch, textureVideoPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     execute {
@@ -114,9 +120,6 @@ val turnOffHdrBrightnessPatch = patch(
         val windows = windowCallers()
         val surfaces = surfaceViewBuilders()
         val manifest = manifestParse()
-        val texture = textureHooks()
-        // First: its sites are indices, and the hooks below can add code to the same methods.
-        hookTextureVideo(texture)
         hookWindowCalls(windows)
         hookSurfaceViews(surfaces)
         hookManifestParse(manifest)

@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.facebook.media.hdr.textureVideoPatch
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.facebook.media.taptoplay.MOTION_EVENT
 import app.morphe.patches.facebook.media.taptoplay.touchDispatches
@@ -63,7 +64,7 @@ val pinchToZoomPatch = patch(
     default = true,
 ) {
     category("Stories")
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, textureVideoPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     execute {

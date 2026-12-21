@@ -14,10 +14,13 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 
 import app.morphe.extension.facebook.navigation.TranslucentBarsForTests;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.settings.SettingsStatus;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.HushfacebookPause;
@@ -51,6 +54,11 @@ public class TextureVideoTest {
         TextureVideo.resetForTests();
         Settings.DRAW_VIDEOS_WITH_THE_SCREEN.resetToDefault();
         Settings.GRAY_REELS.resetToDefault();
+        Settings.DOWNLOAD_REELS.resetToDefault();
+        Settings.COPY_TEXT_LENS.resetToDefault();
+        Settings.RECENTLY_WATCHED.resetToDefault();
+        Settings.PINCH_TO_ZOOM.resetToDefault();
+        Settings.PINCH_TO_ZOOM_REELS.resetToDefault();
         Settings.TRANSLUCENT_BARS.resetToDefault();
         TranslucentBarsForTests.inBuild(null);
         HookStatus.clear();
@@ -69,6 +77,59 @@ public class TextureVideoTest {
     private static final Object FEED = origin("newsfeed", "");
     private static final Object REELS = origin("reels_tab", TextureVideo.REELS_VIEWER);
     private static final Object REELS_PIP = origin("reels_tab", TextureVideo.REELS_VIEWER + "_pip");
+
+    @Implements(SettingsStatus.class)
+    public static class FramePatches {
+        @Implementation public static boolean reelDownload() { return true; }
+        @Implementation public static boolean photoDownload() { return true; }
+        @Implementation public static boolean pinchToZoom() { return true; }
+        @Implementation public static boolean resumeLongVideos() { return true; }
+    }
+
+    private static void needsFrame() {
+        assertFalse("the playing surface had no readable holder", TextureVideo.surfaceView(true, REELS));
+        assertTrue(TextureVideo.preferTextureView(false));
+        assertTrue(TextureVideo.surfaceView(true, FEED));
+        assertFalse(TextureVideo.preferTextureView(false));
+        assertTrue(TextureVideo.surfaceView(true, REELS_PIP));
+        assertFalse(TextureVideo.preferTextureView(false));
+    }
+
+    @Test
+    @Config(shadows = FramePatches.class)
+    public void onlyActiveReelFrameToolsNeedAReadablePlayer() {
+        Settings.DRAW_VIDEOS_WITH_THE_SCREEN.save(false);
+        Settings.DOWNLOAD_REELS.save(false);
+        Settings.PINCH_TO_ZOOM_REELS.save(true);
+        assertTrue(TextureVideo.surfaceView(true, REELS));
+        Settings.PINCH_TO_ZOOM.save(true);
+        needsFrame();
+        Settings.PINCH_TO_ZOOM_REELS.save(false);
+        assertTrue(TextureVideo.surfaceView(true, REELS));
+        Settings.RECENTLY_WATCHED.save(true);
+        needsFrame();
+        Settings.RECENTLY_WATCHED.save(false);
+        Settings.COPY_TEXT_LENS.save(true);
+        needsFrame();
+        Settings.COPY_TEXT_LENS.save(false);
+        Settings.DOWNLOAD_REELS.save(true);
+        needsFrame();
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertTrue(TextureVideo.surfaceView(true, REELS));
+        assertFalse(TextureVideo.preferTextureView(false));
+    }
+
+    @Test
+    public void savedChoicesForAbsentPatchesLeaveTheRendererAlone() {
+        Settings.DRAW_VIDEOS_WITH_THE_SCREEN.save(false);
+        Settings.DOWNLOAD_REELS.save(true);
+        Settings.COPY_TEXT_LENS.save(true);
+        Settings.RECENTLY_WATCHED.save(true);
+        Settings.PINCH_TO_ZOOM.save(true);
+        Settings.PINCH_TO_ZOOM_REELS.save(true);
+        assertTrue(TextureVideo.surfaceView(true, REELS));
+        assertFalse(TextureVideo.preferTextureView(false));
+    }
 
     private static String statusLine() {
         for (String line : HookStatus.report()) {

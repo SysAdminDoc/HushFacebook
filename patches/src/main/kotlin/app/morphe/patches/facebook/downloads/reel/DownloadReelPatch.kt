@@ -18,6 +18,7 @@ import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.refresh.enumConstant
 import app.morphe.patches.facebook.feed.resolveStatic
+import app.morphe.patches.facebook.media.hdr.textureVideoPatch
 import app.morphe.patches.facebook.media.resume.TRACK_START
 import app.morphe.patches.facebook.media.resume.paramsGetters
 import app.morphe.patches.facebook.media.resume.reportedValues
@@ -191,7 +192,7 @@ val downloadReelPatch = patch(
     default = true,
 ) {
     category("Downloads")
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, textureVideoPatch)
     compatibleWith(*AppCompatibilities.facebook())
     dependsOn(facebookExtensionPatch)
 

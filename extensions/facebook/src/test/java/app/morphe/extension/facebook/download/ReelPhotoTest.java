@@ -273,6 +273,19 @@ public class ReelPhotoTest {
     }
 
     @Test
+    public void aMenuOpenedBeforeTheWindowBecameSecureCannotSaveItsFrame() {
+        Settings.DOWNLOAD_REELS.save(true);
+        show(new ShownTexture(activity, picture()), ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        ReelPhoto row = ReelPhoto.forReel(activity, VIDEO_ID);
+        assertNotNull(row);
+        activity.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        row.run();
+        idle();
+        assertTrue(workers.isEmpty());
+        assertNull(ReelPhoto.forReel(activity, VIDEO_ID));
+    }
+
+    @Test
     public void theTapSavesTheReelsPictureAsAJpegPhoto() throws Exception {
         Settings.DOWNLOAD_REELS.save(true);
         MediaSaveTest.Gallery gallery = Robolectric.setupContentProvider(MediaSaveTest.Gallery.class, MediaStore.AUTHORITY);

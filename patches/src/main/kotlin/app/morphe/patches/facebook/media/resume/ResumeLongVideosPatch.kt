@@ -15,6 +15,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.media.hdr.textureVideoPatch
 import app.morphe.patches.facebook.media.taptoplay.GROOT_PLAY
 import app.morphe.patches.facebook.media.taptoplay.grootBinds
 import app.morphe.patches.facebook.media.taptoplay.grootPlays
@@ -57,7 +58,7 @@ val resumeLongVideosPatch = patch(
     default = true,
 ) {
     category("Playback")
-    dependsOn(settingsPatch, videoStartsPatch)
+    dependsOn(settingsPatch, videoStartsPatch, textureVideoPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     execute {

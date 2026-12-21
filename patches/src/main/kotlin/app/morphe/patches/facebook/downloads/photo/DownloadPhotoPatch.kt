@@ -17,6 +17,7 @@ import app.morphe.patches.facebook.downloads.video.postMenu
 import app.morphe.patches.facebook.downloads.video.postMenuHelper
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.postmenu.postMenuSheetHookPatch
+import app.morphe.patches.facebook.media.hdr.textureVideoPatch
 import app.morphe.patches.facebook.media.resume.videoStartsPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -116,7 +117,7 @@ val downloadPhotoPatch = patch(
 ) {
     category("Downloads")
     // The post menu sheet's hook puts Download first's Save photo on the menu's first page (#603).
-    dependsOn(settingsPatch, facebookExtensionPatch, photoSearchProviderPatch, commentSheetDialogPatch,
+    dependsOn(settingsPatch, facebookExtensionPatch, photoSearchProviderPatch, commentSheetDialogPatch, textureVideoPatch,
         postMenuSheetHookPatch, videoStartsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 

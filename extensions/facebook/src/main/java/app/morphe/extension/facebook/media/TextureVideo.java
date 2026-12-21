@@ -7,6 +7,7 @@ package app.morphe.extension.facebook.media;
 import app.morphe.extension.facebook.navigation.TranslucentBars;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.settings.SettingsStatus;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -28,13 +29,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * window, and a SurfaceView's video isn't in it, so a feed video on one shows sharp through the bar
  * while it plays. The decision gets the player's origin, and some phones answer yes for the feed
  * origin from a server list, so while the bars are see-through both answers lead to the TextureView
- * for any origin but {@value #REELS_VIEWER}. A reel keeps its SurfaceView.
+ * for any origin but {@value #REELS_VIEWER}. The bars alone leave reels alone.
  *
  * <p>Show Reels in gray moves only the reels viewer's players. Its gray is a layer the window draws
  * through ({@link app.morphe.extension.facebook.reels.GrayReels}), and a SurfaceView's video isn't
  * drawn by the window, so a reel on one would stay in color. The preference read sits right behind
  * the decision's no, on the same thread, so the decision notes on its thread whether it just moved a
- * reel for the gray ({@link #grayReel}) and the read answers yes for that reel alone.
+ * reel ({@link #textureReel}) and the read answers yes for that reel alone.
  */
 public final class TextureVideo {
     /** Counted under the patch's name for each player kept off its own SurfaceView. */
@@ -48,8 +49,8 @@ public final class TextureVideo {
 
     private static final String FAMILY = FamilyNames.HDR_BRIGHTNESS;
 
-    /** The last decision on this thread moved a reel off its SurfaceView for Show Reels in gray. */
-    private static final ThreadLocal<Boolean> grayReel = new ThreadLocal<>();
+    /** The last decision on this thread moved a reel off its SurfaceView. */
+    private static final ThreadLocal<Boolean> textureReel = new ThreadLocal<>();
 
     private static volatile boolean logged;
     private static volatile boolean loggedBars;
@@ -59,22 +60,25 @@ public final class TextureVideo {
 
     /**
      * Injection point, at each answer of Facebook's must-use-a-SurfaceView decision, given the
-     * player's origin: no while the switch is on, for the reels viewer's while Show Reels in gray is
+     * player's origin: no while the switch is on, for a reel while a frame tool is
      * on, or while the bars are see-through for any origin but the reels viewer's. Facebook's answer
      * otherwise.
      */
     public static boolean surfaceView(boolean facebook, Object origin) {
         try {
             HookStatus.invoked(FAMILY);
-            grayReel.set(Boolean.FALSE);
+            textureReel.set(Boolean.FALSE);
             if (!on()) {
-                if (reelsViewer(origin) && grayReels()) {
-                    grayReel.set(Boolean.TRUE);
-                    HookStatus.counted(FAMILY, DRAWN_FOR_GRAY_REELS);
+                String player = String.valueOf(origin);
+                boolean reel = player.contains(REELS_VIEWER);
+                boolean gray = reel && grayReels();
+                if (gray || reel && !player.contains(REELS_VIEWER + "_pip") && needsFrame()) {
+                    textureReel.set(Boolean.TRUE);
+                    HookStatus.counted(FAMILY, gray ? DRAWN_FOR_GRAY_REELS : "Reel drawn with the screen for frame tools");
                     HookStatus.bound(FAMILY, "surfaceView");
                     return false;
                 }
-                if (!facebook || reelsViewer(origin) || !TranslucentBars.blursVideos()) return facebook;
+                if (!facebook || reel || !TranslucentBars.blursVideos()) return facebook;
                 underTheBars();
             } else if (facebook) {
                 HookStatus.counted(FAMILY, DRAWN_WITH_THE_SCREEN);
@@ -93,14 +97,13 @@ public final class TextureVideo {
 
     /**
      * Injection point, where the player reads its own TextureView preference after the decision
-     * above said no: yes while the switch is on, for a reel that decision just moved for Show Reels
-     * in gray, or while the bars are see-through, the player's own preference otherwise.
+     * above said no: yes while the switch is on, for a reel that decision just moved, or while the bars are see-through, the player's own preference otherwise.
      */
     public static boolean preferTextureView(boolean facebook) {
         try {
             HookStatus.invoked(FAMILY);
             if (!on()) {
-                if (Boolean.TRUE.equals(grayReel.get())) {
+                if (Boolean.TRUE.equals(textureReel.get())) {
                     HookStatus.bound(FAMILY, "preferTextureView");
                     return true;
                 }
@@ -115,8 +118,17 @@ public final class TextureVideo {
         }
     }
 
-    private static boolean reelsViewer(Object origin) {
-        return origin != null && String.valueOf(origin).contains(REELS_VIEWER);
+    /**
+     * On 590 the playing reel can have an invalid SurfaceHolder even while its video is visible.
+     * Copying the window then returns a transparent hole. Pick the readable player at creation,
+     * before a gesture or the More menu needs a frame. Ignore settings from omitted patches.
+     */
+    private static boolean needsFrame() {
+        if (!Utils.settingsReady()) return false;
+        return (SettingsStatus.pinchToZoom() && Settings.PINCH_TO_ZOOM.get() && Settings.PINCH_TO_ZOOM_REELS.get())
+                || (SettingsStatus.resumeLongVideos() && Settings.RECENTLY_WATCHED.get())
+                || (SettingsStatus.photoDownload() && Settings.COPY_TEXT_LENS.get() && !Settings.ALLOW_SCREENSHOTS.get())
+                || (SettingsStatus.reelDownload() && Settings.DOWNLOAD_REELS.get());
     }
 
     private static void underTheBars() {
@@ -137,6 +149,6 @@ public final class TextureVideo {
 
     /** Forgets this thread's last decision, so one test's reel doesn't answer the next test's read. */
     static void resetForTests() {
-        grayReel.remove();
+        textureReel.remove();
     }
 }

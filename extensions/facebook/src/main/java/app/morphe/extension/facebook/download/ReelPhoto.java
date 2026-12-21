@@ -15,6 +15,7 @@ import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowManager;
 
 import androidx.annotation.Nullable;
 
@@ -75,7 +76,7 @@ public final class ReelPhoto {
             Activity activity = QualityChooser.activityOf(context);
             // The screen showing now stands in for a sheet Context with none behind it, as it does for the quality list.
             if (activity == null) activity = Utils.getActivity();
-            if (activity == null || activity.isFinishing()) return null;
+            if (!readable(activity)) return null;
             HookStatus.counted(FamilyNames.REEL_DOWNLOAD, ROW_ADDED);
             return new ReelPhoto(activity, videoId);
         } catch (Throwable failure) {
@@ -116,14 +117,15 @@ public final class ReelPhoto {
     /** Copies the reel's picture off [activity]'s screen and saves it, or says it couldn't. Never throws. */
     static void save(@Nullable Activity activity, @Nullable Context application, @Nullable String videoId) {
         try {
-            View video = activity == null ? null : videoOf(activity);
+            View video = readable(activity) ? videoOf(activity) : null;
             if (video == null) {
                 Logger.diagnosticInfo(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "no reel video under the middle of the screen");
                 couldNot(application, "Couldn't get this photo. Try again in a moment.");
                 return;
             }
             copy(video, frame -> {
-                if (frame == null) {
+                if (frame == null || !readable(activity)) {
+                    if (frame != null) frame.recycle();
                     couldNot(application, "Couldn't get this photo. Try again in a moment.");
                     return;
                 }
@@ -138,6 +140,12 @@ public final class ReelPhoto {
             Logger.diagnosticError(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "the reel's Save photo failed", failure);
             couldNot(application, "Couldn't get this photo. Try again in a moment.");
         }
+    }
+
+    private static boolean readable(@Nullable Activity activity) {
+        return activity != null && !activity.isFinishing() && !activity.isDestroyed()
+                && activity.getWindow() != null
+                && (activity.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) == 0;
     }
 
     private static void couldNot(@Nullable Context application, String text) {
