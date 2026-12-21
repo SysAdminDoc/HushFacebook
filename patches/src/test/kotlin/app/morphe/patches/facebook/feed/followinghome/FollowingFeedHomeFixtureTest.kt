@@ -6,6 +6,7 @@ package app.morphe.patches.facebook.feed.followinghome
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.util.namedRegisters
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -112,7 +113,14 @@ class FollowingFeedHomeFixtureTest {
         assertTrue("$where: a wide parameter", builder.parameterTypes.none { it.toString() == "J" || it.toString() == "D" })
         val self = if (AccessFlags.STATIC.isSet(builder.accessFlags)) 0 else 1
         val firstParameter = method.implementation!!.registerCount - (builder.parameterTypes.size + self)
-        val feedType = firstParameter + self + 1
+        // The style tests start with NON_PERSONALIZED_FOLLOWING_FEED. 590 passes a separate
+        // orderby argument before the feed type those tests use.
+        val parameters = builder.parameterTypes.mapIndexedNotNull { index, type ->
+            if (type.toString() == HOME_FEED_TYPE_CLASS) firstParameter + self + index else null
+        }
+        val feedType = original.firstNotNullOf { instruction ->
+            instruction.namedRegisters().singleOrNull { it in parameters }
+        }
         assertEquals("$where gains five instructions", original.size + 5, patched.size)
         assertEquals("$where: the feed type is read", listOf(Opcode.MOVE_OBJECT_FROM16, 0, feedType),
             (patched[0] as TwoRegisterInstruction).let { listOf(it.opcode, it.registerA, it.registerB) })

@@ -78,7 +78,7 @@ internal const val FEED_REQUEST_SENT = "$EXTENSION_PACKAGE/feed/FeedRequestParam
  * Feeds tab's All shows, instead of the ranked one.
  *
  * Facebook's NewsFeedQueryParamsPreparer builds every news feed request's parameters, and one of
- * its static helpers, handed the feed type second, sets the query's feed style from it:
+ * its static helpers sets the query's feed style from it:
  * MOST_RECENT_FEED_DEFAULT for the most recent feed types, FAVORITES_FEED and the rest for the
  * Feeds tab's other filters, FOLLOWING_FEED for the Following feed's type, and Home's own ordering
  * for Home's. It's the one method that opens the "Companion.setPagedNewsfeedParams" trace section
@@ -96,6 +96,10 @@ internal const val FEED_REQUEST_SENT = "$EXTENSION_PACKAGE/feed/FeedRequestParam
  * 585 inlined the static helper into the preparer's own instance method (arm64 `LX/01bb;->A01`,
  * still handed the feed type second), which reads the feed type first right after it opens the
  * trace section, so the swap at its start still lands before every read.
+ *
+ * 590 passes two feed types (arm64 LX/01lU;->A01). The first is always top_stories, the fallback
+ * for orderby_home_story_param. Only the second selects a feed style. Swapping the first leaves
+ * Home ranked and changes the fallback on other feeds.
  *
  * 588's Android 9 build inlined it once more, into the prepare method itself (`LX/041q;->A03`,
  * handed only the session), which reads the feed type off its own field once, well before the trace
@@ -154,7 +158,7 @@ private fun Method.sameAs(other: Method) =
         parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)
 
 /**
- * Whether [method] is the news feed parameter builder: handed a feed type second, opening the
+ * Whether [method] is the news feed parameter builder: handed one or two feed types, opening the
  * [PAGED_NEWSFEED_PARAMS] trace section, and reading the feed type nowhere before it. Up to 584 it
  * was a static helper of its own; 585 inlined it into the preparer's instance method (arm64
  * `LX/01bb;->A01`), whose first read of the feed type comes right after the trace section opens.
@@ -162,7 +166,7 @@ private fun Method.sameAs(other: Method) =
 internal fun isNewsFeedParams(method: Method): Boolean =
     holdsString(method, PAGED_NEWSFEED_PARAMS) && (takesFeedType(method) || feedTypeFieldRead(method) != null)
 
-/** Whether [method] is handed the feed type second and reads it nowhere before the trace section. */
+/** Whether the feed arguments start second and the selected type is unused before the trace. */
 private fun takesFeedType(method: Method): Boolean =
     method.parameterTypes.getOrNull(1)?.toString() == HOME_FEED_TYPE_CLASS && !readsFeedTypeBeforeTrace(method)
 
@@ -194,12 +198,13 @@ internal fun feedTypeFieldRead(method: Method): Int? {
 }
 
 /**
- * The register the feed type arrives in, as a `p` number: past `this` on an instance method and
- * past the parameter before it (two registers when that one is wide).
+ * The selected feed's p register, past any receiver, the first parameter (possibly wide)
+ * and, on 590, the extra FeedType for the fallback ordering.
  */
 internal fun feedTypeParameter(method: Method): Int =
     (if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1) +
-        method.parameterTypes.first().toString().let { if (it == "J" || it == "D") 2 else 1 }
+        method.parameterTypes.first().toString().let { if (it == "J" || it == "D") 2 else 1 } +
+        (if (method.parameterTypes.getOrNull(2)?.toString() == HOME_FEED_TYPE_CLASS) 1 else 0)
 
 /**
  * Whether anything in [method] reads the feed type's register before the [PAGED_NEWSFEED_PARAMS]
@@ -221,7 +226,7 @@ internal fun readsFeedTypeBeforeTrace(method: Method): Boolean {
 internal fun newsFeedParams(holders: List<ClassDef>): Method {
     val builders = holders.flatMap { methodsHolding(it, PAGED_NEWSFEED_PARAMS) }.filter(::isNewsFeedParams)
     return builders.singleOrNull()
-        ?: refuse("expected one method opening \"$PAGED_NEWSFEED_PARAMS\" with a feed type second it reads no earlier, found ${builders.size}")
+        ?: refuse("expected one method opening \"$PAGED_NEWSFEED_PARAMS\" with a feed type it reads no earlier, found ${builders.size}")
 }
 
 /**
