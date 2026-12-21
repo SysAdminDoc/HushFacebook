@@ -371,7 +371,7 @@ public final class PostText {
                 if (!found.treeModel.isInstance(attachment)) continue;
                 Object title = found.cachedString.invoke(attachment, LINK_TITLE_KEY);
                 any |= add(texts, title);
-                if (title == null) any |= bloksText(texts, found, attachment);
+                if (title == null || title.toString().trim().isEmpty()) any |= bloksText(texts, found, attachment);
                 Object links = actionLinks.model(attachment);
                 if (links != StoryFlag.NOT_PATCHED && links instanceof Iterable) {
                     for (Object link : (Iterable<?>) links) {

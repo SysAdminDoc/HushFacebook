@@ -469,6 +469,18 @@ public class PostWordsRuleTest {
         return "{\"style_infos\":[{\"bundle\":{\"bloks_bundle_tree\":" + JSONObject.quote(layout) + "}}],\"title\":null}";
     }
 
+    @Test
+    public void blankCardTitlesLeaveTheDisplayedHeadlineSearchable() {
+        listen("classic izakaya dishes", "");
+        for (String title : new String[]{"", "   "}) {
+            GraphQLStory story = new GraphQLStory();
+            GraphQLStoryAttachment link = card(title, null);
+            link.debugString(bloksCard("5 Classic Izakaya Dishes to Try in Japan"));
+            Answers links = new Answers(null).with(story, Arrays.asList(link));
+            assertEquals(FeedFilter.WORDS_REASON, words(story, new Answers(null), new Answers(null), links));
+        }
+    }
+
     /**
      * #255 on 584: a card drawn from a Bloks layout with every field above null, as Zone9Garden.com's
      * sagesacre.com card in a Florida gardening group read on the S22 2026-10-27.
