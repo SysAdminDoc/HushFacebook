@@ -475,6 +475,42 @@ class KeepProgressBarReelsFixtureTest {
     }
 
     @Test
+    fun `a released bar can read moving playback after scrolling but still honors the scroll guard`() = bundles { bundle ->
+        val found = scrubber(bundle)
+        val progress = found.progress
+        val base = progress.base
+        val method = PatchContexts.of(listOf(base)).mutableClassDefBy(base.type).methods.single { it.sameAs(progress.body) }
+        method.updateKeptBar(progress, found.looks)
+        val code = method.code()
+        val check = "$PROGRESS_BAR->checkReleasedBar(Ljava/lang/Object;)Z"
+        val moving = "$PROGRESS_BAR->movingAfterRelease(I)Z"
+        val at = code.indexOfFirst { it.reference() == check }
+        assertTrue("${bundle.name}: missing release check", at > 1)
+        fun target(i: Int) = (code[i] as BuilderOffsetInstruction).target.location.index
+        fun register(i: Int) = (code[i] as OneRegisterInstruction).registerA
+        fun argument(i: Int) = (code[i] as FiveRegisterInstruction).registerC
+        val stock = at + 8
+        val resumed = target(at + 7)
+        assertEquals(listOf(Opcode.IGET_BOOLEAN, Opcode.IF_NEZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT,
+            Opcode.IF_EQZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT,
+            Opcode.IF_NEZ), code.subList(at - 2, stock).map { it.opcode })
+        assertEquals(method.localRegisterCount(), argument(at))
+        assertEquals(stock, target(at + 2))
+        assertEquals(moving, code[at + 5].reference())
+        assertEquals(argument(at), argument(at + 3))
+        assertEquals(code[resumed - 2].reference(), code[at + 3].reference())
+        assertEquals(register(resumed - 1), register(at + 4))
+        assertEquals(register(at + 4), argument(at + 5))
+        assertEquals(register(at + 1), register(at + 2))
+        assertEquals(register(at + 6), register(at + 7))
+        val writes = code.indexOfFirst { it.reference() == SET_PROGRESS }
+        assertTrue(stock < resumed && resumed < writes && writes < target(at - 1))
+        assertTrue(register(at + 4) !in RegisterLiveness.of(method).liveInto(stock))
+        extensionHas(bundle.name, check)
+        extensionHas(bundle.name, moving)
+    }
+
+    @Test
     fun `each declared build moves the kept bar at the extension's wait`() = bundles { bundle ->
         val name = bundle.name
         val progress = scrubber(bundle).progress

@@ -393,6 +393,7 @@ public final class ProgressBar {
     /** Ends every watch {@link #mounts} started, for tests, which share one process. */
     static void forgetWatchesForTests() {
         watches.clear();
+        releasedBar = null;
     }
 
     /** Facebook's footer lift in its place, for tests, where the stub has nothing behind it. */
@@ -1234,6 +1235,7 @@ public final class ProgressBar {
      */
     public static void mounts(@Nullable ViewGroup label, @Nullable Object scrubber) {
         try {
+            takesReel(scrubber);
             if (label == null) {
                 noLabel(scrubber, "took a reel");
                 return;
@@ -1265,6 +1267,7 @@ public final class ProgressBar {
      */
     public static void loads(@Nullable ViewGroup label, @Nullable Object scrubber, @Nullable String reel) {
         try {
+            takesReel(scrubber);
             if (label == null) {
                 noLabel(scrubber, "loaded " + reelName(reel));
                 return;
@@ -1453,6 +1456,7 @@ public final class ProgressBar {
             endReleaseAt = end ? SystemClock.uptimeMillis() : NO_END_RELEASE;
             Logger.printDebug(() -> "Reel bar: let go" + (end ? " at its end" : "") + " on " + bar.getClass().getName());
             if (!Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()) return;
+            releasedBar = new ReleasedBar(scrubber, bar);
             Utils.runOnMainThreadDelayed(() -> updateAfterRelease(scrubber, bar), BAR_RELEASE_MS);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel bar release", failure);
@@ -1484,6 +1488,72 @@ public final class ProgressBar {
             }
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel bar release", failure);
+        }
+    }
+
+    // Search can report playback not ready on every update after a seek until the video
+    // loops. Its own playback position still advances. Follow just the last released bar.
+    private static final class ReleasedBar {
+        final WeakReference<Object> scrubber;
+        final WeakReference<View> bar;
+        final long after = SystemClock.uptimeMillis() + BAR_RELEASE_MS;
+        int previous = -1;
+        long movedAt;
+        boolean counted;
+
+        ReleasedBar(Object scrubber, View bar) {
+            this.scrubber = new WeakReference<>(scrubber);
+            this.bar = new WeakReference<>(bar);
+        }
+    }
+
+    @Nullable private static ReleasedBar releasedBar;
+
+    static void barPressed(View bar) {
+        if (releasedBar != null && releasedBar.bar.get() == bar) releasedBar = null;
+    }
+
+    private static void takesReel(@Nullable Object scrubber) {
+        if (releasedBar != null && releasedBar.scrubber.get() == scrubber) releasedBar = null;
+    }
+
+    /** Called on the main thread after the scroll and visibility guards, before the player test. */
+    public static boolean checkReleasedBar(Object scrubber) {
+        try {
+            ReleasedBar last = releasedBar;
+            if (last == null || last.scrubber.get() != scrubber) return false;
+            View bar = last.bar.get();
+            return bar != null && !bar.isPressed() && SystemClock.uptimeMillis() >= last.after
+                    && Utils.settingsReady() && !HushfacebookPause.isPaused() && Settings.KEEP_PROGRESS_BAR.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "released bar", failure);
+            return false;
+        }
+    }
+
+    /** Only an advancing position proves playback. Allow repeated samples of the same frame
+     * between ticks, but give a paused player its normal stop condition back. */
+    public static boolean movingAfterRelease(int positionMs) {
+        try {
+            ReleasedBar last = releasedBar;
+            if (last == null) return false;
+            int previous = last.previous;
+            last.previous = positionMs;
+            if (previous < 0 || positionMs < previous) {
+                last.movedAt = 0;
+                return false;
+            }
+            long now = SystemClock.uptimeMillis();
+            if (positionMs == previous) return last.movedAt != 0 && now - last.movedAt < UPDATE_CHECK_MS;
+            last.movedAt = now;
+            if (!last.counted) {
+                last.counted = true;
+                HookStatus.counted(FAMILY, "Reel bar followed playback after a seek");
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "playback position after release", failure);
+            return false;
         }
     }
 

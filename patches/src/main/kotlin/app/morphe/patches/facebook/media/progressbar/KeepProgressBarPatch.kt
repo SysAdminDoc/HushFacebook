@@ -35,6 +35,7 @@ import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.RegisterLiveness
 import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -622,9 +623,7 @@ val keepProgressBarPatch = patch(
         // The look check goes in after the time refresh, at the index the refresh took, so it lands
         // in front of it and a no to the look check still runs the refresh.
         mutableClassDefBy(progress.base.type).methods.single { it.sameAs(progress.body) }.apply {
-            val dragAt = dragCheck(this, progress)
-            refreshesTimeWithBar(progress, scrubber)
-            looksAgainFirst(scrubber, dragAt)
+            updateKeptBar(progress, scrubber)
         }
         mutableClassDefBy(progress.base.type).methods.single { it.sameAs(delay) }.smoothWhileKept()
         borrowsReelVideo(video, reelBarReturn(video) { classDefByOrNull(it) })
@@ -3645,6 +3644,61 @@ internal fun MutableMethod.hasBarWhileKept(info: BarInfo) {
             invoke-static { v${info.flag}, v${info.length} }, $HAS_BAR
             move-result v${info.flag}
         """ + checks,
+    )
+}
+
+internal fun MutableMethod.updateKeptBar(progress: ProgressUpdate, looks: ScrubberLooks) {
+    val dragAt = dragCheck(this, progress)
+    refreshesTimeWithBar(progress, looks)
+    looksAgainFirst(looks, dragAt)
+    sampleAfterSeek(progress)
+}
+
+/**
+ * On the second Search reel the readiness check can stay false until the next loop even as
+ * getPosition advances. Keep the scroll and look guards. After a release, let two advancing
+ * samples reach the normal duration check. An unchanged position still takes the player test.
+ */
+private fun MutableMethod.sampleAfterSeek(progress: ProgressUpdate) {
+    val body = progress.body
+    val code = body.code()
+    val owner = progress.base.type
+    val self = body.localRegisterCount()
+    val move = code.indexOfFirst { it.reference() == SET_PROGRESS }
+    val read = (2 until move).singleOrNull { i ->
+        val call = code[i] as? FiveRegisterInstruction ?: return@singleOrNull false
+        val method = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return@singleOrNull false
+        call.opcode == Opcode.INVOKE_STATIC && call.registerCount == 1 && call.registerC == self &&
+            method.definingClass == owner && method.returnType == "I" && method.parameterTypes.singleOrNull()?.toString() == owner &&
+            code[i + 1].opcode == Opcode.MOVE_RESULT
+    } ?: refuse("$owner progress update has no unique playback position")
+    // The Android 9 builds inline the player test. Both forms follow the scroll flag and
+    // start immediately after its jump over the entire update.
+    val scroll = (1 until read).singleOrNull { i ->
+        code[i].opcode == Opcode.IF_NEZ && code[i - 1].opcode == Opcode.IGET_BOOLEAN &&
+            (code[i] as OneRegisterInstruction).registerA == (code[i - 1] as TwoRegisterInstruction).registerA &&
+            (branchTarget(code, i) ?: -1) > move
+    } ?: refuse("$owner progress update has no unique scroll guard")
+    val at = scroll + 1
+    val pos = (code[read + 1] as OneRegisterInstruction).registerA
+    if (self > 15 || pos >= self || pos in RegisterLiveness.of(body).liveInto(at)) {
+        refuse("$owner has no reusable register for the released bar's position")
+    }
+    val flag = body.freeLocalsAt(PATCH, at, 1, targets = listOf(read + 2)).single()
+    addInstructions(
+        at,
+        """
+            invoke-static { p0 }, $PROGRESS_BAR->checkReleasedBar(Ljava/lang/Object;)Z
+            move-result v$flag
+            if-eqz v$flag, :player
+            invoke-static { p0 }, ${code[read].reference()}
+            move-result v$pos
+            invoke-static { v$pos }, $PROGRESS_BAR->movingAfterRelease(I)Z
+            move-result v$flag
+            if-nez v$flag, :sampled
+        """,
+        ExternalLabel("player", getInstruction(at)),
+        ExternalLabel("sampled", getInstruction(read + 2)),
     )
 }
 

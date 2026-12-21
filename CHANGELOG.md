@@ -79,6 +79,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* The clock and thumb keep moving after you seek on a reel you swiped to in Search. (#575)
 * With anonymous viewing and Gray out watched stories on, the blue ring in Search now turns gray after you finish a Page’s stories. (#666)
 * A video you paused with the media controls stays paused when you leave Facebook or return from the lock screen. Losing audio focus also stops Facebook from restarting it in the background. (#455)
 * Turning rounded corners on or off now updates photos and videos already on screen. You no longer have to scroll away and back. (#690)

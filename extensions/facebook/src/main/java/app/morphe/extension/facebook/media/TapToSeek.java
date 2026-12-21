@@ -122,6 +122,7 @@ public final class TapToSeek {
     private static boolean holdsPress(SeekBar bar, MotionEvent event) {
         finishLift();
         release();
+        ProgressBar.barPressed(bar);
         if (!Utils.settingsReady() || !Settings.TAP_TO_SEEK.get()) return false;
         if (!bar.isEnabled() || bar.getMax() <= 0) return false;
         Rect thumb = thumbBounds(bar);
