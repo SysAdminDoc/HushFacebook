@@ -231,6 +231,41 @@ public class BackgroundPlayTest {
         assertTrue(BackgroundPlay.deciding(handler, tapped.video, Trigger.BY_USER));
     }
 
+    private enum Interruption { BY_AUDIO_FOCUS_LOSS_PAUSE }
+
+    @Test
+    public void losingFocusJustBeforeHomeDoesNotStartABackgroundPlayer() {
+        pausedBeforeLeaving(Interruption.BY_AUDIO_FOCUS_LOSS_PAUSE);
+    }
+
+    @Test
+    public void aPauseFromTheMediaControlsNeedsNoScreenTap() {
+        pausedBeforeLeaving(Trigger.BY_MEDIA_SESSION_CONTROLS);
+    }
+
+    private void pausedBeforeLeaving(Enum<?> interruption) {
+        Player player = new Player();
+        TapToPlayForTests.tapEnded(80);
+        BackgroundPlay.started(player, Trigger.BY_USER);
+        SystemClock.sleep(3000);
+        BackgroundPlay.pausing(player, interruption);
+        player.playing = false;
+        SystemClock.sleep(200);
+        // A lifecycle pause can replace the first record with the same video, already paused.
+        BackgroundPlay.pausing(player, Trigger.BY_PLAYER);
+        assertTrue("carried on after " + interruption, asked(player));
+        assertFalse(BackgroundPlay.skipCheck());
+        assertFalse(BackgroundPlay.notificationAllowed());
+
+        // A new play followed by an ordinary leave belongs to this same video.
+        TapToPlayForTests.tapEnded(80);
+        BackgroundPlay.started(player, Trigger.BY_USER);
+        player.playing = true;
+        SystemClock.sleep(3000);
+        BackgroundPlay.pausing(player, Trigger.BY_PLAYER);
+        assertFalse(asked(player));
+    }
+
     @Test
     public void aPauseLongBeforeFacebookAskedOrForAnotherVideoIsNotTheLeave() {
         Player early = playThenLeave(Trigger.BY_USER, 3000);

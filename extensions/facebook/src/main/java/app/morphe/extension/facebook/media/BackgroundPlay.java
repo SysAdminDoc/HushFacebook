@@ -488,6 +488,11 @@ public final class BackgroundPlay {
             }
             pointButtonsAt(player);
             if (!goOn) return;
+            // The controls can pause the window during the delay after unlock.
+            synchronized (FOLLOWING) {
+                Followed window = find(player);
+                if (window != null && window.interrupted) return;
+            }
             if (reader.playing(player)) {
                 Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE,
                         () -> "Background play: the window's video is playing already");
@@ -698,6 +703,7 @@ public final class BackgroundPlay {
                 Followed followed = find(player);
                 if (followed == null) followed = follow(player);
                 followed.yours = true;
+                followed.interrupted = false;
                 followed.startedAt = now;
             }
         }
@@ -743,7 +749,10 @@ public final class BackgroundPlay {
                 // Facebook started it again on its own after a pause: it's no longer the video you chose.
                 followed.yours = false;
             }
-            if (followed != null) followed.startedAt = now;
+            if (followed != null) {
+                followed.interrupted = false;
+                followed.startedAt = now;
+            }
         }
         return yours;
     }
@@ -783,6 +792,13 @@ public final class BackgroundPlay {
             followed.pausedAt = now;
             followed.pauseTrigger = trigger;
             followed.pauseVideo = video;
+            // Audio focus and media controls can stop playback without an app tap. A later
+            // lifecycle pause must not turn that stop into a request to keep playing.
+            if ("BY_AUDIO_FOCUS_LOSS_PAUSE".equals(trigger) || "BY_MEDIA_SESSION_CONTROLS".equals(trigger)
+                    || "BY_MANUAL_CLICK_PAUSE".equals(trigger) || "BY_USER".equals(trigger)
+                    || "BY_USER_GESTURE".equals(trigger)) {
+                followed.interrupted = true;
+            }
             if (playing) {
                 followed.playingPausedAt = now;
                 followed.playingPauseTapped = tapped;
@@ -810,6 +826,7 @@ public final class BackgroundPlay {
             if (match.playingPausedAt < match.startedAt || !videoId.equals(match.playingPauseVideo)) return NOT_PLAYING;
             if (now - match.playingPausedAt > LEAVE_WINDOW_MS) return TOO_EARLY;
             if (match.playingPauseTapped) return TAPPED;
+            if (match.interrupted) return NOT_PLAYING;
         }
         return CONTINUED;
     }
@@ -952,6 +969,7 @@ public final class BackgroundPlay {
     static final class Followed {
         final WeakReference<Object> player;
         boolean yours;
+        boolean interrupted;
         long startedAt = Long.MIN_VALUE;
         long pausedAt = Long.MIN_VALUE;
         @Nullable

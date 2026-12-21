@@ -212,6 +212,30 @@ public class BackgroundPlayWindowLockTest {
     }
 
     @Test
+    public void aMediaPauseDuringTheUnlockDelayCancelsTheRestart() {
+        Player background = lockedAndCarriedOn();
+        phoneInUse();
+        BackgroundPlay.returning(handler);
+        background.playing = false;
+        BackgroundPlay.returned();
+        player.playing = true;
+        player.pause(Trigger.BY_MEDIA_SESSION_CONTROLS);
+        allTriesPass();
+        assertEquals("ignored Pause while giving the video back", 0, player.plays);
+        assertFalse(player.playing);
+    }
+
+    @Test
+    public void anotherPlayersPauseDoesNotCancelTheUnlock() {
+        handedBack(lockedAndCarriedOn());
+        new Player().pause(Trigger.BY_MEDIA_SESSION_CONTROLS);
+        player.pause(Trigger.BY_ANDROID);
+        phoneInUse();
+        allTriesPass();
+        assertEquals(1, player.plays);
+    }
+
+    @Test
     public void aVideoPausedFromTheLockScreenStaysPaused() {
         Player background = lockedAndCarriedOn();
         background.playing = false;
