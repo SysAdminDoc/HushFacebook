@@ -158,6 +158,41 @@ public class PictureInPictureHoldTest {
     }
 
     @Test
+    public void keepTheReelsScrubberMountedUnderTheFloatingPlayer() {
+        Object account = new Object();
+        Object[] args = new Object[11];
+        args[3] = account;
+        args[4] = player;
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        try {
+            assertTrue(ProgressBar.suppressForWindow(true, account));
+            PictureInPicture.armed(screen, player, args);
+            screen.inWindow = true;
+            assertFalse("the window must not unmount the bar", ProgressBar.suppressForWindow(true, account));
+            screen.inWindow = false;
+            assertFalse("the window flag can outlive the window", ProgressBar.suppressForWindow(true, account));
+            assertFalse(ProgressBar.suppressForWindow(false, account));
+            assertTrue(ProgressBar.suppressForWindow(true, new Object()));
+            assertTrue(ProgressBar.suppressForWindow(true, null));
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertTrue(ProgressBar.suppressForWindow(true, account));
+            PauseForTests.resume();
+            Settings.PICTURE_IN_PICTURE.save(false);
+            assertTrue(ProgressBar.suppressForWindow(true, account));
+            Settings.PICTURE_IN_PICTURE.save(true);
+            Settings.KEEP_PROGRESS_BAR.save(false);
+            assertTrue(ProgressBar.suppressForWindow(true, account));
+            Settings.KEEP_PROGRESS_BAR.save(true);
+            PictureInPicture.armed(screen, other, args);
+            assertTrue(ProgressBar.suppressForWindow(true, account));
+            PictureInPicture.armed(screen, player, null);
+            assertTrue(ProgressBar.suppressForWindow(true, account));
+        } finally {
+            Settings.KEEP_PROGRESS_BAR.resetToDefault();
+        }
+    }
+
+    @Test
     public void theArmedPlayerPausingHoldsAutoEnterUntilItPlays() {
         PictureInPicture.armed(screen, player, null);
         PictureInPicture.playerPaused(player);

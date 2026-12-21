@@ -1056,8 +1056,11 @@ class KeepProgressBarReelsFixtureTest {
             original[built!!].reference()?.startsWith("${bar.barClass}-><init>(") == true &&
                 read.dataType in original[built].reference()!!)
 
-        val context = PatchContexts.of(holders.filter { it.type == render.definingClass })
+        val parents = FixtureDex.classesHolding(bundle, "swipe_right_nux_key")
+        val pip = FixtureDex.classesHolding(bundle, "reels_pip_container")
+        val context = PatchContexts.of((holders.filter { it.type == render.definingClass } + parents + pip).distinctBy { it.type })
         borrowsReelVideo(read, bar)
+        assertWindowGate(where, context, parents, pip, render)
         val owner = context.mutableClassDefBy(render.definingClass)
         val patched = owner.methods.single { it.sameAs(render) }.code()
         val reread = if (read.registryGetter == null) 0 else 2
@@ -1122,6 +1125,55 @@ class KeepProgressBarReelsFixtureTest {
         assertEquals("$where: a key is set only when there is one", Opcode.IF_EQZ, keyBody[3].opcode)
         assertEquals("$where: through Litho's own setter", "${bar.component}->$SET_KEY", keyBody[4].reference())
         extensionHas(where, SCRUBBER_KEY)
+    }
+
+    private fun assertWindowGate(
+        where: String,
+        context: BytecodePatchContext,
+        parents: List<ClassDef>,
+        pip: List<ClassDef>,
+        render: Method,
+    ) {
+        // A PiP expansion can rebuild this parent before the old fragment clears the window flag.
+        // Verify the original skip now checks the extension's result and all other checks stay intact.
+        val parent = parents.flatMap { it.methods }.single { method ->
+            method.name == "render" && method.code().any { it.opcode == Opcode.NEW_INSTANCE && it.reference() == render.definingClass }
+        }
+        val before = parent.code()
+        val after = context.mutableClassDefBy(parent.definingClass).methods.single { it.sameAs(parent) }.code()
+        val suppress = "$PROGRESS_BAR->suppressForWindow(ZLjava/lang/Object;)Z"
+        val call = after.indexOfFirst { it.reference() == suppress }
+        assertTrue("$where: the PiP flag still skips the entire scrubber", call >= 2)
+        val at = call - 2
+        assertEquals(Opcode.SGET_BOOLEAN, before[at].opcode)
+        assertTrue("$where: the flag isn't the one the PiP handler writes", pip.any { owner ->
+            owner.methods.any { m -> m.implementation?.instructions?.any {
+                it.opcode == Opcode.SPUT_BOOLEAN && it.reference() == before[at].reference()
+            } == true }
+        })
+        val flag = (before[at] as OneRegisterInstruction).registerA
+        val copy = after[call - 1] as TwoRegisterInstruction
+        assertEquals(Opcode.MOVE_OBJECT_FROM16, copy.opcode)
+        val session = parent.writersReaching(at, copy.registerB).single()
+        assertEquals(Opcode.MOVE_OBJECT_FROM16, before[session].opcode)
+        val source = before[session - 1]
+        assertEquals(Opcode.IGET_OBJECT, source.opcode)
+        assertEquals((source as TwoRegisterInstruction).registerA, (before[session] as TwoRegisterInstruction).registerB)
+        assertEquals("Lcom/facebook/auth/usersession/FbUserSession;", ((source as ReferenceInstruction).reference as FieldReference).type)
+        val ask = after[call] as FiveRegisterInstruction
+        assertEquals(listOf(2, flag, copy.registerA), listOf(ask.registerCount, ask.registerC, ask.registerD))
+        assertEquals(Opcode.MOVE_RESULT, after[call + 1].opcode)
+        assertEquals(flag, (after[call + 1] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.CONST_HIGH16, after[call + 2].opcode)
+        assertEquals(copy.registerA, (after[call + 2] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.IF_NEZ, after[call + 3].opcode)
+        assertEquals(flag, (after[call + 3] as OneRegisterInstruction).registerA)
+        val skip = (after[call + 3] as BuilderOffsetInstruction).target.location.index
+        assertTrue("$where: this branch doesn't bypass the scrubber", after.subList(call + 4, skip).any {
+            it.reference()?.startsWith("${render.definingClass}-><init>(") == true
+        })
+        assertEquals(before.map(::kind), (after.take(at + 1) + after.drop(call + 2)).map(::kind))
+        extensionHas(where, suppress)
     }
 
     private fun extensionHas(where: String, descriptor: String) {

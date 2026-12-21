@@ -1211,6 +1211,20 @@ public final class ProgressBar {
                 + what + " with no time label, so no bar can show it");
     }
 
+    /** Unmounting the first Search reel's scrubber can leave no player to rebuild it on return. */
+    public static boolean suppressForWindow(boolean hidden, @Nullable Object session) {
+        if (!hidden) return false;
+        try {
+            if (barKept() && PictureInPicture.keepsScrubber(session)) {
+                HookStatus.counted(FAMILY, "Reel bar kept behind the floating window");
+                return false;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "floating window bar", failure);
+        }
+        return true;
+    }
+
     /** Whether Keep the progress bar is on, once settings can be read. */
     private static boolean barKept() {
         return Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get();

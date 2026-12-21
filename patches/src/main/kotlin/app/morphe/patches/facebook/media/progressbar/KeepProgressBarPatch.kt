@@ -22,6 +22,7 @@ import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.layout.theme.branchTargets
+import app.morphe.patches.facebook.media.pip.VIEWER_CONTAINER
 import app.morphe.patches.facebook.media.resume.VIDEO_PLAYER_PARAMS
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
@@ -29,6 +30,7 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.liveAcrossInjection
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.search.branchTarget
@@ -3874,6 +3876,53 @@ internal fun reelKeyHelper(read: ReelVideoRead, bar: ReelBarReturn): MutableMeth
 }
 
 /**
+ * The first Search reel can lose its scrubber when the window unmounts it and the viewer no
+ * longer has a player to rebuild it from. Change only the local flag before the scrubber
+ * constructor. The next constant overwrites the scratch register.
+ */
+private fun restoreScrubberHost(scrubber: String) {
+    fun missing() = patchLog.warning("$PATCH: no unique PiP check around the Reels scrubber. Leaving its parent unchanged")
+    val flags = classDefByStrings(VIEWER_CONTAINER, StringComparisonType.EQUALS)
+        .flatMap { methodsHolding(it, VIEWER_CONTAINER) }
+        .flatMap { it.implementation!!.instructions.filter { op -> op.opcode == Opcode.SPUT_BOOLEAN } }
+        .mapNotNull { it.reference() }.toSet()
+    val key = "swipe_right_nux_key"
+    val parent = classDefByStrings(key, StringComparisonType.EQUALS).flatMap { methodsHolding(it, key) }
+        .singleOrNull { method ->
+            method.name == "render" && method.implementation!!.instructions.any {
+                it.opcode == Opcode.NEW_INSTANCE && it.reference() == scrubber
+            }
+        } ?: return missing()
+    val code = parent.implementation!!.instructions.toList()
+    val at = code.indices.singleOrNull { i ->
+        code[i].opcode == Opcode.SGET_BOOLEAN && code[i].reference() in flags &&
+            code.getOrNull(i + 1)?.opcode == Opcode.CONST_HIGH16 && code.getOrNull(i + 2)?.opcode == Opcode.IF_NEZ
+    } ?: return missing()
+    val flag = (code[at] as OneRegisterInstruction).registerA
+    val scratch = (code[at + 1] as OneRegisterInstruction).registerA
+    if (flag > 15 || scratch > 15 || flag == scratch || (code[at + 2] as OneRegisterInstruction).registerA != flag) return missing()
+    val end = branchTarget(code, at + 2) ?: return missing()
+    if ((at + 3 until end).none { code[it].reference()?.startsWith("$scrubber-><init>(") == true }) return missing()
+    val account = (0 until at - 1).mapNotNull { i ->
+        if (code[i].opcode != Opcode.IGET_OBJECT || code[i + 1].opcode != Opcode.MOVE_OBJECT_FROM16) return@mapNotNull null
+        val field = (code[i] as ReferenceInstruction).reference as FieldReference
+        if (field.definingClass != parent.definingClass || field.type != "Lcom/facebook/auth/usersession/FbUserSession;") return@mapNotNull null
+        val copy = code[i + 1] as TwoRegisterInstruction
+        copy.registerA.takeIf {
+            copy.registerB == (code[i] as TwoRegisterInstruction).registerA && parent.writersReaching(at, it).singleOrNull() == i + 1
+        }
+    }.singleOrNull() ?: return missing()
+    mutableClassDefBy(parent.definingClass).methods.single { it.sameAs(parent) }.addInstructions(
+        at + 1,
+        """
+            move-object/from16 v$scratch, v$account
+            invoke-static { v$flag, v$scratch }, $PROGRESS_BAR->suppressForWindow(ZLjava/lang/Object;)Z
+            move-result v$flag
+        """,
+    )
+}
+
+/**
  * Adds [reelVideoHelper] and [reelKeyHelper] to the scrubber's render class. In the render, right
  * after its read of the viewer's video data ([reelVideoRead]), hands that read's result to the first
  * and keeps its answer, so while the bar is kept and the viewer's player has no video data yet, the
@@ -3883,6 +3932,7 @@ internal fun reelKeyHelper(read: ReelVideoRead, bar: ReelBarReturn): MutableMeth
  * The return is changed first, as it comes after the read.
  */
 internal fun borrowsReelVideo(read: ReelVideoRead, bar: ReelBarReturn) {
+    restoreScrubberHost(read.method.definingClass)
     val owner = mutableClassDefBy(read.method.definingClass)
     if (owner.methods.none { it.name == REEL_VIDEO_HELPER }) owner.methods.add(reelVideoHelper(read))
     if (owner.methods.none { it.name == REEL_KEY_HELPER }) owner.methods.add(reelKeyHelper(read, bar))

@@ -1669,6 +1669,14 @@ public final class PictureInPicture {
         view.setVisibility(shown);
     }
 
+    /** The Reels window hides the page behind the video. Keep its scrubber mounted
+     * there as long as the same player owns the window, including during expansion. */
+    static synchronized boolean keepsScrubber(@Nullable Object session) {
+        return session != null && !inline && arming != null && arming.length == 11
+                && arming[3] == session && arming[4] != null && arming[4] == current.get()
+                && armedScreen.get() != null && on();
+    }
+
     /** Whether a window is armed with a reel on screen. */
     private static synchronized boolean tracking() {
         return armedScreen.get() != null && current.get() != null;
