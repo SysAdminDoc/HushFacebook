@@ -85,16 +85,18 @@ public final class AnalyticsUploads {
      * Count only these exact names in debug reports. No query parameters enter this hook.
      */
     public static void observeGroupFeedDispatch(String queryName) {
-        final String count;
-        if ("GroupHomeFeedQuery".equals(queryName)) count = "group feed dispatch";
-        else if ("GroupHomeGridViewFeedQuery".equals(queryName)) count = "group grid dispatch";
-        else return;
+        if ("GroupHomeFeedQuery".equals(queryName)) countGroup("group feed dispatch");
+        else if ("GroupHomeGridViewFeedQuery".equals(queryName)) countGroup("group grid dispatch");
+    }
+
+    /** Only fixed labels from this class and AnalyticsEvents reach the report. */
+    static void countGroup(String count) {
         try {
             if (Utils.settingsReady() && !HushfacebookPause.isPaused() && Settings.DEBUG.get()) {
                 HookStatus.counted(FamilyNames.ANALYTICS_UPLOADS, count);
             }
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.ANALYTICS_UPLOADS, "Group feed dispatch observation", failure);
+            HookStatus.threw(FamilyNames.ANALYTICS_UPLOADS, "Group diagnostics", failure);
         }
     }
 

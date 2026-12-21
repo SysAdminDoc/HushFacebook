@@ -57,6 +57,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Changed
 
+* Debug reports separate group feed queries from requests to record an impression or time spent viewing a post. The counts don’t identify viewers.
 * Debug reports now count requests to resume analytics separately from upload attempts. Neither count tells you how many uploads reached Facebook.
 * The description of `Following feed on Home` now mentions that Facebook sometimes leaves the Reels row out of this feed. (#145)
 * Hushfacebook supports Facebook 590.1.0.55.111 now, build 708024990 on 64-bit phones and 708024989 on 32-bit ones. 589.0.0.103.55 still works beside it, so you don't have to update Facebook before you patch. On a 64-bit phone with Android 9 or 10, take 590's build 708024988 and unpack it with Hush Unpacker first.

@@ -16,9 +16,12 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.settings.SettingsStatus;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -182,9 +185,45 @@ public class AnalyticsUploadsTest {
         assertNull(counterLine());
     }
 
+    @Implements(SettingsStatus.class)
+    public static class UploadsInBuild {
+        @Implementation public static boolean analyticsUploads() { return true; }
+    }
+
     @Test
-    public void groupDispatchNeedsDebugReadySettingsAndNoPause() {
+    @Config(shadows = UploadsInBuild.class)
+    public void groupUnitRequestsCountOnlyExactEventsAndAlwaysPassThrough() {
+        Settings.DEBUG.save(true);
+        for (String event : new String[]{null, "vpv_duration", "group_post_impression", "group_unit_impression_extra",
+                "group_unit_vpv_duration?extra", "GroupHomeFeedQuery", "GroupMarkContentViewSeenMutation",
+                "GroupMarkViewerSeenRulesMutation", "GroupMarkAdminBubbleSeenMutation",
+                "GroupMemberWarningMarkAllAsSeenMutation"}) {
+            assertFalse(AnalyticsEvents.keepOut(event));
+        }
+        assertNull(statusLine());
+        assertFalse(AnalyticsEvents.keepOut("group_unit_impression"));
+        assertFalse(AnalyticsEvents.keepOut("group_unit_vpv_duration"));
+        Settings.HOLD_ANALYTICS_UPLOADS.save(false);
+        assertFalse(AnalyticsEvents.keepOut("group_unit_impression"));
+        assertEquals(FamilyNames.ANALYTICS_UPLOADS + ": invoked 0, 0 found, 0 missing. Counted: "
+                + "group unit impression requested 2, group unit duration requested 1", statusLine());
+        assertNull(counterLine());
+    }
+
+    @Test
+    public void historyPatchesAloneDoNotCountGroupEvents() {
+        Settings.DEBUG.save(true);
+        assertFalse(AnalyticsEvents.keepOut("group_unit_impression"));
+        assertFalse(AnalyticsEvents.keepOut("group_unit_vpv_duration"));
+        assertNull(statusLine());
+    }
+
+    @Test
+    @Config(shadows = UploadsInBuild.class)
+    public void groupDiagnosticsNeedDebugReadySettingsAndNoPause() {
         Runnable dispatch = () -> {
+            assertFalse(AnalyticsEvents.keepOut("group_unit_impression"));
+            assertFalse(AnalyticsEvents.keepOut("group_unit_vpv_duration"));
             AnalyticsUploads.observeGroupFeedDispatch("GroupHomeFeedQuery");
             AnalyticsUploads.observeGroupFeedDispatch("GroupHomeGridViewFeedQuery");
         };

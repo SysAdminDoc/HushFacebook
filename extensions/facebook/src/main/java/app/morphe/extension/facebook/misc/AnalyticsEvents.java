@@ -33,8 +33,15 @@ public final class AnalyticsEvents {
      */
     public static boolean keepOut(String event) {
         if (event == null) return false;
+        if ("group_unit_impression".equals(event)) observeGroup("group unit impression requested");
+        else if ("group_unit_vpv_duration".equals(event)) observeGroup("group unit duration requested");
         return (searchHistory() && SearchHistory.keepVisitOut(event))
                 || (reelWatchHistory() && ReelWatchHistory.holdPlaybackEvent(event));
+    }
+
+    /** The factory runs before sampling. A request here says nothing about delivery or who saw a post. */
+    private static void observeGroup(String count) {
+        if (SettingsStatus.analyticsUploads()) AnalyticsUploads.countGroup(count);
     }
 
     private static boolean searchHistory() {

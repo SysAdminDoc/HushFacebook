@@ -43,10 +43,10 @@ internal const val PRIVACY_CONTEXT = "Lcom/facebook/logginginfra/falco/PrivacyCo
  * handed the event's name, and a true sends that "not logged" event back, which every caller
  * already handles.
  *
- * Nameless, and carried by each patch that keeps events out there: Don't save search history
- * (profile visits, #221) and Don't send reel watch history (video playback, #408). The patcher
- * runs a shared dependency once, so the factory gets one question whichever of them is selected,
- * and the extension asks each feature only when its patch is in the build. A second question put
+ * Don't save search history (#221) and Don't send reel watch history (#408) share this hook
+ * with Hold back analytics uploads, which counts group event requests before sampling in debug
+ * reports. The patcher runs the dependency once. The extension checks which patches are present
+ * before it asks them about an event. A second question put
  * in front of the first left Facebook spinning on its start screen (#408, 585).
  */
 internal val analyticsEventsPatch = patch {
