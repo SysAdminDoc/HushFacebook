@@ -84,9 +84,9 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * answers 0 while the switch is on unless the config is marked, and the video fills the screen from
  * its first frame. Each root reads `Dmt()` once when it's made, and `LX/0Aon;->A0S` swaps the viewer's
  * config for a new one (`getAndSet`) from about 20 places, so the list's config and a root's are the
- * same object only until the next swap. A viewer whose roots keep another bar keeps Facebook's band
- * from the list's next layout with a config a root marked; its first layout, and any after a swap,
- * may put the video under that bar. With the switch off all of it stays Facebook's.
+ * same object only until the next swap. On 589 and 590 two viewers can also share a cached config.
+ * The list follows the viewer that supplies the config. A reply entry keeps the band immediately,
+ * before a root renders, and the speed pill still reads the config it has.
  *
  * 586 (read 2026-11-09) inlines the picker into the root's render (arm64 `LX/087O;->render`): each bar
  * is built in place, the comment bar `LX/09A7;` at 727 to 738, and a goto takes it to 565, where every
@@ -120,7 +120,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 internal const val DROPS_SHORTS_COMMENT_BAR = "$COMMENT_SHEET_OPTIONS->dropsShortsCommentBar()Z"
 internal const val PICKING_SHORTS_BAR = "$COMMENT_SHEET_OPTIONS->pickingShortsBar()V"
-internal const val KEPT_SHORTS_BAR = "$COMMENT_SHEET_OPTIONS->keptShortsBar(Ljava/lang/Object;Ljava/lang/Object;)V"
+internal const val KEPT_SHORTS_BAR = "$COMMENT_SHEET_OPTIONS->keptShortsBar(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
 internal const val USE_SHORTS_BAND = "$COMMENT_SHEET_OPTIONS->useShortsBand(Z)Z"
 internal const val SHORTS_SEEK_BAR_BAND = "$COMMENT_SHEET_OPTIONS->shortsSeekBarBand(I)I"
 internal const val SHORTS_VIDEO_BAND = "$COMMENT_SHEET_OPTIONS->shortsVideoBand(ILjava/lang/Object;)I"
@@ -732,6 +732,37 @@ internal fun dropVideoCommentBand(band: VideoCommentBand) {
     val scratch = (0 until minOf(16, list.localRegisterCount())).firstOrNull {
         it != config && it != receiver && it != dp && it !in live
     } ?: refuse("no free register for the video list's reply entry")
+    // Facebook can reuse a config across viewers or replace it within one (#375). The same
+    // viewer supplies the list and the root. Find its field by the list's config getter.
+    val configType = ((listCode[read] as ReferenceInstruction).reference as MethodReference).parameterTypes.single().toString()
+    val listViewer = (2 until read).mapNotNull { at ->
+        if (listCode[at].opcode != Opcode.INVOKE_INTERFACE_RANGE || listCode[at - 1].opcode !in OBJECT_MOVES ||
+            listCode[at - 2].opcode != Opcode.IGET_OBJECT
+        ) return@mapNotNull null
+        val call = (listCode[at] as ReferenceInstruction).reference as MethodReference
+        val copy = listCode[at - 1] as TwoRegisterInstruction
+        val load = listCode[at - 2] as TwoRegisterInstruction
+        if (call.returnType != configType || call.parameterTypes.isNotEmpty() ||
+            bandConfigRegister(list, at) != copy.registerA || copy.registerB != load.registerA || load.registerB != receiver
+        ) return@mapNotNull null
+        ((load as ReferenceInstruction).reference as FieldReference).takeIf { it.definingClass == list.definingClass }
+    }.distinct().singleOrNull() ?: refuse("missing the list's viewer")
+    val rootViewer = band.owner.instanceFields.singleOrNull { it.type == listViewer.type }
+        ?: refuse("missing the root's viewer")
+    val rootCode = band.root.implementation!!.instructions.toList()
+    val configLoad = videoConfigLoad(band.root, band.config, configType, band.kept)
+        ?: refuse("missing the root's config")
+    // p0 is already reused here. Read the viewer through the root that supplied its config.
+    val rootRegister = (rootCode[configLoad] as TwoRegisterInstruction).registerB
+    if (rootCode.subList(configLoad, band.kept).any {
+            val reg = (it as? OneRegisterInstruction)?.registerA
+            it.opcode.setsRegister() && (reg == rootRegister || (it.opcode.setsWideRegister() && reg == rootRegister - 1))
+        }
+    ) refuse("the root was reused before the bar pick")
+    val rootLive = RegisterLiveness.of(band.root).liveInto(band.kept)
+    val viewer = (0 until minOf(16, band.root.localRegisterCount())).firstOrNull {
+        it != band.config && it != band.bar && it != rootRegister && it !in rootLive
+    } ?: refuse("no free register for the root's viewer")
     // The 2x pill also leaves room for the comment bar. Only the second read adds a margin.
     // The first sizes a separate backdrop to band minus 6, which must never become negative.
     val state = classDefByStrings("INITIATING_LOCK", StringComparisonType.EQUALS).singleOrNull(::isReelPillStates)
@@ -767,7 +798,15 @@ internal fun dropVideoCommentBand(band: VideoCommentBand) {
             for (read in band.reads) hooks += read + 2 to { handBandToExtension(listOf(read), SHORTS_SEEK_BAR_BAND, withConfig = false) }
             hooks += gate to { useNativeInset() }
         }
-        hooks += band.kept to { addInstruction(band.kept, "invoke-static {v${band.bar}, v${band.config}}, $KEPT_SHORTS_BAR") }
+        hooks += band.kept to {
+            addInstructions(
+                band.kept,
+                """
+                    iget-object v$viewer, v$rootRegister, $rootViewer
+                    invoke-static {v${band.bar}, v${band.config}, v$viewer}, $KEPT_SHORTS_BAR
+                """,
+            )
+        }
         if (free != null) hooks += band.at to { dropVideoCommentBarJump(band.at, band.bar, free) }
         hooks += 0 to { addInstruction(0, "invoke-static {}, $PICKING_SHORTS_BAR") }
         hooks.sortedByDescending { it.first }.forEach { (_, hook) -> hook() }
@@ -787,7 +826,9 @@ internal fun dropVideoCommentBand(band: VideoCommentBand) {
                 iget-object v$scratch, v$scratch, $reply
                 if-nez v$scratch, :keep
                 :normal
-                invoke-static {v$dp, v$config}, $SHORTS_VIDEO_BAND
+                if-eqz v$config, :keep
+                iget-object v$scratch, v$receiver, $listViewer
+                invoke-static {v$dp, v$scratch}, $SHORTS_VIDEO_BAND
                 move-result v$dp
             """,
             ExternalLabel("keep", getInstruction(read + 2)),

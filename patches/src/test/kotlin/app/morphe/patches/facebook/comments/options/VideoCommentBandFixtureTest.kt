@@ -172,14 +172,15 @@ class VideoCommentBandFixtureTest {
         val code = before.body()
         val patched = after.body()
         val flow = ControlFlow.of(after)
-        val inserted = others + reads.associate { it + 2 to if (withConfig) 6 else 2 }
+        val inserted = others + reads.associate { it + 2 to if (withConfig) 8 else 2 }
         for (read in reads) {
             val moved = moved(read, inserted)
             assertEquals("$name: $what's band read at $read stays", code[read].called(), patched[moved].called())
             val dp = (patched[moved + 1] as OneRegisterInstruction).registerA
             val config = code[read].handed()
             assertNotEquals("$name: $what's read at $read keeps its dp over its config", config, dp)
-            val pass = moved + if (withConfig) 6 else 2
+            val pass = moved + if (withConfig) 8 else 2
+            var viewer = -1
             if (withConfig) {
                 val fromList = patched[moved + 2]
                 assertEquals("$name: the list reads the entry before any config is marked", Opcode.IGET_OBJECT, fromList.opcode)
@@ -189,17 +190,29 @@ class VideoCommentBandFixtureTest {
                 assertEquals(metadata.type, entry.definingClass)
                 assertEquals("Lcom/facebook/privatesharing/receiver/replybar/fbreels/model/ReplyBarEntryParams;", entry.type)
                 assertEquals(Opcode.IF_EQZ, patched[moved + 3].opcode)
-                assertEquals(setOf(moved + 4, pass), flow.normal[moved + 3].toSet())
+                assertEquals(setOf(moved + 4, pass - 2), flow.normal[moved + 3].toSet())
                 assertEquals(Opcode.IF_NEZ, patched[moved + 5].opcode)
-                assertEquals("$name: only a reply entry skips lowering the list's band",
-                    setOf(pass, pass + 2), flow.normal[moved + 5].toSet())
-                val scratch = (fromList as TwoRegisterInstruction).registerA
+                assertEquals("$name: a reply entry keeps its first frame before a bar is picked",
+                    setOf(pass - 2, pass + 2), flow.normal[moved + 5].toSet())
+                assertEquals(Opcode.IF_EQZ, patched[pass - 2].opcode)
+                assertEquals(config, (patched[pass - 2] as OneRegisterInstruction).registerA)
+                assertEquals("$name: a missing config keeps Facebook's height",
+                    setOf(pass - 1, pass + 2), flow.normal[pass - 2].toSet())
+                val load = patched[pass - 1]
+                assertEquals(Opcode.IGET_OBJECT, load.opcode)
+                val source = code.first { it.opcode == Opcode.IGET_OBJECT }
+                assertEquals("$name: two viewers can share a cached config, so key the list on its owner",
+                    (source as ReferenceInstruction).reference, (load as ReferenceInstruction).reference)
+                viewer = (load as TwoRegisterInstruction).registerA
+                assertEquals((fromList as TwoRegisterInstruction).registerB, load.registerB)
+                assertEquals(fromList.registerA, viewer)
+                val scratch = fromList.registerA
                 assertFalse("$name: reply check clobbers a live value", scratch in RegisterLiveness.of(before).liveInto(read + 2))
                 assertNotEquals(config, scratch)
             }
             assertEquals("$name: $what's read at $read hands its dp to the extension", hook, patched[pass].called())
-            assertEquals("$name: $what's read at $read hands over v$dp" + if (withConfig) " and its config v$config" else " alone",
-                if (withConfig) listOf(dp, config) else listOf(dp), patched[pass].handedAll())
+            assertEquals("$name: $what hands over the height and, for the list, the viewer",
+                if (withConfig) listOf(dp, viewer) else listOf(dp), patched[pass].handedAll())
             assertEquals("$name: the answer takes the dp's place", listOf(Opcode.MOVE_RESULT, dp),
                 (patched[pass + 1] as OneRegisterInstruction).let { listOf(it.opcode, it.registerA) })
             assertEquals("$name: only $what's read reaches the hook at $read", listOf(moved + 1),
@@ -558,7 +571,7 @@ class VideoCommentBandFixtureTest {
                 val insets = picked.drop(noBar).take(32).mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }
                 assertTrue("$name: Facebook's original and V2 scrubbers keep separate insets",
                     3 in insets && 12f.toRawBits() in insets)
-                val others = mutableMapOf(0 to 1, kept to 1)
+                val others = mutableMapOf(0 to 1, kept to 2)
                 if (inline) others[at] = 4
                 if (seekBarCall == null) others[gate] = 2
                 val inserted = assertBandHooked(name, "the root", root, hookedRoot,
@@ -573,8 +586,20 @@ class VideoCommentBandFixtureTest {
                 }
                 val met = moved(merge, inserted)
                 assertEquals("$name: where the root keeps its pick stays", rootCode[merge].opcode, rootPatched[met].opcode)
-                assertEquals("$name: the root hands over the bar it got back and its config", KEPT_SHORTS_BAR, rootPatched[met + 1].called())
-                assertEquals("$name: the bar v$bar and the config v$config", listOf(bar, config), rootPatched[met + 1].handedAll())
+                val viewerRead = rootPatched[met + 1]
+                assertEquals("$name: the root must mark the viewer even when its config changes",
+                    Opcode.IGET_OBJECT, viewerRead.opcode)
+                val rootField = (viewerRead as ReferenceInstruction).reference as FieldReference
+                val listField = (list.body().first { it.opcode == Opcode.IGET_OBJECT } as ReferenceInstruction).reference as FieldReference
+                assertEquals(root.definingClass, rootField.definingClass)
+                assertEquals("$name: the root and list have the same viewer type", listField.type, rootField.type)
+                assertNotEquals(configType, rootField.type)
+                val viewer = (viewerRead as TwoRegisterInstruction).registerA
+                assertEquals((rootCode[load] as TwoRegisterInstruction).registerB, viewerRead.registerB)
+                assertFalse("$name: the viewer read clobbers a live value", viewer in RegisterLiveness.of(root).liveInto(kept))
+                assertEquals(KEPT_SHORTS_BAR, rootPatched[met + 2].called())
+                assertEquals("$name: keep the config for the speed pill and the owner for the list",
+                    listOf(bar, config, viewer), rootPatched[met + 2].handedAll())
                 assertEquals("$name: only the kept bar reaches that hook", listOf(met),
                     rootPatched.indices.filter { met + 1 in rootFlow.normal[it] || met + 1 in rootFlow.exceptional[it] })
                 assertEquals("$name: the root hands over its pick once", 1, rootPatched.count { it.called() == KEPT_SHORTS_BAR })

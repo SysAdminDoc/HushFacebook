@@ -401,12 +401,9 @@ public final class CommentSheetOptions {
     private static boolean watchingScreens;
 
     /**
-     * The Shorts viewer configs whose root last got a bar back from its pick (#375): the reply bar
-     * under a reel shared in a chat, the drafts bar, or the comment bar while the switch was off. Held
-     * weakly and told apart by identity, since a config's equals may compare contents. A viewer's list
-     * sizes its videos with the same config before any root has picked, so a config nothing marked is
-     * taken to have no bar, and a viewer keeps its band once its own root kept one, whatever another
-     * viewer open beside it picked.
+     * The list uses its viewer's identity. The speed pill gets only the config. Keep weak marks
+     * for both, since Facebook can share a cached config across viewers and replace it within a
+     * viewer (#375). A new list must not take the last viewer's answer from a shared config.
      */
     private static final List<WeakReference<Object>> barConfigs = new ArrayList<>();
 
@@ -1040,11 +1037,12 @@ public final class CommentSheetOptions {
      * A bar marks the config, so the viewer's videos keep Facebook's band from their next layout on;
      * no bar clears the mark. Whether the seek bar goes down is up to {@link #dropsShortsCommentBar}.
      */
-    public static void keptShortsBar(@Nullable Object bar, @Nullable Object config) {
+    public static void keptShortsBar(@Nullable Object bar, @Nullable Object config, @Nullable Object viewer) {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, PICKED_BAR);
             if (config != null) markKeepsBar(config, bar != null);
+            if (viewer != null) markKeepsBar(viewer, bar != null);
             if (Utils.settingsReady() && Settings.HIDE_VIDEO_COMMENT_COMPOSER.get()) {
                 bandLine(ROOT_LINE, "the viewer's root got " + (bar == null ? "no bar" : "a bar") + " back (dropped "
                         + Boolean.TRUE.equals(shortsBarDropped.get()) + ", config " + (config != null)
@@ -1475,9 +1473,9 @@ public final class CommentSheetOptions {
 
     /**
      * The hook on the band height, in dp, the Shorts viewer's list takes off each video's full height
-     * (#375), with the viewer's config. It sizes the videos before any of their roots has picked a
-     * bar, so while Hide the video comment box is on the video keeps its full height and 0 comes back,
-     * unless the config's root kept a bar ({@link #keptShortsBar}) or the UP NEXT pill keeps the band
+     * (#375), keyed by the viewer for a list and by config for a speed pill. The list sizes each video
+     * before its root has picked a bar. While Hide the video comment box is on, the video keeps
+     * its full height and 0 comes back unless the root kept a bar ({@link #keptShortsBar}) or the UP NEXT pill keeps the band
      * ({@link #bandKeptForUpNext}), a little more of it while the kept seek bar shows a reel's time
      * there ({@link #upNextTimeBand}). While the seek bar is kept the video takes only part of it
      * ({@link #barRoomKept}). A list handed no config keeps Facebook's band, and so does the scroller

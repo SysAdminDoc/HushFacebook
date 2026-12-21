@@ -137,7 +137,7 @@ public class UpNextBackdropTest {
     private int sized() {
         CommentSheetOptions.pickingShortsBar();
         assertTrue("the Shorts viewer dropped its bar", CommentSheetOptions.dropsShortsCommentBar());
-        CommentSheetOptions.keptShortsBar(null, viewer);
+        CommentSheetOptions.keptShortsBar(null, viewer, null);
         int band = CommentSheetOptions.shortsVideoBand(BAND, viewer);
         idle();
         return band;
@@ -281,7 +281,7 @@ public class UpNextBackdropTest {
             assertEquals(BAND, CommentSheetOptions.shortsVideoBand(BAND, viewer));
             CommentSheetOptions.pickingShortsBar();
             assertTrue(CommentSheetOptions.dropsShortsCommentBar());
-            CommentSheetOptions.keptShortsBar(null, viewer);
+            CommentSheetOptions.keptShortsBar(null, viewer, null);
             assertEquals(BAND, CommentSheetOptions.shortsSeekBarBand(BAND));
             idle();
             Bitmap shot = drawn();
@@ -310,7 +310,7 @@ public class UpNextBackdropTest {
     public void aViewerThatKeptItsBarLeavesTheRowsAsTheyAre() {
         pill.setVisibility(View.GONE);
         CommentSheetOptions.pickingShortsBar();
-        CommentSheetOptions.keptShortsBar(new Object(), viewer);
+        CommentSheetOptions.keptShortsBar(new Object(), viewer, null);
         assertEquals(BAND, CommentSheetOptions.shortsVideoBand(BAND, viewer));
         idle();
         assertColour("the bar's band is Facebook's", NEXT_REEL, drawn().getPixel(5, ROW + 2));
