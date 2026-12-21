@@ -31,6 +31,7 @@ import java.util.List;
 
 import app.morphe.extension.facebook.reels.FollowedReelsForTests.FollowStatus;
 import app.morphe.extension.facebook.reels.ReelLanguagesTest.Reel;
+import app.morphe.extension.facebook.reels.ReelMidCardsForTests.Section;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
@@ -67,6 +68,8 @@ public class ReelPhotosTest {
     public void restore() {
         PauseForTests.resume();
         Settings.HIDE_REEL_PHOTO_POSTS.resetToDefault();
+        Settings.FOLLOWED_REELS_ONLY.resetToDefault();
+        FollowedReels.forgetViewers();
         FeedFilterCounters.clear();
         HookStatus.clear();
     }
@@ -130,6 +133,74 @@ public class ReelPhotosTest {
         String pages = line(FollowedReels.PAGES_ROUTE);
         assertNotNull(FeedFilterCounters.report().toString(), pages);
         assertTrue(pages, pages.contains(FollowedReels.PHOTO_REASON + " 2"));
+    }
+
+    private List<?> section(Object viewer, Object... items) {
+        Section section = new Section(new ArrayList<>(Arrays.asList(items)));
+        return FollowedReels.followedSections(viewer, Collections.singletonList(section),
+                FollowedReelsForTests.MODEL, FollowedReelsForTests.STATUSES, readers);
+    }
+
+    private void emptyPhotoPages(Object viewer, int count) {
+        for (int i = 1; i <= count; i++) {
+            assertTrue("photo page " + i, section(viewer, item(new GraphQLMedia("Photo"))).isEmpty());
+        }
+    }
+
+    /** Search can send more than ten single-photo pages between two videos (#267). */
+    @Test
+    public void photoRunsBetweenVideosKeepFiltering() {
+        Settings.HIDE_REEL_PHOTO_POSTS.save(true);
+        Object viewer = new Object();
+        assertEquals(1, section(viewer, item(new GraphQLMedia("Video"))).size());
+        for (int i = 0; i < 3; i++) {
+            emptyPhotoPages(viewer, 12);
+            Reel video = item(new GraphQLMedia("Photo"), new GraphQLMedia("Video"));
+            List<?> kept = section(viewer, item(new GraphQLMedia("Photo")), video);
+            assertEquals(Collections.singletonList(video), ((Section) kept.get(0)).items);
+        }
+        String sections = line(FollowedReels.SECTIONS_ROUTE);
+        assertFalse(sections, sections.contains(FollowedReels.SHOWING_ALL));
+        assertFalse(sections, sections.contains("kept a page of photos"));
+    }
+
+    /** When Facebook has only photos, let one page through and try again on the next. */
+    @Test
+    public void photoFallbackKeepsOnePageAcrossRoutesAndThenResumes() {
+        Settings.HIDE_REEL_PHOTO_POSTS.save(true);
+        Object viewer = new Object();
+        Reel first = item(new GraphQLMedia("Photo"));
+        assertEquals(1, section(viewer, first).size());
+        assertEquals(Collections.singletonList(first), filter(Collections.singletonList(first)));
+        emptyPhotoPages(viewer, 30);
+        assertEquals(1, section(viewer, new Object()).size());
+        // A photo can have a story without a reel model.
+        List<Object> photos = Arrays.asList(item(new GraphQLMedia("Photo")), item(new GraphQLMedia("Photo")).story);
+        assertEquals(1, section(viewer, photos.toArray()).size());
+        assertSame(photos, filter(photos));
+        assertSame(photos, FollowedReels.followedOnly(photos, FollowedReelsForTests.MODEL,
+                FollowedReelsForTests.STATUSES, readers, FollowedReels.ANNOUNCED_ROUTE));
+        emptyPhotoPages(viewer, 1);
+        String sections = line(FollowedReels.SECTIONS_ROUTE);
+        assertTrue(sections, sections.contains("kept a page of photos 1"));
+        assertFalse(sections, sections.contains(FollowedReels.SHOWING_ALL));
+    }
+
+    /** Even at the photo limit, a page with a video must go through every enabled rule. */
+    @Test
+    public void mixedPagesStillCountTowardTheRealReelLimit() {
+        Settings.HIDE_REEL_PHOTO_POSTS.save(true);
+        Settings.FOLLOWED_REELS_ONLY.save(true);
+        Object viewer = new Object();
+        assertEquals(1, section(viewer, item(new GraphQLMedia("Video"))).size());
+        emptyPhotoPages(viewer, 30);
+        for (int i = 0; i < FollowedReels.EMPTIED_PAGES_LIMIT; i++) {
+            assertTrue(section(viewer, item(new GraphQLMedia("Photo")), item(new GraphQLMedia("Video"))).isEmpty());
+        }
+        assertEquals(1, section(viewer, item(new GraphQLMedia("Video"))).size());
+        String sections = line(FollowedReels.SECTIONS_ROUTE);
+        assertTrue(sections, sections.contains(FollowedReels.SHOWING_ALL + " 1"));
+        assertFalse(sections, sections.contains("kept a page of photos"));
     }
 
     /** A story Facebook copied through a builder holds its attachments only in its field cache. */

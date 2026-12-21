@@ -81,6 +81,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* A run of photos in Reels no longer switches off the filters for the rest of the videos.
 * Fewest comments now checks the total beside the Reel’s comment button. Reels without a count still stay in the list.
 * With View-only comments on, holding a comment now leaves just the available copy, share and download options. Turn it off to get the moderation options back.
 * Plain post text now uses the regular feed size on short posts and posts with a custom background.

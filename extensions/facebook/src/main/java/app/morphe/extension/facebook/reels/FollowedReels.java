@@ -54,9 +54,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * only reels from people it doesn't follow, it fetched page after page, had every one emptied, and
  * ended on "Something went wrong" (the 0.21.0 release walk, 2026-11-05), even with one reel kept. So
  * the controller comes in with each page of sections. The first reel of its first page is kept and
- * remembered, so the viewer opens on something, and once {@link #EMPTIED_PAGES_LIMIT} pages in a row
- * have lost every reel, that viewer stops being filtered and a toast says so. A new viewer starts
- * filtering again.
+ * remembered, so the viewer opens on something. If {@link #EMPTIED_PAGES_LIMIT} pages lose every
+ * reel without one getting through, the viewer stops being filtered and a toast says so. Pages of
+ * photos alone have their own fallback because Search can send a dozen between videos (#267).
+ * A new viewer starts filtering again.
  *
  * <p>The same pages fill the full-screen player a video tapped in the feed opens, or a reel opened
  * from a link, a chat or Saved. The reel that player opened on is the first one through after
@@ -118,10 +119,14 @@ public final class FollowedReels {
      */
     static final int EMPTIED_PAGES_LIMIT = 10;
 
+    /** After this many empty pages, let one page of photos through so a photo-only feed can load. */
+    static final int PHOTO_PAGE_LIMIT = 30;
+
     /** What the filter knows about one Reels viewer. Read and written under {@link #VIEWERS}. */
     private static final class Viewer {
         boolean hadFirstReel;
-        int emptiedInARow;
+        int emptiedReelPages;
+        int emptyPages;
         boolean showingAll;
     }
 
@@ -407,8 +412,8 @@ public final class FollowedReels {
      * Injection point, before a page of sections reaches the Reels controller: the same page with
      * the reels of authors you don't follow taken out of each section's list, or the very same page
      * when there were none. The first reel of the controller's first page stays, and a controller
-     * whose pages lost every reel {@link #EMPTIED_PAGES_LIMIT} times in a row gets its pages as
-     * Facebook sent them from then on. Never throws.
+     * that runs out of reels gets its pages as Facebook sent them from then on. A run of photo
+     * posts alone never switches off filtering. Never throws.
      *
      * @param controller     the Reels controller the page is for, the method's own instance.
      * @param page           the sections about to be added to the Reels list.
@@ -444,11 +449,11 @@ public final class FollowedReels {
                 keepOpeningReel(ReelSections.firstItem(page, reels(modelClassName)), modelClassName, SECTIONS_ROUTE);
             }
             Viewer viewer = viewer(controller);
-            if (viewer != null && keepAllFor(viewer, page, modelClassName)) return page;
+            if (viewer != null && keepPage(viewer, page, pass)) return page;
             if (viewer != null) keepFirstReel(viewer, page, modelClassName);
 
             ReelSections.Result result = ReelSections.strip(page, pass::drops, FamilyNames.REEL_DECLUTTER, SOURCE);
-            if (viewer != null) countPage(viewer, result, modelClassName);
+            if (viewer != null) countPage(viewer, result, pass);
             if (result.dropped == 0) return page;
 
             pass.countOn(SECTIONS_ROUTE);
@@ -489,22 +494,35 @@ public final class FollowedReels {
     }
 
     /**
-     * Whether [viewer] stopped being filtered. If so, every reel on [page] is remembered so no route
-     * takes it, and the page goes on as it came.
+     * Remember each item for the later insert and announcement. A viewer out of reels keeps
+     * everything. After a long run without a reel, a page of photos can get through once, but
+     * a page with any other reel still goes through all the rules.
      */
-    private static boolean keepAllFor(Viewer viewer, List<?> page, String modelClassName) {
+    private static boolean keepPage(Viewer viewer, List<?> page, Pass pass) {
+        boolean showAll;
         synchronized (VIEWERS) {
-            if (!viewer.showingAll) return false;
+            showAll = viewer.showingAll;
+            if (!showAll && (!pass.photos || viewer.emptyPages < PHOTO_PAGE_LIMIT)) return false;
         }
-        ReelSections.Pick isReel = reels(modelClassName);
+        ReelSections.Pick isReel = reels(pass.modelClassName);
         ArrayList<Object> reels = new ArrayList<>();
-        ReelSections.firstItem(page, item -> {
-            if (isReel.picks(item)) reels.add(item);
+        Object other = ReelSections.firstItem(page, item -> {
+            if (showAll) {
+                if (isReel.picks(item)) reels.add(item);
+            } else {
+                // The photo rule can read a story even when the item has no reel model.
+                String kind = ReelPhotos.kindOf(item, pass.modelClassName, pass.readers.photos);
+                if (ReelPhotos.hides(kind)) reels.add(item);
+                else if (!ReelLanguages.NO_STORY.equals(kind) || isReel.picks(item)) return true;
+            }
             return false;
         });
+        if (other != null || reels.isEmpty()) return showAll;
         synchronized (VIEWERS) {
             KEPT.addAll(reels);
+            viewer.emptyPages = 0;
         }
+        if (!showAll) FeedFilterCounters.sawKind(SECTIONS_ROUTE, "kept a page of photos");
         return true;
     }
 
@@ -528,24 +546,26 @@ public final class FollowedReels {
     }
 
     /**
-     * Counts a filtered page against [viewer]: one left without a reel adds to the run of emptied
-     * pages, one still holding a reel ends it, and a page of cards alone leaves it as it was. At
-     * {@link #EMPTIED_PAGES_LIMIT} the viewer stops being filtered and says so once.
+     * Cards leave both runs alone. Only a page that lost a real reel spends the ten-page
+     * budget. A kept reel ends both runs, even on a page that lost some photos.
      */
-    private static void countPage(Viewer viewer, ReelSections.Result result, String modelClassName) {
-        boolean holdsReel = ReelSections.firstItem(result.page, reels(modelClassName)) != null;
+    private static void countPage(Viewer viewer, ReelSections.Result result, Pass pass) {
+        boolean holdsReel = ReelSections.firstItem(result.page, reels(pass.modelClassName)) != null;
         synchronized (VIEWERS) {
             if (holdsReel) {
-                viewer.emptiedInARow = 0;
+                viewer.emptiedReelPages = 0;
+                viewer.emptyPages = 0;
                 return;
             }
             if (result.dropped == 0 || viewer.showingAll) return;
-            if (++viewer.emptiedInARow < EMPTIED_PAGES_LIMIT) return;
+            viewer.emptyPages++;
+            if (result.dropped == pass.photoPosts) return;
+            if (++viewer.emptiedReelPages < EMPTIED_PAGES_LIMIT) return;
             viewer.showingAll = true;
         }
         FeedFilterCounters.sawKind(SECTIONS_ROUTE, SHOWING_ALL);
         Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
-                () -> "a viewer lost every reel on " + EMPTIED_PAGES_LIMIT + " pages in a row, so it shows every reel now");
+                () -> "a viewer lost every reel on " + EMPTIED_PAGES_LIMIT + " reel pages, so it shows every reel now");
         Utils.showToastLong(L10n.t("Filters ran out of reels, so these aren't filtered."));
     }
 
