@@ -12,6 +12,8 @@ import app.morphe.patches.facebook.feed.tableStringsAsked
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -30,8 +32,8 @@ import org.junit.Test
  * null on its own somewhere, which is what makes null a value its callers already handle, and needs a
  * local register for the hook to borrow. Each build also has one link history upload, which the
  * switch has return before it builds or sends anything, and one of each autofill report, which it
- * has return before it logs. And one browser event logger, where the extension gets the last word on
- * each answer Facebook's sampling gives.
+ * has return before it logs. The browser callback and both signal listeners let the extension
+ * check each sampling answer without interrupting dispatch.
  */
 class LinkHistoryWritersFixtureTest {
     @Test
@@ -313,7 +315,7 @@ class LinkHistoryWritersFixtureTest {
                     val call = (it as ReferenceInstruction).reference as MethodReference
                     call.definingClass.takeIf { call.returnType == "Z" && call.parameterTypes.size == 1 }
                 }.toSet()
-                val context = PatchContexts.of((holders + FixtureDex.classes(bundle, owners).values).distinctBy { it.type })
+                PatchContexts.of((holders + FixtureDex.classes(bundle, owners).values).distinctBy { it.type })
                 val logger = browserEventLogger()
                 val code = logger.implementation!!.instructions.toList()
                 val answers = browserEventSamplingAnswers(logger)
@@ -334,35 +336,124 @@ class LinkHistoryWritersFixtureTest {
                 assertEquals("$name: answers without wrappers", direct, samplingAnswers(code) { false })
                 assertTrue("$name: a jump lands right after an answer", answers.none { it + 1 in branchTargets(code) })
 
-                context.mutableClassDefBy(logger.definingClass).findMutableMethodOf(logger).holdBrowserEvents(answers)
-                val types = logger.parameterTypes.map(CharSequence::toString)
-                val patched = context.mutableClassDefBy(logger.definingClass).methods.single {
-                    it.name == logger.name && it.parameterTypes.map(CharSequence::toString) == types
-                }.implementation!!.instructions.toList()
-                assertEquals("$name: two instructions after each answer", code.size + 2 * answers.size, patched.size)
-                val added = mutableSetOf<Int>()
-                for ((n, at) in answers.sorted().withIndex()) {
-                    val moved = at + 2 * n
-                    val register = (code[at] as OneRegisterInstruction).registerA
-                    assertEquals("$name: answer $at moved", Opcode.MOVE_RESULT, patched[moved].opcode)
-                    val ask = patched[moved + 1]
-                    assertEquals("$name: after answer $at", Opcode.INVOKE_STATIC_RANGE, ask.opcode)
-                    assertEquals("$name: after answer $at", SEND_BROWSER_EVENT,
-                        ((ask as ReferenceInstruction).reference as MethodReference).toString())
-                    val handed = ask as RegisterRangeInstruction
-                    assertEquals("$name: answer $at is handed over", register to 1, handed.startRegister to handed.registerCount)
-                    assertEquals("$name: the reply to $at", Opcode.MOVE_RESULT, patched[moved + 2].opcode)
-                    assertEquals("$name: the reply to $at goes back in", register, (patched[moved + 2] as OneRegisterInstruction).registerA)
-                    added += moved + 1
-                    added += moved + 2
-                }
-                assertEquals("$name: the rest is Facebook's",
-                    code.map { it.opcode }.filter { it != Opcode.NOP },
-                    patched.filterIndexed { at, _ -> at !in added }.map { it.opcode }.filter { it != Opcode.NOP })
+                assertSamplingGates(name, logger, answers)
                 checked += version
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
         assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
+
+    @Test
+    fun `both browser signal listeners gate their own reports without interrupting dispatch`() {
+        val versions = Fixtures.versions()
+        val checked = mutableSetOf<String>()
+        val abis = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                abis += name.substringAfter("-$version-").substringBefore(".apkm")
+                val holders = listOf("iab_landing_page_started", "iab_link_history_ux")
+                    .flatMap { FixtureDex.classesHolding(bundle, it) }.distinctBy { it.type }
+                val listeners = holders.flatMap { it.methods }.filter {
+                    it.parameterTypes.singleOrNull()?.startsWith("L") == true && isBrowserEventLogger(it)
+                }
+                assertEquals("$name: browser signal listeners", 2, listeners.size)
+                fun listenerWith(field: String) = listeners.single { method ->
+                    method.implementation!!.instructions.any {
+                        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == field
+                    }
+                }
+                val page = listenerWith("initial_url")
+                val history = listenerWith("view_link_history_entry_clicked")
+                assertEquals("$name: same signal", page.parameterTypes.single().toString(), history.parameterTypes.single().toString())
+                assertEquals("$name: same callback", page.name, history.name)
+                val listener = holders.single { it.type == page.definingClass }.interfaces.single()
+                assertTrue("$name: different listeners", page.definingClass != history.definingClass)
+                assertTrue("$name: shared interface", listener in holders.single { it.type == history.definingClass }.interfaces)
+
+                // The caller must keep handing every signal to both listeners, even while reports are held.
+                val dispatch = FixtureDex.methodsWhere(bundle, dexFilter = { dex -> dex.typeSection.any { it == listener } }) { method ->
+                    method.implementation?.instructions?.any {
+                        if (it.opcode != Opcode.INVOKE_INTERFACE && it.opcode != Opcode.INVOKE_INTERFACE_RANGE) return@any false
+                        val call = (it as ReferenceInstruction).reference as MethodReference
+                        call.definingClass == listener && call.name == page.name &&
+                            call.parameterTypes.singleOrNull()?.toString() == page.parameterTypes.single().toString()
+                    } == true
+                }
+                assertTrue("$name: no dispatch to $listener", dispatch.isNotEmpty())
+                assertTrue("$name: dispatcher caught as a logger", dispatch.none { isBrowserEventLogger(it) })
+
+                val owners = listeners.flatMap { it.implementation!!.instructions }.mapNotNull {
+                    if (it.opcode != Opcode.INVOKE_STATIC && it.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapNotNull null
+                    val call = (it as ReferenceInstruction).reference as MethodReference
+                    call.definingClass.takeIf { call.returnType == "Z" && call.parameterTypes.size == 1 }
+                }.toSet()
+                PatchContexts.of((holders + FixtureDex.classes(bundle, owners).values).distinctBy { it.type })
+                for ((logger, expected) in listOf(page to 26, history to 2)) {
+                    val code = logger.implementation!!.instructions.toList()
+                    val field = logger.definingClass
+                    val answers = browserEventSamplingAnswers(logger)
+                    assertEquals("$name: $field samples", expected, answers.size)
+                    for (at in answers) {
+                        val branch = code[at + 1]
+                        assertEquals("$name: $field sample $at", Opcode.IF_EQZ, branch.opcode)
+                        assertEquals("$name: $field branch $at", (code[at] as OneRegisterInstruction).registerA,
+                            (branch as OneRegisterInstruction).registerA)
+                    }
+                    assertSamplingGates(name, logger, answers)
+                }
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
+
+    private fun assertSamplingGates(name: String, logger: Method, answers: List<Int>) {
+        val code = logger.implementation!!.instructions.toList()
+        val mutable = mutableFactory(logger)
+        mutable.holdBrowserEvents(answers)
+        val patched = mutable.implementation!!.instructions.toList()
+        // Rewriting a long jump can move a switch payload onto an odd code-unit boundary.
+        // Count the two added instructions per answer without the assembler's alignment padding.
+        fun padding(body: List<Instruction>) =
+            body.indices.filter { body[it].opcode == Opcode.NOP &&
+                body.getOrNull(it + 1)?.opcode in setOf(Opcode.PACKED_SWITCH_PAYLOAD, Opcode.SPARSE_SWITCH_PAYLOAD, Opcode.ARRAY_PAYLOAD) }
+        val oldPadding = padding(code)
+        val newPadding = padding(patched)
+        assertEquals("$name: two instructions after each answer (padding $oldPadding to $newPadding)",
+            code.size - oldPadding.size + 2 * answers.size, patched.size - newPadding.size)
+        val added = mutableSetOf<Int>()
+        for ((n, at) in answers.sorted().withIndex()) {
+            val moved = at + 2 * n
+            val register = (code[at] as OneRegisterInstruction).registerA
+            assertEquals("$name: answer $at moved", Opcode.MOVE_RESULT, patched[moved].opcode)
+            val ask = patched[moved + 1]
+            assertEquals("$name: after answer $at", Opcode.INVOKE_STATIC_RANGE, ask.opcode)
+            assertEquals("$name: after answer $at", SEND_BROWSER_EVENT,
+                ((ask as ReferenceInstruction).reference as MethodReference).toString())
+            val handed = ask as RegisterRangeInstruction
+            assertEquals("$name: answer $at is handed over", register to 1, handed.startRegister to handed.registerCount)
+            assertEquals("$name: the reply to $at", Opcode.MOVE_RESULT, patched[moved + 2].opcode)
+            assertEquals("$name: the reply to $at goes back in", register, (patched[moved + 2] as OneRegisterInstruction).registerA)
+            added += moved + 1
+            added += moved + 2
+        }
+        // 589's first listener widens a GOTO to GOTO_16. Compare the actual destination
+        // of each jump in the original instruction sequence, including the sampling branches.
+        fun original(body: List<Instruction>, ignored: Set<Int>): List<Pair<Opcode, Int?>> {
+            val offsets = body.runningFold(0) { offset, ins -> offset + ins.codeUnits }
+            val positions = body.indices.filterNot { it in ignored }
+            val destinations = positions.map { offsets[it] }.withIndex().associate { it.value to it.index }
+            return positions.map { at ->
+                val ins = body[at]
+                val op = if (ins.opcode == Opcode.GOTO_16) Opcode.GOTO else ins.opcode
+                val target = if (ins is OffsetInstruction) destinations.getValue(offsets[at] + ins.codeOffset) else null
+                op to target
+            }
+        }
+        assertEquals("$name: same operations and branch targets", original(code, oldPadding.toSet()),
+            original(patched, added + newPadding))
     }
 }

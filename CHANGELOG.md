@@ -82,6 +82,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Stop link history now covers page opens and Link history screen activity that Facebook reported separately.
 * Hiding the video comment box no longer leaves space for a reply bar from another Reels viewer (#375).
 * Save photo in a post’s menu and Save all photos now use the largest copy Facebook offers in the photo viewer. On the same portrait, the menu saved 1530 × 2048 instead of 1080 × 1446 (#725).
 * Hidden words now match headlines on link cards where Facebook leaves the title blank (#255).

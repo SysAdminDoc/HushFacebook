@@ -103,13 +103,14 @@ val openLinksExternallyPatch = patch(
         autofillReports().forEach { mutableFactory(it).holdAutofillReport() }
         mutableFactory(adEventCallback()).holdAdEvent()
         mutableFactory(integrityCallback()).holdIntegrityReport()
-        // The event logger is one long method that changes from build to build. A build where it has
-        // another shape keeps the rest of the patch and sends its browser events.
-        try {
-            val logger = browserEventLogger()
-            mutableFactory(logger).holdBrowserEvents(browserEventSamplingAnswers(logger))
-        } catch (missing: PatchException) {
-            patchLog.warning("${missing.message}. Facebook's browser keeps sending its analytics events.")
+        // Keep the callback and both signal listeners independent if a build changes one of them.
+        for (anchor in BROWSER_EVENT_LOGGER_ANCHORS) {
+            try {
+                val logger = browserEventLogger(anchor)
+                mutableFactory(logger).holdBrowserEvents(browserEventSamplingAnswers(logger))
+            } catch (missing: PatchException) {
+                patchLog.warning("${missing.message}. Facebook's browser keeps sending events from $anchor.")
+            }
         }
 
         // A Page's Events link, which Facebook's server sends to Home, opens the Page's Events tab
