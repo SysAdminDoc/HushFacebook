@@ -209,6 +209,25 @@ public class SettingsNavigationTest {
         assertFalse("the row stayed with the card back", contains("action_show_account_card"));
     }
 
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void bringingTheCardBackFromTheBottomRevealsTheHeaderToo() {
+        HeaderColumn column = (HeaderColumn) dialog.getView();
+        View notice = column.findViewWithTag(RiskNotice.TAG);
+        assertTrue(notice.findViewWithTag(RiskNotice.GOT_IT).performClick());
+        ShadowLooper.idleMainLooper();
+        layout(column);
+        list().setSelection(position("action_show_account_card"));
+        layout(column);
+        column.collapse();
+        assertTrue(column.getScrollY() > 0);
+
+        tap("action_show_account_card");
+        layout(column);
+        assertTrue(HeaderColumn.atTop(list()));
+        assertEquals("Privacy still covers the restored card", 0, column.getScrollY());
+        assertTrue(shownTop(notice) >= column.pinnedBottom());
+    }
+
     /** The list view shows every section open at once, so Back there leaves as before (#604). */
     @Test public void backInTheListViewStillCloses() {
         page.navigation.showAsList(true);

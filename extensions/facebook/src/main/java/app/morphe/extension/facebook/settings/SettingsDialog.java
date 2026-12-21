@@ -543,6 +543,7 @@ public final class SettingsDialog extends DialogFragment {
     /** The About your account card back under the header, once its row forgot Got it (#691). */
     void showNotice() {
         if (notice != null) notice.setVisibility(onPage ? View.GONE : View.VISIBLE);
+        if (!onPage && column != null) column.expand();
         showBarTitle();
     }
 

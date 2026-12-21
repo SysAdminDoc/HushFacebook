@@ -82,6 +82,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Show About your account now brings the card and its buttons into view without an extra scroll.
 * If you switch reels quickly, the previous reel's time no longer appears on the new one.
 * After you expand a floating video, the caption and buttons stay clear of the playback time. This also works on phones where the swipe area extends above the navigation bar. (#715, #729)
 * Debug reports now distinguish group views sent to the logger from those saved to a queue or a compression buffer.
