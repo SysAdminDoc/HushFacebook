@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.facebook.feed;
 
+import android.content.SharedPreferences;
 import android.graphics.Outline;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,6 +21,7 @@ import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.Setting;
 
 /**
  * Rounded feed photos and videos (#690): the frame Facebook draws a post's photo, album or video
@@ -71,6 +73,36 @@ public final class RoundedFeedMedia {
 
     private static volatile boolean logged;
 
+    // A playing SurfaceView can update without Litho drawing its host again. Refresh the current
+    // frames after the preference page has applied the change, including changes from Favorites.
+    private static final Map<ViewGroup, Boolean> FEEDS = new WeakHashMap<>();
+    private static boolean listening;
+    private static final SharedPreferences.OnSharedPreferenceChangeListener CHANGED = (prefs, key) -> {
+        if (Settings.ROUNDED_FEED_MEDIA.key.equals(key)) Utils.runOnMainThread(RoundedFeedMedia::refresh);
+    };
+
+    private static void refresh() {
+        if (!on()) {
+            for (View frame : ROUNDED_FRAMES.keySet().toArray(new View[0])) putBack(frame);
+            return;
+        }
+        // The settings page can hide the feed. Its rows are still attached and can be
+        // shown again with their old display lists, without a new dispatchDraw.
+        for (ViewGroup list : FEEDS.keySet()) {
+            for (int i = 0; i < list.getChildCount(); i++) roundVisible(list.getChildAt(i));
+        }
+    }
+
+    private static void roundVisible(View view) {
+        if (!(view instanceof ViewGroup) || view.getVisibility() != View.VISIBLE) return;
+        if (isMediaFrame(view)) {
+            round(view);
+            return;
+        }
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) roundVisible(group.getChildAt(i));
+    }
+
     /** The outline a frame had before it was rounded here. */
     private static final class Facebooks {
         final ViewOutlineProvider provider;
@@ -103,6 +135,14 @@ public final class RoundedFeedMedia {
     public static void frame(ViewGroup host) {
         try {
             HookStatus.invoked(FAMILY);
+            if (!listening && Utils.settingsReady()) {
+                Setting.preferences.preferences.registerOnSharedPreferenceChangeListener(CHANGED);
+                listening = true;
+            }
+            ViewParent parent = host.getParent();
+            if (parent instanceof View && isRow((View) parent) && parent.getParent() instanceof ViewGroup) {
+                FEEDS.put((ViewGroup) parent.getParent(), Boolean.TRUE);
+            }
             if (!on()) {
                 if (!ROUNDED_FRAMES.isEmpty()) putBack(host);
                 return;

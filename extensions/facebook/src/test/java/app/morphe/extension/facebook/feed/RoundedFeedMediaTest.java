@@ -11,8 +11,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.graphics.Outline;
 import android.graphics.Rect;
+import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -22,7 +24,9 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
@@ -33,6 +37,7 @@ import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.PatchFamily;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
@@ -175,6 +180,40 @@ public class RoundedFeedMediaTest {
         assertFalse("a reused host kept the corners", rounded(post.frame));
         assertSame("a reused host didn't get Facebook's outline back", facebooks, post.frame.getOutlineProvider());
         assertEquals(clipped, post.frame.getClipToOutline());
+    }
+
+    @Test
+    public void changingTheSwitchUpdatesAlreadyDrawnPostsWithoutARebind() {
+        Activity previous = Utils.getActivity();
+        try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+            Activity activity = controller.get();
+            Utils.setActivity(activity);
+            for (Post post : new Post[] {RoundedFeedMediaForTests.videoPost(), RoundedFeedMediaForTests.photoPost(),
+                    RoundedFeedMediaForTests.albumPost()}) {
+                activity.setContentView(post.list);
+                ViewOutlineProvider original = post.frame.getOutlineProvider();
+                int height = post.frame.getHeight();
+                drawAll(post.row);
+                assertFalse(rounded(post.frame));
+
+                // The settings page can cover the feed without detaching or redrawing it.
+                post.list.setVisibility(View.INVISIBLE);
+                Settings.ROUNDED_FEED_MEDIA.save(true);
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+                post.list.setVisibility(View.VISIBLE);
+                assertTrue("visible frame stayed square", rounded(post.frame));
+                assertEquals(1, roundedIn(post.list).size());
+                assertEquals(height, post.frame.getHeight());
+
+                Settings.ROUNDED_FEED_MEDIA.save(false);
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+                assertFalse("visible frame stayed rounded", rounded(post.frame));
+                assertSame(original, post.frame.getOutlineProvider());
+                assertEquals(height, post.frame.getHeight());
+            }
+        } finally {
+            Utils.setActivity(previous);
+        }
     }
 
     @Test
