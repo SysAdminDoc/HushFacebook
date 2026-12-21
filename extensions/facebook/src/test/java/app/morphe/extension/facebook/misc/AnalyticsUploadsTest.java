@@ -244,6 +244,33 @@ public class AnalyticsUploadsTest {
     }
 
     @Test
+    @Config(shadows = UploadsInBuild.class)
+    public void nativePersistenceAndCompressedBufferingAreSeparateFromLoggingAndDelivery() throws Exception {
+        java.lang.reflect.Method persist = AnalyticsUploads.class.getMethod("observeGroupPersistence", String.class);
+        java.lang.reflect.Method compress = AnalyticsUploads.class.getMethod("observeGroupCompressed", String.class);
+        for (java.lang.reflect.Method route : new java.lang.reflect.Method[] {persist, compress}) {
+            Settings.DEBUG.save(false);
+            route.invoke(null, "group_unit_impression");
+            Settings.DEBUG.save(true);
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            route.invoke(null, "group_unit_vpv_duration");
+            PauseForTests.resume();
+            route.invoke(null, "group_unit_impression_extra");
+            route.invoke(null, "GroupMarkContentViewSeenMutation");
+            route.invoke(null, (Object) null);
+        }
+        assertNull(statusLine());
+        persist.invoke(null, "group_unit_impression");
+        persist.invoke(null, "group_unit_vpv_duration");
+        compress.invoke(null, "group_unit_impression");
+        compress.invoke(null, "group_unit_vpv_duration");
+        assertEquals(FamilyNames.ANALYTICS_UPLOADS + ": invoked 0, 0 found, 0 missing. Counted: "
+                + "group unit impression passed to native queue 1, group unit duration passed to native queue 1, "
+                + "group unit impression buffered for compression 1, group unit duration buffered for compression 1", statusLine());
+        assertNull(counterLine());
+    }
+
+    @Test
     public void aGroupStreamAttemptIsNeitherAnAcknowledgementNorAQueueCount() {
         AnalyticsUploads.observeGroupStream("group_unit_impression");
         Settings.DEBUG.save(true);

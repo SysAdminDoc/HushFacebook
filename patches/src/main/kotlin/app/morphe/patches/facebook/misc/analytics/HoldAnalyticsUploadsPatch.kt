@@ -18,8 +18,10 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.superclassChain
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
@@ -118,10 +120,17 @@ val holdAnalyticsUploadsPatch = patch(
         if (capture == null || !mutable(capture).observeGroupQueue()) {
             patchLog.info("$PATCH: the local event queue moved. Debug reports omit its group counts.")
         }
-        val logs = classDefByStrings("OneFabricDelegate", StringComparisonType.EQUALS).flatMap { owner ->
-            owner.methods.filter { it.groupLogCall() != null }
+        val logs = mutableListOf<Method>()
+        classDefForEachReferencing(types = listOf(GROUP_LOGGER)) { owner ->
+            owner.methods.filterTo(logs) { it.logsGroupEvents() }
         }
-        if (logs.isEmpty() || !logs.map { mutable(it).observeGroupLog() }.all { it }) {
+        val eventName = logs.mapNotNull { it.groupQueueName() }.singleOrNull()
+        val observed = logs.map { method ->
+            val read = method.implementation?.instructions?.firstOrNull() as? ReferenceInstruction
+            (method.returnType != "Z" || eventName != null && read?.reference.toString() == eventName) &&
+                mutable(method).observeGroupLog()
+        }
+        if (observed.isEmpty() || !observed.all { it }) {
             patchLog.info("$PATCH: a native event logger moved. Debug reports may omit its group counts.")
         }
         val stream = classDefByStrings(START_AMEND, StringComparisonType.EQUALS).flatMap { owner ->

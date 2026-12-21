@@ -135,27 +135,69 @@ class AnalyticsUploadsFixtureTest {
 
     private fun checkGroupLog(bundle: File) {
         val logger = "Lcom/facebook/falco/fabric/FFSingletonJNILogger;"
-        val delegates = FixtureDex.classesHolding(bundle, "OneFabricDelegate")
+        val expected = listOf("logBatched", "logBatched", "logBatchedMixed", "log", "logWithCollectionControlDecision",
+            "logWithPlatformSampling", "logWithPlatformSampling", "logWithPlatformSampling", "nativeEnqueueEvent")
+        val names = expected.toSet() + "logBatchedCompressed"
+        val methods = FixtureDex.methodsWhere(bundle, { dex ->
+            dex.methodSection.any { it.definingClass == logger && it.name in names }
+        }) { method ->
+            method.implementation?.instructions?.any { instruction ->
+                val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                ref?.definingClass == logger && ref.name in names
+            } == true
+        }
         val applied = mutableListOf<String>()
-        for (method in delegates.flatMap { it.methods }) {
+        var compressed = 0
+        var nameField: String? = null
+        var encodedField: String? = null
+        for (method in methods) {
             val patched = MutableMethod(method)
-            if (!patched.observeGroupLog()) continue
-            val code = ControlFlow.of(patched).instructions
-            val at = code.indices.single { i ->
-                val call = (code[i] as? ReferenceInstruction)?.reference as? MethodReference
-                call?.definingClass == logger && call.name in setOf("logBatched", "logWithPlatformSampling")
+            assertTrue("${bundle.name}: unobserved native route $method", patched.observeGroupLog())
+            val flow = ControlFlow.of(patched)
+            val code = flow.instructions
+            fun ref(i: Int) = (code.getOrNull(i) as? ReferenceInstruction)?.reference as? MethodReference
+            val inserted = mutableSetOf<Int>()
+            for (at in code.indices) {
+                val call = ref(at) ?: continue
+                if (call.definingClass != logger || call.name !in expected) continue
+                applied += call.name
+                val hook = ref(at + 1)!!
+                assertEquals("Lapp/morphe/extension/facebook/misc/AnalyticsUploads;", hook.definingClass)
+                assertEquals(when (call.name) {
+                    "logBatched", "logBatchedMixed" -> "observeGroupBatch"
+                    "nativeEnqueueEvent" -> "observeGroupPersistence"
+                    else -> "observeGroupLog"
+                }, hook.name)
+                // Only the first String or String array. The later fields hold other data.
+                assertEquals(listOf(code[at].callRegisters()[2]), code[at + 1].callRegisters())
+                assertEquals(setOf(at), code.indices.filter { at + 1 in flow.normal[it] }.toSet())
+                if (call.name == "nativeEnqueueEvent") {
+                    val read = patched.writersReaching(at, code[at].callRegisters()[2]).single()
+                    assertEquals(Opcode.IGET_OBJECT, code[read].opcode)
+                    nameField = (code[read] as ReferenceInstruction).reference.toString()
+                }
+                inserted += at + 1
             }
-            val target = ((code[at] as ReferenceInstruction).reference as MethodReference).name
-            applied += target
-            val hook = (code[at + 1] as ReferenceInstruction).reference as MethodReference
-            assertEquals(if (target == "logBatched") "observeGroupBatch" else "observeGroupLog", hook.name)
-            // First String or String[] is the event name. The last two carry other data.
-            assertEquals(listOf(code[at].callRegisters()[2]), code[at + 1].callRegisters())
+            if (method.returnType == "Z") {
+                val report = code.indices.single { ref(it)?.name == "observeGroupCompressed" }
+                assertEquals("Lapp/morphe/extension/facebook/misc/AnalyticsUploads;", ref(report)!!.definingClass)
+                assertEquals(Opcode.IGET_OBJECT, code[report - 1].opcode)
+                assertEquals((code.first() as ReferenceInstruction).reference, (code[report - 1] as ReferenceInstruction).reference)
+                assertEquals(Opcode.RETURN, code[report + 1].opcode)
+                assertEquals(report + 2, code.lastIndex)
+                encodedField = (code[report - 1] as ReferenceInstruction).reference.toString()
+                compressed++
+                inserted += report - 1
+                inserted += report
+            }
             assertEquals(ControlFlow.of(method).instructions.map { it.opcode },
-                code.filterIndexed { i, _ -> i != at + 1 }.map { it.opcode })
+                code.filterIndexed { i, _ -> i !in inserted }.map { it.opcode })
             assertFalse(patched.observeGroupLog())
         }
-        assertEquals(bundle.name, listOf("logBatched", "logWithPlatformSampling", "logWithPlatformSampling"), applied.sorted())
+        assertEquals(bundle.name, expected.sorted(), applied.sorted())
+        assertEquals(bundle.name, 1, compressed)
+        assertNotNull(nameField)
+        assertEquals("only the native enqueue name is counted during compression", nameField, encodedField)
     }
 
     private fun checkGroupStream(bundle: File) {

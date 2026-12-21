@@ -134,6 +134,18 @@ public final class AnalyticsUploads {
         }
     }
 
+    /** OneFabric accepted the call to its local persistence queue. This says nothing about upload. */
+    public static void observeGroupPersistence(String event) {
+        if ("group_unit_impression".equals(event)) countGroup("group unit impression passed to native queue");
+        else if ("group_unit_vpv_duration".equals(event)) countGroup("group unit duration passed to native queue");
+    }
+
+    /** An event entered the compression buffer. A later batch call can still fail. */
+    public static void observeGroupCompressed(String event) {
+        if ("group_unit_impression".equals(event)) countGroup("group unit impression buffered for compression");
+        else if ("group_unit_vpv_duration".equals(event)) countGroup("group unit duration buffered for compression");
+    }
+
     /** The native call returned a future. Its result is still unknown. */
     public static void observeGroupStream(String event) {
         if ("group_unit_impression".equals(event)) countGroup("group unit impression stream call");

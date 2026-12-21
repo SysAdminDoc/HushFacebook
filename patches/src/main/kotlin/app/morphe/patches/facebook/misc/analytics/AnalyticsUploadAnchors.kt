@@ -71,25 +71,74 @@ internal const val ANALYTICS2_JOB_RAN = "com.facebook.analytics2.action.UPLOAD_J
 internal const val OBSERVE_ANALYTICS2_RETRY = "$ANALYTICS_UPLOADS->observeAnalytics2Retry(Z)V"
 internal const val START_AMEND = "event.streaming.started.amend"
 internal const val OBSERVE_GROUP_STREAM = "$ANALYTICS_UPLOADS->observeGroupStream(Ljava/lang/String;)V"
-private const val LOGGER = "Lcom/facebook/falco/fabric/FFSingletonJNILogger;"
-private const val LOG_EVENT = "$LOGGER->logWithPlatformSampling(JLjava/lang/String;JZJZJJLjava/lang/String;Ljava/lang/String;)V"
-private const val LOG_BATCH = "$LOGGER->logBatched([JI[Ljava/lang/String;[J[J[J[Ljava/lang/String;[Ljava/lang/String;[I)V"
+internal const val GROUP_LOGGER = "Lcom/facebook/falco/fabric/FFSingletonJNILogger;"
+private const val EVENT = "(JLjava/lang/String;JZJZJJLjava/lang/String;Ljava/lang/String;)V"
+private const val BATCH = "([JI[Ljava/lang/String;[J[J[J[Ljava/lang/String;[Ljava/lang/String;[I"
+private const val DECISION = "Lcom/facebook/falco/fabric/FFSingletonJNILogger\$CollectionControlDecision;"
+private const val ENQUEUE = "$GROUP_LOGGER->nativeEnqueueEvent(JLjava/lang/String;JJJLjava/lang/String;Ljava/lang/String;IZZ)V"
+private const val COMPRESSED = "$GROUP_LOGGER->logBatchedCompressed(ILjava/nio/ByteBuffer;I)V"
+private val groupObservers = mapOf(
+    "$GROUP_LOGGER->logWithPlatformSampling$EVENT" to "observeGroupLog",
+    "$GROUP_LOGGER->log$EVENT" to "observeGroupLog",
+    "$GROUP_LOGGER->logWithCollectionControlDecision(JLjava/lang/String;JZJJLjava/lang/String;${DECISION}Ljava/lang/String;)V" to "observeGroupLog",
+    "$GROUP_LOGGER->logBatched${BATCH})V" to "observeGroupBatch",
+    "$GROUP_LOGGER->logBatchedMixed${BATCH}[Z)V" to "observeGroupBatch",
+    ENQUEUE to "observeGroupPersistence",
+)
 
-internal fun Method.groupLogCall() = voidCalls(Opcode.INVOKE_STATIC_RANGE).singleOrNull { (_, call) ->
-    call.toString() == LOG_EVENT || call.toString() == LOG_BATCH
+private fun Method.groupLogCalls() = voidCalls(Opcode.INVOKE_STATIC_RANGE).filter { it.second.toString() in groupObservers }
+internal fun Method.logsGroupEvents() = if (returnType == "Z") voidCalls(Opcode.INVOKE_STATIC).any { it.second.toString() == COMPRESSED }
+    else groupLogCalls().isNotEmpty()
+
+/** Verify the compressed record's field against the name passed to the native queue. */
+internal fun Method.groupQueueName(): String? {
+    val at = groupLogCalls().singleOrNull { it.second.toString() == ENQUEUE }?.first ?: return null
+    val code = implementation!!.instructions.toList()
+    val field = writersReaching(at, code[at].callRegisters()[2]).singleOrNull() ?: return null
+    val read = code.getOrNull(field)?.takeIf { it.opcode == Opcode.IGET_OBJECT } ?: return null
+    return (read as ReferenceInstruction).reference.toString()
 }
 
-/** In both signatures the first String (or String array) is the event name.
- * The other strings contain payloads and trace IDs. Never pass them to diagnostics. */
+/** The third argument word is the event name or names. Only pass those after a normal return.
+ * OneFabric's handler contains several alternative calls in each method. */
 internal fun MutableMethod.observeGroupLog(): Boolean {
-    val (at, call) = groupLogCall() ?: return false
     val code = implementation?.instructions?.toList() ?: return false
-    val hook = if (call.toString() == LOG_EVENT) "observeGroupLog(Ljava/lang/String;)V"
-        else "observeGroupBatch([Ljava/lang/String;)V"
-    val observer = "$ANALYTICS_UPLOADS->$hook"
-    if ((code.getOrNull(at + 1) as? ReferenceInstruction)?.reference.toString() == observer) return false
-    val names = code[at].callRegisters().getOrNull(2) ?: return false
-    addInstructions(at + 1, "invoke-static/range {v$names .. v$names}, $observer")
+    if (code.any { (it as? ReferenceInstruction)?.reference.toString().startsWith("$ANALYTICS_UPLOADS->observeGroup") }) return false
+    if (returnType == "Z") return observeGroupCompression(code)
+    val calls = groupLogCalls()
+    if (calls.isEmpty()) return false
+    for ((at, call) in calls.asReversed()) {
+        val name = code[at].callRegisters()[2]
+        val hook = groupObservers.getValue(call.toString())
+        val type = if (hook == "observeGroupBatch") "[Ljava/lang/String;" else "Ljava/lang/String;"
+        addInstructions(at + 1, "invoke-static/range {v$name .. v$name}, $ANALYTICS_UPLOADS->${hook}($type)V")
+    }
+    return true
+}
+
+/** A compressed send has no separate event names. Count only a successful append, using the
+ * first String encoded (the name). Never read the second String or anything in the buffer. */
+private fun MutableMethod.observeGroupCompression(code: List<Instruction>): Boolean {
+    if (!logsGroupEvents() || code.size < 12 || parameterTypes.size != 1) return false
+    fun ref(at: Int) = (code[at] as? ReferenceInstruction)?.reference?.toString()
+    val read = code[0] as? TwoRegisterInstruction ?: return false
+    val field = ref(0) ?: return false
+    val at = code.lastIndex - 1
+    val result = code[at] as? OneRegisterInstruction ?: return false
+    if (read.opcode != Opcode.IGET_OBJECT || read.registerB != implementation!!.registerCount - 1 ||
+        !field.startsWith("${parameterTypes[0]}->") || !field.endsWith(":Ljava/lang/String;") ||
+        ref(2) != "Ljava/lang/String;->getBytes(Ljava/nio/charset/Charset;)[B" || code[2].callRegisters().firstOrNull() != read.registerA ||
+        ref(5) != ref(2) || ref(4) == field || writersReaching(at, read.registerB) != listOf(-1) ||
+        result.opcode != Opcode.RETURN || read.registerA == result.registerA || code.last().opcode != Opcode.RETURN ||
+        code[at - 1].opcode != Opcode.IPUT || code[at - 2].opcode != Opcode.ADD_INT_LIT8 ||
+        (code[at - 3] as? NarrowLiteralInstruction)?.narrowLiteral != 1 ||
+        writersReaching(at, result.registerA) != listOf(at - 3) ||
+        ref(at - 5) != "Ljava/nio/ByteBuffer;->put([B)Ljava/nio/ByteBuffer;"
+    ) return false
+    addInstructions(at, """
+        iget-object v${read.registerA}, v${read.registerB}, $field
+        invoke-static { v${read.registerA} }, $ANALYTICS_UPLOADS->observeGroupCompressed(Ljava/lang/String;)V
+    """)
     return true
 }
 
