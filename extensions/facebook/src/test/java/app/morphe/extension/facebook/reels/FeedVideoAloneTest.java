@@ -458,6 +458,31 @@ public class FeedVideoAloneTest {
     }
 
     @Test
+    public void hideTheEmptySearchPageWithoutHoldingTheNextFetch() {
+        Object search = new Object();
+        Object tab = new Object();
+        FeedVideoAlone.originForTests = params -> params == search ? origin("search::fb_shorts_viewer")
+                : params == tab ? origin("video_home::fb_shorts_viewer") : null;
+        Settings.FEED_VIDEOS_ALONE.save(false);
+        assertTrue(FeedVideoAlone.moreReelsComing(true, search));
+        Settings.HIDE_REEL_PHOTO_POSTS.save(true);
+        try {
+            assertFalse("the last video leads to a spinner", FeedVideoAlone.moreReelsComing(true, search));
+            assertTrue(FeedVideoAlone.moreReelsComing(true, tab));
+            assertTrue(FeedVideoAlone.moreReelsComing(true, new Object()));
+            assertFalse(FeedVideoAlone.moreReelsComing(false, search));
+            assertFalse(FeedVideoAlone.holdsBack(search));
+            assertFalse(FeedVideoAlone.seedOnly(search));
+            assertFalse(FeedVideoAlone.seedCheck(search));
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertTrue(FeedVideoAlone.moreReelsComing(true, search));
+        } finally {
+            PauseForTests.resume();
+            Settings.HIDE_REEL_PHOTO_POSTS.resetToDefault();
+        }
+    }
+
+    @Test
     public void offOrPausedEveryViewerKeepsItsLoadingPage() {
         Object home = new Object();
         FeedVideoAlone.originForTests = params -> origin("newsfeed::feed_story");

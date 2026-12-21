@@ -501,8 +501,9 @@ public final class FeedVideoAlone {
      * again as it reads whether to add its pagination page. Either puts a loading page after the last
      * reel. A viewer opened from a feed gets no more reels with the switch on, so that page would spin
      * for good after its video (S25 2026-10-18): the list is told no. So is a shared reel's viewer with
-     * Open shared reels on their own, found by its origin or by {@link #sharedViewerList}. Every other
-     * viewer, the Reels tab's among them, keeps Facebook's answer. Never throws.
+     * Open shared reels on their own, found by its origin or by {@link #sharedViewerList}.
+     * When hiding photo posts, Search can run through its finite results in a few swipes. Leave
+     * out its trailing spinner without stopping the next fetch or hiding a video that arrives.
      *
      * @param more   Facebook's answer.
      * @param params the viewer's params, or null.
@@ -510,13 +511,17 @@ public final class FeedVideoAlone {
     public static boolean moreReelsComing(boolean more, @Nullable Object params) {
         try {
             HookStatus.invoked(FAMILY);
-            if (!more || params == null || !on()) return more;
+            if (!more || params == null) return more;
+            boolean alone = on();
+            boolean photos = ReelPhotos.switchedOn();
+            if (!alone && !photos) return more;
             Function<Object, Object> forced = originForTests;
             Object origin = forced != null ? forced.apply(params) : viewerOrigin(params);
             if (origin == null) return more;
             HookStatus.bound(FAMILY, "reels loading page");
             String where = origin.toString();
-            if (!aloneFrom(where) && !sharedViewerList(where, params)) return more;
+            boolean search = photos && "search::fb_shorts_viewer".equals(where);
+            if (!search && (!alone || !aloneFrom(where) && !sharedViewerList(where, params))) return more;
             if (loadingPageLogged.get() != params) {
                 loadingPageLogged = new WeakReference<>(params);
                 HookStatus.counted(FAMILY, NO_LOADING_PAGE);

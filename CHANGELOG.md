@@ -82,6 +82,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With `Hide photo posts in Reels` on, swiping past the last video in Search keeps it playing. You can still swipe to more videos as they arrive.
 * The seek bar and time now come back when you expand a Reel from Search out of picture-in-picture.
 * When you hide photos in Reels, Search no longer lets a photo slip through after several videos.
 * Reels keeps checking your minimum likes, plays and comments even after ten videos in a row fall short. If 30 pages come up empty, one video can pass before the checks resume.
