@@ -18,8 +18,8 @@ import app.morphe.extension.shared.settings.HushfacebookPause;
  * <p>Two senders, both Facebook's own and neither shown anywhere in the app. XAnalytics is the
  * native event logger much of the app logs through. While Facebook is in the foreground a task
  * flushes its buffer and starts an upload every three minutes, and the low-priority start-up work
- * resumes its uploader once the network stack is set. The patch puts {@link #holdXAnalyticsUpload}
- * before both calls and skips the call on a yes: the buffer is still flushed, but the upload doesn't
+ * resumes its uploader once the network stack is set. The patch asks {@link #holdXAnalyticsUpload}
+ * before the upload and {@link #holdXAnalyticsResume} before the resume. A hold still flushes the buffer, but the upload doesn't
  * start and the uploader stays paused. Papaya is Meta's on-device learning, a JobScheduler job
  * that runs its tasks and reports their results. Its start asks Facebook's config whether Papaya is
  * on, and the patch passes that answer through {@link #papayaOn}, so a held job takes the path
@@ -33,8 +33,9 @@ public final class AnalyticsUploads {
     /** The diagnostic counter route: each upload or job Facebook went to start, and the ones held back. */
     static final String ROUTE = "Analytics uploads";
 
-    /** What a skipped XAnalytics upload or uploader resume is counted under. */
-    static final String XANALYTICS = "XAnalytics uploads";
+    /** Reaching a native call says nothing about delivery. A resume needn't start an upload. */
+    static final String XANALYTICS = "XAnalytics upload attempts";
+    private static final String XANALYTICS_RESUME = "XAnalytics resume attempts";
 
     /** What a Papaya job sent home without running is counted under. */
     static final String PAPAYA = "Papaya jobs";
@@ -42,12 +43,14 @@ public final class AnalyticsUploads {
     private AnalyticsUploads() {
     }
 
-    /**
-     * Injection point, just before XAnalytics' {@code kickOffUpload()} and {@code resumeUploading()}.
-     * True skips the call. Never throws.
-     */
+    /** True skips the foreground kickOffUpload() after the local buffer flush. */
     public static boolean holdXAnalyticsUpload() {
         return hold(XANALYTICS, "XAnalytics upload");
+    }
+
+    /** True skips the startup resumeUploading() call without touching the network setup. */
+    public static boolean holdXAnalyticsResume() {
+        return hold(XANALYTICS_RESUME, "XAnalytics resume");
     }
 
     /**
@@ -100,7 +103,13 @@ public final class AnalyticsUploads {
         try {
             HookStatus.invoked(FamilyNames.ANALYTICS_UPLOADS);
             FeedFilterCounters.sawList(ROUTE, 1);
-            if (!Utils.settingsReady() || !Settings.HOLD_ANALYTICS_UPLOADS.get()) return false;
+            if (!Utils.settingsReady() || HushfacebookPause.isPaused()) return false;
+            if (!Settings.HOLD_ANALYTICS_UPLOADS.get()) {
+                if (!PAPAYA.equals(what) && Settings.DEBUG.get()) {
+                    HookStatus.counted(FamilyNames.ANALYTICS_UPLOADS, what);
+                }
+                return false;
+            }
             FeedFilterCounters.removed(ROUTE, 1, what);
             Logger.printDebug(() -> "Analytics uploads: held back " + what);
             return true;

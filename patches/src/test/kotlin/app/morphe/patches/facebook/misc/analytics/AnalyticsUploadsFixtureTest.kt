@@ -292,6 +292,22 @@ class AnalyticsUploadsFixtureTest {
             val free = method.findFreeRegister(index, call.callRegisters())
             assertFalse("${bundle.name}: ${method.name} borrows a register its call reads", free in call.callRegisters())
             assertFalse("${bundle.name}: a branch in ${method.definingClass}->${method.name} lands on the call", branchedTo(method, index))
+
+            val target = ((call as ReferenceInstruction).reference as MethodReference).name
+            val patched = MutableMethod(method).apply { skipUploadWhenHeld(index, target) }
+            val flow = ControlFlow.of(patched)
+            val code = flow.instructions
+            val hook = if (target == KICK_OFF_UPLOAD) "holdXAnalyticsUpload" else "holdXAnalyticsResume"
+            assertEquals(hook, ((code[index] as ReferenceInstruction).reference as MethodReference).name)
+            assertEquals(Opcode.MOVE_RESULT, code[index + 1].opcode)
+            assertEquals(Opcode.IF_NEZ, code[index + 2].opcode)
+            assertEquals(setOf(index + 3, index + 4), flow.normal[index + 2].toSet())
+            assertEquals(call.reference, (code[index + 3] as ReferenceInstruction).reference)
+            assertEquals(call.callRegisters(), code[index + 3].callRegisters())
+            if (target == KICK_OFF_UPLOAD) {
+                val flush = "Lcom/facebook/xanalytics/XAnalyticsHolder;->flush()V"
+                assertEquals(1, code.take(index).count { (it as? ReferenceInstruction)?.reference.toString() == flush })
+            }
         }
 
         // The two calls are the only ones in the app: the hooks cover every upload Java starts.

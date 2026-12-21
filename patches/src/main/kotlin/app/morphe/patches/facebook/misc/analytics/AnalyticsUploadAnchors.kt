@@ -64,6 +64,7 @@ internal const val RUNNABLE = "Ljava/lang/Runnable;"
 
 private const val ANALYTICS_UPLOADS = "$EXTENSION_PACKAGE/misc/AnalyticsUploads;"
 internal const val HOLD_XANALYTICS = "$ANALYTICS_UPLOADS->holdXAnalyticsUpload()Z"
+internal const val HOLD_XANALYTICS_RESUME = "$ANALYTICS_UPLOADS->holdXAnalyticsResume()Z"
 internal const val PAPAYA_ON = "$ANALYTICS_UPLOADS->papayaOn(Z)Z"
 internal const val ANALYTICS2_JOB_RAN = "com.facebook.analytics2.action.UPLOAD_JOB_RAN"
 internal const val OBSERVE_ANALYTICS2_RETRY = "$ANALYTICS_UPLOADS->observeAnalytics2Retry(Z)V"
@@ -233,7 +234,7 @@ internal fun resumeUploads(init: ClassDef): List<Pair<Method, Int>> =
     init.methods.flatMap { method -> callsIn(method, RESUME_UPLOADING, listOf("Ljava/lang/String;")).map { method to it } }
 
 /**
- * Asks [HOLD_XANALYTICS] just before the XAnalytics call at [index] and jumps past the call on a
+ * Asks the matching hook just before the XAnalytics call at [index] and jumps past the call on a
  * yes. The answer goes in a register the call doesn't read and nothing after it reads unwritten.
  */
 internal fun MutableMethod.skipUploadWhenHeld(index: Int, name: String) {
@@ -241,10 +242,11 @@ internal fun MutableMethod.skipUploadWhenHeld(index: Int, name: String) {
     val parameters = if (name == RESUME_UPLOADING) listOf("Ljava/lang/String;") else emptyList()
     if (!calls(call, name, parameters)) throw PatchException("$PATCH: instruction $index of $definingClass->${this.name} isn't $name")
     val answer = findFreeRegister(index, call.callRegisters())
+    val hook = if (name == RESUME_UPLOADING) HOLD_XANALYTICS_RESUME else HOLD_XANALYTICS
     addInstructions(
         index,
         """
-            invoke-static { }, $HOLD_XANALYTICS
+            invoke-static { }, $hook
             move-result v$answer
             if-nez v$answer, :held
         """,

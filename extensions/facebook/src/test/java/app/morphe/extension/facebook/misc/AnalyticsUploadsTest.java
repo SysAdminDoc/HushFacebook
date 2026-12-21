@@ -82,6 +82,42 @@ public class AnalyticsUploadsTest {
         assertEquals(AnalyticsUploads.ROUTE + ": 2 lists, 2 items, 0 removed", counterLine());
     }
 
+    @Test
+    public void aResumeDoesNotCountAsAForegroundUpload() {
+        assertTrue(AnalyticsUploads.holdXAnalyticsResume());
+        assertTrue(AnalyticsUploads.holdXAnalyticsUpload());
+        assertTrue(AnalyticsUploads.holdXAnalyticsUpload());
+        assertEquals(AnalyticsUploads.ROUTE + ": 3 lists, 3 items, 3 removed. Last reason: XAnalytics upload attempts"
+                + ". Removed: XAnalytics upload attempts 2, XAnalytics resume attempts 1", counterLine());
+    }
+
+    @Test
+    public void debugSeparatesTheNativeCallsWithHoldOffWithoutClaimingDelivery() {
+        Settings.HOLD_ANALYTICS_UPLOADS.save(false);
+        assertFalse(AnalyticsUploads.holdXAnalyticsResume());
+        Settings.DEBUG.save(true);
+        assertFalse(AnalyticsUploads.holdXAnalyticsResume());
+        assertFalse(AnalyticsUploads.holdXAnalyticsUpload());
+        assertTrue(AnalyticsUploads.papayaOn(true));
+        assertEquals(FamilyNames.ANALYTICS_UPLOADS + ": invoked 4, 0 found, 0 missing. Counted: "
+                + "XAnalytics resume attempts 1, XAnalytics upload attempts 1", statusLine());
+        assertEquals(AnalyticsUploads.ROUTE + ": 4 lists, 4 items, 0 removed", counterLine());
+    }
+
+    @Test
+    public void pausedOrEarlyNativeCallsPassThroughWithoutLifecycleCounts() {
+        Settings.DEBUG.save(true);
+        Runnable calls = () -> {
+            assertFalse(AnalyticsUploads.holdXAnalyticsResume());
+            assertFalse(AnalyticsUploads.holdXAnalyticsUpload());
+        };
+        SettingsContextRule.withoutContext(calls);
+        SettingsContextRule.beforeThePauseIsDecided(calls);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        calls.run();
+        assertEquals(FamilyNames.ANALYTICS_UPLOADS + ": invoked 6, 0 found, 0 missing", statusLine());
+    }
+
     /** Facebook's own off answer stands whatever the switch says, and isn't counted as held. */
     @Test
     public void papayaOffInFacebooksConfigStaysOff() {

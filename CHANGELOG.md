@@ -57,6 +57,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Changed
 
+* Debug reports now count requests to resume analytics separately from upload attempts. Neither count tells you how many uploads reached Facebook.
 * The description of `Following feed on Home` now mentions that Facebook sometimes leaves the Reels row out of this feed. (#145)
 * Hushfacebook supports Facebook 590.1.0.55.111 now, build 708024990 on 64-bit phones and 708024989 on 32-bit ones. 589.0.0.103.55 still works beside it, so you don't have to update Facebook before you patch. On a 64-bit phone with Android 9 or 10, take 590's build 708024988 and unpack it with Hush Unpacker first.
 * On Facebook 590, `Show the post date on reels` puts the date at the end of a reel's caption. Facebook 590 dropped the line under the author's name where the date used to go, so `Post date after the caption` only shows on 589, where there's still a choice to make.
