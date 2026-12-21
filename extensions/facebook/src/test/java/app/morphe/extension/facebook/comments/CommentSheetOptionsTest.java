@@ -1045,7 +1045,7 @@ public class CommentSheetOptionsTest {
         Application context = RuntimeEnvironment.getApplication();
         Intent route = CommentSheetOptions.reactionSettingsIntent(context);
         assertEquals(Intent.ACTION_VIEW, route.getAction());
-        assertEquals("fb://facebook_settings/", route.getDataString());
+        assertEquals("fb://settings", route.getDataString());
         assertEquals("the route could leave Facebook", context.getPackageName(), route.getPackage());
 
         assertFalse("a build with no activity for the route said it opened",
@@ -1056,11 +1056,13 @@ public class CommentSheetOptionsTest {
         info.activityInfo = new ActivityInfo();
         info.activityInfo.packageName = context.getPackageName();
         info.activityInfo.name = context.getPackageName() + ".IntentUriHandler";
-        shadowOf(context.getPackageManager()).addResolveInfoForIntent(route, info);
+        Intent preferences = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("fb://settings"))
+                .setPackage(context.getPackageName());
+        shadowOf(context.getPackageManager()).addResolveInfoForIntent(preferences, info);
         assertTrue("the route didn't open", CommentSheetOptions.openReactionSettings(context));
         Intent started = shadowOf(context).getNextStartedActivity();
         assertNotNull(started);
-        assertEquals("fb://facebook_settings/", started.getDataString());
+        assertEquals("fb://settings", started.getDataString());
         assertEquals(context.getPackageName() + ".IntentUriHandler", started.getComponent().getClassName());
         assertTrue("an application context started the route outside a task",
                 (started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);

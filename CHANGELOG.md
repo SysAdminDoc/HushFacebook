@@ -82,6 +82,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Hide reaction counts opens Facebook’s settings again. Choose Reaction preferences to change the counts you see.
 * Your comments now includes your own comments from the older menu too. Hold a comment that offers Delete, then use Review next to see Facebook’s confirmation (#635).
 * Stop link history now covers page opens and Link history screen activity that Facebook reported separately.
 * Hiding the video comment box no longer leaves space for a reply bar from another Reels viewer (#375).

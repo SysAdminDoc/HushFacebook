@@ -490,7 +490,7 @@ public final class CommentSheetOptions {
      * Facebook's own settings, a route its links table carries on 577, 580 and 581. Reaction
      * preferences sits under Preferences there.
      */
-    static final String SETTINGS_ROUTE = "fb://facebook_settings/";
+    static final String SETTINGS_ROUTE = "fb://settings";
 
     private static final String FAMILY = FamilyNames.COMMENT_SHEET_OPTIONS;
 
