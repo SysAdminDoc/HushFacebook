@@ -231,6 +231,35 @@ public class AnalyticsUploadsTest {
     }
 
     @Test
+    public void batchAndSingleLoggerHandoffsAreNotStreamOrDeliveryCounts() {
+        Settings.DEBUG.save(true);
+        AnalyticsUploads.observeGroupBatch(null);
+        AnalyticsUploads.observeGroupBatch(new String[] {null, "group_unit_impression_extra", "group_post_impression"});
+        assertNull(statusLine());
+        AnalyticsUploads.observeGroupLog("group_unit_impression");
+        AnalyticsUploads.observeGroupBatch(new String[] {"group_unit_impression", "group_unit_vpv_duration"});
+        assertEquals(FamilyNames.ANALYTICS_UPLOADS + ": invoked 0, 0 found, 0 missing. Counted: "
+                + "group unit impression passed to native logger 2, group unit duration passed to native logger 1", statusLine());
+        assertNull(counterLine());
+    }
+
+    @Test
+    public void aGroupStreamAttemptIsNeitherAnAcknowledgementNorAQueueCount() {
+        AnalyticsUploads.observeGroupStream("group_unit_impression");
+        Settings.DEBUG.save(true);
+        AnalyticsUploads.observeGroupStream(null);
+        AnalyticsUploads.observeGroupStream("group_unit_impression_extra");
+        AnalyticsUploads.observeGroupStream("group_unit_vpv_duration?extra");
+        AnalyticsUploads.observeGroupStream("group_post_impression");
+        assertNull(statusLine());
+        AnalyticsUploads.observeGroupStream("group_unit_impression");
+        AnalyticsUploads.observeGroupStream("group_unit_vpv_duration");
+        assertEquals(FamilyNames.ANALYTICS_UPLOADS + ": invoked 0, 0 found, 0 missing. Counted: "
+                + "group unit impression stream call 1, group unit duration stream call 1", statusLine());
+        assertNull(counterLine());
+    }
+
+    @Test
     public void aGroupEventReachingTheQueueIsSeparateFromItsRequestAndAnyUpload() {
         Settings.DEBUG.save(true);
         for (String other : new String[] {null, "group_unit_impression_extra", "group_unit_vpv_duration?extra",

@@ -118,6 +118,28 @@ public final class AnalyticsUploads {
         else if ("GroupHomeGridViewFeedQuery".equals(queryName)) countGroup("group grid dispatch");
     }
 
+    /** The native logger can keep a batch on disk. Neither path implies delivery. */
+    public static void observeGroupLog(String event) {
+        if ("group_unit_impression".equals(event)) countGroup("group unit impression passed to native logger");
+        else if ("group_unit_vpv_duration".equals(event)) countGroup("group unit duration passed to native logger");
+    }
+
+    public static void observeGroupBatch(String[] events) {
+        if (events == null) return;
+        try {
+            if (!Utils.settingsReady() || !Settings.DEBUG.get() || HushfacebookPause.isPaused()) return;
+            for (String event : events) observeGroupLog(event);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ANALYTICS_UPLOADS, "Group batch diagnostics", failure);
+        }
+    }
+
+    /** The native call returned a future. Its result is still unknown. */
+    public static void observeGroupStream(String event) {
+        if ("group_unit_impression".equals(event)) countGroup("group unit impression stream call");
+        else if ("group_unit_vpv_duration".equals(event)) countGroup("group unit duration stream call");
+    }
+
     /** Past sampling and the size filter. The in-process queue can still drop the event. */
     public static void observeGroupQueue(String event) {
         if ("group_unit_impression".equals(event)) countGroup("group unit impression handed to queue");

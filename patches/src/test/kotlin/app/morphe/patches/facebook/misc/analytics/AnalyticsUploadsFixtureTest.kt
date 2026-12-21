@@ -57,6 +57,8 @@ class AnalyticsUploadsFixtureTest {
                 checkUploadObservers(bundle)
                 checkGroupDispatch(bundle)
                 checkGroupQueue(bundle)
+                checkGroupStream(bundle)
+                checkGroupLog(bundle)
                 checked += version
             }
         }
@@ -129,6 +131,62 @@ class AnalyticsUploadsFixtureTest {
             null, null, null, owner.methods.toList() + extra)
         val remaining = uploadObservations { if (it == owner.type) ambiguous else read(it) }
         assertEquals(sites.filterNot { it.hook.contains("Success") || it.hook.contains("Failure") }, remaining)
+    }
+
+    private fun checkGroupLog(bundle: File) {
+        val logger = "Lcom/facebook/falco/fabric/FFSingletonJNILogger;"
+        val delegates = FixtureDex.classesHolding(bundle, "OneFabricDelegate")
+        val applied = mutableListOf<String>()
+        for (method in delegates.flatMap { it.methods }) {
+            val patched = MutableMethod(method)
+            if (!patched.observeGroupLog()) continue
+            val code = ControlFlow.of(patched).instructions
+            val at = code.indices.single { i ->
+                val call = (code[i] as? ReferenceInstruction)?.reference as? MethodReference
+                call?.definingClass == logger && call.name in setOf("logBatched", "logWithPlatformSampling")
+            }
+            val target = ((code[at] as ReferenceInstruction).reference as MethodReference).name
+            applied += target
+            val hook = (code[at + 1] as ReferenceInstruction).reference as MethodReference
+            assertEquals(if (target == "logBatched") "observeGroupBatch" else "observeGroupLog", hook.name)
+            // First String or String[] is the event name. The last two carry other data.
+            assertEquals(listOf(code[at].callRegisters()[2]), code[at + 1].callRegisters())
+            assertEquals(ControlFlow.of(method).instructions.map { it.opcode },
+                code.filterIndexed { i, _ -> i != at + 1 }.map { it.opcode })
+            assertFalse(patched.observeGroupLog())
+        }
+        assertEquals(bundle.name, listOf("logBatched", "logWithPlatformSampling", "logWithPlatformSampling"), applied.sorted())
+    }
+
+    private fun checkGroupStream(bundle: File) {
+        val method = FixtureDex.classesHolding(bundle, START_AMEND).flatMap { it.methods }
+            .single { it.name == "handleMessage" && holdsString(it, START_AMEND) }
+        val patched = MutableMethod(method)
+        assertTrue("${bundle.name}: no observer for a native stream attempt", patched.observeGroupStream())
+        val flow = ControlFlow.of(patched)
+        val code = flow.instructions
+        fun ref(i: Int) = (code[i] as? ReferenceInstruction)?.reference as? MethodReference
+        val at = code.indices.single { ref(it).toString() == OBSERVE_GROUP_STREAM }
+        assertEquals("nativeAmendWithAck", ref(at - 2)?.name)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, code[at - 1].opcode)
+        assertEquals(setOf(at - 1), code.indices.filter { at in flow.normal[it] }.toSet())
+        val sent = code.indices.single { ref(it)?.name == "logAmendmentSent" }
+        val name = code[at].callRegisters().single()
+        // Facebook moves the event name and the separate trace ID into the logger's
+        // second and fourth arguments. Only the former may be observed.
+        fun loggerSource(arg: Int): Int {
+            val write = patched.writersReaching(sent, code[sent].callRegisters()[arg]).single()
+            return (code[write] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerB
+        }
+        assertEquals(loggerSource(2), name)
+        assertFalse(loggerSource(4) == name)
+        // The three-unit invoke moves the switch payload off a four-byte boundary.
+        // Dexlib inserts a single alignment nop after the last return.
+        val expected = ControlFlow.of(method).instructions.map { it.opcode }.toMutableList()
+        assertEquals(Opcode.PACKED_SWITCH_PAYLOAD, expected.last())
+        expected.add(expected.lastIndex, Opcode.NOP)
+        assertEquals(expected, code.filterIndexed { i, _ -> i != at }.map { it.opcode })
+        assertFalse(patched.observeGroupStream())
     }
 
     private fun checkGroupQueue(bundle: File) {

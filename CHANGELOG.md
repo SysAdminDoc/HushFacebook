@@ -57,6 +57,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Changed
 
+* Group view diagnostics distinguish native logging from stream attempts. Neither count confirms delivery.
 * Debug reports now show how many group views reach the local queue after sampling. This count doesn’t tell you who appears in Seen by.
 * With debug logging on and Hold back analytics uploads off, reports show when Facebook asks to retry an upload. They list upload callbacks and job results separately.
 * Debug reports separate group feed queries from requests to record an impression or time spent viewing a post. The counts don’t identify viewers.

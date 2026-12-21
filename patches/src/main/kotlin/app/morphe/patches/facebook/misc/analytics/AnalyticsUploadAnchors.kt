@@ -27,6 +27,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -68,6 +69,69 @@ internal const val HOLD_XANALYTICS_RESUME = "$ANALYTICS_UPLOADS->holdXAnalyticsR
 internal const val PAPAYA_ON = "$ANALYTICS_UPLOADS->papayaOn(Z)Z"
 internal const val ANALYTICS2_JOB_RAN = "com.facebook.analytics2.action.UPLOAD_JOB_RAN"
 internal const val OBSERVE_ANALYTICS2_RETRY = "$ANALYTICS_UPLOADS->observeAnalytics2Retry(Z)V"
+internal const val START_AMEND = "event.streaming.started.amend"
+internal const val OBSERVE_GROUP_STREAM = "$ANALYTICS_UPLOADS->observeGroupStream(Ljava/lang/String;)V"
+private const val LOGGER = "Lcom/facebook/falco/fabric/FFSingletonJNILogger;"
+private const val LOG_EVENT = "$LOGGER->logWithPlatformSampling(JLjava/lang/String;JZJZJJLjava/lang/String;Ljava/lang/String;)V"
+private const val LOG_BATCH = "$LOGGER->logBatched([JI[Ljava/lang/String;[J[J[J[Ljava/lang/String;[Ljava/lang/String;[I)V"
+
+internal fun Method.groupLogCall() = voidCalls(Opcode.INVOKE_STATIC_RANGE).singleOrNull { (_, call) ->
+    call.toString() == LOG_EVENT || call.toString() == LOG_BATCH
+}
+
+/** In both signatures the first String (or String array) is the event name.
+ * The other strings contain payloads and trace IDs. Never pass them to diagnostics. */
+internal fun MutableMethod.observeGroupLog(): Boolean {
+    val (at, call) = groupLogCall() ?: return false
+    val code = implementation?.instructions?.toList() ?: return false
+    val hook = if (call.toString() == LOG_EVENT) "observeGroupLog(Ljava/lang/String;)V"
+        else "observeGroupBatch([Ljava/lang/String;)V"
+    val observer = "$ANALYTICS_UPLOADS->$hook"
+    if ((code.getOrNull(at + 1) as? ReferenceInstruction)?.reference.toString() == observer) return false
+    val names = code[at].callRegisters().getOrNull(2) ?: return false
+    addInstructions(at + 1, "invoke-static/range {v$names .. v$names}, $observer")
+    return true
+}
+
+private const val STREAM_REF = "Lcom/facebook/realtime/requeststream/streamref/"
+private const val AMEND = "${STREAM_REF}NativeStream;->nativeAmendWithAck([BLjava/lang/String;" +
+    "${STREAM_REF}AmendmentOptions;)Lcom/google/common/util/concurrent/ListenableFuture;"
+
+/** Match both uses of the event name. The adjacent trace ID and the native call's arguments
+ * never reach the observer. Keep the returned future and both of its callbacks intact. */
+internal fun MutableMethod.observeGroupStream(): Boolean {
+    if (name != "handleMessage" || returnType != "V" || parameterTypes.singleOrNull()?.toString() != "Landroid/os/Message;") return false
+    val code = implementation?.instructions?.toList() ?: return false
+    fun ref(i: Int) = (code.getOrNull(i) as? ReferenceInstruction)?.reference as? MethodReference
+    if (code.indices.any { ref(it)?.toString() == OBSERVE_GROUP_STREAM }) return false
+    val marker = code.indices.singleOrNull {
+        ((code[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == START_AMEND
+    } ?: return false
+    val stamp = code.getOrNull(marker + 1) ?: return false
+    val labels = stamp.callRegisters()
+    if (stamp.opcode != Opcode.INVOKE_STATIC || labels.size != 4 ||
+        labels[1] != (code[marker] as? OneRegisterInstruction)?.registerA || labels[2] == labels[3]) return false
+    val send = code.indices.singleOrNull { ref(it).toString() == AMEND } ?: return false
+    val result = code.getOrNull(send + 1) ?: return false
+    if (send <= marker + 1 || code[send].opcode != Opcode.INVOKE_VIRTUAL ||
+        result.opcode != Opcode.MOVE_RESULT_OBJECT) return false
+    val log = code.indices.singleOrNull { i ->
+        val method = ref(i) ?: return@singleOrNull false
+        method.definingClass == "Lcom/facebook/realtime/falco/FalcoRequestStreamE2ELogger;" &&
+            method.name == "logAmendmentSent"
+    } ?: return false
+    val event = labels[2]
+    val logged = code[log].callRegisters().getOrNull(2) ?: return false
+    val moved = writersReaching(log, logged).singleOrNull() ?: return false
+    if (moved <= send + 1 || code[moved].opcode != Opcode.MOVE_OBJECT ||
+        (code[moved] as TwoRegisterInstruction).registerB != event) return false
+    val source = writersReaching(marker, event).singleOrNull() ?: return false
+    if (source < 0 || code[source].opcode != Opcode.IGET_OBJECT ||
+        writersReaching(send + 2, event) != listOf(source) || writersReaching(moved, event) != listOf(source)) return false
+    addInstructions(send + 2, "invoke-static/range {v$event .. v$event}, $OBSERVE_GROUP_STREAM")
+    return true
+}
+
 internal const val GROUP_CAPTURE = "event.captured"
 internal const val OBSERVE_GROUP_QUEUE = "$ANALYTICS_UPLOADS->observeGroupQueue(Ljava/lang/String;)V"
 internal const val OBSERVE_GROUP_DISPATCH = "$ANALYTICS_UPLOADS->observeGroupFeedDispatch(Ljava/lang/String;)V"

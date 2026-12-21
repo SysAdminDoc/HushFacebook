@@ -118,6 +118,18 @@ val holdAnalyticsUploadsPatch = patch(
         if (capture == null || !mutable(capture).observeGroupQueue()) {
             patchLog.info("$PATCH: the local event queue moved. Debug reports omit its group counts.")
         }
+        val logs = classDefByStrings("OneFabricDelegate", StringComparisonType.EQUALS).flatMap { owner ->
+            owner.methods.filter { it.groupLogCall() != null }
+        }
+        if (logs.isEmpty() || !logs.map { mutable(it).observeGroupLog() }.all { it }) {
+            patchLog.info("$PATCH: a native event logger moved. Debug reports may omit its group counts.")
+        }
+        val stream = classDefByStrings(START_AMEND, StringComparisonType.EQUALS).flatMap { owner ->
+            owner.methods.filter { it.name == "handleMessage" && holdsString(it, START_AMEND) }
+        }.singleOrNull()
+        if (stream == null || !mutable(stream).observeGroupStream()) {
+            patchLog.info("$PATCH: the native stream call moved. Debug reports omit its group counts.")
+        }
         val dispatch = classDefByOrNull(GRAPHQL_SERVICE_JNI)?.methods?.singleOrNull { groupDispatchSite(it) != null }
         if (dispatch == null || !mutable(dispatch).observeGroupDispatch()) {
             patchLog.info("$PATCH: no matching group query dispatcher. Debug reports omit its counts.")
