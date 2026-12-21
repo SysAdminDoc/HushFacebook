@@ -488,6 +488,30 @@ public class OwnPostsTest {
     }
 
     @Test
+    public void olderSheetRequiresMySessionMyCommentAndTheSameUnchangedWrapper() throws Exception {
+        Settings.DELETE_OWN_POSTS.save(true);
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity host = window.get();
+            Class<?> owner = Class.forName(OwnPosts.class.getPackage().getName() + ".OwnComments");
+            var sheet = owner.getDeclaredMethod("rememberSheet", Object.class, android.content.Context.class,
+                    Object.class, Object.class, Object.class, Object.class, String.class);
+            assertNull(sheet.invoke(null, new Object(), host, new Object(), new Session("200002"),
+                    new Wrapper(comment(YOU)), new Object(), YOU));
+            assertNull(sheet.invoke(null, new Object(), host, new Object(), new Session(YOU),
+                    new Wrapper(comment("200002")), new Object(), YOU));
+            GraphQLComment model = comment(YOU);
+            Item item = (Item) sheet.invoke(null, new Object(), new android.content.ContextWrapper(host),
+                    new Object(), new Session(YOU), new Wrapper(model), new Object(), YOU);
+            assertNotNull(item);
+            assertEquals("my comment", item.preview);
+            assertFalse(review(item, "200002", host));
+            model.with("body", new TreeJNI().with("text", "new text"));
+            assertFalse(review(item, YOU, host));
+            assertFalse(review(item, YOU, host));
+        }
+    }
+
+    @Test
     public void onlyFacebooksOwnDeleteActionOnMyCommentCanOpenItsConfirmation() throws Exception {
         Settings.DELETE_OWN_POSTS.save(true);
         try (var window = Robolectric.buildActivity(Activity.class).setup()) {

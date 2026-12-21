@@ -82,6 +82,58 @@ public final class OwnComments implements View.OnAttachStateChangeListener {
     @Nullable
     static Item capture(Object kind, Object action, @Nullable String viewer) throws ReflectiveOperationException {
         if (!delete(kind) || action == null || viewer == null || !OwnPosts.switchedOn()) return null;
+        return remember(action, viewer);
+    }
+
+    /** The older sheet offers Delete separately from Remove, with a different confirmation callback. */
+    public static void offeredSheet(Object sheet) {
+        try {
+            if (OwnPosts.switchedOn()) inspectSheet(sheet, null, null, null, null, null, null);
+        } catch (RuntimeException failure) {
+            HookStatus.threw(OwnPosts.FAMILY, HOOK, failure);
+        }
+    }
+
+    /** Filled from Facebook's Delete row. The spare arguments hold its prompt inputs. */
+    public static void inspectSheet(Object sheet, Object context, Object logging, Object session,
+                                    Object wrapper, Object listener, Object helper) {
+    }
+
+    /** Filled with the native prompt call, never the dialog button's handler. */
+    public static boolean openSheet(Object helper, Object context, Object logging,
+                                    Object session, Object wrapper, Object listener) {
+        return false;
+    }
+
+    private static final class Sheet {
+        // The reader below checks the same three captured objects as the newer menu.
+        final Object context;
+        final Object session;
+        final Object wrapper;
+        final java.util.function.BooleanSupplier prompt;
+
+        Sheet(Object helper, Context context, Object logging, Object session, Object wrapper, Object listener) {
+            this.context = context;
+            this.session = session;
+            this.wrapper = wrapper;
+            this.prompt = () -> openSheet(helper, context, logging, session, wrapper, listener);
+        }
+    }
+
+    @Nullable
+    public static Item rememberSheet(Object helper, Context context, Object logging, Object session, Object wrapper,
+                                     Object listener, @Nullable String viewer) {
+        if (viewer == null || !OwnPosts.switchedOn() || helper == null || logging == null || listener == null) return null;
+        try {
+            return remember(new Sheet(helper, context, logging, session, wrapper, listener), viewer);
+        } catch (ReflectiveOperationException failure) {
+            HookStatus.threw(OwnPosts.FAMILY, HOOK, failure);
+            return null;
+        }
+    }
+
+    @Nullable
+    private static Item remember(Object action, String viewer) throws ReflectiveOperationException {
         Entry entry = read(action, viewer);
         if (entry == null) return null;
         OwnComments list = current.get();
@@ -116,6 +168,10 @@ public final class OwnComments implements View.OnAttachStateChangeListener {
         Entry now = read(selected.action, viewer);
         if (now == null || now.host != host || now.model != selected.model || !now.item.id.equals(item.id)
                 || now.item.postedSeconds != item.postedSeconds || !now.item.preview.equals(item.preview)) return false;
+        if (selected.action instanceof Sheet) {
+            Sheet sheet = (Sheet) selected.action;
+            return sheet.prompt.getAsBoolean();
+        }
         Method invoke = selected.action.getClass().getMethod("invoke");
         invoke.setAccessible(true);
         invoke.invoke(selected.action);

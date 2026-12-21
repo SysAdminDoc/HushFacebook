@@ -209,6 +209,7 @@ val deleteOwnPostsPatch = patch(
         fillOwnPosts(anchors)
         mutableRender(story).skipSponsoredStories(story.unit, OWN_POSTS_HOOK)
         observeHeldComments()
+        observeCommentSheetDelete()
         observeArchiveMenu()
         enableStatus("deleteOwnPosts")
     }

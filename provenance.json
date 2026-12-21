@@ -1023,6 +1023,7 @@
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/OwnPosts.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/DeleteOwnPostsScreen.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/profile/ArchiveStoryMenu.kt",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/profile/CommentDeleteSheet.kt",
         "patches/src/main/kotlin/app/morphe/patches/facebook/profile/DeleteOwnPostsPatch.kt"
       ],
       "origin": "original",

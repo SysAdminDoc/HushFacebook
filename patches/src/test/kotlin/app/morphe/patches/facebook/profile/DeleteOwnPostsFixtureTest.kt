@@ -17,6 +17,9 @@ import app.morphe.patches.facebook.comments.options.OPTION_REPORT_TO_ADMIN
 import app.morphe.patches.facebook.comments.options.glimpseHandler
 import app.morphe.patches.facebook.comments.options.optionHelper
 import app.morphe.patches.facebook.comments.options.optionKinds
+import app.morphe.patches.facebook.comments.options.sheetRender
+import app.morphe.patches.facebook.comments.options.sheetRowBuilder
+import app.morphe.patches.facebook.downloads.photo.COMMENT_SHEET_SOCKET
 import app.morphe.patches.facebook.downloads.story.LIST_BUILDER
 import app.morphe.patches.facebook.downloads.story.STORY_VIEWER_MORE_MENU
 import app.morphe.patches.facebook.feed.FixtureDex
@@ -135,15 +138,48 @@ class DeleteOwnPostsFixtureTest {
                 val constructors = click.body().mapNotNull { it.call }.filter { it.name == "<init>" }.map { it.definingClass }
                 val dialogs = FixtureDex.classes(bundle, constructors.toSet()).values
                 val archive = OWN_POSTS.replace("OwnPosts;", "OwnArchivedStories;")
+                val sheets = FixtureDex.classesHolding(bundle, COMMENT_SHEET_SOCKET)
+                val render = sheetRender(sheets)!!
+                val row = sheetRowBuilder(render)!!
+                val code = render.body()
+                // The native Delete row has both its title and its accessibility label.
+                val position = code.indices.single {
+                    code[it].call == row && code[it - 1].opcode == Opcode.MOVE_RESULT_OBJECT
+                }
+                val lambda = code[position - 6].call!!
+                assertEquals(listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "I"), lambda.parameterTypes.map { it.toString() })
+                val payload = FixtureDex.classes(bundle, setOf(lambda.definingClass)).getValue(lambda.definingClass)
+                val show = payload.methods.flatMap { it.body() }.mapNotNull { it.call }.single {
+                    it.parameterTypes.getOrNull(1)?.toString() == "Lcom/facebook/api/ufiservices/common/FeedbackLoggingParams;" &&
+                        it.parameterTypes.getOrNull(2)?.toString() == FB_USER_SESSION
+                }
+                val dialogType = FixtureDex.classes(bundle, setOf(show.definingClass)).getValue(show.definingClass)
+                val commentsType = OWN_POSTS.replace("OwnPosts;", "OwnComments;")
+                val oldMenu = sheets + payload + dialogType + ExtensionDex.classDef(commentsType)
                 val context = PatchContexts.of(
                     (listOf(helper, future, component, story, options) + holders + enums + lookups +
-                        support.values + dialogs + menuClass + viewer + ExtensionDex.classDef(archive) +
+                        support.values + dialogs + menuClass + viewer + ExtensionDex.classDef(archive) + oldMenu +
                         listOf(ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(OWN_POSTS))).distinctBy { it.type },
                 )
                 val found = with(context) { timelineStory() }
                 val own = with(context) { mutableRender(found) }.implementation!!.instructions.toList()
                 deleteOwnPostsPatch.execute(context)
                 assertOwnPostsFilled(name, context, helper, delete)
+                val patched = context.mutableClassDefBy(render.definingClass).methods.single {
+                    it.name == render.name && it.parameters() == render.parameters()
+                }.body()
+                val sheetAt = patched.indexOfFirst { it.call?.name == "offeredSheet" }
+                assertTrue("$name: remember Delete on the older comment sheet", sheetAt > 3)
+                assertEquals(row, patched[sheetAt - 4].call)
+                assertEquals(Opcode.IF_EQZ, patched[sheetAt - 2].opcode)
+                assertEquals("add", patched[sheetAt - 1].call?.name)
+                assertEquals((code[position - 6] as FiveRegisterInstruction).registerD,
+                    (patched[sheetAt] as FiveRegisterInstruction).registerC)
+                val ownComments = context.mutableClassDefBy(commentsType).methods
+                assertEquals("only the review action opens the native confirmation", listOf("openSheet"),
+                    ownComments.filter { method -> method.body().any { it.call == show } }.map { it.name })
+                assertEquals(1, ownComments.single { it.name == "inspectSheet" }.body().count { it.call?.name == "rememberSheet" })
+
                 val patchedMenu = context.mutableClassDefBy(menuClass.type).methods.single {
                     it.name == archiveMenu.name && it.parameters() == archiveMenu.parameters()
                 }.body()
