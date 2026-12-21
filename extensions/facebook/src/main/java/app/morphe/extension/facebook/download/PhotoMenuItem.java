@@ -90,6 +90,7 @@ public final class PhotoMenuItem {
     static final class Photo {
         final String id;
         final String url;
+        final String searchUrl;
         final PostDetails details;
         final boolean eligible;
 
@@ -98,10 +99,11 @@ public final class PhotoMenuItem {
         }
 
         Photo(String id, String url, PostDetails details) {
-            this(id, url, details, false);
+            this(id, url, url, details, false);
         }
 
-        private Photo(String id, String url, PostDetails details, boolean eligible) {
+        private Photo(String id, String url, String searchUrl, PostDetails details, boolean eligible) {
+            this.searchUrl = searchUrl;
             this.eligible = eligible;
             this.id = id;
             this.url = url;
@@ -149,7 +151,7 @@ public final class PhotoMenuItem {
             // in first to land under Save photo.
             boolean searchable = search && photos.size() == 1;
             boolean searchFirst = searchable && Settings.POST_MENU_DOWNLOAD_FIRST.get() && !MenuTop.androids(menu);
-            if (searchFirst) addSearch(menu, context, photos.get(0).url);
+            if (searchFirst) addSearch(menu, context, photos.get(0).searchUrl);
             if (save) {
                 MenuItem entry = MenuTop.add(menu, photos.size() == 1 ? L10n.t("Save photo") : L10n.t("Save all photos"));
                 if (entry != null) {
@@ -160,10 +162,10 @@ public final class PhotoMenuItem {
                     });
                 }
             }
-            if (searchable && !searchFirst) addSearch(menu, context, photos.get(0).url);
+            if (searchable && !searchFirst) addSearch(menu, context, photos.get(0).searchUrl);
             if (photos.size() == 1 && photos.get(0).eligible && photos instanceof Album
                     && ((Album) photos).notSent == 0 && ((Album) photos).countKnown) {
-                PhotoSearch.addPhoto(menu, context, photos.get(0).url);
+                PhotoSearch.addPhoto(menu, context, photos.get(0).searchUrl);
             }
             HookStatus.bound(FamilyNames.PHOTO_DOWNLOAD, "post menu photo item");
         } catch (Throwable t) {
@@ -375,12 +377,14 @@ public final class PhotoMenuItem {
 
     private static Photo photoOf(Object media, Object story, boolean details) {
         if (media == null || !PHOTO_TYPE.equals(typeName(media))) return null;
-        String url = PhotoSave.largest(media);
+        // Only saves need the viewer's larger copy. Row checks and searches use the post's own image.
+        String url = details ? PhotoSave.saveAddress(media) : PhotoSave.largest(media);
         if (url == null) return null;
         if (!details) return new Photo(url, null);
         String id = PostDetails.string(media, PostDetails.ID);
-        return new Photo(id, url, PostDetails.read(id, media, story),
-            PhotoSearch.lensEnabled() && !PhotoSearch.restricted(story) && PhotoSearch.permitted(media));
+        boolean eligible = PhotoSearch.lensEnabled() && !PhotoSearch.restricted(story) && PhotoSearch.permitted(media);
+        String searchUrl = eligible || PhotoSearch.enabled() ? PhotoSave.largest(media) : null;
+        return new Photo(id, url, searchUrl, PostDetails.read(id, media, story), eligible);
     }
 
     /** The post [item] is, followed through the posts it shares, or null when it's no post. */

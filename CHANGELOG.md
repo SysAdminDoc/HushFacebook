@@ -82,6 +82,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Save photo in a post’s menu and Save all photos now use the largest copy Facebook offers in the photo viewer. On the same portrait, the menu saved 1530 × 2048 instead of 1080 × 1446 (#725).
 * Hidden words now match headlines on link cards where Facebook leaves the title blank (#255).
 * Copy text with Google Lens could disappear from an eligible Story when Facebook opened it in a separate window (#713).
 * `Following feed on Home` now asks for the feed you picked on Facebook 590. Refreshing Home could send a request for ranked posts instead.
