@@ -60,6 +60,27 @@ import java.io.File
  * its opening again, through helpers in Facebook's own classes the extension's stubs call (#578).
  */
 class PictureInPictureFixtureTest {
+    @Test
+    fun `the story viewer alone needs to opt in to the Android window`() {
+        val body = """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application>
+                <activity android:name="com.facebook.stories.viewer.activity.StoryViewerActivity"
+                    android:enabled="false" android:configChanges="orientation|screenSize" />
+                <activity android:name="com.facebook.katana.LoginActivity" android:supportsPictureInPicture="true"/>
+                <activity android:name="com.example.StoryViewerActivity"/>
+            </application>
+        </manifest>"""
+        val xml = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(body.byteInputStream())
+        repeat(2) { xml.enableStoryWindow() }
+        val activities = xml.getElementsByTagName("activity")
+        fun attr(index: Int, name: String) = (activities.item(index) as org.w3c.dom.Element).getAttribute("android:$name")
+        assertEquals("true", attr(0, "supportsPictureInPicture"))
+        assertEquals("false", attr(0, "enabled"))
+        assertEquals("orientation|screenSize", attr(0, "configChanges"))
+        assertEquals("true", attr(1, "supportsPictureInPicture"))
+        assertEquals("", attr(2, "supportsPictureInPicture"))
+    }
+
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
     private fun Method.shape() = parameterTypes.map(CharSequence::toString)
@@ -259,7 +280,9 @@ class PictureInPictureFixtureTest {
                 val endRead = playerRead(listener, end)
                 assertNotNull("$name: ${listener.type} keeps no single player that its end-of-video step reads", endRead)
 
-                val context = PatchContexts.of((listOf(util, holder, owner, runnable, topic, homeClass, paramsClass, listener) + viewers + listOf(
+                val managers = FixtureDex.classesHolding(bundle, STORY_INTERRUPTS)
+                    .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                val context = PatchContexts.of((listOf(util, holder, owner, runnable, topic, homeClass, paramsClass, listener) + viewers + managers + listOf(
                     ExtensionDex.classDef(PICTURE_IN_PICTURE), ExtensionDex.classDef(SETTINGS_STATUS),
                     ExtensionDex.classDef(WINDOW_NEXT_REEL))).distinctBy { it.type })
                 // #578: the window's viewer is closed by its tag, as Facebook closes it with the window.
@@ -376,6 +399,24 @@ class PictureInPictureFixtureTest {
                 assertEquals("$name: the arming answers true", 1, (replayCode[armingAt + 1] as NarrowLiteralInstruction).narrowLiteral)
                 assertTrue("$name: the captured shape is never read back",
                     replayCode.none { it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == RATIONAL })
+                val sessionType = "Lcom/facebook/auth/usersession/FbUserSession;"
+                assertEquals("$name: the arguments to the native Watch window",
+                    listOf("Landroid/app/Activity;", "Landroid/graphics/Rect;", "Landroid/util/Rational;", sessionType,
+                        play.definingClass, paramsClass.type, "Ljava/lang/Integer;", "Ljava/lang/Long;",
+                        "Ljava/lang/String;", "Ljava/util/List;", "I"), arm.shape())
+                val session = paramsClass.fields.single {
+                    it.type == sessionType && !AccessFlags.STATIC.isSet(it.accessFlags)
+                }
+                assertTrue(AccessFlags.PUBLIC.isSet(session.accessFlags))
+                val inline = context.mutableClassDefBy(PICTURE_IN_PICTURE).methods.single { it.name == "inlineSession" }.code()
+                assertTrue("$name: no session from the playing feed or story video",
+                    inline.any { it.call?.toString() == videoParams.call.toString() })
+                val sessionRead = inline.indexOfFirst { it.opcode == Opcode.IGET_OBJECT }
+                assertTrue(sessionRead > 0)
+                assertEquals(Opcode.IF_EQZ, inline[sessionRead - 1].opcode)
+                assertEquals(session.toString(), (inline[sessionRead] as ReferenceInstruction).reference.toString())
+                assertEquals(Opcode.RETURN_OBJECT, inline[sessionRead + 1].opcode)
+
                 val stub = context.mutableClassDefBy(PICTURE_IN_PICTURE).methods.single { it.name == REARM_STUB }.code()
                 assertEquals("$name: the stub's first call", "${util.type}->$REARM_HELPER([Ljava/lang/Object;Ljava/lang/Object;)Z",
                     stub[0].call.toString())
@@ -425,6 +466,19 @@ class PictureInPictureFixtureTest {
                 val paused = patchedOf(pause!!).code()[0]
                 assertEquals("$name: the pause's first call", PLAYER_PAUSED, paused.call.toString())
                 assertEquals("$name: the pause hands over this", pause.localRegisterCount(), (paused as RegisterRangeInstruction).startRegister)
+                val interruptions = managers.flatMap(::storyInterrupts)
+                assertEquals("$name: one Story interrupt registration", 1, interruptions.size)
+                val request = interruptions.single()
+                val calls = patchedOf(request).code()
+                assertEquals("$name: check the Story interrupt first", STORY_PAUSE, calls[0].call?.toString())
+                assertEquals("$name: read the reason", request.localRegisterCount() + 1,
+                    (calls[0] as RegisterRangeInstruction).startRegister)
+                assertEquals("$name: pass just the reason", 1, (calls[0] as RegisterRangeInstruction).registerCount)
+                assertEquals("$name: read the decision", Opcode.MOVE_RESULT, calls[1].opcode)
+                assertEquals("$name: leave other interruptions alone", Opcode.IF_EQZ, calls[2].opcode)
+                assertEquals("$name: let the window play", Opcode.RETURN_VOID, calls[3].opcode)
+                assertEquals("$name: original start", 4, calls.target(2))
+                assertEquals("$name: original body", request.code().size + 4, calls.size)
                 val played = patchedOf(play).code()
                 val trace = originalPlay.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == GROOT_PLAY }
                 assertEquals("$name: the play's call after its trace", PLAYER_PLAYING, played[trace + 1].call.toString())
@@ -503,6 +557,38 @@ class PictureInPictureFixtureTest {
                 val armedPlayer = armedPlayerField(arm, play.definingClass, viewers)
                 assertNotNull("$name: ${arm.name} keeps its player in no one static the window's viewer reads", armedPlayer)
                 assertEquals("$name: the armed player's owner", util.type, armedPlayer!!.definingClass)
+                // An attempted arm can return without applying the Android params. Only a successful
+                // arm publishes a fresh activity reference followed by the player the viewer reads.
+                val ownerRead = context.mutableClassDefBy(PICTURE_IN_PICTURE).methods.singleOrNull { it.name == "inlineOwner" }
+                assertNotNull("$name: no native inline owner check", ownerRead)
+                val ownerCall = ownerRead!!.code().first().call
+                assertEquals("$name: the owner reader runs in the window utility", util.type, ownerCall?.definingClass)
+                val ownerHelper = helpers.single { it.name == ownerCall!!.name }.code()
+                assertEquals("$name: only the native player gets the activity reference",
+                    listOf(Opcode.SGET_OBJECT, Opcode.IF_NE, Opcode.SGET_OBJECT, Opcode.RETURN_OBJECT,
+                        Opcode.CONST_4, Opcode.RETURN_OBJECT), ownerHelper.map { it.opcode })
+                assertEquals(4, ownerHelper.target(1))
+                assertEquals(armedPlayer.toString(), (ownerHelper[0] as ReferenceInstruction).reference.toString())
+                val publication = (ownerHelper[2] as ReferenceInstruction).reference.toString()
+                assertTrue("$name: success must replace the reference even for the same player",
+                    publication.endsWith(":Ljava/lang/ref/WeakReference;"))
+                val originalArm = arm.code()
+                fun writes(field: String) = originalArm.indices.single { at ->
+                    originalArm[at].opcode == Opcode.SPUT_OBJECT &&
+                        (originalArm[at] as ReferenceInstruction).reference.toString() == field
+                }
+                val publishedAt = writes(publication)
+                val playerAt = writes(armedPlayer.toString())
+                val applyAt = originalArm.indices.single { at ->
+                    originalArm[at].call?.let { it.definingClass == util.type &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf(ACTIVITY, PIP_PARAMS) && it.returnType == "Z" } == true
+                }
+                assertEquals(Opcode.IF_EQZ, originalArm[applyAt + 2].opcode)
+                assertTrue("$name: failure skips both owner writes",
+                    applyAt + 2 < publishedAt && publishedAt < playerAt && playerAt < originalArm.target(applyAt + 2))
+                assertEquals("$name: the weak reference wraps the activity receiving the params",
+                    (originalArm[applyAt] as FiveRegisterInstruction).registerC,
+                    (originalArm[publishedAt - 2] as FiveRegisterInstruction).registerC)
                 val handHelper = context.mutableClassDefBy(util.type).methods.single { it.name == VIEWER_PLAYER_HELPER }.code()
                 assertEquals("$name: the hand helper's shape",
                     listOf(Opcode.CHECK_CAST, Opcode.SPUT_OBJECT, Opcode.CONST_4, Opcode.RETURN), handHelper.map { it.opcode })

@@ -120,6 +120,44 @@ public class PictureInPictureHoldTest {
     }
 
     @Test
+    public void aPreloadedPlayerPausingDoesNotCancelTheVisibleInlineStart() {
+        PictureInPicture.playerPlaying(player);
+        PictureInPicture.playerPlaying(other);
+        PictureInPicture.playerPaused(other);
+        assertTrue(PictureInPicture.pendingInline(player));
+        assertFalse(PictureInPicture.pendingInline(other));
+        PictureInPicture.armed(screen, other, null);
+        assertFalse(PictureInPicture.pendingInline(player));
+    }
+
+    private enum WindowTrigger { ACTIVITY_PAUSED, ACTIVITY_PAUSING, AUDIO_FOCUS_LOST, BY_USER }
+
+    @Test
+    public void onlyThePlayingInlineVideoSkipsTheStoryPauseDuringWindowEntry() {
+        Object params = new Object();
+        PictureInPicture.InlineEntry entry = new PictureInPicture.InlineEntry(player, params);
+        WindowTrigger request = WindowTrigger.ACTIVITY_PAUSED;
+        assertFalse(entry.keeps(other, params, request, true, true));
+        assertFalse(entry.keeps(player, new Object(), request, true, true));
+        assertFalse(entry.keeps(player, params, request, false, true));
+        assertFalse(entry.keeps(player, params, request, true, false));
+        assertFalse(entry.keeps(player, params, WindowTrigger.AUDIO_FOCUS_LOST, true, true));
+        assertFalse(entry.keeps(player, params, WindowTrigger.BY_USER, true, true));
+        assertFalse(entry.keeps(player, params, WindowTrigger.ACTIVITY_PAUSING, true, true));
+        assertFalse(entry.keeps(player, params, "ACTIVITY_PAUSED", true, true));
+        assertFalse(entry.keeps(player, params, null, true, true));
+        assertTrue(entry.keeps(player, params, request, true, true));
+        Settings.PICTURE_IN_PICTURE_FROM_MENU.save(true);
+        assertFalse(entry.keeps(player, params, request, true, true));
+        Settings.PICTURE_IN_PICTURE_FROM_MENU.save(false);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(entry.keeps(player, params, request, true, true));
+        PauseForTests.resume();
+        Settings.PICTURE_IN_PICTURE.save(false);
+        assertFalse(entry.keeps(player, params, request, true, true));
+    }
+
+    @Test
     public void theArmedPlayerPausingHoldsAutoEnterUntilItPlays() {
         PictureInPicture.armed(screen, player, null);
         PictureInPicture.playerPaused(player);

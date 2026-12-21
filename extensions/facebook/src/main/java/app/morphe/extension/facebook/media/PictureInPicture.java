@@ -33,13 +33,16 @@ import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.facebook.navigation.FacebookTabs;
+import app.morphe.extension.facebook.reels.FeedVideoControls;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.stories.StoryProgressBar;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -329,6 +332,147 @@ public final class PictureInPicture {
 
     /** Reads the view a player's video shows in, as Facebook's window handler asks the armed player for it. Tests stand in their own. */
     static volatile Views videoViews = PictureInPicture::videoView;
+
+    // A story opened from the tray keeps its tray origin. Only the full card can float.
+    static boolean storyScreen(String name) {
+        return "com.facebook.stories.viewer.activity.StoryViewerActivity".equals(name);
+    }
+
+    static boolean storyFrame(int visible, int width, int video) {
+        return width > 0 && visible >= width - 1 && video > 0 && video * 2 >= visible;
+    }
+
+    private static boolean inline;
+
+    // Only callbacks synchronous with the activity pause may skip the Story player's pause.
+    private static final ThreadLocal<InlineEntry> entering = new ThreadLocal<>();
+
+    /** Ignore only the transition into PiP. Other reasons can still interrupt the Story. */
+    public static boolean keepStoryPlaying(Object reason) {
+        try {
+            InlineEntry entry = entering.get();
+            if (entry == null) return false;
+            Object player = currentPlayer();
+            if (player == null || !entry.keeps(player, FeedVideoControls.playerParams(player), reason,
+                    inOpenWindow(player), FeedVideoControls.isPlaying(player))) return false;
+            entering.remove();
+            HookStatus.counted(FAMILY, "kept Story playing in window");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "story window", failure);
+            return false;
+        }
+    }
+
+    static final class InlineEntry {
+        private final Object player;
+        private final Object params;
+
+        InlineEntry(Object player, Object params) {
+            this.player = player;
+            this.params = params;
+        }
+
+        boolean keeps(Object active, Object media, Object trigger, boolean floating, boolean playing) {
+            return floating && playing && player == active && params == media && on() && !menuOnly()
+                    && trigger instanceof Enum<?> && "ACTIVITY_PAUSED".equals(((Enum<?>) trigger).name());
+        }
+    }
+
+    private static final Map<Object, Object> inlineStarts = new IdentityHashMap<>();
+
+    static synchronized boolean pendingInline(Object player) {
+        return inlineStarts.containsKey(player);
+    }
+
+    static boolean inlineCandidate(@Nullable String origin, boolean ordinary, boolean live, boolean playing) {
+        if (!playing || !ordinary || live || !on() || menuOnly()) return false;
+        if (FeedVideoControls.inlineOrigin(origin)) return true;
+        // Search and shared cards keep the entry point in one half of the origin.
+        // Never opt a tray preview into PiP. A story must also own the full viewer below.
+        return TapToPlay.isStoryOrigin(origin) && !origin.contains("ads") && !origin.contains("live_ring")
+                && !"fb_stories::fb_stories_tray".equals(origin);
+    }
+
+    // Wait for the video to attach. A native arming, a pause or a newer start wins the race.
+    @RequiresApi(Build.VERSION_CODES.S)
+    private static synchronized boolean waitForInline(Object player) {
+        if (armedScreen.get() != null && !inline) return false;
+        if (!Utils.settingsReady() || !Settings.PICTURE_IN_PICTURE.get()) return true;
+        Object request = new Object();
+        inlineStarts.put(player, request);
+        Utils.runOnMainThreadDelayed(() -> armInline(player, request), 350);
+        return true;
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private static void armInline(Object player, Object request) {
+        try {
+            Activity previous;
+            synchronized (PictureInPicture.class) {
+                if (inlineStarts.get(player) != request) return;
+                inlineStarts.remove(player);
+                previous = armedScreen.get();
+                if (previous != null && (!inline || previous.isInPictureInPictureMode())) return;
+            }
+            View video = videoViews.of(player);
+            if (video == null || !video.isShown() || !video.isAttachedToWindow() || offScreen(player)
+                    || BackgroundPlay.isBackgroundPlayer(player)) return;
+            Activity screen = activityOf(video.getContext());
+            Rect bounds = new Rect();
+            if (screen == null || !screen.hasWindowFocus() || !video.getGlobalVisibleRect(bounds)
+                    || screen.isFinishing() || screen.isDestroyed() || screen.isInPictureInPictureMode()) return;
+            Object origin = FeedVideoControls.playerOrigin(player);
+            Object params = FeedVideoControls.playerParams(player);
+            if (origin == null || params == null || !inlineCandidate(origin.toString(),
+                    FeedVideoControls.ordinaryVideo(params), FeedVideoControls.liveNow(params),
+                    FeedVideoControls.isPlaying(player)) || underSettings(screen) || !allowed(screen)) return;
+            boolean story = TapToPlay.isStoryOrigin(origin.toString());
+            if (story) {
+                if (!storyScreen(screen.getClass().getName())) return;
+                View card = StoryProgressBar.cardOf(video);
+                Rect shown = new Rect();
+                if (card == null || !card.getGlobalVisibleRect(shown)
+                        || !storyFrame(shown.width(), card.getWidth(), bounds.width())) return;
+            }
+            String id = FeedVideoControls.mediaId(params);
+            Object session = inlineSession(player);
+            if (session == null || id == null || id.isEmpty() || FeedVideoControls.playerParams(player) != params) return;
+            // Watch uses source 2, no start offset and no supplied actions. The replay helper
+            // gets the player's own aspect and video arguments, exactly as on a reel change.
+            Object[] args = {screen, bounds, null, session, null, null, 2, null, id, Collections.emptyList(), 0};
+            if (previous != null) {
+                autoEnter(previous, false);
+                disarmed();
+            }
+            Object before = inlineOwner(player);
+            if (!rearm(args, player)) return;
+            Object after = inlineOwner(player);
+            synchronized (PictureInPicture.class) {
+                if (current.get() != player || screen != armedScreen.get()) return;
+                if (after == null || after == before) {
+                    arm(null, null, null);
+                    return;
+                }
+                inline = true;
+            }
+            HookStatus.counted(FAMILY, story ? "story window armed" : "feed window armed");
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "feed or story window", failure);
+        }
+    }
+
+    /** The activity reference published by a successful native arm of this player. */
+    @Nullable
+    public static Object inlineOwner(Object player) {
+        return null;
+    }
+
+    /** Filled by the patch from the same player state as its video shape. */
+    @Nullable
+    public static Object inlineSession(Object player) {
+        return null;
+    }
 
     private PictureInPicture() {
     }
@@ -771,6 +915,31 @@ public final class PictureInPicture {
             PictureInPictureButton.sync();
         }
 
+        // The Story fragment interrupts playback while its activity pauses into PiP. It runs
+        // after super.onPause, so onActivityPaused is too early to end this check.
+        @Override
+        public void onActivityPrePaused(Activity activity) {
+            entering.remove();
+            try {
+                Object player;
+                synchronized (PictureInPicture.class) {
+                    if (!inline || held || unfit || activity != armedScreen.get()
+                            || !storyScreen(activity.getClass().getName())) return;
+                    player = current.get();
+                }
+                if (!inOpenWindow(player) || !FeedVideoControls.isPlaying(player)) return;
+                Object params = FeedVideoControls.playerParams(player);
+                if (params != null) entering.set(new InlineEntry(player, params));
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, "enter window", failure);
+            }
+        }
+
+        @Override
+        public void onActivityPostPaused(Activity activity) {
+            entering.remove();
+        }
+
         @Override
         public void onActivityPaused(Activity activity) {
             if (activity == null || activity != armedScreen()) return;
@@ -793,6 +962,9 @@ public final class PictureInPicture {
 
         @Override
         public void onActivityDestroyed(Activity activity) {
+            synchronized (PictureInPicture.class) {
+                if (inline && armedScreen.get() == activity) arm(null, null, null);
+            }
         }
     }
 
@@ -1137,6 +1309,8 @@ public final class PictureInPicture {
 
     /** Facebook just set auto-enter itself, on or off, so nothing is held any more. */
     private static synchronized void arm(Activity activity, Object player, Object[] arguments) {
+        inline = false;
+        inlineStarts.clear();
         armedScreen = new WeakReference<>(activity);
         current = new WeakReference<>(player);
         arming = arguments;
@@ -1152,6 +1326,9 @@ public final class PictureInPicture {
     public static void playerPaused(Object player) {
         try {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || player == null) return;
+            synchronized (PictureInPicture.class) {
+                inlineStarts.remove(player);
+            }
             Activity screen = holding(player);
             if (screen == null) return;
             autoEnter(screen, false);
@@ -1212,7 +1389,7 @@ public final class PictureInPicture {
             }
             // The next reel the window waits for once its reel ended is armed by Next reel in the window (#578).
             if (anotherReel(player) && WindowNextReel.seen(player)) return;
-            if (anotherReel(player) && onAnotherScreen(player)) {
+            if (anotherReel(player) && onAnotherScreen(player) && protectsWindow()) {
                 HookStatus.counted(FAMILY, OTHER_SCREEN);
                 Logger.printDebug(() -> "Picture-in-picture: player " + System.identityHashCode(player) + " plays on another screen, left out");
                 return;
@@ -1222,6 +1399,7 @@ public final class PictureInPicture {
                 Logger.printDebug(() -> "Picture-in-picture: player " + System.identityHashCode(player) + " plays off screen, left out");
                 return;
             }
+            if (waitForInline(player)) return;
             Object[] next = switching(player);
             Activity screen = releasing();
             if (screen != null) {
@@ -1232,6 +1410,12 @@ public final class PictureInPicture {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "player play", failure);
         }
+    }
+
+    // A paused inline owner on Home yields to an opened Story, but never while floating.
+    private static synchronized boolean protectsWindow() {
+        Activity screen = armedScreen.get();
+        return !inline || screen != null && screen.isInPictureInPictureMode();
     }
 
     /** Whether the window is armed and [player] isn't the reel on screen. */

@@ -10,6 +10,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -46,6 +47,7 @@ import app.morphe.patches.facebook.reels.playerRead
 import app.morphe.patches.facebook.reels.videoCompletes
 import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.executeResources
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -57,6 +59,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -66,6 +69,22 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 internal const val PATCH = "Picture-in-picture"
+
+internal fun org.w3c.dom.Document.enableStoryWindow() {
+    val activities = getElementsByTagName("activity")
+    for (index in 0 until activities.length) {
+        val activity = activities.item(index) as org.w3c.dom.Element
+        if (activity.getAttribute("android:name") == "com.facebook.stories.viewer.activity.StoryViewerActivity") {
+            activity.setAttribute("android:supportsPictureInPicture", "true")
+        }
+    }
+}
+
+private val storyWindowPatch = patch {
+    executeResources {
+        document("AndroidManifest.xml").use { it.enableStoryWindow() }
+    }
+}
 
 /** The Reels viewer's picture-in-picture surface. Only ReelsPipUtil loads it, in 577, 580 and 581. */
 internal const val PIP_SURFACE = "fb_shorts_viewer_pip"
@@ -118,6 +137,8 @@ internal const val DISARMED = "$PICTURE_IN_PICTURE->disarmed()V"
 internal const val PLAYER_PLAYING = "$PICTURE_IN_PICTURE->playerPlaying(Ljava/lang/Object;)V"
 
 internal const val PLAYER_PAUSED = "$PICTURE_IN_PICTURE->playerPaused(Ljava/lang/Object;)V"
+internal const val STORY_INTERRUPTS = "StoryViewerInterruptManager.refreshInterruptState"
+internal const val STORY_PAUSE = "$PICTURE_IN_PICTURE->keepStoryPlaying(Ljava/lang/Object;)Z"
 
 internal const val KEEP_PLACE = "$PICTURE_IN_PICTURE->keepPlace(Ljava/lang/Object;Ljava/lang/Object;I)Z"
 
@@ -285,7 +306,7 @@ val pictureInPicturePatch = patch(
         "Starts off. Turn it on in Hushfacebook settings > Video and audio.",
 ) {
     category("Playback")
-    dependsOn(settingsPatch, nextReelBindingPatch, playerControlsPatch)
+    dependsOn(settingsPatch, nextReelBindingPatch, playerControlsPatch, storyWindowPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     execute {
@@ -294,6 +315,9 @@ val pictureInPicturePatch = patch(
         val gate = findSurfaceGate(step)
         val player = findPlayer()
         val playerEnd = findPlayerEnd(player)
+        val storyInterrupt = classDefByStrings(STORY_INTERRUPTS, StringComparisonType.EQUALS)
+            .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+            .flatMap(::storyInterrupts).singleOrNull() ?: refuse("expected one Story interruption manager")
         val arming = findArming(check, player.play.definingClass)
         val videoParams = videoParamsCall(step, arming, player.play.definingClass)
             ?: refuse("${step.definingClass}->${step.name} asks the player for none of ${arming.name}'s arguments")
@@ -328,6 +352,7 @@ val pictureInPicturePatch = patch(
         }
         disarms.forEach { applyDisarm(it) }
         applyPlayer(player)
+        applyStoryInterrupt(storyInterrupt)
         applyPlayerEnd(playerEnd)
         // Without the view, every player that plays is the reel on screen, as before (#126).
         try {
@@ -721,6 +746,65 @@ internal fun aspectField(params: ClassDef): FieldReference? =
     params.fields.filter { it.type == "D" && !AccessFlags.STATIC.isSet(it.accessFlags) }.singleOrNull()
 
 /**
+ * Only a successful setPictureInPictureParams publishes both the activity and the player. The
+ * reference itself is new on every arm, even if the same player was already in the static field.
+ */
+private fun inlineOwnerFields(arming: Method, player: String): Pair<FieldReference, FieldReference>? {
+    val code = arming.implementation?.instructions?.toList() ?: return null
+    fun call(at: Int) = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+    fun write(type: String) = code.indices.singleOrNull { at ->
+        val op = code[at]
+        op.opcode == Opcode.SPUT_OBJECT && ((op as ReferenceInstruction).reference as? FieldReference)?.let {
+            it.definingClass == arming.definingClass && it.type == type
+        } == true
+    }
+    val weak = "Ljava/lang/ref/WeakReference;"
+    val screenAt = write(weak) ?: return null
+    val ownerAt = write(player) ?: return null
+    if (screenAt < 5 || ownerAt <= screenAt ||
+        (code[ownerAt] as OneRegisterInstruction).registerA != arming.parameterRegisterNumber(4)) return null
+    val setAt = (0 until screenAt - 2).singleOrNull { at ->
+        call(at)?.let { it.definingClass == arming.definingClass &&
+            it.parameterList() == listOf(ACTIVITY, PIP_PARAMS) && it.returnType == "Z" } == true
+    } ?: return null
+    val setter = code[setAt] as? FiveRegisterInstruction ?: return null
+    val wrap = code[screenAt - 2] as? FiveRegisterInstruction ?: return null
+    if (code[setAt + 1].opcode != Opcode.MOVE_RESULT || code[setAt + 2].opcode != Opcode.IF_EQZ ||
+        code[screenAt - 1].opcode != Opcode.MOVE_RESULT_OBJECT || setter.registerC != wrap.registerC ||
+        call(screenAt - 2)?.returnType != weak) return null
+    val failure = code[setAt + 2] as OffsetInstruction
+    if (failure.codeOffset < (setAt + 2..ownerAt).sumOf { code[it].codeUnits }) return null
+    fun field(at: Int) = (code[at] as ReferenceInstruction).reference as FieldReference
+    return field(ownerAt) to field(screenAt)
+}
+
+private fun fillInlineOwner(owner: FieldReference, screen: FieldReference) {
+    val name = "hushfacebookPipInlineOwner"
+    val read = """
+        sget-object v0, $owner
+        if-ne v0, p0, :missing
+        sget-object v0, $screen
+        return-object v0
+        :missing
+        const/4 v0, 0x0
+        return-object v0
+    """
+    mutableClassDefBy(owner.definingClass).methods.add(helper(owner.definingClass, name, listOf(OBJECT_TYPE), 2, read, OBJECT_TYPE))
+    val stub = mutableClassDefBy(PICTURE_IN_PICTURE).methods.single {
+        it.name == "inlineOwner" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.shape() == listOf(OBJECT_TYPE) && it.returnType == OBJECT_TYPE
+    }
+    stub.addInstructions(
+        0,
+        """
+            invoke-static { p0 }, ${owner.definingClass}->$name($OBJECT_TYPE)$OBJECT_TYPE
+            move-result-object p0
+            return-object p0
+        """,
+    )
+}
+
+/**
  * The arming first hands its activity, its player and all its arguments to the extension, through
  * a helper with registers of its own. A second helper arms again with those arguments for another
  * player, that player's own video arguments and the shape the extension's [SHAPE] gives for that
@@ -738,7 +822,36 @@ internal fun applyArming(arming: Method, player: String, video: VideoParams) {
     val rationalAt = shape.indexOf(RATIONAL)
     val kind = video.kind
     val videoParams = video.call
-    val aspect = aspectField(classDefBy(video.call.returnType))
+    val params = classDefBy(video.call.returnType)
+    val sessionType = "Lcom/facebook/auth/usersession/FbUserSession;"
+    val session = params.fields.singleOrNull {
+        it.type == sessionType && !AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+    }
+    val window = listOf(ACTIVITY, RECT, RATIONAL, sessionType, player, params.type, "Ljava/lang/Integer;",
+        "Ljava/lang/Long;", "Ljava/lang/String;", "Ljava/util/List;", "I")
+    val published = if (shape == window) inlineOwnerFields(arming, player) else null
+    if (session != null && published != null) {
+        fillInlineOwner(published.first, published.second)
+        val reader = mutableClassDefBy(PICTURE_IN_PICTURE).methods.single {
+            it.name == "inlineSession" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.shape() == listOf("Ljava/lang/Object;") && it.returnType == "Ljava/lang/Object;"
+        }
+        reader.addInstructions(
+            0,
+            """
+                check-cast p0, $player
+                invoke-$kind { p0 }, $videoParams
+                move-result-object p0
+                if-eqz p0, :empty
+                iget-object p0, p0, $session
+                :empty
+                return-object p0
+            """,
+        )
+    } else {
+        patchLog.warning("$PATCH: the Watch window changed, so a feed or story video keeps its usual behavior")
+    }
+    val aspect = aspectField(params)
         ?: refuse("${video.call.returnType} doesn't hold one aspect double")
     // The replay's aspect takes the two registers after the arguments, and its reads take 4-bit registers.
     if (shape.size + 1 > 15) refuse("${arming.definingClass}->${arming.name} takes ${shape.size} arguments, too many to replay")
@@ -894,6 +1007,34 @@ internal fun fillVideoView(player: String, call: MethodReference) {
 /** Each disarm tells the extension first. */
 internal fun applyDisarm(disarm: Method) {
     mutableClassDefBy(disarm.definingClass).findMutableMethodOf(disarm).addInstruction(0, "invoke-static { }, $DISARMED")
+}
+
+/** Where the Story viewer adds a reason to its set of interruptions and tells the player. */
+internal fun storyInterrupts(owner: ClassDef): List<Method> = owner.methods.filter { method ->
+    !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+        method.shape().singleOrNull()?.startsWith("L") == true && method.calls().any {
+            it.name == "add" && it.definingClass.startsWith("Ljava/util/") &&
+                it.parameterList() == listOf("Ljava/lang/Object;") && it.returnType == "Z"
+        } && method.calls().any { call ->
+            call.definingClass == owner.type && owner.methods.any {
+                it.name == call.name && it.shape() == call.parameterList() && holdsString(it, STORY_INTERRUPTS)
+            }
+        }
+}
+
+internal fun applyStoryInterrupt(method: Method) {
+    val interrupt = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
+    interrupt.requireLocals(PATCH, 1)
+    interrupt.addInstructions(
+        0,
+        """
+            invoke-static/range { p1 .. p1 }, $STORY_PAUSE
+            move-result v0
+            if-eqz v0, :facebook
+            return-void
+        """,
+        ExternalLabel("facebook", interrupt.getInstruction(0)),
+    )
 }
 
 /**

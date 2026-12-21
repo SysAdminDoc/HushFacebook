@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* Picture-in-picture now keeps a playing Story or feed video on screen when you leave Facebook. Paused videos stay put.
 * Turn on Hide tab sparkles under Tabs and navigation to stop the blue animation on Marketplace and other tabs. Your badge settings stay the same. (#690)
 * You can now review your own comments by date in Delete your posts in bulk. Hold a comment to add it when Facebook offers Delete. You confirm each one in Facebook. (#635, #564)
 * Open the More menu on each archived story you want to review. With Delete your posts in bulk on, you can pick stories by date and confirm each deletion in Facebook. The list lasts until you leave the viewer. (#564, #635)

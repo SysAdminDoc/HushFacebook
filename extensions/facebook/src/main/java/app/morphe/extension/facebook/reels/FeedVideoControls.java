@@ -2309,6 +2309,12 @@ public final class FeedVideoControls {
         }
     }
 
+    /** Exclude viewers launched from a feed. They already handle their own window. */
+    public static boolean inlineOrigin(@Nullable String origin) {
+        return origin != null && FeedVideoAlone.fromFeed(origin)
+                && (!origin.contains("::") || origin.endsWith("::feed_story"));
+    }
+
     /** Whether [player] plays in a feed, by the origin Facebook gave it: any feed, a page's, a group's or a profile's. */
     public static boolean feedPlayer(@Nullable Object player) {
         if (player == null) return false;

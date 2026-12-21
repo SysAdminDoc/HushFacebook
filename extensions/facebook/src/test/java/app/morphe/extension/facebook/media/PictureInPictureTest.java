@@ -57,6 +57,63 @@ public class PictureInPictureTest {
         HookStatus.clear();
     }
 
+    @Test
+    public void ordinaryFeedAndStoryVideosCanFloatWithoutAReelOpeningFirst() {
+        int prior = PictureInPicture.apiLevel;
+        try {
+            PictureInPicture.apiLevel = Build.VERSION_CODES.S;
+            for (String origin : new String[]{"newsfeed::feed_story", "group", "fb_stories_video_view",
+                    "newsfeed::fb_stories_video_view", "fb_stories::fb_stories_viewer"}) {
+                assertTrue(origin, PictureInPicture.inlineCandidate(origin, true, false, true));
+                assertFalse("ad, GIF or audio", PictureInPicture.inlineCandidate(origin, false, false, true));
+                assertFalse("live", PictureInPicture.inlineCandidate(origin, true, true, true));
+                assertFalse("paused", PictureInPicture.inlineCandidate(origin, true, false, false));
+            }
+            for (String other : new String[]{null, "", "newsfeed::fb_shorts_viewer", "profile::fb_shorts_profile_viewer",
+                    "background_playback", "newsfeed::live_ring", "fb_stories::fb_stories_ads",
+                    "fb_stories::fb_stories_tray", "fb_stories::live_ring", "fb_stories::fb_shorts_viewer",
+                    "newsfeed::fb_shorts_native_in_feed_unit", "search", "unknown"}) {
+                assertFalse(other, PictureInPicture.inlineCandidate(other, true, false, true));
+            }
+            Settings.PICTURE_IN_PICTURE_FROM_MENU.save(true);
+            assertFalse(PictureInPicture.inlineCandidate("newsfeed", true, false, true));
+            Settings.PICTURE_IN_PICTURE_FROM_MENU.save(false);
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertFalse(PictureInPicture.inlineCandidate("newsfeed", true, false, true));
+            PauseForTests.resume();
+            PictureInPicture.apiLevel = Build.VERSION_CODES.R;
+            assertFalse(PictureInPicture.inlineCandidate("newsfeed", true, false, true));
+            PictureInPicture.apiLevel = Build.VERSION_CODES.S;
+            Settings.PICTURE_IN_PICTURE.save(false);
+            assertFalse(PictureInPicture.inlineCandidate("newsfeed", true, false, true));
+        } finally {
+            Settings.PICTURE_IN_PICTURE_FROM_MENU.resetToDefault();
+            PictureInPicture.apiLevel = prior;
+        }
+    }
+
+    @Test
+    public void onlyAnOpenedStoryGetsAWindowWhenItWasStartedFromTheTray() {
+        int prior = PictureInPicture.apiLevel;
+        try {
+            PictureInPicture.apiLevel = Build.VERSION_CODES.S;
+            for (String from : new String[]{"fb_stories", "fb_stories::search", "fb_stories::search_result", "search::fb_stories",
+                    "fb_stories::fb_stories", "fb_stories_video_view::fb_stories_tray",
+                    "newsfeed::fb_stories_viewer", "fb_stories_video_view::fb_stories_viewer"}) {
+                assertTrue(from, PictureInPicture.inlineCandidate(from, true, false, true));
+            }
+            assertFalse(PictureInPicture.storyScreen("com.facebook.katana.LoginActivity"));
+            assertTrue(PictureInPicture.storyScreen("com.facebook.stories.viewer.activity.StoryViewerActivity"));
+            assertTrue(PictureInPicture.storyFrame(1080, 1080, 1080));
+            assertTrue(PictureInPicture.storyFrame(1079, 1080, 680));
+            assertFalse("Home preview", PictureInPicture.storyFrame(1080, 1080, 312));
+            assertFalse("still swiping", PictureInPicture.storyFrame(550, 1080, 550));
+            assertFalse("has not loaded", PictureInPicture.storyFrame(0, 0, 0));
+        } finally {
+            PictureInPicture.apiLevel = prior;
+        }
+    }
+
     private static String statusLine() {
         for (String line : HookStatus.report()) {
             if (line.startsWith(FamilyNames.PICTURE_IN_PICTURE + ":")) return line;
