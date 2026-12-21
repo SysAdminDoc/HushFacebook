@@ -22,6 +22,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -597,6 +598,9 @@ public final class ProgressBar {
     /** A load retry clears the bar info for the duration of the call. Keep its ID with its own label. */
     @Nullable private static Pick retryingLoad;
 
+    /** The main-thread retry is valid only until that scrubber or its time label is reused. */
+    private static final Map<Object, Pick> queuedLoads = new IdentityHashMap<>();
+
     /** The hand-over {@link #registryNoPlayer} runs again, and how many times it has. */
     @Nullable
     private static Runnable noPlayerAsk;
@@ -677,6 +681,7 @@ public final class ProgressBar {
     static void forgetHandOversForTests() {
         handOvers.clear();
         scrubbers.clear();
+        queuedLoads.clear();
         handingOver = null;
         askingRegistry.clear();
         requestedReel = null;
@@ -1125,6 +1130,9 @@ public final class ProgressBar {
      */
     private static void runHandOverAgain(Object scrubber, Runnable again, Pick load) {
         try {
+            if (queuedLoads.get(scrubber) != load) return;
+            queuedLoads.remove(scrubber);
+            if (load.label.get() == null) return;
             if (!Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()) return;
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, "reel hand-over again");
@@ -1301,7 +1309,7 @@ public final class ProgressBar {
      */
     public static void mounts(@Nullable ViewGroup label, @Nullable Object scrubber) {
         try {
-            takesReel(scrubber);
+            takesReel(label, scrubber);
             if (label == null) {
                 noLabel(scrubber, "took a reel");
                 return;
@@ -1333,7 +1341,7 @@ public final class ProgressBar {
      */
     public static void loads(@Nullable ViewGroup label, @Nullable Object scrubber, @Nullable String reel) {
         try {
-            takesReel(scrubber);
+            takesReel(label, scrubber);
             if (label == null) {
                 noLabel(scrubber, "loaded " + reelName(reel));
                 return;
@@ -1356,6 +1364,7 @@ public final class ProgressBar {
             missedHandOver = null;
             if (again != null && scrubber != null) {
                 Pick load = new Pick(label, null, reel);
+                queuedLoads.put(scrubber, load);
                 Utils.runOnMainThread(() -> runHandOverAgain(scrubber, again, load));
             }
         } catch (Throwable failure) {
@@ -1582,7 +1591,11 @@ public final class ProgressBar {
         if (releasedBar != null && releasedBar.bar.get() == bar) releasedBar = null;
     }
 
-    private static void takesReel(@Nullable Object scrubber) {
+    private static void takesReel(@Nullable ViewGroup label, @Nullable Object scrubber) {
+        queuedLoads.remove(scrubber);
+        if (label != null && !queuedLoads.isEmpty()) {
+            queuedLoads.values().removeIf(load -> load.label.get() == label);
+        }
         if (releasedBar != null && releasedBar.scrubber.get() == scrubber) releasedBar = null;
     }
 

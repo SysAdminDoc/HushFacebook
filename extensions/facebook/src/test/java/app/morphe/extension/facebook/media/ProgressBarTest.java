@@ -1248,6 +1248,43 @@ public class ProgressBarTest {
     }
 
     @Test
+    public void aQueuedRetryCannotBorrowAnotherLoadsBarInfo() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        FakeRegistry registry = new FakeRegistry();
+        registry.builds = "stale";
+        ProgressBar.handOverAgainForTests = registry;
+        Object scrubber = new Object();
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        LinearLayout other = new LinearLayout(RuntimeEnvironment.getApplication());
+
+        for (int change = 0; change < 5; change++) {
+            missesHandOver();
+            ProgressBar.loads(label, scrubber, "first");
+            registry.info = "second";
+            if (change == 0) ProgressBar.loads(label, scrubber, "second");
+            if (change == 1) ProgressBar.loads(other, scrubber, "second");
+            if (change == 2) ProgressBar.loads(label, new Object(), "second");
+            if (change == 3) ProgressBar.mounts(label, scrubber);
+            if (change == 4) ProgressBar.mounts(label, null);
+            idle(0);
+            assertTrue("the old request ran after change " + change, registry.handOvers.isEmpty());
+            assertEquals("second", registry.info);
+        }
+
+        missesHandOver();
+        ProgressBar.loads(label, scrubber, "first");
+        ProgressBar.loads(other, new Object(), "second");
+        idle(0);
+        assertEquals("an independent player cancelled the retry", 1, registry.handOvers.size());
+
+        missesHandOver();
+        ProgressBar.loads(label, new String("player"), "first");
+        ProgressBar.loads(other, new String("player"), "second");
+        idle(0);
+        assertEquals("equal players still own separate views", 2, registry.handOvers.size());
+    }
+
+    @Test
     public void aMissedHandOverWaitsOnlySoLongAndEndsWithARealOne() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         FakeRegistry registry = new FakeRegistry();
