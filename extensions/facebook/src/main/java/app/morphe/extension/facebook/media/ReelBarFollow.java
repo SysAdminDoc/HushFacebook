@@ -4,7 +4,6 @@
  */
 package app.morphe.extension.facebook.media;
 
-import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -298,20 +297,6 @@ final class ReelBarFollow {
         return at[1] + reelSide.getHeight() > tabTop;
     }
 
-    /** The home swipe can reach higher than the visible navigation bar (#756). Neither includes the keyboard. */
-    private static int navigationInset(View root) {
-        WindowInsets insets = insetsForTests != null ? insetsForTests : root.getRootWindowInsets();
-        if (insets == null) return 0;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            return insets.getInsets(WindowInsets.Type.navigationBars()
-                    | WindowInsets.Type.mandatorySystemGestures()).bottom;
-        }
-        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
-            return Math.max(insets.getStableInsetBottom(), insets.getMandatorySystemGestureInsets().bottom);
-        }
-        return insets.getStableInsetBottom();
-    }
-
     private static int depth(View view) {
         int levels = 0;
         for (View up = parentOf(view); up != null; up = parentOf(up)) levels++;
@@ -534,7 +519,8 @@ final class ReelBarFollow {
             View root = bar.getRootView();
             bar.getLocationInWindow(at);
             int line = at[1] + bar.getHeight() / 2 - applied;
-            int navigation = navigationInset(root);
+            WindowInsets insets = insetsForTests != null ? insetsForTests : root.getRootWindowInsets();
+            int navigation = TabBarScrollAway.reelNavigationBottom(insets);
             int limit = tabTop;
             // A line past the window's end belongs to a viewer still sliding in, which brings it up.
             if (line < root.getHeight()) limit = Math.min(limit, root.getHeight() - navigation);

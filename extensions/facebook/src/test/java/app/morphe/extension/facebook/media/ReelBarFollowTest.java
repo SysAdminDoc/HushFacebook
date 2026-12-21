@@ -678,6 +678,29 @@ public class ReelBarFollowTest {
     }
 
     @Test
+    public void aReelCanStopAboveTheGestureStripWhenItsWindowExpands() {
+        // On the S22 the list ends 71 pixels below the page but the visible navigation
+        // bar takes only 42. Its mandatory swipe strip is 90 pixels high.
+        addTabBar(0);
+        ReelBarFollow.insetsForTests = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 42))
+                .setInsets(WindowInsets.Type.mandatorySystemGestures(), Insets.of(0, 0, 0, 90))
+                .build();
+        pager.setId(0x7f0a1234);
+        ReelsTabForTests.identifyList(pager.getId(), ReelBarFollow.insetsForTests);
+        int end = PAGE_HEIGHT - 71;
+        leaving.layout(0, 1, 1080, end + 1);
+        coming.layout(0, end + 1, 1080, end * 2 + 1);
+        ReelBarFollow.updated(label);
+        frame();
+        float start = host.getTranslationY();
+        drag(-240);
+        assertEquals(start - 239, host.getTranslationY(), 0f);
+        drag(240);
+        assertEquals(start, host.getTranslationY(), 0f);
+    }
+
+    @Test
     public void aFeedRowEndingAtTheNavigationBarIsStillNotAReel() {
         int end = PAGE_HEIGHT - 42;
         navigationStripFrom(end);
@@ -840,6 +863,36 @@ public class ReelBarFollowTest {
         Settings.KEEP_PROGRESS_BAR.save(false);
         frame();
         assertEquals("with the bar not kept the footer goes back", 0f, ((View) caption.getParent()).getTranslationY(), 0f);
+    }
+
+    @Test
+    public void aGroupVideoReturningFromTheWindowDoesNotPutItsCaptionAcrossTheTime() {
+        FooterColumns footer = new FooterColumns(397, 1930, 1933, 1959);
+        int gap = Math.round(4f * activity.getResources().getDisplayMetrics().density);
+        int before = topOnScreen(label);
+        // On 590 the speaker goes away. Both columns drop 98 px and the time rises 79.
+        View left = (View) footer.caption.getParent();
+        View row = (View) left.getParent();
+        View corner = (View) row.getParent();
+        footer.speaker.setVisibility(View.GONE);
+        corner.offsetTopAndBottom(98);
+        label.offsetTopAndBottom(-79);
+        footer.caption.layout(0, -17, 945, 201);
+        for (int i = 0; i < 4; i++) {
+            frame();
+            assertEquals(before - 79, topOnScreen(label));
+            assertEquals(gap, topOnScreen(label) - bottomOnScreen(footer.caption));
+            assertTrue(bottomOnScreen(footer.more) < topOnScreen(label));
+        }
+
+        // Return the space as soon as Facebook restores the corner.
+        footer.speaker.setVisibility(View.VISIBLE);
+        corner.offsetTopAndBottom(-98);
+        label.offsetTopAndBottom(79);
+        frame();
+        assertEquals(0f, corner.getTranslationY(), 0f);
+        assertEquals(gap, topOnScreen(label) - bottomOnScreen(footer.caption));
+        assertTrue(bottomOnScreen(footer.more) <= topOnScreen(footer.speaker));
     }
 
     @Test

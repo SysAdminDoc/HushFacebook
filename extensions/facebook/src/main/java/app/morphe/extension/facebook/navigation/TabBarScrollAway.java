@@ -835,6 +835,19 @@ public final class TabBarScrollAway {
         return id != 0 && view.getId() == id;
     }
 
+    /** The home swipe can reach higher than the visible navigation bar (#756). Neither includes the keyboard. */
+    public static int reelNavigationBottom(@Nullable WindowInsets insets) {
+        if (insets == null) return 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return insets.getInsets(WindowInsets.Type.navigationBars()
+                    | WindowInsets.Type.mandatorySystemGestures()).bottom;
+        }
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
+            return Math.max(insets.getStableInsetBottom(), insets.getMandatorySystemGestureInsets().bottom);
+        }
+        return insets.getStableInsetBottom();
+    }
+
     /** With tabs at the top, a full reel can stop at Home while its list extends behind it. */
     public static boolean fillsReelsListAboveNavigation(View list, int height) {
         if (height <= 0 || height >= list.getHeight() || !isReelsList(list)) return false;
@@ -844,7 +857,9 @@ public final class TabBarScrollAway {
         // scrubber can attach mid-transition and won't look for a list again on its own.
         WindowInsets insets = listInsetsForTests;
         if (insets == null) insets = list.getRootWindowInsets();
-        return insets != null && height < inside && inside - height <= RoundedTabBar.navigationBottom(insets);
+        // After picture-in-picture the page can stop at the swipe strip above the
+        // visible navigation bar. Use the same boundary as the scrubber.
+        return height < inside && inside - height <= reelNavigationBottom(insets);
     }
 
     /** The Reels list last found, held weakly, so each row doesn't search the main screen again. */

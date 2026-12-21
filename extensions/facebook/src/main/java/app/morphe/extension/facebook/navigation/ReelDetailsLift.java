@@ -348,8 +348,11 @@ public final class ReelDetailsLift {
         row.getLocationInWindow(spot);
         int bottom = spot[1] + Math.round(ViewLift.liftBy(corner, owner)) + end;
         int gap = Math.round(ROOM_GAP_DP * row.getResources().getDisplayMetrics().density);
-        int drop = Math.max(0, Math.min(row.getHeight() - end, timeTop - gap - bottom));
-        int lift = 0;
+        // After a floating window expands, the speaker can disappear and both columns
+        // drop while the scrubber rises. Move their common parent so the first button
+        // stays inside its touch bounds. The clock can also move back on the next frame.
+        int roomAboveTime = timeTop - gap - bottom;
+        int lift = Math.max(0, -roomAboveTime);
         for (int i = 0; i < corner.getChildCount(); i++) {
             View speaker = corner.getChildAt(i);
             if (!speaker.isShown() || !speaker.isClickable() || speaker.getWidth() != speaker.getHeight()) continue;
@@ -359,16 +362,17 @@ public final class ReelDetailsLift {
             if (overlap > 0 && overlap < speaker.getHeight() / 2) {
                 int room = Math.min(Math.max(0, buttons.getTop()), overlap);
                 if (room > 0) wanted.put(buttons, room);
-                lift = overlap - room;
-                if (lift > 0) {
-                    wanted.put(corner, lift);
-                    wanted.put(speaker, -lift);
+                int keepSpeaker = overlap - room;
+                if (keepSpeaker > 0) {
+                    lift = Math.max(lift, keepSpeaker);
+                    wanted.put(speaker, -keepSpeaker);
                 }
                 break;
             }
         }
         // The row moves with the corner. Both the drop and the compensation use its spare room.
-        int withinRow = Math.min(drop + lift, row.getHeight() - end);
+        if (lift > 0) wanted.put(corner, lift);
+        int withinRow = Math.min(roomAboveTime + lift, row.getHeight() - end);
         if (withinRow > 0) wanted.put(caption, -withinRow);
         return true;
     }
