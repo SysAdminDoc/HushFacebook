@@ -119,8 +119,8 @@ public final class FollowedReels {
      */
     static final int EMPTIED_PAGES_LIMIT = 10;
 
-    /** After this many empty pages, let one page of photos through so a photo-only feed can load. */
-    static final int PHOTO_PAGE_LIMIT = 30;
+    /** After this many empty pages, admit one page of photos or one video below the minimum. */
+    static final int EMPTY_PAGE_LIMIT = 30;
 
     /** What the filter knows about one Reels viewer. Read and written under {@link #VIEWERS}. */
     private static final class Viewer {
@@ -502,7 +502,11 @@ public final class FollowedReels {
         boolean showAll;
         synchronized (VIEWERS) {
             showAll = viewer.showingAll;
-            if (!showAll && (!pass.photos || viewer.emptyPages < PHOTO_PAGE_LIMIT)) return false;
+            if (!showAll) {
+                if (viewer.emptyPages < EMPTY_PAGE_LIMIT) return false;
+                pass.relaxMinimums = pass.minimums != null;
+                if (!pass.photos) return false;
+            }
         }
         ReelSections.Pick isReel = reels(pass.modelClassName);
         ArrayList<Object> reels = new ArrayList<>();
@@ -546,7 +550,7 @@ public final class FollowedReels {
     }
 
     /**
-     * Cards leave both runs alone. Only a page that lost a real reel spends the ten-page
+     * Cards leave both runs alone. Only a page that lost a reel to a rule other than a minimum spends the ten-page
      * budget. A kept reel ends both runs, even on a page that lost some photos.
      */
     private static void countPage(Viewer viewer, ReelSections.Result result, Pass pass) {
@@ -559,7 +563,7 @@ public final class FollowedReels {
             }
             if (result.dropped == 0 || viewer.showingAll) return;
             viewer.emptyPages++;
-            if (result.dropped == pass.photoPosts) return;
+            if (result.dropped == pass.photoPosts + (pass.minimums == null ? 0 : pass.minimums.dropped())) return;
             if (++viewer.emptiedReelPages < EMPTIED_PAGES_LIMIT) return;
             viewer.showingAll = true;
         }
@@ -622,6 +626,7 @@ public final class FollowedReels {
         private int withWords;
         private int withLinks;
         private int photoPosts;
+        private boolean relaxMinimums;
 
         private Pass(boolean followedOnly, boolean languages, boolean words, boolean links, @Nullable ReelLikes minimums,
                 boolean photos, String modelClassName, Statuses statuses, ReelWords.Readers readers,
@@ -683,6 +688,13 @@ public final class FollowedReels {
             if (links && caption(ReelWords.LINKS, item, readers.links)) {
                 withLinks++;
                 return true;
+            }
+            // Keep the other rules even when every video so far was below the minimum (#693).
+            if (relaxMinimums && modelOf(item, modelClassName) != null) {
+                relaxMinimums = false;
+                keepIdentity(item, modelClassName);
+                FeedFilterCounters.sawKind(SECTIONS_ROUTE, "kept one reel after empty pages");
+                return false;
             }
             // Last, so a reel a caption rule takes is never read for its counts.
             return minimums != null && minimums.drops(item, modelClassName, readers.likes, countItems);

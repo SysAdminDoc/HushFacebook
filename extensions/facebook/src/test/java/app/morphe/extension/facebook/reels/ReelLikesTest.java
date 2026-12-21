@@ -141,6 +141,40 @@ public class ReelLikesTest {
         return item;
     }
 
+    private boolean keptOnTab(Object viewer, Reel reel) {
+        ReelMidCardsForTests.Section section = new ReelMidCardsForTests.Section(
+                new ArrayList<>(List.of(reel)));
+        return !FollowedReels.followedSections(viewer, List.of(section), FollowedReelsForTests.MODEL,
+                FollowedReelsForTests.STATUSES, readers).isEmpty();
+    }
+
+    @Test
+    public void tenQuietVideosDoNotTurnOffTheMinimumForTheRestOfTheTab() {
+        Settings.REEL_COMMENT_FLOOR.save("1000");
+        Object tab = new Object();
+        assertTrue(keptOnTab(tab, counts(8, 0)));
+        for (int r = 0; r < 2; r++) {
+            for (int i = 0; i < 16; i++) {
+                assertFalse("quiet reel " + (i + 1), keptOnTab(tab, counts(300, 19)));
+            }
+            assertTrue(keptOnTab(tab, counts(40, 1000)));
+        }
+        assertFalse(line(FollowedReels.SECTIONS_ROUTE).contains(FollowedReels.SHOWING_ALL));
+    }
+
+    @Test
+    public void anUnreachableMinimumCanLetOneVideoThroughThenStartsFilteringAgain() {
+        Settings.REEL_VIEW_FLOOR.save("999999");
+        Object tab = new Object();
+        assertTrue(keptOnTab(tab, counts(8, 1000)));
+        for (int i = 0; i < 30; i++) assertFalse(keptOnTab(tab, counts(7, 11)));
+        Reel visible = counts(8, 18);
+        assertTrue(keptOnTab(tab, visible));
+        List<Object> insert = List.of(visible);
+        assertSame(insert, filter(insert));
+        assertFalse(keptOnTab(tab, counts(99, 1000)));
+    }
+
     @Test
     public void viewMinimumUsesActualPlaysAndKeepsMissingCountsAndTheOpenedReel() {
         Reel tapped = counts(0, -1);
