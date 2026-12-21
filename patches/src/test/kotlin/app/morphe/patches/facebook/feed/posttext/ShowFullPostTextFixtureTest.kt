@@ -312,6 +312,11 @@ class ShowFullPostTextFixtureTest {
                     .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
                 assertEquals("$name: the immersive text post's component", 1, textPosts.size)
                 val textPost = textPosts.single()
+                // The reference index also visits hash collisions, and an unindexed run visits
+                // every class. Neither layout may claim the other one's text.
+                val candidates = listOf(immersive.single(), textPost)
+                assertEquals(listOf(textPost), candidates.filter { isPostComponent(it, IMMERSIVE_TEXT_POST) })
+                assertEquals(immersive, candidates.filter { isPostComponent(it, "FDSImmersivePostSATP") })
                 val selfTypedLoads = textPost.methods.associateWith { method ->
                     val code = method.implementation?.instructions?.toList().orEmpty()
                     code.indices.filter { at ->
@@ -348,7 +353,16 @@ class ShowFullPostTextFixtureTest {
                 assertTrue("$name: the short text post's headline style isn't loaded into a sizer: $loadedStyles",
                     loadedStyles.any { it?.startsWith("HEADLINE") == true })
                 assertTrue("$name: the long text post's body style isn't loaded into a sizer: $loadedStyles", "BODY_3" in loadedStyles)
-                val classes = FixtureDex.classes(bundle, foldTypes(found) + cut.method.definingClass + captionTypes(bundle, found) +
+                val rich = FixtureDex.classesHolding(bundle, "rich_text_custom_background").flatMap { it.methods }
+                    .single { loadsString(it, "com.facebook.feed.rows.sections.text.StoryRichTextComponentSpec") }
+                val richCode = rich.code()
+                val richStore = richCode.indices.single { at ->
+                    val field = (richCode[at] as? ReferenceInstruction)?.reference as? FieldReference
+                    richCode[at].opcode == Opcode.IPUT && field?.type == "I" &&
+                        richCode[at - 1].opcode == Opcode.IPUT_BOOLEAN && richCode[at + 1].opcode == Opcode.IGET
+                }
+                val classes = FixtureDex.classes(bundle, setOf(rich.definingClass) +
+                    foldTypes(found) + cut.method.definingClass + captionTypes(bundle, found) +
                     askers.map { it.definingClass } + listOfNotNull(wrapper?.definingClass) + styled.single().definingClass +
                     immersiveText.definingClass + backgroundSizer.definingClass + textPost.type + styleEnum.type)
 
@@ -378,6 +392,19 @@ class ShowFullPostTextFixtureTest {
                 val sizeOriginal = size.method.code()
 
                 showFullPostTextPatch.execute(context)
+
+                val richPatched = context.mutableClassDefBy(rich.definingClass).methods.single {
+                    it.name == rich.name && it.parameterTypes == rich.parameterTypes
+                }.code()
+                assertTrue("$name: custom backgrounds still use the large text size", richPatched[richStore].names(PLAIN_SIZE))
+                val pixels = (richCode[richStore] as TwoRegisterInstruction).registerA
+                assertEquals(pixels to 1, (richPatched[richStore] as RegisterRangeInstruction).let {
+                    it.startRegister to it.registerCount
+                })
+                assertEquals(Opcode.MOVE_RESULT, richPatched[richStore + 1].opcode)
+                assertEquals(pixels, (richPatched[richStore + 1] as OneRegisterInstruction).registerA)
+                assertEquals(richCode.map(::kind),
+                    richPatched.filterIndexed { at, _ -> at !in richStore..richStore + 1 }.map(::kind))
 
                 // A styled post's size goes through the extension right before it's stored, and every
                 // jump that went to the store lands on the hook.

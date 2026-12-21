@@ -80,6 +80,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Plain post text now uses the regular feed size on short posts and posts with a custom background.
 * Hiding the comment box now lets Facebook place the seek bar for that video. The 2x hint moves down too. Videos with a reply box keep their space. (#375)
 * The clock and thumb keep moving after you seek on a reel you swiped to in Search. (#575)
 * With anonymous viewing and Gray out watched stories on, the blue ring in Search now turns gray after you finish a Page’s stories. (#666)

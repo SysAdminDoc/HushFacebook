@@ -404,10 +404,38 @@ internal fun styledSize(method: Method): StyledSize? {
  * the size every other post's text has. Jumps onto the store land on the hook.
  */
 internal fun addPlainSize() {
-    val found = methodsWithString(STYLED_FONT).mapNotNull(::styledSize)
+    applyPlainSize(methodsWithString(STYLED_FONT).mapNotNull(::styledSize), "styled")
+    applyPlainSize(methodsWithString("rich_text_custom_background").mapNotNull(::richPostSize), "rich text")
+}
+
+// StoryRichTextComponent bypasses both render() and the boxed background size. A
+// custom size comes from a Float override or the fallback int, then goes into the
+// text component beside its alignment and Typeface. Zero selects the feed default.
+private fun richPostSize(method: Method): StyledSize? {
+    if (!loadsString(method, "com.facebook.feed.rows.sections.text.StoryRichTextComponentSpec")) return null
+    val code = method.readOnly().implementation?.instructions?.toList() ?: return null
+    val candidates = code.indices.filter { i ->
+        if (code[i].opcode != Opcode.IPUT) return@filter false
+        val field = (code[i] as ReferenceInstruction).reference as FieldReference
+        if (field.type != "I") return@filter false
+        val store = code[i] as TwoRegisterInstruction
+        val writers = method.writersReaching(i, store.registerA)
+        if (writers.size != 2 || writers.any { it < 0 } ||
+            writers.map { code[it].opcode }.toSet() != setOf(Opcode.FLOAT_TO_INT, Opcode.IGET)) return@filter false
+        val adjacent = code.subList(i + 1, minOf(i + 10, code.size)).filter { op ->
+            op.opcode == Opcode.IPUT_OBJECT && (op as TwoRegisterInstruction).registerB == store.registerB
+        }.map { (it as ReferenceInstruction).reference as FieldReference }
+        adjacent.any { it.definingClass == field.definingClass && it.type == TYPEFACE } &&
+            adjacent.any { it.definingClass == field.definingClass && it.type == "Landroid/text/Layout\$Alignment;" }
+    }
+    val at = candidates.singleOrNull() ?: return null
+    return StyledSize(method, at, (code[at] as TwoRegisterInstruction).registerA)
+}
+
+private fun applyPlainSize(found: List<StyledSize>, layout: String) {
     val size = found.singleOrNull()
     if (size == null) {
-        patchLog.warning("$PATCH: found ${found.size} places a styled post's size is set, so Plain post text leaves its size as it is")
+        patchLog.warning("$PATCH: found ${found.size} places a $layout post's size is set, so Plain post text leaves its size as it is")
         return
     }
     val method = mutableClassDefBy(size.method.definingClass).findMutableMethodOf(size.method)
@@ -476,7 +504,7 @@ internal fun addPlainBackgroundSize() {
     }
     val components = mutableListOf<ClassDef>()
     classDefForEachReferencing(strings = listOf(IMMERSIVE_POST)) { classDef ->
-        if (!classDef.type.startsWith(EXTENSION_CLASSES) && textFields(classDef).size == 1) components += classDef
+        if (isPostComponent(classDef, IMMERSIVE_POST) && textFields(classDef).size == 1) components += classDef
     }
     val component = components.distinctBy { it.type }.singleOrNull()
     if (component == null) {
@@ -505,6 +533,11 @@ internal fun addPlainBackgroundSize() {
         """,
     )
 }
+
+// The reference index narrows the scan with 16-bit keys. A hit alone can be a hash
+// collision, and without the index every class reaches the visitor.
+internal fun isPostComponent(owner: ClassDef, name: String) =
+    !owner.type.startsWith(EXTENSION_CLASSES) && owner.methods.any { loadsString(it, name) }
 
 /** The name Facebook's component for a text post in its immersive look gives itself. */
 internal const val IMMERSIVE_TEXT_POST = "FDSImmersivePostTextPost"
@@ -556,7 +589,7 @@ internal fun textPostStyles(method: Method, isEnum: (String) -> Boolean): List<T
 internal fun addPlainTextPostStyle() {
     val components = mutableListOf<ClassDef>()
     classDefForEachReferencing(strings = listOf(IMMERSIVE_TEXT_POST)) { classDef ->
-        if (!classDef.type.startsWith(EXTENSION_CLASSES)) components += classDef
+        if (isPostComponent(classDef, IMMERSIVE_TEXT_POST)) components += classDef
     }
     val component = components.distinctBy { it.type }.singleOrNull()
     if (component == null) {
