@@ -105,6 +105,29 @@ public class VideoCommentBandTest {
         assertFalse("a band left alone " + when + " was counted: " + line, line != null && line.contains("Counted"));
     }
 
+    @Test
+    public void aDroppedBarLetsFacebookChooseItsNoBarInsetForEachScrubber() {
+        Settings.HIDE_VIDEO_COMMENT_COMPOSER.save(true);
+        assertTrue(render(viewer));
+        assertFalse("a dropped bar still bypassed both native no-bar paths", CommentSheetOptions.useShortsBand(true));
+        assertFalse(CommentSheetOptions.useShortsBand(false));
+
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        assertTrue("the kept progress bar lost its room", CommentSheetOptions.useShortsBand(true));
+        assertFalse("a native no-bar layout acquired a band", CommentSheetOptions.useShortsBand(false));
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        Settings.HIDE_UP_NEXT.save(false);
+        assertTrue("Up next lost its space", CommentSheetOptions.useShortsBand(true));
+        Settings.HIDE_UP_NEXT.save(true);
+
+        CommentSheetOptions.inFront(MAIN_SCREEN);
+        assertTrue("the Home scroller lost its inset", CommentSheetOptions.useShortsBand(true));
+        CommentSheetOptions.inFront(SHORTS_SCREEN);
+        CommentSheetOptions.pickingShortsBar();
+        CommentSheetOptions.keptShortsBar(BAR, viewer);
+        assertTrue("a kept reply bar lost its inset", CommentSheetOptions.useShortsBand(true));
+    }
+
     private static int seekBar() {
         return CommentSheetOptions.shortsSeekBarBand(BAND);
     }

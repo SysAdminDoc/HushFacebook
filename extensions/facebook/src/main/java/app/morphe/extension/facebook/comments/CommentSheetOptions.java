@@ -1418,6 +1418,26 @@ public final class CommentSheetOptions {
     }
 
     /**
+     * Before the seek bar reads any band height, Facebook chooses whether to reserve the band.
+     * When the comment bar was dropped and nothing else needs its room, let Facebook place the
+     * scrubber as it does with no bar. Its second layout uses 12 dp instead of 3 (#375).
+     */
+    public static boolean useShortsBand(boolean reserve) {
+        try {
+            if (!reserve || !Boolean.TRUE.equals(shortsBarDropped.get()) || !Utils.settingsReady()
+                    || !Settings.HIDE_VIDEO_COMMENT_COMPOSER.get() || !shortsScreenInFront()
+                    || barRoomKept() || bandKeptForUpNext()) return reserve;
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, SEEK_BAR);
+            HookStatus.counted(FAMILY, SEEK_BAR_LOWERED);
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, SEEK_BAR, failure);
+            return reserve;
+        }
+    }
+
+    /**
      * The hook on each band height, in dp, the Shorts viewer's root places its seek bar and time
      * above (#375). Once this render dropped the comment bar while the switch is on and a full-screen
      * player is in front they go down with the video to {@link #NO_BAR_SEEK_BAR_DP}, where Facebook
