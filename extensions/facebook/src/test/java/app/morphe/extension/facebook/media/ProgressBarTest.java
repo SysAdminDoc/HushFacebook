@@ -1131,6 +1131,70 @@ public class ProgressBarTest {
     }
 
     @Test
+    public void anUploadKeepsItsBarOnlyForTheSameAttachmentIncludingTheLoadRetry() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Object model = new Object();
+        Object other = new Object();
+        Object owner = new Object();
+        Object scrubber = new Object();
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        scrubberViews(label, bar);
+        Object[] info = {"local video"};
+        ProgressBar.handOverAgainForTests = new ProgressBar.HandOverAgain() {
+            public Object swapBarInfo(Object target, Object next) {
+                assertSame(scrubber, target);
+                Object old = info[0];
+                info[0] = next;
+                return old;
+            }
+
+            public String uploadVideoId(Object requested) {
+                return requested == model ? "local video" : requested == other ? "other" : null;
+            }
+
+            public void handOver(Object registry, Object context, Object session, Object reel, Object host,
+                                 Object surface, Object origin, Integer key, int index) {
+                assertNull(info[0]);
+                ProgressBar.asksHandOver(registry, context, session, reel, host, surface, origin, key, index);
+                ProgressBar.handsOver(label, bar, null, null);
+                ProgressBar.registryNoId();
+                ProgressBar.leftOnLastReel();
+            }
+        };
+        for (boolean retry : new boolean[] {false, true}) {
+            for (Object request : new Object[] {model, other, new Object(), null}) {
+                if (retry) ProgressBar.missesHandOver(owner, this, this, request, this, this, this, 1, 0);
+                ProgressBar.loads(label, scrubber, "local video");
+                if (retry) {
+                    idle(0);
+                } else {
+                    ProgressBar.asksHandOver(owner, this, this, request, this, this, this, 1, 0);
+                    ProgressBar.handsOver(label, bar, "local video", null);
+                    ProgressBar.registryNoId();
+                    ProgressBar.leftOnLastReel();
+                }
+                assertEquals("local video", info[0]);
+                boolean same = request == model;
+                assertEquals("same=" + same + ", retry=" + retry, same ? View.VISIBLE : View.INVISIBLE, bar.getVisibility());
+                assertEquals(same ? Integer.valueOf(0) : null, ProgressBar.lookFor(label, 0));
+            }
+        }
+    }
+
+    @Test
+    public void emptyIdsAloneNeverIdentifyAnUpload() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        scrubberViews(label, bar);
+        ProgressBar.handsOver(label, bar, "", "");
+        ProgressBar.registryNoId();
+        ProgressBar.leftOnLastReel();
+        assertEquals(View.INVISIBLE, bar.getVisibility());
+    }
+
+    @Test
     public void aHandOverWithNoScrubberRunsAgainOnceOneLoads() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         FakeRegistry registry = new FakeRegistry();

@@ -82,6 +82,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* A reel you just posted keeps its seek bar and time when you open it again from Home.
 * The progress bar report now counts a pending hide only when Facebook actually replaces it with the visible bar.
 * Hide reaction counts opens Facebook’s settings again. Choose Reaction preferences to change the counts you see.
 * Your comments now includes your own comments from the older menu too. Hold a comment that offers Delete, then use Review next to see Facebook’s confirmation (#635).

@@ -17,6 +17,9 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.facebook.downloads.video.GRAPHQL_MEDIA
+import app.morphe.patches.facebook.downloads.video.GRAPHQL_STORY_ATTACHMENT
+import app.morphe.patches.facebook.feed.BASE_MODEL_WITH_TREE
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.namesString
@@ -3923,6 +3926,100 @@ private fun restoreScrubberHost(scrubber: String) {
     )
 }
 
+private const val CACHED_UPLOAD_ID = "$BASE_MODEL_WITH_TREE->getCachedString(I)Ljava/lang/String;"
+
+/** The render reads the attachment's media ID when the Reels registry's usual video ID is missing.
+ * 589 and Android 9 put the last read alone in a static getter. Both paths must feed the same
+ * session-key register as the normal ID. Only the missing-ID hook calls the new helper. */
+private fun fillUploadVideoId(read: ReelVideoRead) {
+    val render = read.method
+    val code = render.code()
+    val flow = ControlFlow.of(render)
+    fun changed(): Nothing = refuse("${render.definingClass} no longer reads the upload's media ID in its scrubber fallback")
+    fun call(at: Int) = (code.getOrNull(at) as? ReferenceInstruction)?.reference as? MethodReference ?: changed()
+    fun tests(at: Int, op: Opcode, reg: Int) = code[at].opcode == op && (code[at] as OneRegisterInstruction).registerA == reg
+    val mediaAt = code.indices.singleOrNull { code[it].reference()?.startsWith("$GRAPHQL_STORY_ATTACHMENT->") == true &&
+        code[it].reference()?.endsWith("()$GRAPHQL_MEDIA") == true } ?: changed()
+    val story = call(mediaAt - 6)
+    val attachment = call(mediaAt - 3)
+    val media = call(mediaAt)
+    val model = story.definingClass
+    val id = mediaAt + 3
+    val direct = code[id].opcode == Opcode.CONST_16
+    val result = id + if (direct) 2 else 1
+    val test = flow.normal[result + 1].singleOrNull() ?: changed()
+    val first = mediaAt - 7
+    val unit = (code[first] as? OneRegisterInstruction)?.registerA ?: changed()
+    if (code[test - 2].opcode != Opcode.INVOKE_STATIC || call(test - 2).parameterTypes.map(CharSequence::toString) != listOf(model) ||
+        (code[test - 2] as FiveRegisterInstruction).registerC != unit || first !in flow.normal[test - 4] ||
+        !tests(test - 1, Opcode.MOVE_RESULT_OBJECT, read.video) || !tests(test, Opcode.IF_NEZ, read.video) ||
+        !tests(result, Opcode.MOVE_RESULT_OBJECT, read.video) || result !in render.writersReaching(read.at, read.video) ||
+        story.parameterTypes.isNotEmpty() || attachment.parameterTypes.map(CharSequence::toString) != listOf(story.returnType) ||
+        attachment.returnType != GRAPHQL_STORY_ATTACHMENT
+    ) changed()
+    var source = unit
+    for ((offset, op) in listOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL).withIndex()) {
+        val at = first + 3 * offset
+        if (!tests(at, Opcode.IF_EQZ, source) || test + 1 !in flow.normal[at] || code[at + 1].opcode != op ||
+            (code[at + 1] as FiveRegisterInstruction).registerC != source || code[at + 2].opcode != Opcode.MOVE_RESULT_OBJECT
+        ) changed()
+        source = (code[at + 2] as OneRegisterInstruction).registerA
+    }
+    if (!tests(id - 1, Opcode.IF_EQZ, source) || test + 1 !in flow.normal[id - 1]) changed()
+    val getter = if (direct) code.subList(id, result) else {
+        val wrapper = call(id)
+        if (code[id].opcode != Opcode.INVOKE_STATIC || (code[id] as FiveRegisterInstruction).registerC != source ||
+            wrapper.parameterTypes.map(CharSequence::toString) != listOf(BASE_MODEL_WITH_TREE)) changed()
+        val body = classDefByOrNull(wrapper.definingClass)?.methods?.singleOrNull {
+            it.name == wrapper.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Ljava/lang/String;" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf(BASE_MODEL_WITH_TREE)
+        } ?: changed()
+        source = body.implementation!!.registerCount - 1
+        body.code().also { if (it.size != 4 || it[2].opcode != Opcode.MOVE_RESULT_OBJECT || it[3].opcode != Opcode.RETURN_OBJECT ||
+            (it[2] as OneRegisterInstruction).registerA != (it[3] as OneRegisterInstruction).registerA) changed() }
+    }
+    if ((getter[0] as? NarrowLiteralInstruction)?.narrowLiteral != 3355 || getter[1].opcode != Opcode.INVOKE_VIRTUAL ||
+        getter[1].reference() != CACHED_UPLOAD_ID || (getter[1] as FiveRegisterInstruction).registerC != source ||
+        (getter[1] as FiveRegisterInstruction).registerD != (getter[0] as OneRegisterInstruction).registerA
+    ) changed()
+
+    val helper = ImmutableMethod(
+        render.definingClass, "hushfacebookUploadVideoId", listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)),
+        "Ljava/lang/String;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(2),
+    ).toMutable()
+    helper.addInstructions(0, """
+        instance-of v0, p0, $model
+        if-eqz v0, :missing
+        check-cast p0, $model
+        invoke-interface { p0 }, $story
+        move-result-object p0
+        if-eqz p0, :missing
+        invoke-static { p0 }, $attachment
+        move-result-object p0
+        if-eqz p0, :missing
+        invoke-virtual { p0 }, $media
+        move-result-object p0
+        if-eqz p0, :missing
+        const/16 v0, 3355
+        invoke-virtual { p0, v0 }, $CACHED_UPLOAD_ID
+        move-result-object p0
+        return-object p0
+        :missing
+        const/4 p0, 0x0
+        return-object p0
+    """)
+    mutableClassDefBy(render.definingClass).methods.add(helper)
+    val stub = mutableClassDefBy(PROGRESS_BAR).methods.singleOrNull {
+        it.name == "uploadVideoId" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;") && it.returnType == "Ljava/lang/String;"
+    } ?: refuse("$PROGRESS_BAR has no static String uploadVideoId(Object)")
+    stub.addInstructions(0, """
+        invoke-static { p0 }, ${render.definingClass}->${helper.name}(Ljava/lang/Object;)Ljava/lang/String;
+        move-result-object p0
+        return-object p0
+    """)
+}
+
 /**
  * Adds [reelVideoHelper] and [reelKeyHelper] to the scrubber's render class. In the render, right
  * after its read of the viewer's video data ([reelVideoRead]), hands that read's result to the first
@@ -3933,6 +4030,7 @@ private fun restoreScrubberHost(scrubber: String) {
  * The return is changed first, as it comes after the read.
  */
 internal fun borrowsReelVideo(read: ReelVideoRead, bar: ReelBarReturn) {
+    fillUploadVideoId(read)
     restoreScrubberHost(read.method.definingClass)
     val owner = mutableClassDefBy(read.method.definingClass)
     if (owner.methods.none { it.name == REEL_VIDEO_HELPER }) owner.methods.add(reelVideoHelper(read))

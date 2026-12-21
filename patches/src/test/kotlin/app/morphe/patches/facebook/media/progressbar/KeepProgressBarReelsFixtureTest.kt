@@ -1088,8 +1088,17 @@ class KeepProgressBarReelsFixtureTest {
 
         val parents = FixtureDex.classesHolding(bundle, "swipe_right_nux_key")
         val pip = FixtureDex.classesHolding(bundle, "reels_pip_container")
-        val context = PatchContexts.of((holders.filter { it.type == render.definingClass } + parents + pip).distinctBy { it.type })
+        val media = original.indexOfFirst { it.reference()?.endsWith("()Lcom/facebook/graphql/model/GraphQLMedia;") == true }
+        assertTrue("$where: no attachment media in the upload fallback", media >= 6)
+        val wrapped = original[media + 3].opcode == Opcode.INVOKE_STATIC
+        val getter = if (wrapped) {
+            val type = original[media + 3].reference()!!.substringBefore("->")
+            FixtureDex.classes(bundle, setOf(type)).values.toList()
+        } else emptyList()
+        val extension = ExtensionDex.classDef(PROGRESS_BAR)
+        val context = PatchContexts.of((holders.filter { it.type == render.definingClass } + parents + pip + getter + extension).distinctBy { it.type })
         borrowsReelVideo(read, bar)
+        assertUploadVideoId(where, context, render, media)
         assertWindowGate(where, context, parents, pip, render)
         val owner = context.mutableClassDefBy(render.definingClass)
         val patched = owner.methods.single { it.sameAs(render) }.code()
@@ -1204,6 +1213,31 @@ class KeepProgressBarReelsFixtureTest {
         })
         assertEquals(before.map(::kind), (after.take(at + 1) + after.drop(call + 2)).map(::kind))
         extensionHas(where, suppress)
+    }
+
+    private fun assertUploadVideoId(where: String, context: BytecodePatchContext, render: Method, media: Int) {
+        val signature = "(Ljava/lang/Object;)Ljava/lang/String;"
+        extensionHas(where, "$PROGRESS_BAR->uploadVideoId$signature")
+        val stub = context.mutableClassDefBy(PROGRESS_BAR).methods.single { it.name == "uploadVideoId" }.code()
+        val helper = context.mutableClassDefBy(render.definingClass).methods.single { it.name == "hushfacebookUploadVideoId" }
+        assertEquals("$where: the upload lookup is confined to the stub",
+            "${render.definingClass}->${helper.name}$signature", stub.first().reference())
+        assertEquals("$where: stub returns the result", listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
+            stub.take(3).map { it.opcode })
+        val code = helper.code()
+        val source = render.code()
+        val calls = code.filter { it is FiveRegisterInstruction }.map { it.reference() }
+        assertEquals("$where: exact story, attachment, media and ID reader",
+            listOf(source[media - 6].reference(), source[media - 3].reference(), source[media].reference(),
+                "Lcom/facebook/graphql/modelutil/BaseModelWithTree;->getCachedString(I)Ljava/lang/String;"), calls)
+        assertTrue("$where: read the media ID", code.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 3355 })
+        val flow = ControlFlow.of(helper)
+        val tests = code.indices.filter { code[it].opcode == Opcode.IF_EQZ }
+        assertEquals("$where: check the model type and each nullable result", 4, tests.size)
+        assertEquals(Opcode.INSTANCE_OF, code.first().opcode)
+        assertTrue("$where: all missing values return null", tests.all { code.lastIndex - 1 in flow.normal[it] })
+        assertEquals(0, (code[code.lastIndex - 1] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(Opcode.RETURN_OBJECT, code.last().opcode)
     }
 
     private fun extensionHas(where: String, descriptor: String) {
