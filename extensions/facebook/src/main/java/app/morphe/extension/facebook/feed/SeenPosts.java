@@ -428,7 +428,8 @@ public final class SeenPosts {
 
     private static boolean remember(String id, @Nullable String cache, long now) {
         synchronized (STORE) {
-            Seen before = livePostLocked(id, cache, now, Settings.SEEN_POSTS_KEEP.get().days * DAY_MS);
+            long keepMs = Utils.settingsReady() ? Settings.SEEN_POSTS_KEEP.get().days * DAY_MS : Keep.THIRTY_DAYS.days * DAY_MS;
+            Seen before = livePostLocked(id, cache, now, keepMs);
             STORE.remove(id);
             if (cache != null && !cache.equals(id)) STORE.remove(cache);
             int stage = before == null ? ONCE : before.stage == BACK ? AGAIN : before.stage;

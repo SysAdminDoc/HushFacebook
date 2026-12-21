@@ -617,7 +617,7 @@ public final class SettingsEntry {
         boolean seen = applicationStartSeen;
         boolean main = Utils.isMainProcess();
         String declared = application.getApplicationInfo().processName;
-        String running = Build.VERSION.SDK_INT >= 28 ? Application.getProcessName() : "unknown";
+        String running = Application.getProcessName();
         Logger.printInfo(() -> "Settings entry: the main screen opened before the main process's start ran"
                 + " (Facebook's start " + (seen ? "reached" : "never reached") + " Hushfacebook, main process "
                 + main + ", process " + running + ", declared " + declared + "), so it runs now");

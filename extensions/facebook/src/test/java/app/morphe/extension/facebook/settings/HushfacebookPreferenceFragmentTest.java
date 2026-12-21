@@ -390,8 +390,9 @@ public class HushfacebookPreferenceFragmentTest {
             assertTrue("the AI-detected posts row is missing", detected >= 0);
             assertEquals("the AI label row isn't right below the detection row", detected + 1, labelled);
             assertEquals("Also hide posts labeled as AI", String.valueOf(rows.get(labelled).getTitle()));
-            assertTrue(String.valueOf(rows.get(labelled).getSummary()), String.valueOf(rows.get(labelled).getSummary())
-                    .contains("not just the ones Facebook detects itself."));
+            String summary = String.valueOf(rows.get(labelled).getSummary());
+            assertTrue(summary, summary.contains("Also hides posts marked as AI by Facebook or their creator."));
+            assertTrue(summary, summary.contains("AI-generated"));
         }
     }
 

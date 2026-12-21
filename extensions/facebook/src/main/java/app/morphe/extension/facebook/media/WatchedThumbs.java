@@ -10,7 +10,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Rect;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.PixelCopy;
@@ -363,7 +362,6 @@ public final class WatchedThumbs {
             if (frame != null) then.accept(frame);
             return;
         }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return;
         SurfaceView view = (SurfaceView) surface;
         if (view.getHolder() == null || view.getHolder().getSurface() == null
                 || !view.getHolder().getSurface().isValid()) {

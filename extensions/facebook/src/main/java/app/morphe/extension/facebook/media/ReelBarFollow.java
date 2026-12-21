@@ -22,6 +22,7 @@ import java.util.WeakHashMap;
 import app.morphe.extension.facebook.navigation.ReelDetailsLift;
 import app.morphe.extension.facebook.navigation.TabBarScrollAway;
 import app.morphe.extension.facebook.navigation.TranslucentBars;
+import app.morphe.extension.facebook.reels.SeekPreviewRoom;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -493,7 +494,7 @@ final class ReelBarFollow {
             if (kept && !barless && ProgressBar.showsTime() && label.isShown() && !Settings.REEL_BUTTON_ROW.get()
                     && !bar.isPressed() && !touchTarget(bar).isPressed()) {
                 label.getLocationInWindow(at);
-                columns.alignColumns(page, at[1]);
+                columns.alignColumns(page, at[1] - SeekPreviewRoom.timeShiftOf(label));
             } else {
                 columns.giveBack();
             }

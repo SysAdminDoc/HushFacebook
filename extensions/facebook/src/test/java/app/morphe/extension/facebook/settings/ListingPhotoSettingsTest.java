@@ -53,9 +53,11 @@ public class ListingPhotoSettingsTest {
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
             int search = indexOfKey(rows, Settings.POST_MENU_PHOTO_SEARCH.key);
+            int copyText = indexOfKey(rows, Settings.COPY_TEXT_LENS.key);
             int at = indexOfKey(rows, Settings.MARKETPLACE_PHOTO_SAVE.key);
             assertTrue("Long press to save Marketplace photos is missing", at >= 0);
-            assertEquals("not right after Search photo in post menus", search + 1, at);
+            assertEquals("Copy text with Google Lens isn't right after Search photo", search + 1, copyText);
+            assertEquals("not right after Copy text with Google Lens", copyText + 1, at);
             SwitchPreference row = (SwitchPreference) rows.get(at);
             assertEquals("Long press to save Marketplace photos", String.valueOf(row.getTitle()));
             assertEquals("With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.",

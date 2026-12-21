@@ -139,6 +139,7 @@ public final class StoryRings {
         int original;
         int applied;
         @Nullable WeakReference<View> box;
+        @Nullable CharSequence originalDescription;
         @Nullable String description;
 
         Picture(View host, String owner) {
@@ -167,8 +168,9 @@ public final class StoryRings {
                 if (painted != null) painted.invalidate();
             }
             if (description != null && description.contentEquals(String.valueOf(view.getContentDescription()))) {
-                view.setContentDescription("Profile photo with story ring, unseen story");
+                view.setContentDescription(originalDescription);
             }
+            originalDescription = null;
             description = null;
             stroke = null;
             box = null;
@@ -199,7 +201,9 @@ public final class StoryRings {
                 paint.setColor(color);
                 box = new WeakReference<>(target);
                 target.invalidate();
-                if ("Profile photo with story ring, unseen story".contentEquals(String.valueOf(view.getContentDescription()))) {
+                CharSequence current = view.getContentDescription();
+                if ("Profile photo with story ring, unseen story".contentEquals(String.valueOf(current))) {
+                    originalDescription = current;
                     description = hide ? "Profile photo" : "Profile photo with story ring, seen story";
                     view.setContentDescription(description);
                 }

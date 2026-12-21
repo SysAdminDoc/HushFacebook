@@ -143,6 +143,7 @@ public class SeekPreviewRoomTest {
     @Test
     public void movingBelowOneBlockCannotPutTheTimeInsideTheNextOne() {
         Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
         place(label, new TextView(activity), 0, 0, 133, 16);
         place(label, new TextView(activity), 145, 0, 285, 16);
         overlay.setTranslationY(13);
@@ -162,6 +163,30 @@ public class SeekPreviewRoomTest {
         assertEquals("clear the second block too", 37 + gap, label.getTranslationY(), 0f);
         frame();
         assertEquals("no drift", 37 + gap, label.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void keptTimeAndColumnLiftSettleWithoutDriftingAcrossFrames() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(true);
+        place(label, new TextView(activity), 0, 0, 133, 16);
+        place(label, new TextView(activity), 145, 0, 285, 16);
+        overlay.setTranslationY(13);
+        // A second child under the reel page matches a real player + overlay branch so column lift runs too.
+        place((ViewGroup) overlay.getParent(), new FrameLayout(activity), 0, 0, 1080, 1800);
+        layOut();
+        ProgressBar.refreshesTime(label, frame.getChildAt(1));
+        frame();
+        float settledOverlay = overlay.getTranslationY();
+        float settledLabel = label.getTranslationY();
+        float density = activity.getResources().getDisplayMetrics().density;
+        assertEquals("column lift raised the overlay by its 4dp gap", 13f - 4f * density, settledOverlay, 0f);
+        assertEquals("seek time took the remaining 4dp to reach its 8dp gap", 4f * density, settledLabel, 0f);
+        for (int i = 0; i < 4; i++) {
+            frame();
+            assertEquals("overlay stays settled on frame " + i, settledOverlay, overlay.getTranslationY(), 0f);
+            assertEquals("label stays settled on frame " + i, settledLabel, label.getTranslationY(), 0f);
+        }
     }
 
     @Test

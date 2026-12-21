@@ -151,6 +151,16 @@ public final class SeekPreviewRoom {
         return Math.min(room, roomState.overlap(label, left, left + label.getWidth(), top - gap, bottom, true));
     }
 
+    /** How far this currently shifted [label] down to clear a caption, or 0. */
+    public static int timeShiftOf(@Nullable View label) {
+        if (label == null) return 0;
+        ViewParent above = label.getParent();
+        if (!(above instanceof View)) return 0;
+        Room room = rooms.get(above);
+        if (room == null || room.heldLabel.get() != label) return 0;
+        return label.getTranslationY() == room.shiftedTo ? room.timeShift : 0;
+    }
+
     /** Forgets every watched label and press, for tests. */
     static void reset() {
         rooms.clear();

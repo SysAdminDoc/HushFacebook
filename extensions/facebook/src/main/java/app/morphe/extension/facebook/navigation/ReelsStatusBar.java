@@ -125,7 +125,6 @@ public final class ReelsStatusBar {
     /** How far the camera cutout reaches down into [view]'s window, in pixels, or 0 when it doesn't or Android can't say. */
     static int cutout(View view) {
         if (cutoutForTests >= 0) return cutoutForTests;
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return 0;
         WindowInsets insets = view.getRootWindowInsets();
         DisplayCutout cutout = insets == null ? null : insets.getDisplayCutout();
         return cutout == null ? 0 : Math.max(0, cutout.getSafeInsetTop());
