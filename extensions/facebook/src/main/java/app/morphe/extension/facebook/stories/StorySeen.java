@@ -205,6 +205,11 @@ public final class StorySeen {
         default String ownerId(Object bucket) {
             return null;
         }
+
+        @Nullable
+        default String ownerPicture(Object bucket) {
+            return null;
+        }
     }
 
     private static final Stories PATCHED = new Stories() {
@@ -225,6 +230,9 @@ public final class StorySeen {
         @Override public boolean seenFlag(Object card) { return seenFlagOf(card); }
         @Override public boolean isLoading(Object bucket) { return is(bucket, LOADING_BUCKET); }
         @Override public String ownerId(Object bucket) { return isRegular(bucket) ? text(ownerIdOf(bucket, 0)) : null; }
+        @Override public String ownerPicture(Object bucket) {
+            return isRegular(bucket) ? text(ownerPictureOf(bucket, 0)) : null;
+        }
     };
 
     /**
@@ -435,6 +443,7 @@ public final class StorySeen {
             if (owners != null) {
                 if (owner != null) owners.watched(owner, story, now);
                 owners.watched(bucketId, story, now);
+                rememberPicture(owners, access, bucket, story, now, now);
             }
             SeenBuckets seen = store();
             if (seen == null) return;
@@ -444,6 +453,18 @@ public final class StorySeen {
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_SEEN, "story card viewed", failure);
+        }
+    }
+
+    private static void rememberPicture(SeenBuckets owners, Stories access, Object bucket, String story, long time, long now) {
+        try {
+            if (time < 0 || !SuggestedStories.grayWatched()) return;
+            String picture = StoryRings.pictureKey(access.ownerPicture(bucket));
+            if (picture == null || owners.watchedAt(picture, now) == time) return;
+            owners.watched(picture, story, time);
+            HookStatus.counted(FamilyNames.STORY_RINGS, "Search picture watched here");
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_RINGS, "story picture", failure);
         }
     }
 
@@ -516,7 +537,17 @@ public final class StorySeen {
         boolean byBucket = bucketId != null && owners.newestWatched(bucketId, now) != null;
         if (!byOwner && !byBucket) return;
         String newest = newestStory(bucket, access);
-        if (newest == null || (cards != null && cards.newestWatched(newest, now) != null)) return;
+        if (newest == null) return;
+        String source = byOwner ? owner : bucketId;
+        String previous = owners.newestWatched(source, now);
+        if (cards != null && cards.newestWatched(newest, now) != null) {
+            // A cold start can supply the picture missing from an earlier view. Don't renew the watch.
+            if (newest.equals(previous)) {
+                rememberPicture(owners, access, bucket, newest, owners.watchedAt(source, now), now);
+            }
+            return;
+        }
+        owners.forgetPicturesFor(previous, now);
         if (byOwner) owners.forget(owner, now);
         if (byBucket) owners.forget(bucketId, now);
         String whose = owner != null ? owner : bucketId;
@@ -1132,6 +1163,11 @@ public final class StorySeen {
      * id's go in {@code spare}.
      */
     public static Object ownerIdOf(Object bucket, int spare) {
+        return UNPATCHED;
+    }
+
+    /** Filled by the patch with story_bucket_owner.profile_picture.uri for Search results (#666). */
+    public static Object ownerPictureOf(Object bucket, int spare) {
         return UNPATCHED;
     }
 

@@ -406,6 +406,12 @@ class StorySeenMarkingFixtureTest {
             call("consistency", listOf(obj), obj), call("factory", listOf(stringType), obj),
             call("setId", listOf(obj, stringType), "V"), call("setFlag", listOf(stringType, "Z"), obj), call("build", emptyList(), obj),
         ))
+        val picture = stubs("ownerPictureOf", obj, listOf(obj, "I")).implementation!!.instructions.toList()
+        assertEquals("$name: the profile picture URI", listOf(ownerKey, treeFieldKey("profile_picture"), treeFieldKey("uri")),
+            listOf(3, 8, 13).map { (picture[it] as NarrowLiteralInstruction).narrowLiteral })
+        assertEquals("$name: follow both trees before reading the URI",
+            listOf("$TREE_JNI->getTree(I)$TREE", "$TREE_JNI->getTree(I)$TREE", "$TREE_JNI->getString(I)$stringType"),
+            listOf(4, 9, 14).map { picture[it].call!!.smali() })
         val filled = stubs("ownerIdOf", obj, listOf(obj, "I")).implementation!!.instructions.toList()
         assertEquals(
             "$name: the owner stub's reads",

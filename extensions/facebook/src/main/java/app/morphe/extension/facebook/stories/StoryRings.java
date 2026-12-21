@@ -4,10 +4,34 @@
  */
 package app.morphe.extension.facebook.stories;
 
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
+import android.util.Base64;
+import android.util.SparseArray;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import app.morphe.extension.facebook.profile.BloksNode;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -36,6 +60,173 @@ import app.morphe.extension.shared.settings.BaseSettings;
  * <p>Off, paused, settings that aren't ready yet or a failure in here, and Facebook draws its own.
  */
 public final class StoryRings {
+    // The Bloks Search card has no owner or bucket id. The same photo arrives at different
+    // sizes and with different signatures. Keep only a digest of a specific uploaded photo.
+    private static final Pattern PHOTO_FILE = Pattern.compile("([0-9]{5,}_[0-9]{5,}_[0-9]{5,})_[a-z]+\\.[a-z0-9]+");
+
+    @Nullable
+    static String pictureKey(@Nullable String url) throws NoSuchAlgorithmException {
+        if (url == null) return null;
+        Uri uri = Uri.parse(url);
+        String domain = uri.getHost();
+        String file = uri.getLastPathSegment();
+        if (!"https".equals(uri.getScheme()) || domain == null || !domain.endsWith(".fbcdn.net") || file == null) return null;
+        Matcher photo = PHOTO_FILE.matcher(file);
+        if (!photo.matches()) return null;
+        byte[] key = MessageDigest.getInstance("SHA-256").digest(photo.group(1).getBytes(StandardCharsets.US_ASCII));
+        return SeenBuckets.PICTURE_PREFIX + Base64.encodeToString(key, Base64.NO_WRAP);
+    }
+
+    // Search wraps a single profile image in five components, with a separate border inside.
+    // The description is localized. Match the image type and shape instead of any visible text.
+    @Nullable
+    private static String pictureOwner(Object model) throws NoSuchAlgorithmException {
+        for (int depth = 0; depth <= 5; depth++) {
+            if (!(model instanceof BloksNode)) return null;
+            SparseArray<?> attributes = ((BloksNode) model).hushfacebookAttributes();
+            if (attributes == null) return null;
+            if (depth == 5) {
+                Object type = attributes.get(73);
+                Object picture = attributes.get(41);
+                if (!(type instanceof String) || !((String) type).toLowerCase(Locale.ROOT).contains("profile")) return null;
+                return picture instanceof String ? pictureKey((String) picture) : null;
+            }
+            Object children = attributes.get(32);
+            if (!(children instanceof List) || ((List<?>) children).size() != 1) return null;
+            model = ((List<?>) children).get(0);
+        }
+        return null;
+    }
+
+    // The Search avatar is a Bloks box. Its border is separate from the image and fill.
+    private static final Map<View, Picture> PICTURES = new WeakHashMap<>();
+
+    public static void bindPicture(View host, Object model) {
+        try {
+            unbindPicture(host);
+            if (!(host instanceof ViewGroup) || host.getContentDescription() == null || !Utils.settingsReady()) return;
+            if (!Settings.HIDE_PROFILE_STORY_RINGS.get() && !SuggestedStories.grayWatched()) return;
+            String owner = pictureOwner(model);
+            if (owner == null) return;
+            HookStatus.counted(FamilyNames.STORY_RINGS, "Search picture bound");
+            Picture picture = new Picture(host, owner);
+            PICTURES.put(host, picture);
+            host.addOnAttachStateChangeListener(picture);
+            if (host.isAttachedToWindow()) picture.onViewAttachedToWindow(host);
+            picture.draw();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_RINGS, "Search picture", failure);
+        }
+    }
+
+    public static void unbindPicture(View host) {
+        try {
+            Picture old = PICTURES.remove(host);
+            if (old == null) return;
+            host.removeOnAttachStateChangeListener(old);
+            old.onViewDetachedFromWindow(host);
+            old.restore(host);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_RINGS, "Search picture released", failure);
+        }
+    }
+
+    /** A story viewer can cover a Search row and return to it without rebuilding the row. */
+    private static final class Picture implements View.OnAttachStateChangeListener, ViewTreeObserver.OnWindowFocusChangeListener {
+        final WeakReference<View> host;
+        final String owner;
+        @Nullable Paint stroke;
+        int original;
+        int applied;
+        @Nullable WeakReference<View> box;
+        @Nullable String description;
+
+        Picture(View host, String owner) {
+            this.host = new WeakReference<>(host);
+            this.owner = owner;
+        }
+
+        @Override public void onViewAttachedToWindow(View view) {
+            view.getViewTreeObserver().addOnWindowFocusChangeListener(this);
+            view.post(this::draw);
+        }
+
+        @Override public void onViewDetachedFromWindow(View view) {
+            ViewTreeObserver observer = view.getViewTreeObserver();
+            if (observer.isAlive()) observer.removeOnWindowFocusChangeListener(this);
+        }
+
+        @Override public void onWindowFocusChanged(boolean focused) {
+            if (focused) draw();
+        }
+
+        void restore(View view) {
+            if (stroke != null && stroke.getColor() == applied) {
+                stroke.setColor(original);
+                View painted = box == null ? null : box.get();
+                if (painted != null) painted.invalidate();
+            }
+            if (description != null && description.contentEquals(String.valueOf(view.getContentDescription()))) {
+                view.setContentDescription("Profile photo with story ring, unseen story");
+            }
+            description = null;
+            stroke = null;
+            box = null;
+        }
+
+        void draw() {
+            try {
+                View view = host.get();
+                if (view == null || PICTURES.get(view) != this) return;
+                boolean hide = Utils.settingsReady() && Settings.HIDE_PROFILE_STORY_RINGS.get();
+                if (!hide && (!SuggestedStories.grayWatched() || !StorySeen.ownerWatched(owner))) {
+                    restore(view);
+                    return;
+                }
+                View target = view;
+                for (int depth = 0; depth < 3; depth++) {
+                    if (!(target instanceof ViewGroup) || ((ViewGroup) target).getChildCount() != 1) return;
+                    target = ((ViewGroup) target).getChildAt(0);
+                }
+                Paint paint = border(target.getBackground());
+                if (paint == null) return;
+                int color = hide ? Color.TRANSPARENT : 0xff979a9f;
+                if (paint == stroke && paint.getColor() == color) return;
+                restore(view);
+                stroke = paint;
+                original = paint.getColor();
+                applied = color;
+                paint.setColor(color);
+                box = new WeakReference<>(target);
+                target.invalidate();
+                if ("Profile photo with story ring, unseen story".contentEquals(String.valueOf(view.getContentDescription()))) {
+                    description = hide ? "Profile photo" : "Profile photo with story ring, seen story";
+                    view.setContentDescription(description);
+                }
+                HookStatus.counted(FamilyNames.STORY_RINGS, hide ? "Search story ring hidden" : "Search story ring watched here");
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.STORY_RINGS, "Search picture border", failure);
+            }
+        }
+    }
+
+    /** Bloks ignores Drawable.setColorFilter. Only touch the single solid stroke. */
+    @Nullable
+    private static Paint border(@Nullable Drawable box) throws IllegalAccessException {
+        if (box == null) return null;
+        Paint stroke = null;
+        for (Field field : box.getClass().getDeclaredFields()) {
+            if (field.getType() != Paint.class || Modifier.isStatic(field.getModifiers())) continue;
+            field.setAccessible(true);
+            Paint paint = (Paint) field.get(box);
+            if (paint == null || paint.getStyle() != Paint.Style.STROKE || paint.getStrokeWidth() <= 0) continue;
+            if (stroke != null || paint.getShader() != null) return null;
+            stroke = paint;
+        }
+        return stroke;
+    }
+
+
     /** Counted each time a post header's picture is drawn without its ring. */
     static final String FEED_RING_HIDDEN = "feed story ring hidden";
 

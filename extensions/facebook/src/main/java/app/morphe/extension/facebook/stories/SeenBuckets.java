@@ -135,6 +135,21 @@ final class SeenBuckets {
         edit.apply();
     }
 
+    /** Only Search uses a photo as a key. Drop old pictures too when someone posts again. */
+    static final String PICTURE_PREFIX = "photo:";
+
+    synchronized void forgetPicturesFor(@Nullable String story, long now) {
+        if (story == null) return;
+        load(now);
+        Iterator<Map.Entry<String, Entry>> entries = buckets.entrySet().iterator();
+        while (entries.hasNext()) {
+            Map.Entry<String, Entry> entry = entries.next();
+            if (!entry.getKey().startsWith(PICTURE_PREFIX) || !story.equals(entry.getValue().newestStory)) continue;
+            store.edit().remove(entry.getKey()).apply();
+            entries.remove();
+        }
+    }
+
     /** Forgets [bucketId]. */
     synchronized void forget(String bucketId, long now) {
         load(now);

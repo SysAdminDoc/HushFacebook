@@ -144,7 +144,9 @@ class HideStoryRingsFixtureTest {
                     .map { (it as ReferenceInstruction).reference as FieldReference }
                     .filter { it.type in photoArguments }.map { it.definingClass }.toSet()
                 val loaded = FixtureDex.classes(bundle, statics + ringStates + photoArguments + readOff + pluginCalls.map { it.definingClass }).values
-                val all = (decorators + components + commentHolder + loaded + photo + renders).distinctBy { it.type }
+                val access = "on_accessibility_focus_change is never called on a text component; put the accessibility extension on a container around the text instead"
+                val binder = holding(bundle, access).single()
+                val all = (decorators + components + commentHolder + loaded + photo + renders + binder).distinctBy { it.type }
 
                 val context = PatchContexts.of(all + ExtensionDex.classDef(SETTINGS_STATUS))
                 val feedChecks = feedRingChecks()
@@ -193,6 +195,33 @@ class HideStoryRingsFixtureTest {
 
                 hideStoryRings()
                 enableStatus("storyRings")
+                val methods = context.mutableClassDefBy(binder.type).methods
+                val set = "Landroid/view/View;->setContentDescription(Ljava/lang/CharSequence;)V"
+                val handlers = methods.filter { method ->
+                    method.implementation != null && method.code().any { (it as? ReferenceInstruction)?.reference?.toString() == set }
+                }
+                assertEquals("$name: one Bloks binder and one unbinder", 2, handlers.size)
+                for (method in handlers) {
+                    val code = method.code()
+                    val at = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == set }
+                    val setter = code[at] as FiveRegisterInstruction
+                    if (holdsString(method, access)) {
+                        val callback = code[at + 1]
+                        assertEquals("$name: Search picture and model", Opcode.INVOKE_STATIC, callback.opcode)
+                        assertEquals("$STORY_RINGS->bindPicture(Landroid/view/View;Ljava/lang/Object;)V", callback.reference())
+                        val call = callback as FiveRegisterInstruction
+                        assertEquals(listOf(2, setter.registerC), listOf(call.registerCount, call.registerC))
+                        val source = code.take(at).last { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == call.registerD }
+                        assertEquals(Opcode.MOVE_OBJECT_FROM16, source.opcode)
+                        assertEquals(method.implementation!!.registerCount - 2, (source as TwoRegisterInstruction).registerB)
+                    } else {
+                        val callback = code[at - 1]
+                        assertEquals("$name: Search picture reused", Opcode.INVOKE_STATIC, callback.opcode)
+                        assertEquals("$STORY_RINGS->unbindPicture(Landroid/view/View;)V", callback.reference())
+                        val call = callback as FiveRegisterInstruction
+                        assertEquals(listOf(1, setter.registerC), listOf(call.registerCount, call.registerC))
+                    }
+                }
 
                 for (check in feedChecks) {
                     val code = context.mutableClassDefBy(check.definingClass).methods.single {

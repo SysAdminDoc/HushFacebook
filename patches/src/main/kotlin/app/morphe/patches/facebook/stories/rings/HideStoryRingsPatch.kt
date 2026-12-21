@@ -17,11 +17,13 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
+import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.filterBooleanReturns
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
+import app.morphe.patches.facebook.profile.bloksNodeFactsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
@@ -127,7 +129,7 @@ val hideStoryRingsPatch = patch(
         "comments and on profiles, one for each. All start off. Turn them on in Hushfacebook settings > Stories.",
 ) {
     category("Stories")
-    dependsOn(settingsPatch, facebookExtensionPatch)
+    dependsOn(settingsPatch, facebookExtensionPatch, bloksNodeFactsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     execute {
@@ -342,6 +344,52 @@ internal fun ringStateRead(render: Method, ring: String, classOf: (String) -> Cl
     return reads.singleOrNull()
 }
 
+private const val ACCESSIBILITY = "on_accessibility_focus_change is never called on a text component; put the accessibility extension on a container around the text instead"
+private const val DESCRIBE = "Landroid/view/View;->setContentDescription(Ljava/lang/CharSequence;)V"
+private const val BIND_PICTURE = "$STORY_RINGS->bindPicture(Landroid/view/View;Ljava/lang/Object;)V"
+private const val UNBIND_PICTURE = "$STORY_RINGS->unbindPicture(Landroid/view/View;)V"
+
+/**
+ * The Bloks accessibility binder hands the photo host and its component to the extension after
+ * binding the description. Both parameter registers are reused before that call on 589 and 590.
+ * The component's local copy survives it, in a different register on the Android 9 builds.
+ * Unbinding the description gives the next item the original border.
+ */
+private fun bindBloksPictures() {
+    val binder = classDefByStrings(ACCESSIBILITY, StringComparisonType.EQUALS).singleOrNull()
+        ?: refuse("missing Bloks accessibility binder")
+    val methods = binder.methods.filter {
+        val args = it.parameterNames()
+        it.returnType == "V" && args.size == 4 && args[1] == args[2] && args.last() == "Ljava/lang/Object;" &&
+            it.code().count { ins -> (ins as? ReferenceInstruction)?.reference?.toString() == DESCRIBE } == 1
+    }
+    val bind = methods.singleOrNull { holdsString(it, ACCESSIBILITY) }
+        ?: refuse("expected one Bloks description binder")
+    val unbind = methods.singleOrNull { it != bind && it.parameterNames() == bind.parameterNames() }
+        ?: refuse("expected one Bloks description unbinder")
+    val owner = mutableClassDefBy(binder.type)
+    for (method in listOf(bind, unbind)) {
+        val code = method.code()
+        val at = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == DESCRIBE }
+        val view = (code[at] as FiveRegisterInstruction).registerC
+        val mutable = owner.findMutableMethodOf(method)
+        if (method == unbind) {
+            mutable.addInstructionsAtControlFlowLabel(at, "invoke-static { v$view }, $UNBIND_PICTURE")
+            continue
+        }
+        val parameter = method.parameterRegisterNumber(2)
+        val copy = code.take(10).indexOfFirst {
+            it.opcode == Opcode.MOVE_OBJECT_FROM16 && (it as TwoRegisterInstruction).registerB == parameter
+        }
+        if (copy !in 0 until at) refuse("missing Bloks component copy")
+        val model = (code[copy] as TwoRegisterInstruction).registerA
+        if (model > 15 || (copy + 1 until at).any {
+                code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == model
+            }) refuse("Bloks component local reused before the description")
+        mutable.addInstructions(at + 1, "invoke-static { v$view, v$model }, $BIND_PICTURE")
+    }
+}
+
 /** Finds everything first, so a build without one of the parts refuses before any code changes. */
 internal fun hideStoryRings() {
     val feedChecks = feedRingChecks()
@@ -369,6 +417,8 @@ internal fun hideStoryRings() {
         patchLog.warning("$STORY_RINGS_PATCH: no profile ring render reads its ring kind off a ring state, so a search " +
             "result's ring grays only by the id it keeps of its own")
     }
+
+    bindBloksPictures()
 
     for (check in feedChecks) {
         val method = mutableClassDefBy(check.definingClass).methods.singleOrNull {

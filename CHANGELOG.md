@@ -79,6 +79,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With anonymous viewing and Gray out watched stories on, the blue ring in Search now turns gray after you finish a Page’s stories. (#666)
 * A video you paused with the media controls stays paused when you leave Facebook or return from the lock screen. Losing audio focus also stops Facebook from restarting it in the background. (#455)
 * Turning rounded corners on or off now updates photos and videos already on screen. You no longer have to scroll away and back. (#690)
 * Pinching a playing reel could dim the picture without zooming in. The same playback problem kept Save photo and Recently watched previews from getting a frame. (#707, #715, #742)

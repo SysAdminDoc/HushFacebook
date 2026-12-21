@@ -1236,6 +1236,30 @@ internal fun fillSeenStubs(
             return-object p0
         """,
     )
+    // Search's Bloks picture exposes only the photo. Follow the bucket owner's photo to its URI.
+    stub("ownerPictureOf", OBJECT, listOf(OBJECT, "I")).addInstructions(
+        0,
+        """
+            check-cast p0, $REGULAR_BUCKET
+            iget-object p0, p0, ${buckets.tree.definingClass}->${buckets.tree.name}:${buckets.tree.type}
+            check-cast p0, $TREE_JNI
+            const p1, ${treeFieldKey(OWNER_FIELD)}
+            invoke-virtual { p0, p1 }, $TREE_JNI->getTree(I)$TREE
+            move-result-object p0
+            if-eqz p0, :none
+            check-cast p0, $TREE_JNI
+            const p1, ${treeFieldKey("profile_picture")}
+            invoke-virtual { p0, p1 }, $TREE_JNI->getTree(I)$TREE
+            move-result-object p0
+            if-eqz p0, :none
+            check-cast p0, $TREE_JNI
+            const p1, ${treeFieldKey("uri")}
+            invoke-virtual { p0, p1 }, $TREE_JNI->getString(I)$STRING
+            move-result-object p0
+            :none
+            return-object p0
+        """,
+    )
     stub("publishSeen", "V", listOf(OBJECT, STRING, STRING, STRING, "Z")).addInstructions(
         0,
         """
