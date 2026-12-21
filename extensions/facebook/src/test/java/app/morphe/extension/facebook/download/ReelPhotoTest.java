@@ -156,7 +156,8 @@ public class ReelPhotoTest {
     @Test
     public void aStoryMenuCannotCopyTheVideoOnItsReplacementCard() {
         Settings.COPY_TEXT_LENS.save(true);
-        Utils.setActivity(activity);
+        // Facebook opens the Story in its own window. The application has no main activity here.
+        Utils.setActivity(null);
         ShownTexture texture = new ShownTexture(activity, picture());
         show(texture, 720, 960);
         ResumePlaybackForTests.Player player = ResumePlaybackForTests.playingOn(VIDEO_ID, texture, false);
@@ -166,7 +167,11 @@ public class ReelPhotoTest {
                             .with("id", VIDEO_ID).with("playable_url", "https://video.xx.fbcdn.net/v/t42/clip.mp4");
         }
         Card card = new Card();
-        assertNotNull(StoryPhoto.lensTitle(card));
+        assertNull(StoryPhoto.lensTitle(context, card));
+        activity.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        assertNull(StoryPhoto.lensTitle(activity, card));
+        activity.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        assertNotNull(StoryPhoto.lensTitle(new android.content.ContextWrapper(activity), card));
         Object item = new Object();
         StoryPhoto.lensOffered(item);
         card.media.with("id", "next");

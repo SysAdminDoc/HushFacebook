@@ -147,14 +147,22 @@ class SaveStoryActionFixtureTest {
                 assertEquals("$name: the bridge reads its own story-card field", action.type,
                     ((helper.implementation!!.instructions.single { it.opcode == Opcode.IGET_OBJECT } as ReferenceInstruction)
                         .reference as FieldReference).definingClass)
-                addSavePhotoItem(patchedBuilder, action, action.fields.single { it.type == STORY_CARD }.name)
+                val window = action.fields.single { it.type == "Landroid/content/Context;" }
+                assertTrue("$name: menu can read the context", AccessFlags.PUBLIC.isSet(window.accessFlags))
+                addSavePhotoItem(patchedBuilder, action, action.fields.single { it.type == STORY_CARD }.name, window.name)
                 val patched = patchedBuilder.implementation!!.instructions.toList()
-                assertEquals("$name: two independently optional items after Save", 17, patched.size - site.addIndex - 1)
-                val lensTitle = (patched[site.addIndex + 10] as ReferenceInstruction).reference as MethodReference
+                assertEquals("$name: two independently optional items after Save", 18, patched.size - site.addIndex - 1)
+                val load = patched[site.addIndex + 10]
+                assertEquals(window.toString(), (load as ReferenceInstruction).reference.toString())
+                val call = patched[site.addIndex + 11] as FiveRegisterInstruction
+                assertEquals(listOf(site.itemRegister, site.titleRegister), listOf(call.registerC, call.registerD))
+                val lensTitle = (call as ReferenceInstruction).reference as MethodReference
                 assertEquals("lensTitle", lensTitle.name)
+                assertEquals("$name: check the window that owns the Save action",
+                    listOf("Landroid/content/Context;", "Ljava/lang/Object;"), lensTitle.parameterTypes.map { it.toString() })
                 assertEquals("$name: what follows Save's add", listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC,
                     Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT_RANGE,
-                    Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC,
+                    Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC,
                     Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT_RANGE,
                     Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID),
                     patched.drop(site.addIndex + 1).map { it.opcode })
@@ -164,7 +172,7 @@ class SaveStoryActionFixtureTest {
                 assertEquals("$name: StoryPhoto.menuTitle", "menuTitle", ((asked as ReferenceInstruction).reference as MethodReference).name)
                 val skip = patched[site.addIndex + 4] as BuilderOffsetInstruction
                 assertEquals("$name: no save photo still checks the text row", site.addIndex + 9, skip.target.location.index)
-                val lensSkip = patched[site.addIndex + 12] as BuilderOffsetInstruction
+                val lensSkip = patched[site.addIndex + 13] as BuilderOffsetInstruction
                 assertEquals("$name: no text row returns", patched.size - 1, lensSkip.target.location.index)
                 val copy = patched[site.addIndex + 6] as RegisterRangeInstruction
                 assertEquals("$name: the copy is built like Save", listOf(site.init.toString(),

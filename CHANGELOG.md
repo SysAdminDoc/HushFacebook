@@ -82,6 +82,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Copy text with Google Lens could disappear from an eligible Story when Facebook opened it in a separate window (#713).
 * `Following feed on Home` now asks for the feed you picked on Facebook 590. Refreshing Home could send a request for ranked posts instead.
 * With `Hide photo posts in Reels` on, swiping past the last video in Search keeps it playing. You can still swipe to more videos as they arrive.
 * The seek bar and time now come back when you expand a Reel from Search out of picture-in-picture.

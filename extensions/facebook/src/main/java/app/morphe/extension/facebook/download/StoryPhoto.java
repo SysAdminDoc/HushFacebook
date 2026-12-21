@@ -115,11 +115,11 @@ public final class StoryPhoto {
                 || madeFromPhoto(PostDetails.treesIn(card)) ? url : null;
     }
 
-    public static String lensTitle(Object card) {
+    public static String lensTitle(Context context, Object card) {
         pending.remove();
         try {
             if (!PhotoSearch.lensEnabled()) return null;
-            Activity screen = Utils.getActivity();
+            Activity screen = QualityChooser.activityOf(context);
             if (!PhotoSearch.safe(screen)) return null;
             media(card);
             Object media = lensMedia(card);

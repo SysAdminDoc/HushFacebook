@@ -51,7 +51,7 @@ private const val PHOTO_TITLE = "Lapp/morphe/extension/facebook/download/StoryPh
 /** The extension call that remembers a Save photo item, so a tap on it saves the photo. */
 private const val PHOTO_OFFERED = "Lapp/morphe/extension/facebook/download/StoryPhoto;->offered(Ljava/lang/Object;)V"
 
-private const val LENS_TITLE = "Lapp/morphe/extension/facebook/download/StoryPhoto;->lensTitle(Ljava/lang/Object;)Ljava/lang/String;"
+private const val LENS_TITLE = "Lapp/morphe/extension/facebook/download/StoryPhoto;->lensTitle(Landroid/content/Context;Ljava/lang/Object;)Ljava/lang/String;"
 private const val LENS_OFFERED = "Lapp/morphe/extension/facebook/download/StoryPhoto;->lensOffered(Ljava/lang/Object;)V"
 
 private const val SAVE_TITLE = "Lapp/morphe/extension/facebook/download/StoryPhoto;->" +
@@ -227,7 +227,7 @@ val downloadStoryPatch = patch(
         )
 
         action.methods.add(addStorySaveTitle(builder, action, storyCardField))
-        addSavePhotoItem(builder, action, storyCardField)
+        addSavePhotoItem(builder, action, storyCardField, contextField)
 
         // #38: Save photo on a story asks Meta's CDN for the photo at its full size, as Save photo
         // on a post does. Download any photo fills the same stub when it's in; whichever runs
@@ -338,17 +338,25 @@ internal fun rememberPlayerSources(
  * first. The method returns right after ([saveItemSite]), and the branch past the new item lands
  * on that return, a real instruction.
  */
-internal fun addSavePhotoItem(builder: MutableMethod, action: ClassDef, storyCardField: String) {
+internal fun addSavePhotoItem(builder: MutableMethod, action: ClassDef, storyCardField: String, contextField: String) {
     val site = saveItemSite(builder, action)
     val title = "v${site.titleRegister}"
     val item = "v${site.itemRegister}"
 
     fun itemRow(ask: String, remember: String) {
+        // The previous item is already in the list. Its register is free until new-instance.
+        // Check Lens against the same window the action passes back on a tap.
+        val request = if (ask == LENS_TITLE) {
+            """
+                iget-object $item, v${site.actionRegister}, ${action.type}->$contextField:Landroid/content/Context;
+                invoke-static { $item, $title }, $ask
+            """
+        } else "invoke-static { $title }, $ask"
         builder.addInstructions(
             site.addIndex + 1,
             """
                 iget-object $title, v${site.actionRegister}, ${action.type}->$storyCardField:$STORY_CARD
-                invoke-static { $title }, $ask
+                $request
                 move-result-object $title
                 if-eqz $title, :menu_done
                 new-instance $item, ${site.init.definingClass}
