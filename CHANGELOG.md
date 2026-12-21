@@ -81,6 +81,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* When you hide photos in Reels, Search no longer lets a photo slip through after several videos.
 * Reels keeps checking your minimum likes, plays and comments even after ten videos in a row fall short. If 30 pages come up empty, one video can pass before the checks resume.
 * Dragging the seek bar could leave a loading message over a reel that was already playing. The video now jumps once when you lift your finger.
 * A run of photos in Reels no longer switches off the filters for the rest of the videos.

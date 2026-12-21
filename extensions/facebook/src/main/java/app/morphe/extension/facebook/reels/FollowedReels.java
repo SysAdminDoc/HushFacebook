@@ -279,7 +279,7 @@ public final class FollowedReels {
     public static void noteOpening(@Nullable Collection<?> page, String modelClassName, String route) {
         try {
             if (page != null && !page.isEmpty() && playerOpenedLately()) {
-                keepOpeningReel(firstReel(page, modelClassName), modelClassName, route);
+                keepOpeningReel(firstReel(page, openingItems(modelClassName)), modelClassName, route);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel a player opened on", failure);
@@ -290,7 +290,7 @@ public final class FollowedReels {
     public static void noteOpeningSections(@Nullable List<?> page, String modelClassName, String route) {
         try {
             if (page != null && !page.isEmpty() && playerOpenedLately()) {
-                keepOpeningReel(ReelSections.firstItem(page, reels(modelClassName)), modelClassName, route);
+                keepOpeningReel(ReelSections.firstItem(page, openingItems(modelClassName)), modelClassName, route);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel a player opened on", failure);
@@ -331,10 +331,21 @@ public final class FollowedReels {
         }
     }
 
-    /** The first item of [page] holding a reel model of [modelClassName]'s class, or null. */
+    /** Another rule can receive the same opening before the photo filter does. */
+    private static ReelSections.Pick openingItems(String modelClassName) {
+        boolean photos = ReelPhotos.switchedOn();
+        return item -> viewerReel(item, modelClassName, photos, ReelPhotos.PATCHED);
+    }
+
+    // In Search several videos can arrive as bare stories before the first reel model,
+    // which can be a photo. Count the videos for both opening and empty-page safeguards.
+    private static boolean viewerReel(Object item, String modelClassName, boolean photos, ReelPhotos.Media reader) {
+        return modelOf(item, modelClassName) != null || photos && ReelPhotos.VIDEO.equals(
+                ReelPhotos.kindOf(item, modelClassName, reader));
+    }
+
     @Nullable
-    private static Object firstReel(Collection<?> page, String modelClassName) {
-        ReelSections.Pick isReel = reels(modelClassName);
+    private static Object firstReel(Collection<?> page, ReelSections.Pick isReel) {
         for (Object item : page) {
             if (isReel.picks(item)) return item;
         }
@@ -385,7 +396,7 @@ public final class FollowedReels {
             boolean countItems = PAGES_ROUTE.equals(route);
             Pass pass = Pass.start(modelClassName, statuses, readers, countItems);
             if (pass == null) return page;
-            if (playerOpenedLately()) keepOpeningReel(firstReel(page, modelClassName), modelClassName, route);
+            if (playerOpenedLately()) keepOpeningReel(firstReel(page, pass::isViewerReel), modelClassName, route);
 
             ArrayList<Object> kept = new ArrayList<>(page.size());
             for (Object item : page) {
@@ -446,11 +457,11 @@ public final class FollowedReels {
             Pass pass = Pass.start(modelClassName, statuses, readers, true);
             if (pass == null) return page;
             if (playerOpenedLately()) {
-                keepOpeningReel(ReelSections.firstItem(page, reels(modelClassName)), modelClassName, SECTIONS_ROUTE);
+                keepOpeningReel(ReelSections.firstItem(page, pass::isViewerReel), modelClassName, SECTIONS_ROUTE);
             }
             Viewer viewer = viewer(controller);
             if (viewer != null && keepPage(viewer, page, pass)) return page;
-            if (viewer != null) keepFirstReel(viewer, page, modelClassName);
+            if (viewer != null) keepFirstReel(viewer, page, pass);
 
             ReelSections.Result result = ReelSections.strip(page, pass::drops, FamilyNames.REEL_DECLUTTER, SOURCE);
             if (viewer != null) countPage(viewer, result, pass);
@@ -534,17 +545,17 @@ public final class FollowedReels {
      * Remembers the first reel of [viewer]'s first page holding one, so no rule takes it, once per
      * viewer. A page of cards alone leaves the viewer waiting for its first reel.
      */
-    private static void keepFirstReel(Viewer viewer, List<?> page, String modelClassName) {
+    private static void keepFirstReel(Viewer viewer, List<?> page, Pass pass) {
         synchronized (VIEWERS) {
             if (viewer.hadFirstReel) return;
         }
-        Object first = ReelSections.firstItem(page, reels(modelClassName));
+        Object first = ReelSections.firstItem(page, pass::isViewerReel);
         if (first == null) return;
         synchronized (VIEWERS) {
             if (viewer.hadFirstReel) return;
             viewer.hadFirstReel = true;
         }
-        keepIdentity(first, modelClassName);
+        keepIdentity(first, pass.modelClassName);
         FeedFilterCounters.sawKind(SECTIONS_ROUTE, FIRST_REEL);
         Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE, () -> "kept a new viewer's first reel");
     }
@@ -554,7 +565,7 @@ public final class FollowedReels {
      * budget. A kept reel ends both runs, even on a page that lost some photos.
      */
     private static void countPage(Viewer viewer, ReelSections.Result result, Pass pass) {
-        boolean holdsReel = ReelSections.firstItem(result.page, reels(pass.modelClassName)) != null;
+        boolean holdsReel = ReelSections.firstItem(result.page, pass::isViewerReel) != null;
         synchronized (VIEWERS) {
             if (holdsReel) {
                 viewer.emptiedReelPages = 0;
@@ -628,6 +639,10 @@ public final class FollowedReels {
         private int photoPosts;
         private boolean relaxMinimums;
 
+        private boolean isViewerReel(Object item) {
+            return viewerReel(item, modelClassName, photos, readers.photos);
+        }
+
         private Pass(boolean followedOnly, boolean languages, boolean words, boolean links, @Nullable ReelLikes minimums,
                 boolean photos, String modelClassName, Statuses statuses, ReelWords.Readers readers,
                 boolean countItems) {
@@ -690,7 +705,7 @@ public final class FollowedReels {
                 return true;
             }
             // Keep the other rules even when every video so far was below the minimum (#693).
-            if (relaxMinimums && modelOf(item, modelClassName) != null) {
+            if (relaxMinimums && isViewerReel(item)) {
                 relaxMinimums = false;
                 keepIdentity(item, modelClassName);
                 FeedFilterCounters.sawKind(SECTIONS_ROUTE, "kept one reel after empty pages");

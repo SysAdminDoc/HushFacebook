@@ -147,6 +147,49 @@ public class ReelPhotosTest {
         }
     }
 
+    @Test
+    public void aSearchVideoWithoutAReelModelStillCountsAsTheFirstVideo() {
+        Settings.HIDE_REEL_PHOTO_POSTS.save(true);
+        Object viewer = new Object();
+        Reel opening = item(new GraphQLMedia("Video"));
+        FollowedReels.playerOpening();
+        FollowedReels.injectedVideo(Collections.singletonList(opening));
+        assertEquals(1, filter(Collections.singletonList(opening)).size());
+        for (int i = 0; i < 6; i++) assertEquals(1, section(viewer, item(new GraphQLMedia("Video")).story).size());
+
+        Reel photo = item(new GraphQLMedia("Photo"));
+        assertTrue(section(viewer, photo).isEmpty());
+        assertTrue(filter(Collections.singletonList(photo)).isEmpty());
+        assertFalse(FollowedReels.isOpenedReel(photo, FollowedReelsForTests.MODEL));
+    }
+
+    @Test
+    public void searchOpeningWithOnlyAStoryVideoDoesNotExemptTheNextPhoto() {
+        Settings.HIDE_REEL_PHOTO_POSTS.save(true);
+        Object viewer = new Object();
+        FollowedReels.playerOpening();
+        assertEquals(1, section(viewer, item(new GraphQLMedia("Video")).story).size());
+        assertTrue(section(viewer, item(new GraphQLMedia("Photo"))).isEmpty());
+    }
+
+    @Test
+    public void aFlatPageCanAlsoOpenWithJustAStoryVideo() {
+        Settings.HIDE_REEL_PHOTO_POSTS.save(true);
+        FollowedReels.playerOpening();
+        assertEquals(1, filter(Collections.singletonList(item(new GraphQLMedia("Video")).story)).size());
+        assertTrue(filter(Collections.singletonList(item(new GraphQLMedia("Photo")))).isEmpty());
+    }
+
+    @Test
+    public void aSurvivingStoryVideoAlsoEndsARunOfEmptyPages() {
+        Settings.HIDE_REEL_PHOTO_POSTS.save(true);
+        Object viewer = new Object();
+        assertEquals(1, section(viewer, item(new GraphQLMedia("Video"))).size());
+        emptyPhotoPages(viewer, 29);
+        assertEquals(1, section(viewer, item(new GraphQLMedia("Video")).story).size());
+        emptyPhotoPages(viewer, 2);
+    }
+
     /** Search can send more than ten single-photo pages between two videos (#267). */
     @Test
     public void photoRunsBetweenVideosKeepFiltering() {
