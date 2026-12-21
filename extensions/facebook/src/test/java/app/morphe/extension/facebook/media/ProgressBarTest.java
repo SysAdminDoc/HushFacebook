@@ -754,6 +754,27 @@ public class ProgressBarTest {
         assertFalse("with nothing parked the skip was passed", ProgressBar.replacesParkedLook(0, null));
         assertFalse(ProgressBar.replacesParkedLook(null, ProgressBar.INVISIBLE));
         String line = statusLine();
+        assertFalse("a request was counted before the selector accepted it: " + line,
+                line != null && line.contains(ProgressBar.PARKED_HIDE_REPLACED));
+    }
+
+    @Test
+    public void onlyAnAcceptedSameLookCountsAsReplacingAParkedHide() {
+        ProgressBar.parkedLookWritten(0, 0, ProgressBar.INVISIBLE);
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        ProgressBar.parkedLookWritten(0, 0, ProgressBar.INVISIBLE);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> ProgressBar.parkedLookWritten(0, 0, ProgressBar.INVISIBLE));
+        ProgressBar.parkedLookWritten(0, 1, ProgressBar.INVISIBLE);
+        ProgressBar.parkedLookWritten(0, 0, null);
+        ProgressBar.parkedLookWritten(0, 0, 3);
+        ProgressBar.parkedLookWritten(ProgressBar.FADED, ProgressBar.FADED, ProgressBar.INVISIBLE);
+        for (Integer look : new Integer[]{0, 1, 3}) {
+            ProgressBar.parkedLookWritten(look, look, ProgressBar.INVISIBLE);
+            ProgressBar.parkedLookWritten(look, look, ProgressBar.FADED);
+        }
+        String line = statusLine();
         assertTrue("the six replaced hides weren't counted: " + line, line.contains(ProgressBar.PARKED_HIDE_REPLACED + " 6"));
     }
 

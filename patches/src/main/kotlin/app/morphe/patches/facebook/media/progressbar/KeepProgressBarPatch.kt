@@ -157,6 +157,7 @@ internal const val FOOTER_LIFT_HELPER = "hushfacebookLiftFooter"
 internal const val NO_FADED_BAR = "$PROGRESS_BAR->noFadedBar()Z"
 internal const val COUNTS_LOOK = "$PROGRESS_BAR->look(Ljava/lang/Integer;)V"
 internal const val REPLACES_PARKED = "$PROGRESS_BAR->replacesParkedLook(Ljava/lang/Integer;Ljava/lang/Integer;)Z"
+private const val PARKED_WRITTEN = "$PROGRESS_BAR->parkedLookWritten(Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)V"
 internal const val HANDS_OVER =
     "$PROGRESS_BAR->handsOver(Landroid/view/ViewGroup;Landroid/view/View;Ljava/lang/String;Ljava/lang/String;)V"
 internal const val LEFT_ON_LAST_REEL = "$PROGRESS_BAR->leftOnLastReel()V"
@@ -1607,7 +1608,7 @@ internal fun lookSelector(base: ClassDef, looks: ScrubberLooks): Method {
  * [state] and its field [parked] holding the look Facebook parks while a reel's player changes
  * (582 `LX/9DA;->A02`).
  */
-internal class SameLookSkip(val branch: Int, val flow: Int, val read: String, val state: String, val parked: String)
+internal class SameLookSkip(val branch: Int, val flow: Int, val read: String, val state: String, val current: String, val parked: String)
 
 /**
  * The look selector's skip of a look the bar already has (582 `LX/9c4;->A1F`, its second branch):
@@ -1671,7 +1672,7 @@ internal fun sameLookSkip(selector: Method, stateClass: (String) -> ClassDef?): 
         ?: refuse("$where reads its look off $state, which isn't in this APK")
     val parked = integers.filter { it.name != read.field.name }
     if (integers.size != 2 || parked.size != 1) refuse("$state has ${integers.size} Integer fields, expected the look and the parked one")
-    return SameLookSkip(branch, read.flow, read.call.toString(), state, "$state->${parked.single().name}:Ljava/lang/Integer;")
+    return SameLookSkip(branch, read.flow, read.call.toString(), state, read.field.toString(), "$state->${parked.single().name}:Ljava/lang/Integer;")
 }
 
 /**
@@ -3984,6 +3985,7 @@ internal fun MutableMethod.replacesParkedLook(skip: SameLookSkip) {
     val free = freeLocalsAt(PATCH, skip.branch, 1).single()
     val look = implementation!!.registerCount - 1
     if (look > 15 || skip.flow > 15) refuse("$definingClass->$name keeps its look or its state flow past v15")
+    countParkedWrite(skip, look)
     addInstructions(
         skip.branch,
         """
@@ -3996,6 +3998,49 @@ internal fun MutableMethod.replacesParkedLook(skip: SameLookSkip) {
             if-nez v$free, :replaces
         """,
         ExternalLabel("replaces", getInstruction(skip.branch + 1)),
+    )
+}
+
+/**
+ * The selector can return before parking anything. At the tail that parks its parameter as
+ * the state's second Integer, a failed compare-and-set retries from getValue. On success the
+ * old state and the result register are dead before the return. Use them to read both old looks.
+ */
+private fun MutableMethod.countParkedWrite(skip: SameLookSkip, look: Int) {
+    val code = implementation!!.instructions.toList()
+    val flow = ControlFlow.of(this)
+    val bad = "$definingClass->$name no longer parks the requested look with a final state swap"
+    val swap = code.lastIndex - 3
+    val cas = code.getOrNull(swap) as? FiveRegisterInstruction ?: refuse(bad)
+    val call = (cas as? ReferenceInstruction)?.reference as? MethodReference ?: refuse(bad)
+    val make = code.getOrNull(swap - 2) as? RegisterRangeInstruction ?: refuse(bad)
+    val factory = (make as? ReferenceInstruction)?.reference as? MethodReference ?: refuse(bad)
+    val move = code.getOrNull(swap - 3) as? TwoRegisterInstruction ?: refuse(bad)
+    val parameters = factory.parameterTypes.map(CharSequence::toString)
+    val retry = flow.normal[swap + 2].singleOrNull { it != swap + 3 } ?: refuse(bad)
+    val old = cas.registerD
+    val result = (code[swap + 1] as? OneRegisterInstruction)?.registerA ?: refuse(bad)
+    if (move.opcode != Opcode.MOVE_OBJECT || move.registerB != look || make.opcode != Opcode.INVOKE_STATIC_RANGE ||
+        factory.definingClass != skip.state || factory.returnType != skip.state || parameters.count { it == "Ljava/lang/Integer;" } != 2 ||
+        parameters.any { it == "J" || it == "D" } || move.registerA != make.startRegister + parameters.lastIndexOf("Ljava/lang/Integer;") ||
+        code[swap - 1].opcode != Opcode.MOVE_RESULT_OBJECT || (code[swap - 1] as OneRegisterInstruction).registerA != cas.registerE ||
+        cas.opcode != Opcode.INVOKE_INTERFACE || cas.registerCount != 3 || call.returnType != "Z" ||
+        call.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/Object;", "Ljava/lang/Object;") ||
+        code[swap + 1].opcode != Opcode.MOVE_RESULT || code[swap + 2].opcode != Opcode.IF_EQZ ||
+        (code[swap + 2] as OneRegisterInstruction).registerA != result || code.last().opcode != Opcode.RETURN_VOID ||
+        retry >= swap - 3 || code[retry].opcode != Opcode.INVOKE_INTERFACE || code[retry].reference() != skip.read ||
+        (code[retry] as FiveRegisterInstruction).registerC != cas.registerC || code[retry + 1].opcode != Opcode.MOVE_RESULT_OBJECT ||
+        (code[retry + 1] as OneRegisterInstruction).registerA != old || result > 15 || setOf(old, result, look).size != 3 ||
+        code.indices.any { it != swap + 2 && code.lastIndex in flow.normal[it] }
+    ) refuse(bad)
+    addInstructions(
+        code.lastIndex,
+        """
+            check-cast v$old, ${skip.state}
+            iget-object v$result, v$old, ${skip.current}
+            iget-object v$old, v$old, ${skip.parked}
+            invoke-static { v$result, v$look, v$old }, $PARKED_WRITTEN
+        """,
     )
 }
 

@@ -2474,9 +2474,23 @@ public final class ProgressBar {
      * selector goes on as for a new look and parks it in the hide's place. False keeps the skip.
      */
     public static boolean replacesParkedLook(@Nullable Integer look, @Nullable Integer parked) {
-        if (look == null || parked == null) return false;
-        if (look == FADED || look == INVISIBLE || (parked != FADED && parked != INVISIBLE)) return false;
-        return keeps("reel bar parked hide", PARKED_HIDE_REPLACED);
+        if (!visibleOverHide(look, parked)) return false;
+        try {
+            return Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reel bar parked hide", failure);
+            return false;
+        }
+    }
+
+    /** The selector can still refuse the look after the skip. Count only a successful swap of a look it would skip. */
+    public static void parkedLookWritten(@Nullable Integer current, @Nullable Integer look, @Nullable Integer parked) {
+        // Match the selector's if-eq on the boxed looks.
+        if (current == look && visibleOverHide(look, parked)) keeps("reel bar parked hide", PARKED_HIDE_REPLACED);
+    }
+
+    private static boolean visibleOverHide(@Nullable Integer look, @Nullable Integer parked) {
+        return look != null && parked != null && look != FADED && look != INVISIBLE && (parked == FADED || parked == INVISIBLE);
     }
 
     /** Whether the reel's time label stays up: the bar is kept and the time switch is on. */

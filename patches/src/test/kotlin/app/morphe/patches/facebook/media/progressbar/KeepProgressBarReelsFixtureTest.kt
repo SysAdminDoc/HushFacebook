@@ -634,8 +634,38 @@ class KeepProgressBarReelsFixtureTest {
         val call = hook[4] as FiveRegisterInstruction
         assertEquals("$where: with the look asked for and the parked one", listOf(method.implementation!!.registerCount - 1, free),
             listOf(call.registerC, call.registerD))
+        // The selector may reject the request after the skip. Only its successful pending-state
+        // swap actually replaces the hide. A retry must get a fresh state without counting.
+        val written = "$PROGRESS_BAR->parkedLookWritten(Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)V"
+        val report = patched.indexOfFirst { it.reference() == written }
+        assertTrue("$where: the selector never reports an accepted parked look", report >= 7)
+        val swap = report - 6
+        assertEquals("$where: report after a successful swap only",
+            listOf(Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CHECK_CAST,
+                Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID),
+            patched.subList(swap, report + 2).map { it.opcode })
+        val flow = ControlFlow.of(method)
+        val retry = flow.normal[swap + 2].single { it != swap + 3 }
+        assertEquals("$where: on failure read the state again", skip.read, patched[retry].reference())
+        val old = (patched[swap] as FiveRegisterInstruction).registerD
+        assertEquals("$where: compare the old state", old, (patched[retry + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$where: cast the old state", old, (patched[report - 3] as OneRegisterInstruction).registerA)
+        assertEquals("$where: cast to the state type", skip.state, patched[report - 3].reference())
+        val current = (patched[report - 2] as TwoRegisterInstruction)
+        val parked = (patched[report - 1] as TwoRegisterInstruction)
+        assertEquals("$where: both looks come from the old state", listOf(old, old), listOf(current.registerB, parked.registerB))
+        assertEquals("$where: the old parked look", skip.parked, patched[report - 1].reference())
+        val first = state.fields.single { it.type == "Ljava/lang/Integer;" && !AccessFlags.STATIC.isSet(it.accessFlags) && it.toString() != skip.parked }
+        assertEquals("$where: the previous look", first.toString(), patched[report - 2].reference())
+        val accepted = patched[report] as FiveRegisterInstruction
+        assertEquals("$where: report the previous, requested and parked looks",
+            listOf(current.registerA, call.registerC, parked.registerA), listOf(accepted.registerC, accepted.registerD, accepted.registerE))
+        assertTrue("$where: the extension has no $written", ExtensionDex.classDef(PROGRESS_BAR).methods.any {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == written &&
+                AccessFlags.STATIC.isSet(it.accessFlags)
+        })
         assertEquals("$where: Facebook's code stays", original.map { it.opcode },
-            (patched.take(skip.branch) + patched.drop(skip.branch + 7)).map { it.opcode })
+            (patched.take(skip.branch) + patched.subList(skip.branch + 7, swap + 3) + patched.drop(report + 1)).map { it.opcode })
         assertEquals("$where: a no reaches the skip and a yes the code past it", setOf(skip.branch + 7, skip.branch + 8),
             ControlFlow.of(method).normal[skip.branch + 6].toSet())
 
