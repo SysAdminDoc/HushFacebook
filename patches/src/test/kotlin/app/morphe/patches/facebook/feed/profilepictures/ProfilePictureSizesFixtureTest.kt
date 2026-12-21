@@ -11,6 +11,7 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.writersReaching
+import app.morphe.util.bodyIsBuilt
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -107,6 +108,11 @@ class ProfilePictureSizesFixtureTest {
                 val context = PatchContexts.of((holders + referenced + actorSizeReaderClasses(bundle)).distinctBy { it.type })
                 val (postPhoto, styling, commentPhoto) = pictureSizeMethods()
                 val post = postPhotoSite(postPhoto)
+                val photoOwner = context.mutableClassDefBy(post.size.definingClass)
+                val ringOwner = context.mutableClassDefBy(post.ring.type)
+                assertEquals("$name: a mutable photo builder gives the same size and shape", post, postPhotoSite(postPhoto))
+                assertTrue("$name: reading the ring size kept an editable copy",
+                    (photoOwner.methods + ringOwner.methods).all { bodyIsBuilt(it) == false })
                 val readers = actorSizeReaders(post.sizeType)
                 val comments = commentStylingSite(styling)
                 val photo = commentPhotoSite(commentPhoto)

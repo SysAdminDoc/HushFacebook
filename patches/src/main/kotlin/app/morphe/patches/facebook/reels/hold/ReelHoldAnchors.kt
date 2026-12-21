@@ -10,6 +10,7 @@ import app.morphe.patches.facebook.media.taptoplay.MOTION_EVENT
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -442,7 +443,7 @@ internal fun attachedPlayerParameter(method: Method, player: String): Int? {
  * [player] methods [method] calls directly are read too.
  */
 internal fun containersWritten(method: Method, player: ClassDef): List<FieldReference> =
-    (method.code + playerCallees(player, method).flatMap { it.code })
+    (method.readOnly().code + playerCallees(player, method).flatMap { it.readOnly().code })
         .filter { it.opcode == Opcode.IPUT_OBJECT }
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
         .filter { it.definingClass == player.type && it.type == VIEW_GROUP }
@@ -450,12 +451,12 @@ internal fun containersWritten(method: Method, player: ClassDef): List<FieldRefe
 
 /** The methods of [player] with a body that [method] calls directly (one level), other than [method]. */
 internal fun playerCallees(player: ClassDef, method: Method): List<Method> {
-    val called = method.code.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+    val called = method.readOnly().code.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .filter { it.definingClass == player.type }
         .map { call -> Triple(call.name, call.parameterTypes.map(CharSequence::toString), call.returnType) }
         .toSet()
     return player.methods.filter {
-        it.implementation != null && it != method && Triple(it.name, it.parameters(), it.returnType) in called
+        it != method && Triple(it.name, it.parameters(), it.returnType) in called && it.readOnly().implementation != null
     }
 }
 
@@ -541,9 +542,8 @@ internal const val HIDES_HOLD_NUX = "$LOCK_HINT_CLASS->hidesHoldNux()Z"
 
 /** The NUX check: an instance method taking nothing, answering a boolean, that reads the clock. */
 internal fun isHoldNuxCheck(method: Method): Boolean =
-    !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
-        method.returnType == "Z" && method.parameterTypes.isEmpty() &&
-        method.code.any {
+    !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && method.parameterTypes.isEmpty() &&
+        method.readOnly().code.any {
             val called = (it as? ReferenceInstruction)?.reference as? MethodReference
             called != null && called.definingClass == "Ljava/lang/System;" && called.name == "currentTimeMillis"
         }
@@ -691,15 +691,15 @@ private fun arrayFactoryCase(
 }
 
 /** The types [classDef]'s methods make with new-instance, the component's state container among them. */
-internal fun madeTypes(classDef: ClassDef): Set<String> = classDef.methods.flatMap { it.code }
+internal fun madeTypes(classDef: ClassDef): Set<String> = classDef.methods.flatMap { it.readOnly().code }
     .filter { it.opcode == Opcode.NEW_INSTANCE }
     .map { ((it as ReferenceInstruction).reference as TypeReference).type }
     .toSet()
 
 /** [classDef]'s state update: an instance method taking [update] alone, answering nothing, that switches on its case. */
 internal fun stateUpdateMethod(classDef: ClassDef, update: String): Method? = classDef.methods.singleOrNull {
-    !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.returnType == "V" &&
-        it.parameters() == listOf(update) && it.code.any { i -> i.opcode == Opcode.PACKED_SWITCH || i.opcode == Opcode.SPARSE_SWITCH }
+    !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameters() == listOf(update) &&
+        it.readOnly().code.any { i -> i.opcode == Opcode.PACKED_SWITCH || i.opcode == Opcode.SPARSE_SWITCH }
 }
 
 /** The opcodes that end a switch case's straight run. */

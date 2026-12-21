@@ -6,8 +6,12 @@ package app.morphe.patches.facebook.misc.analytics
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.shared.redexOriginalName
+import app.morphe.util.bodyIsBuilt
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -19,6 +23,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -33,6 +41,25 @@ import java.io.File
  * real classes, on the same registers with its result still read.
  */
 class MotionSensorFixtureTest {
+    @Test
+    fun `the sensor hook leaves unrelated bodies alone and sees a registration added later`() {
+        val types = listOf(SENSOR_MANAGER, SENSOR_LISTENER, "Landroid/hardware/Sensor;", "I")
+        val method = MutableMethod(
+            ImmutableMethod("Lfixture/Motion;", "start", types.map { ImmutableMethodParameter(it, null, null) },
+                "V", AccessFlags.STATIC.value, null, null,
+                ImmutableMethodImplementation(4, listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)), null, null)),
+        )
+        assertEquals(0, method.rerouteSensorRegistrations())
+        assertEquals(false, bodyIsBuilt(method))
+
+        val args = types.drop(1).joinToString("")
+        method.addInstruction(0, "invoke-virtual { v0, v1, v2, v3 }, $SENSOR_MANAGER->registerListener($args)Z")
+        assertEquals(1, method.rerouteSensorRegistrations())
+        val sent = method.implementation!!.instructions.first()
+        assertEquals(Opcode.INVOKE_STATIC, sent.opcode)
+        assertEquals("$MOTION_SENSORS->register($SENSOR_MANAGER$args)Z", sent.reference().toString())
+    }
+
     @Test
     fun `each build has both always-on listeners and every registration goes to MotionSensors`() {
         val versions = Fixtures.versions()
@@ -121,6 +148,9 @@ class MotionSensorFixtureTest {
             val stock = byType.getValue(type).methods.associateBy { it.key() }
             for (method in context.mutableClassDefBy(type).methods) {
                 val indexes = methods.getValue(method.key())
+                if (indexes.isEmpty()) {
+                    assertEquals("$name: ${method.key()} registers no listener", false, bodyIsBuilt(method))
+                }
                 val patched = method.implementation?.instructions?.toList() ?: continue
                 val original = stock.getValue(method.key()).implementation!!.instructions.toList()
                 assertEquals("$name: ${method.key()} length", original.size, patched.size)

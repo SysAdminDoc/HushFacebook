@@ -18,6 +18,7 @@ import app.morphe.patches.facebook.misc.settings.WORDMARK_NAVIGATION_BAR
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -241,8 +242,9 @@ private fun tabAnswers(method: Method, tabInterface: String): List<Pair<Int, Str
  * bar before it branches again.
  */
 internal fun darkBarReads(method: Method, tabInterface: String): List<DarkBarRead> {
-    val body = method.body()
-    return tabAnswers(method, tabInterface).mapNotNull { (at, name) ->
+    val scan = method.readOnly()
+    val body = scan.body()
+    return tabAnswers(scan, tabInterface).mapNotNull { (at, name) ->
         val result = body.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT } ?: return@mapNotNull null
         val register = (result as OneRegisterInstruction).registerA
         var test = at + 2
@@ -259,7 +261,7 @@ internal fun darkBarReads(method: Method, tabInterface: String): List<DarkBarRea
 
 /** Whether [method] reads the tab's no-arg boolean [name] ([tabAnswers]) itself. */
 internal fun readsTabAnswer(method: Method, tabInterface: String, name: String): Boolean =
-    tabAnswers(method, tabInterface).any { it.second == name }
+    tabAnswers(method.readOnly(), tabInterface).any { it.second == name }
 
 /**
  * The reads [darkBarReads] finds in [videoHome] of the one answer whose true branch paints the top
@@ -293,7 +295,7 @@ private fun localsOf(method: Method): Int {
 /** Whether [method] is the Video tab's answer to the tab bar: an instance (TabTag)Z reading a TabTag's id to compare with the Video tab's. */
 internal fun isReelsTabBarAnswer(method: Method): Boolean =
     !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
-        method.parameterTypes.map(CharSequence::toString) == listOf(TAB_TAG) && barsTabRead(method) != null
+        method.parameterTypes.map(CharSequence::toString) == listOf(TAB_TAG) && barsTabRead(method.readOnly()) != null
 
 /**
  * Everything [hookLightReelsTabBars] changes, found before anything changes: the tab bar colour
@@ -311,6 +313,7 @@ internal class LightReelsSites(
     val statusBarType: String,
     val otherTabs: MethodReference,
     val reelsBars: Method,
+    val tabInterface: String,
     val darkReads: List<DarkBarRead>,
 )
 
@@ -375,7 +378,7 @@ internal fun lightReelsSites(): LightReelsSites? {
     }
     // Last, so a build missing the rest never matches the fingerprint.
     if (DarkModeFingerprint.methodOrNull == null) return skipLight("Facebook's dark mode answer isn't in this build")
-    return LightReelsSites(picker, reelsTabBar, reelsTabBarRead, chromeBars, chromeRead, statusBarType, otherTabs, reelsBars, darkReads)
+    return LightReelsSites(picker, reelsTabBar, reelsTabBarRead, chromeBars, chromeRead, statusBarType, otherTabs, reelsBars, tabInterface, darkReads)
 }
 
 /** Has the id [method] reads at [read] go through [extensionMethod] (a (J)J) before the comparison. */
@@ -431,7 +434,13 @@ internal fun hookLightReelsTabBars() {
     // The Video tab's dark status bar and top bar.
     sites.darkReads.groupBy { it.method }.forEach { (method, reads) ->
         val target = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
-        reads.sortedByDescending { it.resultIndex }.forEach { site ->
+        // Building the editable body can remove unused switch payloads. Locate the same
+        // answer again before inserting, so every index belongs to the body being changed.
+        checkNotNull(target.implementation)
+        val answer = reads.first().name
+        val current = darkBarReads(target, sites.tabInterface).filter { it.name == answer }
+        check(current.size == reads.size) { "The dark bar reads changed before the hook" }
+        current.sortedByDescending { it.resultIndex }.forEach { site ->
             target.addInstructions(
                 site.resultIndex + 1,
                 """

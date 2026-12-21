@@ -19,6 +19,7 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -88,7 +89,9 @@ internal class ProfileReelsSites(
 )
 
 private fun holdsPlayCountKey(method: Method): Boolean =
-    method.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == PLAY_COUNT_KEY } == true
+    method.readOnly().implementation?.instructions?.any {
+        (it as? NarrowLiteralInstruction)?.narrowLiteral == PLAY_COUNT_KEY
+    } == true
 
 /**
  * Whether [method] reads a play count: a static (one argument) method answering an Integer, or from

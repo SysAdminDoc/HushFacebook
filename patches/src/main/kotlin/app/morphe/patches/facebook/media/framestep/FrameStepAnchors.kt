@@ -9,6 +9,7 @@ import app.morphe.patches.facebook.media.taptoplay.MOTION_EVENT
 import app.morphe.patches.facebook.media.taptoplay.calls
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.reels.hold.playerCallees
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -86,7 +87,7 @@ private fun Method.code() = implementation?.instructions?.toList().orEmpty()
  */
 internal fun smallSeekChecks(owner: ClassDef, safeSeek: Method): List<Method> = owner.methods.filter {
     val arguments = if (it.isStatic()) listOf(owner.type, INTEGER, "I") else listOf(INTEGER, "I")
-    it.returnType == "Z" && it.parameters() == arguments && it.implementation != null && calls(safeSeek, it)
+    it.returnType == "Z" && it.parameters() == arguments && it.readOnly().implementation != null && calls(safeSeek.readOnly(), it)
 }
 
 /** [owner]'s attaches: static methods holding [GROOT_ATTACH]. */
@@ -100,7 +101,7 @@ internal fun grootAttaches(owner: ClassDef): List<Method> = owner.methods.filter
  * to, so the attach's own body and the [owner] methods it calls directly are both read.
  */
 internal fun playerViewFields(owner: ClassDef, attach: Method): List<FieldReference> = (listOf(attach) + playerCallees(owner, attach))
-    .flatMap { it.code() }
+    .flatMap { it.readOnly().code() }
     .filter { it.opcode == Opcode.IPUT_OBJECT }
     .mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }
     .filter { it.definingClass == owner.type && it.type == VIEW_GROUP }
@@ -114,6 +115,7 @@ internal fun playerViewFields(owner: ClassDef, attach: Method): List<FieldRefere
  */
 internal fun touchListenerCandidates(view: ClassDef): List<String> = view.methods
     .filter { it.name == "<init>" }
+    .map { it.readOnly() }
     .filter { constructor ->
         constructor.code().any {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { call ->

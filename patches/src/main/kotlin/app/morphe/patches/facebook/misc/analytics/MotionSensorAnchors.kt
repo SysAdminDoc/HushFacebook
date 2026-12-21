@@ -11,6 +11,7 @@ import app.morphe.patches.facebook.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.facebook.misc.settings.sendToStandIn
 import app.morphe.patches.facebook.shared.redexOriginalName
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -132,8 +133,12 @@ internal fun markHeld(types: Collection<String>) {
     }
 }
 
+private fun registersSensorListener(method: Method): Boolean =
+    method.implementation?.instructions?.any { it.registerCall() != null } == true
+
 /** Sends each of this method's registerListener calls to MotionSensors. Answers how many it sent. */
 internal fun MutableMethod.rerouteSensorRegistrations(): Int {
+    if (!registersSensorListener(readOnly())) return 0
     val sites = (implementation ?: return 0).instructions.withIndex().mapNotNull { (index, instruction) ->
         instruction.registerCall()?.let { index to it }
     }
@@ -147,9 +152,7 @@ internal fun sensorRegistrationCallers(): List<String> {
     // A registerListener call names the manager.
     classDefForEachReferencing(types = listOf(SENSOR_MANAGER)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEachReferencing
-        if (classDef.methods.any { method -> method.implementation?.instructions?.any { it.registerCall() != null } == true }) {
-            callers += classDef.type
-        }
+        if (classDef.methods.any(::registersSensorListener)) callers += classDef.type
     }
     return callers
 }

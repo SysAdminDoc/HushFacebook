@@ -23,6 +23,7 @@ import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findFreeRegister
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.forScan
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -188,7 +189,7 @@ internal fun postPhotoSite(builder: Method): PostPhotoSite {
     // The size: what the builder's actor size setter copies from the model's sizeDip.
     val sizes = code.filter { it.opcode == Opcode.INVOKE_VIRTUAL && it.method().parameterTypes.size == 1 }.mapNotNull { call ->
         val reference = call.method()
-        val setter = classDefByOrNull(reference.definingClass)?.methods?.singleOrNull {
+        val setter = classDefByOrNull(reference.definingClass)?.forScan()?.methods?.singleOrNull {
             it.name == reference.name && it.parameterTypes.map(CharSequence::toString) == reference.parameterTypes.map(CharSequence::toString)
         } ?: return@mapNotNull null
         val body = setter.code()
@@ -211,7 +212,7 @@ internal fun postPhotoSite(builder: Method): PostPhotoSite {
 
     // The ring's size override: read in the builder's own class and copied over the size.
     val builderClass = classOf(size.definingClass, "the profile photo builder")
-    val overrides = builderClass.methods.flatMap { method ->
+    val overrides = builderClass.forScan().methods.flatMap { method ->
         val body = method.code()
         body.indices.mapNotNull { index ->
             if (index < 6 || body[index].opcode != Opcode.IPUT || !body[index].field().same(size)) return@mapNotNull null
@@ -230,7 +231,7 @@ internal fun postPhotoSite(builder: Method): PostPhotoSite {
 
     // The ring's constructor, each parameter put straight into a field of its own.
     val ringClass = classOf(ring.type, "the photo's ring model")
-    val constructors = ringClass.methods.filter { it.name == "<init>" && !AccessFlags.STATIC.isSet(it.accessFlags) }.mapNotNull { init ->
+    val constructors = ringClass.forScan().methods.filter { it.name == "<init>" && !AccessFlags.STATIC.isSet(it.accessFlags) }.mapNotNull { init ->
         val body = init.code()
         val fields = init.parameterTypes.indices.map { index ->
             if (init.parameterTypes[index].toString().let { !it.startsWith("L") && !it.startsWith("[") }) return@mapNotNull null

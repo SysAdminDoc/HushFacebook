@@ -28,6 +28,7 @@ import app.morphe.patches.facebook.media.progressbar.scrubberSeekBar
 import app.morphe.patches.facebook.misc.screenshots.ADD_FLAGS
 import app.morphe.patches.facebook.misc.screenshots.WINDOW
 import app.morphe.patches.facebook.misc.screenshots.allowScreenshots
+import app.morphe.patches.facebook.media.framestep.touchListenerCandidates
 import app.morphe.patches.facebook.media.hdr.OWN_SET_COLOR_MODE
 import app.morphe.patches.facebook.media.hdr.OWN_SURFACE_BUILT
 import app.morphe.patches.facebook.media.hdr.SET_COLOR_MODE
@@ -41,14 +42,22 @@ import app.morphe.patches.facebook.misc.appicons.routeComponentCalls
 import app.morphe.patches.facebook.misc.haptics.PERFORM
 import app.morphe.patches.facebook.misc.haptics.VIEW
 import app.morphe.patches.facebook.misc.haptics.turnOffHaptics
+import app.morphe.patches.facebook.navigation.bottomtabbar.TAB_TAG
+import app.morphe.patches.facebook.navigation.bottomtabbar.darkBarReads
+import app.morphe.patches.facebook.navigation.bottomtabbar.isReelsTabBarAnswer
 import app.morphe.patches.facebook.navigation.bottomtabbar.isSearchTabBuilder
 import app.morphe.patches.facebook.reels.callsBuilder
+import app.morphe.patches.facebook.reels.hold.isHoldNuxCheck
+import app.morphe.patches.facebook.reels.hold.madeTypes
+import app.morphe.patches.facebook.reels.hold.playerCallees
+import app.morphe.patches.facebook.reels.hold.stateUpdateMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
@@ -189,6 +198,62 @@ class ReadOnlyMethodsTest {
         val method = MutableMethod(stock)
         assertEquals(emptyList<Int>(), method.darkBranchLiterals("Lapp/Theme;->dark()Z"))
         assertEquals(false, bodyIsBuilt(method))
+    }
+
+    @Test
+    fun `checking for controls in the player reads only its direct calls`() {
+        val player = MutableClass(
+            ImmutableClassDef(stock.definingClass, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
+                listOf(stock, ImmutableMethod.of(staticListBuilder()))),
+        )
+        val caller = player.methods.single { it.name == stock.name }
+        val other = player.methods.single { it.name == "list" }
+        assertEquals(0, playerCallees(player, caller).size)
+        assertEquals(false, bodyIsBuilt(other))
+        caller.addInstruction(1, "invoke-static {}, Lapp/Host;->list()Lcom/google/common/collect/ImmutableList;")
+        assertEquals(other, playerCallees(player, caller).single())
+    }
+
+    @Test
+    fun `looking for a dark tab bar does not copy unrelated methods`() {
+        val method = MutableMethod(stock)
+        assertEquals(0, darkBarReads(method, "Lapp/Tab;").size)
+        assertEquals(false, bodyIsBuilt(method))
+    }
+
+    @Test
+    fun `a tab answer without a paint branch or video id needs no editable body`() {
+        val original = MutableMethod(stock)
+        original.addInstruction(0, "invoke-interface { v1 }, Lapp/Tab;->visible()Z")
+        original.addInstruction(1, "move-result v0")
+        val caller = MutableMethod(ImmutableMethod.of(original))
+        assertEquals(0, darkBarReads(caller, "Lapp/Tab;").size)
+        assertEquals(false, bodyIsBuilt(caller))
+
+        val answer = MutableMethod(
+            ImmutableMethod(stock.definingClass, "visible", listOf(ImmutableMethodParameter(TAB_TAG, null, null)),
+                "Z", AccessFlags.PUBLIC.value, null, null,
+                ImmutableMethodImplementation(2, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+                    ImmutableInstruction11x(Opcode.RETURN, 0)), null, null)),
+        )
+        assertEquals(false, isReelsTabBarAnswer(answer))
+        assertEquals(false, bodyIsBuilt(answer))
+    }
+
+    @Test
+    fun `scanning a player constructor for state and touch callbacks leaves it alone`() {
+        val init = ImmutableMethod(stock.definingClass, "<init>", emptyList(), "V", AccessFlags.PUBLIC.value, null, null,
+            stock.implementation)
+        val holder = MutableClass(
+            ImmutableClassDef(stock.definingClass, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(init)),
+        )
+        val ctor = holder.methods.single()
+        assertEquals(emptyList<String>(), touchListenerCandidates(holder))
+        assertEquals(false, bodyIsBuilt(ctor))
+        assertEquals(false, isHoldNuxCheck(ctor))
+        assertEquals(null, stateUpdateMethod(holder, "Lapp/Update;"))
+        assertEquals(emptySet<String>(), madeTypes(holder))
+        assertEquals(false, bodyIsBuilt(ctor))
     }
 
     @Test

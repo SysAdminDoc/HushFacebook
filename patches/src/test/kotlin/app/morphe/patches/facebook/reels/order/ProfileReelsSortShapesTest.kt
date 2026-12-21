@@ -5,10 +5,12 @@
 package app.morphe.patches.facebook.reels.order
 
 import app.morphe.PatchContexts
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.comments.summaries.descriptor
+import app.morphe.util.bodyIsBuilt
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -18,6 +20,8 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -46,6 +50,30 @@ class ProfileReelsSortShapesTest {
             move-result-object v0
             return-object v0
         """.trimIndent())
+    }
+
+    @Test
+    fun `play count scans leave unrelated readers and getters alone and see earlier edits`() {
+        val body = ImmutableMethodImplementation(
+            2, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0)), null, null,
+        )
+        val getter = MutableMethod(
+            ImmutableMethod(count.holder, "plays", emptyList(), "I", AccessFlags.PUBLIC.value, null, null, body),
+        )
+        val reader = MutableMethod(
+            ImmutableMethod(
+                count.holder, "read", listOf(ImmutableMethodParameter("Lfixture/Tree;", null, null)), "I",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, body,
+            ),
+        )
+        assertEquals(false, isPlayCountGetter(getter))
+        assertEquals(false, isPlayCountReader(reader))
+        val methods = listOf(getter, reader)
+        for (method in methods) {
+            assertEquals(method.name, false, bodyIsBuilt(method))
+            method.addInstruction(1, "const v0, $PLAY_COUNT_KEY")
+        }
+        assertEquals(count.names, playCount(methods).names)
     }
 
     @Test
