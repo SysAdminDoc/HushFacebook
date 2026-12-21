@@ -670,7 +670,9 @@ val keepProgressBarPatch = patch(
         mutableClassDefBy(hider.type).methods.single { it.sameAs(hiderRun) }.noTimerWhileKept()
         mutableClassDefBy(barType).methods.single { it.sameAs(touch) }.takesTapsToSeek()
         mutableClassDefBy(seek.definingClass).methods.single { it.sameAs(seek) }.requestsExactTap()
-        mutableClassDefBy(release.method.definingClass).methods.single { it.sameAs(release.method) }.apply {
+        val listener = mutableClassDefBy(release.method.definingClass)
+        listener.methods.single { it.name == "onProgressChanged" }.releaseOnly(release, liveCheck)
+        listener.methods.single { it.sameAs(release.method) }.apply {
             reportsBarRelease(release)
             reportsScrubberSeek(seekRequest)
         }
@@ -4456,6 +4458,52 @@ internal fun barTouch(bar: ClassDef): Method =
     bar.methods.singleOrNull {
         "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == ON_TOUCH && it.implementation != null
     } ?: refuse("${bar.type} has no $ON_TOUCH of its own")
+
+/**
+ * The bar previews the dragged frame separately from two paths that also seek the player.
+ * Guard only the latter calls. The listener clears the same controller's player on release.
+ */
+internal fun MutableMethod.releaseOnly(release: BarRelease, check: LiveSeekCheck) {
+    val code = implementation!!.instructions.toList()
+    val calls = code.indices.filter { i ->
+        if (i == 0 || code[i].opcode != Opcode.INVOKE_VIRTUAL || code[i - 1].opcode != Opcode.IGET_OBJECT) return@filter false
+        val target = (code[i] as ReferenceInstruction).reference as MethodReference
+        val field = (code[i - 1] as ReferenceInstruction).reference as FieldReference
+        target.returnType == "V" && target.parameterTypes.singleOrNull()?.toString() == "I" &&
+            field.definingClass == definingClass && field.type == target.definingClass &&
+            (code[i - 1] as TwoRegisterInstruction).registerA == (code[i] as FiveRegisterInstruction).registerC
+    }
+    if (calls.size != 2 || calls.map { code[it].reference() }.distinct().size != 1 ||
+        calls.map { code[it - 1].reference() }.distinct().size != 1) refuse("$definingClass: cannot identify both drag seeks")
+    val controller = ((code[calls.first()] as ReferenceInstruction).reference as MethodReference).definingClass
+    val body = release.method.implementation!!.instructions.toList()
+    val player = body.mapNotNull { op ->
+        if (op.opcode != Opcode.IGET_OBJECT) return@mapNotNull null
+        val field = (op as ReferenceInstruction).reference as FieldReference
+        field.takeIf { it.definingClass == controller && it.type == check.live.definingClass }
+    }.distinct().singleOrNull() ?: refuse("$controller: no unique player read on release")
+    if (body.none { it.opcode == Opcode.IPUT_OBJECT && it.reference() == player.toString() }) {
+        refuse("$controller: the bar no longer releases its player")
+    }
+    for (at in calls.reversed()) {
+        val owner = (code[at] as FiveRegisterInstruction).registerC
+        val flag = freeLocalsAt(PATCH, at, 1, targets = listOf(at + 1), parameters = true).single()
+        addInstructions(
+            at,
+            """
+                iget-object v$flag, v$owner, $player
+                if-eqz v$flag, :stock
+                invoke-virtual { v$flag }, ${check.live}
+                move-result v$flag
+                invoke-static { v$flag }, $PROGRESS_BAR->seekOnRelease(Z)Z
+                move-result v$flag
+                if-nez v$flag, :preview
+            """,
+            ExternalLabel("stock", getInstruction(at)),
+            ExternalLabel("preview", getInstruction(at + 1)),
+        )
+    }
+}
 
 /** The scrubber's own bar listener's release, and the field it holds the scrubber in. */
 internal class BarRelease(val method: Method, val scrubber: String)

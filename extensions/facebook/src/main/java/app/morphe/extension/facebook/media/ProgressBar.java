@@ -682,6 +682,17 @@ public final class ProgressBar {
     private ProgressBar() {
     }
 
+    /** While dragging, let the scrubber update the preview and send only its final player seek.
+     * Repeated seeks can leave the loading timer waiting for playback after it already resumed. */
+    public static boolean seekOnRelease(boolean live) {
+        try {
+            return !live && Utils.settingsReady() && !HushfacebookPause.isPaused() && Settings.KEEP_PROGRESS_BAR.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "seek while dragging", failure);
+            return false;
+        }
+    }
+
     /**
      * The hook, first thing in the Reels viewer's method that shrinks its progress bar. True makes
      * the bar full size instead; false lets Facebook shrink it.

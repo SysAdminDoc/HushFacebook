@@ -433,6 +433,19 @@ public class ProgressBarTest {
         assertTrue("the kept answer wasn't counted once: " + line, line != null && line.contains(ProgressBar.BORROWED_VIDEO + " 1"));
     }
 
+    @Test
+    public void onlyTheKeptBarOnAnOrdinaryReelWaitsForReleaseToSeek() {
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        assertFalse(ProgressBar.seekOnRelease(false));
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        assertTrue(ProgressBar.seekOnRelease(false));
+        assertFalse("live offset and rewind still belong to the player", ProgressBar.seekOnRelease(true));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(ProgressBar.seekOnRelease(false));
+        PauseForTests.resume();
+        assertTrue(ProgressBar.seekOnRelease(false));
+    }
+
     /**
      * A bar drawn on video data lent from another player gets a key of its own, and the one drawn
      * on the viewer's own data next keeps Facebook's, so Litho mounts it afresh on the viewer's

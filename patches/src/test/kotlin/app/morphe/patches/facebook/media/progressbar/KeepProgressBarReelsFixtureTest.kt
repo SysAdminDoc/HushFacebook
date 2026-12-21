@@ -1684,6 +1684,54 @@ class KeepProgressBarReelsFixtureTest {
      * extension first thing, with the scrubber and the bar, so it can run the update again.
      */
     @Test
+    fun `dragging a kept reel skips interim player seeks but keeps the preview and release`() = bundles { bundle ->
+        val base = scrubber(bundle).progress.base
+        val listeners = mutableListOf<ClassDef>()
+        val request = seekRequestOf(bundle)
+        val checks = mutableListOf<LiveSeekCheck>()
+        FixtureDex.forEach(bundle) { dex ->
+            dex.classes.filterTo(listeners) { SEEK_BAR_LISTENER in it.interfaces }
+            if (dex.stringSection.any { it == request.type }) {
+                for (clazz in dex.classes) {
+                    if (!clazz.type.startsWith(EXTENSION_CLASSES)) checks += liveSeekChecks(clazz, request)
+                }
+            }
+        }
+        val check = checks.single()
+        val release = barRelease(listeners, base.type)
+        val listener = listeners.single { it.type == release.method.definingClass }
+        val context = PatchContexts.of(listOf(listener))
+        val patched = context.mutableClassDefBy(listener.type)
+        val progress = patched.methods.single { it.name == "onProgressChanged" }
+        val old = progress.code()
+        val originalRelease = release.method.code()
+        progress.releaseOnly(release, check)
+        val now = progress.code()
+        val hook = "$PROGRESS_BAR->seekOnRelease(Z)Z"
+        val calls = now.indices.filter { now[it].reference() == hook }
+        assertEquals("${bundle.name}: both routes still seek while dragging", 2, calls.size)
+        for (at in calls) {
+            assertEquals(check.live.toString(), now[at - 2].reference())
+            assertEquals(Opcode.MOVE_RESULT, now[at - 1].opcode)
+            assertEquals(Opcode.MOVE_RESULT, now[at + 1].opcode)
+            assertEquals(Opcode.IF_NEZ, now[at + 2].opcode)
+            val original = now[at + 3]
+            assertEquals(Opcode.INVOKE_VIRTUAL, original.opcode)
+            val to = (original as ReferenceInstruction).reference as MethodReference
+            assertTrue(to.definingClass.startsWith("LX/"))
+            assertEquals(listOf("I"), to.parameterTypes.map(CharSequence::toString))
+            assertEquals("V", to.returnType)
+            assertEquals(at + 4, (now[at + 2] as BuilderOffsetInstruction).target.location.index)
+            assertEquals(Opcode.IF_EQZ, now[at - 3].opcode)
+            assertEquals(at + 3, (now[at - 3] as BuilderOffsetInstruction).target.location.index)
+        }
+        val injected = calls.flatMap { (it - 4)..(it + 2) }.toSet()
+        assertEquals(old.map(::kind), now.filterIndexed { i, _ -> i !in injected }.map(::kind))
+        assertEquals(originalRelease.map(::kind), patched.methods.single { it.sameAs(release.method) }.code().map(::kind))
+        extensionHas(bundle.name, hook)
+    }
+
+    @Test
     fun `each declared build tells the extension when the bar is let go`() = bundles { bundle ->
         val name = bundle.name
         val base = scrubber(bundle).progress.base
