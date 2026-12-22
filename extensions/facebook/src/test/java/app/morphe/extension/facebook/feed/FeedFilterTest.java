@@ -299,6 +299,36 @@ public class FeedFilterTest {
     }
 
     /**
+     * #765: with only the four suggestion switches off and every other one as it starts, whatever
+     * Facebook recommends stays, however it's filed, while sponsored and promoted posts still go.
+     */
+    @Test
+    public void withTheFourSuggestionSwitchesOffEverythingFacebookRecommendsStays() {
+        Settings.HIDE_FEED_REELS.resetToDefault();
+        Settings.HIDE_STORIES_BETWEEN_POSTS.resetToDefault();
+        Settings.HIDE_SUGGESTED_POSTS.save(false);
+        Settings.HIDE_SUGGESTED_FOR_YOU.save(false);
+        Settings.HIDE_PEOPLE_YOU_MAY_KNOW.save(false);
+        Settings.HIDE_SUGGESTED_GROUPS.save(false);
+        StoryFlag.Accessor recommended = story -> FeedGuardForTests.recommendationContext(true);
+        for (Category category : Category.values()) {
+            if (category == Category.SPONSORED || category == Category.PROMOTION) {
+                assertTrue(category.name(), FeedFilter.hideEdge(category, new GraphQLStory(), true, true, recommended, false,
+                        GenAiLabel.PATCHED));
+                continue;
+            }
+            assertFalse("a recommended " + category + " post went", FeedFilter.hideEdge(category, new GraphQLStory(), true, true,
+                    recommended, false, GenAiLabel.PATCHED));
+            assertFalse(category + " people you may know went", FeedFilter.hideEdge(category, TypedFeedUnit.peopleYouMayKnow(), true, true));
+            assertFalse(category + " suggested pages went", FeedFilter.hideEdge(category, new GraphQLPagesYouMayLikeFeedUnit(), true, true));
+        }
+
+        Settings.HIDE_SUGGESTED_FOR_YOU.save(true);
+        assertTrue("the switch back on", FeedFilter.hideEdge(Category.ENGAGEMENT, new GraphQLStory(), true, true, recommended, false,
+                GenAiLabel.PATCHED));
+    }
+
+    /**
      * "People you may know" has no kept class, so it's found by the GraphQL type its
      * getTypeName() answers. The type of the row's own edges, and a unit with no type, stay.
      */
