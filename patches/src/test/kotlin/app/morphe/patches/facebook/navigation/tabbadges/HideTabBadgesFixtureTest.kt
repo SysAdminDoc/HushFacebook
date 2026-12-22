@@ -9,6 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.isStringTable
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.search.branchTarget
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -70,7 +71,10 @@ class HideTabBadgesFixtureTest {
                 assertEquals("$name: the launcher writers", families.sorted(), writers.map { badgerName(it) }.sortedBy { it })
 
                 val worker = FixtureDex.classesHolding(bundle, "cdn_sparkle_controller_build_failed").single()
-                val context = PatchContexts.of(writers + writerInterface + worker + ExtensionDex.classDef(SETTINGS_STATUS))
+                // 591's Android 9 worker asks a string table for "tab_bar".
+                val tables = FixtureDex.classesHolding(bundle, "tab_bar").filter { it.methods.any(::isStringTable) }
+                val context = PatchContexts.of((writers + writerInterface + worker + tables + ExtensionDex.classDef(SETTINGS_STATUS))
+                    .distinctBy { it.type })
                 hideTabBadgesPatch.execute(context)
 
                 // The animation has its own eligibility bit, independent of a tab's unread count.

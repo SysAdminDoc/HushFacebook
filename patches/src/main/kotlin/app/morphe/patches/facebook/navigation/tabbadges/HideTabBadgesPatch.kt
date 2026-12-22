@@ -14,6 +14,8 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.feed.namesString
+import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
@@ -109,10 +111,12 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  */
 private fun hookTabSparkles() {
     val marker = "cdn_sparkle_controller_build_failed"
+    // 591's Android 9 build asks a string table for "tab_bar"; the other two stay the worker's own.
+    val resolve: (MethodReference) -> Method? = { call -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
     val worker = classDefByStrings(marker, StringComparisonType.EQUALS).flatMap { owner ->
         owner.methods.filter {
             it.name == "run" && it.returnType == "V" && it.parameterTypes.isEmpty() &&
-                holdsString(it, marker) && holdsString(it, "tab_bar") && holdsString(it, "Failed to stagger animation")
+                holdsString(it, marker) && holdsString(it, "Failed to stagger animation") && namesString(it, "tab_bar", resolve)
         }
     }.singleOrNull() ?: refuse("expected one tab sparkle worker")
     val code = worker.implementation!!.instructions.toList()
