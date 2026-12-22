@@ -90,6 +90,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With `See-through bars` or `Rounded tab bar` on, the first reels after you open the Reels tab fill the screen again. Some came out short by the height of the tab bar, so the next reel showed under it, and the last one loaded could sit that much too low with the reel before it peeking in at the top.
 * `Hide post cards between reels` takes out a second kind of card too, the one that lines up posts from your groups on one topic. It has its own type in Facebook, so it stayed between the reels with the switch on.
 * `Tap to play` now holds the song on a photo or text post even when you touched the screen just before it scrolled in or opened the photo. Tap the post's sound button to hear it. Reports count the songs it held.
 * With `Tap to play` on, a video in a group or your feed no longer starts on its own right after you touch the screen, say to stop the scroll or open the group. A video whose link Facebook was still refreshing could start without asking too, and now it waits like the rest. Tap the video and it plays. (#715)

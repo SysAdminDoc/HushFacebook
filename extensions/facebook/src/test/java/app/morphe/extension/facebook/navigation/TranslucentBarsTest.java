@@ -337,6 +337,7 @@ public class TranslucentBarsTest {
         screen.bars.update();
         screen.layOut();
         assertEquals("left alone while it loads", 1440, market.getBottom());
+        assertTrue("a list in it isn't about to grow", TranslucentBars.LEFT_ALONE.contains(market));
 
         nextLook(screen);
         assertEquals("still left alone a second later", 1440, market.getBottom());
@@ -345,6 +346,7 @@ public class TranslucentBarsTest {
         ShadowLooper.idleMainLooper(TranslucentBars.LEFT_ALONE_MS, TimeUnit.MILLISECONDS);
         assertTrue("a frame is booked for the next try", shadowOf(screen.window).wasInvalidated());
         screen.bars.update();
+        assertFalse("it's about to again", TranslucentBars.LEFT_ALONE.contains(market));
         screen.layOut();
         assertEquals("under the tab bar again", 1600, market.getBottom());
 

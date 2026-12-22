@@ -972,6 +972,70 @@ public class TabBarScrollAwayTest {
     }
 
     @Test
+    public void aReelsRowMadeAsItsPageIsStretchedUnderTheTabBarGetsTheWholeList() throws Exception {
+        // S22, 589, See-through bars on and the tabs along the bottom: the Reels tab opened, its page
+        // was stretched 200 px under the bar, and 2 ms later, before that was laid out, a row was
+        // worked out from a list of 2041. That's Facebook's own row, so the 2241 kept was dropped
+        // as another tab's (#620) and the rows stayed 200 px short of the list.
+        ActivityController<FbMainTabActivity> main = Robolectric.buildActivity(FbMainTabActivity.class).create();
+        try {
+            screen = main.get();
+            FrameLayout root = new FrameLayout(screen);
+            FrameLayout holder = new FrameLayout(screen);
+            holder.setPadding(0, 0, 0, 60);
+            FrameLayout page = new FrameLayout(screen);
+            View list = new View(screen);
+            page.addView(list);
+            holder.addView(page);
+            root.addView(holder);
+            root.addView(new TabBarContainerLayout(screen), new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, 60, Gravity.BOTTOM));
+            screen.setContentView(root);
+            main.start().resume().visible();
+            shadowOf(Looper.getMainLooper()).idle();
+            screen.currentTab = new WatchTab();
+            TabBarScrollAway.mainScreenCreated(screen);
+            StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new WatchTab(), new NotificationsTab()), null);
+            ShimmerTitleTest.appVisible(list, true);
+            TabBarScrollAway.reelsList = new WeakReference<>(list);
+            TabBarScrollAway.topBarsLetGo();
+            int whole = holder.getHeight();
+            int row = whole - 60;
+            assertEquals("the page stops at the tab bar", row, list.getHeight());
+            assertEquals("solid bars: the list is as tall as it's laid out", row, TabBarScrollAway.reelsListHeight());
+
+            Settings.TRANSLUCENT_BARS.save(true);
+            assertEquals("a stretched list was seen before", whole, TabBarScrollAway.rowFor(row, -1, whole));
+            assertEquals("the page about to be stretched", whole, TabBarScrollAway.rowFor(row, -1, TabBarScrollAway.reelsListHeight()));
+
+            holder.setPadding(0, 0, 0, 0);
+            assertEquals("the gap is gone, the list not laid out again yet", row, list.getHeight());
+            assertEquals("the row for the list that's coming", whole, TabBarScrollAway.rowFor(row, -1, TabBarScrollAway.reelsListHeight()));
+            String line = statusLine();
+            assertFalse(line, line != null && line.contains(TabBarScrollAway.REEL_ROW_REFIT));
+
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("laid out under the bar", whole, list.getHeight());
+            assertEquals("no more room is coming", whole, TabBarScrollAway.reelsListHeight());
+
+            // A page Facebook keeps its gap on stops at the bar for good, and so do its rows.
+            holder.setPadding(0, 0, 0, 60);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("the gap's back", row, list.getHeight());
+            TranslucentBars.LEFT_ALONE.add(page);
+            assertEquals("a page left alone", row, TabBarScrollAway.reelsListHeight());
+            assertEquals("its rows end at the bar", row, TabBarScrollAway.rowFor(row, -1, TabBarScrollAway.reelsListHeight()));
+            TranslucentBars.LEFT_ALONE.clear();
+
+            Settings.HIDE_REELS_TAB_BAR.save(true);
+            assertEquals("the Reels tab bar hidden, no page is stretched", row, TabBarScrollAway.reelsListHeight());
+        } finally {
+            TranslucentBars.LEFT_ALONE.clear();
+            main.pause().stop().destroy();
+        }
+    }
+
+    @Test
     @Config(sdk = 35)
     public void theFirstStartAfterABarSwitchChangesFillsTheWindowBeforeTheListIsLaidOut() {
         // #503 on the S22 (Android 16, 2026-11-26): the first start after See-through bars went on,
