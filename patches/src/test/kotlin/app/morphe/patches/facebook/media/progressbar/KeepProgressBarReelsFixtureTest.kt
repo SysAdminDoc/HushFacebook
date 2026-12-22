@@ -1100,10 +1100,13 @@ class KeepProgressBarReelsFixtureTest {
         borrowsReelVideo(read, bar)
         assertUploadVideoId(where, context, render, media)
         assertWindowGate(where, context, parents, pip, render)
+        val defer = firstReelDefer(read)
+        assertNotNull("$where: expected first-reel defer store in scrubber render", defer)
+        val deferAdded = 2
         val owner = context.mutableClassDefBy(render.definingClass)
         val patched = owner.methods.single { it.sameAs(render) }.code()
         val reread = if (read.registryGetter == null) 0 else 2
-        assertEquals("$where gains three instructions", original.size + 3 + reread, patched.size)
+        assertEquals("$where gains five instructions", original.size + 3 + reread + deferAdded, patched.size)
         if (reread > 0) {
             assertEquals("$where: the registry isn't got again", read.registryGetter, patched[read.at + 1].reference())
             assertEquals("$where: from a static getter", Opcode.INVOKE_STATIC, patched[read.at + 1].opcode)
@@ -1111,7 +1114,14 @@ class KeepProgressBarReelsFixtureTest {
             assertEquals("$where: into the register the helper is handed", read.registry,
                 (patched[read.at + 2] as OneRegisterInstruction).registerA)
         }
-        val keyed = bar.at + 2 + reread
+        val deferred = defer!!.at + 2 + reread
+        assertEquals("$where: first-reel defer isn't handed to the extension", DEFER_FIRST_REEL_BAR, patched[deferred].reference())
+        assertEquals("$where: with the equals result register", defer.register, (patched[deferred] as FiveRegisterInstruction).registerC)
+        assertEquals("$where: and its answer kept in the same register", Opcode.MOVE_RESULT, patched[deferred + 1].opcode)
+        assertEquals("$where: in the same register", defer.register, (patched[deferred + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$where: right ahead of the flag store", Opcode.IPUT_BOOLEAN, patched[deferred + 2].opcode)
+        extensionHas(where, DEFER_FIRST_REEL_BAR)
+        val keyed = bar.at + 2 + reread + deferAdded
         assertEquals("$where: the bar isn't handed to the key helper", bar.helper(read), patched[keyed].reference())
         assertEquals("$where: as the register it's returned in", bar.register, (patched[keyed] as RegisterRangeInstruction).startRegister)
         assertEquals("$where: the bar's return moved", Opcode.RETURN_OBJECT, patched[keyed + 1].opcode)
@@ -1124,7 +1134,7 @@ class KeepProgressBarReelsFixtureTest {
         assertEquals("$where: in the read's register", read.own, (patched[asked + 1] as OneRegisterInstruction).registerA)
         assertEquals("$where: the render's own test moved", Opcode.IF_NEZ, patched[asked + 2].opcode)
         assertEquals("$where: Facebook's code stays", original.map { it.opcode },
-            patched.filterIndexed { at, _ -> at !in read.at + 1..asked + 1 && at != keyed }.map { it.opcode })
+            patched.filterIndexed { at, _ -> at !in read.at + 1..asked + 1 && at !in deferred..deferred + 1 && at != keyed }.map { it.opcode })
         // Only the built bar reaches the key helper. 588 also returns null through this return, by a jump that has to skip it.
         val patchedFlow = ControlFlow.of(owner.methods.single { it.sameAs(render) })
         assertEquals("$where: something other than the bar's constructor reaches the key helper", setOf(keyed - 1),

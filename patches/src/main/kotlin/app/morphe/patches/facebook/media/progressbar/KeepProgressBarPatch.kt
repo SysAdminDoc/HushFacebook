@@ -214,6 +214,9 @@ internal const val NEW_REELS_UNIT_SHOWN = ".onNewReelsUnitShown"
 
 /** The trace name of the Reels scrubber render's check for a missing video, a kept literal. */
 internal const val SCRUBBER_RENDER = "PersistentScrubberUtils.isAnySFVVideoDataNull"
+/** The video params map key the Reels scrubber render checks for position 0 (#575, #715), a kept literal. */
+internal const val REELS_VIEW_STATE_POSITION = "ReelsViewStatePosition"
+internal const val DEFER_FIRST_REEL_BAR = "$PROGRESS_BAR->deferFirstReelBar(Z)Z"
 internal const val IMMUTABLE_SET = "Lcom/google/common/collect/ImmutableSet;"
 internal const val BORROWS_VIDEO = "$PROGRESS_BAR->borrowsVideo(Ljava/lang/String;)Z"
 
@@ -2083,6 +2086,37 @@ internal fun reelBarReturn(read: ReelVideoRead, classDef: (String) -> ClassDef?)
         ?: refuse("expected the scrubber render to return one bar it made with the video data, found ${found.size}")
     if (bar.at <= read.at + 1) refuse("the scrubber render returns its bar before it reads the video data")
     return bar
+}
+
+/**
+ * Where the scrubber's render stores whether this reel is the first in the Reels tab ([at], the
+ * `iput-boolean` of [register] after `ImmutableMap.get("ReelsViewStatePosition").equals(0)`).
+ * Facebook uses that flag to defer rendering the scrubber on a cold start until a playback state
+ * event arrives, which can miss or stall past `MISSED_HAND_OVER_MS` (#575, #715).
+ */
+internal class FirstReelDefer(val at: Int, val register: Int)
+
+internal fun firstReelDefer(read: ReelVideoRead): FirstReelDefer? {
+    val code = read.method.code()
+    val positions = code.indices.filter { at ->
+        (code[at] as? ReferenceInstruction)?.reference?.let { it is StringReference && it.string == REELS_VIEW_STATE_POSITION } == true
+    }
+    if (positions.isEmpty()) return null
+    val pos = positions.singleOrNull()
+        ?: refuse("${read.method.definingClass}->${read.method.name} loads \"$REELS_VIEW_STATE_POSITION\" ${positions.size} times, expected one")
+    val equals = (pos + 1 until minOf(pos + 12, code.size)).firstOrNull { at ->
+        code[at].opcode == Opcode.INVOKE_VIRTUAL &&
+            ((code[at] as ReferenceInstruction).reference as? MethodReference)?.toString() == "Ljava/lang/Object;->equals(Ljava/lang/Object;)Z"
+    } ?: refuse("${read.method.definingClass}->${read.method.name} loads \"$REELS_VIEW_STATE_POSITION\" without Object.equals")
+    val move = code.getOrNull(equals + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction
+        ?: refuse("${read.method.definingClass}->${read.method.name} doesn't read the \"$REELS_VIEW_STATE_POSITION\" equals result")
+    val store = code.getOrNull(equals + 2)?.takeIf { it.opcode == Opcode.IPUT_BOOLEAN } as? TwoRegisterInstruction
+        ?: refuse("${read.method.definingClass}->${read.method.name} doesn't store the \"$REELS_VIEW_STATE_POSITION\" flag")
+    val reg = move.registerA
+    if (store.registerA != reg || reg > 15 || equals + 2 in branchTargets(code)) {
+        refuse("${read.method.definingClass}->${read.method.name} has an unexpected \"$REELS_VIEW_STATE_POSITION\" store at ${equals + 2}")
+    }
+    return FirstReelDefer(equals + 2, reg)
 }
 
 /** Whether [instruction] loads the int constant 0, which is also how dex loads null. */
@@ -4035,8 +4069,21 @@ internal fun borrowsReelVideo(read: ReelVideoRead, bar: ReelBarReturn) {
     val owner = mutableClassDefBy(read.method.definingClass)
     if (owner.methods.none { it.name == REEL_VIDEO_HELPER }) owner.methods.add(reelVideoHelper(read))
     if (owner.methods.none { it.name == REEL_KEY_HELPER }) owner.methods.add(reelKeyHelper(read, bar))
+    val defer = firstReelDefer(read)
+    if (defer != null && (defer.at <= read.at + 1 || defer.at >= bar.at)) {
+        refuse("${read.method.definingClass}->${read.method.name} stores \"$REELS_VIEW_STATE_POSITION\" outside read..return")
+    }
     val render = owner.methods.single { it.sameAs(read.method) }
     render.addInstructions(bar.at, "invoke-static/range { v${bar.register} .. v${bar.register} }, ${bar.helper(read)}")
+    if (defer != null) {
+        render.addInstructions(
+            defer.at,
+            """
+                invoke-static { v${defer.register} }, $DEFER_FIRST_REEL_BAR
+                move-result v${defer.register}
+            """,
+        )
+    }
     // 590: the registry's register holds a number by the read, so the registry is got again first.
     val registry = read.registryGetter?.let { getter ->
         """

@@ -259,8 +259,14 @@ public final class ProgressBar {
     /** Counted each time a hand-over the registry had no scrubber for runs again once a scrubber has loaded. */
     static final String HAND_OVER_AGAIN = "Reel bar handed over again after a scrubber's load";
 
-    /** How long a hand-over with no scrubber waits for one to load. The S22 saw 3 to 210 ms. */
-    static final long MISSED_HAND_OVER_MS = 1000;
+    /**
+     * How long a hand-over with no scrubber waits for one to load. The S22 saw 3 to 210 ms on warm
+     * hand-overs, and 1,184 to 1,338 ms on a cold Reels tab visit (#575, #715).
+     */
+    static final long MISSED_HAND_OVER_MS = 2500;
+
+    /** Counted each time the scrubber skips Facebook's cold-start first-reel defer (#575, #715). */
+    static final String FIRST_REEL_SHOWN = "First reel bar shown without waiting for playback";
 
     /** Counted each time the registry stops short of a hand-over because the reel's player isn't made yet. */
     static final String REGISTRY_NO_PLAYER = "Reel bar hand-over stopped by Facebook's registry for a reel with no player yet";
@@ -2386,6 +2392,19 @@ public final class ProgressBar {
     public static boolean borrowsVideo(@Nullable String video) {
         if (video == null || video.isEmpty()) return false;
         return keeps("reel scrubber video from another player", BORROWED_VIDEO);
+    }
+
+    /**
+     * Whether the Reels scrubber's render treats this reel as the cold-start first reel whose bar
+     * Facebook defers until playback transitions (#575, #715). Facebook initializes the scrubber
+     * hidden when {@code ReelsViewStatePosition == 0} and playback is still uninitialized or
+     * attempting to play, waiting for an event bus subscription that can miss on a cold start
+     * (leaving no bar) or delay the bar past {@link #MISSED_HAND_OVER_MS}. While Keep the progress
+     * bar is on, returning false renders the scrubber right away.
+     */
+    public static boolean deferFirstReelBar(boolean isFirst) {
+        if (!isFirst) return false;
+        return !keeps("first reel scrubber", FIRST_REEL_SHOWN);
     }
 
     /**

@@ -1511,7 +1511,8 @@ public class PausedHooksTest {
                 ProgressBar::liftsFooter, PausedHooksTest::givesAPlayingCaptionRoom, ProgressBar::noFadedBar,
                 PausedHooksTest::holdsATapOnTheBar,
                 PausedHooksTest::startsTheNextReelOver, PausedHooksTest::givesAThinBarTheKeptLook,
-                PausedHooksTest::letsALiveSeekThrough, ProgressBarForTests::rewindsForTheBarsSeek));
+                PausedHooksTest::letsALiveSeekThrough, ProgressBarForTests::rewindsForTheBarsSeek,
+                () -> !ProgressBar.deferFirstReelBar(true)));
         // A tab asked for shows without its slide.
         probes.put(PatchFamily.SCREEN_TRANSITIONS, Arrays.asList(
                 () -> !ScreenTransitionsForTests.slides(), ScreenTransitionsForTests::blackPhotoBackground));

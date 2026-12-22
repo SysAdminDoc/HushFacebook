@@ -1315,6 +1315,24 @@ public class ProgressBarTest {
         assertEquals("the newer miss was dropped with the older", 1, registry.handOvers.size());
     }
 
+    @Test
+    public void theFirstReelDoesNotDeferItsBarWhileKept() {
+        assertTrue("off, Facebook defers the first reel", ProgressBar.deferFirstReelBar(true));
+        assertFalse("later reels never defer", ProgressBar.deferFirstReelBar(false));
+
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        assertFalse("kept, the first reel renders its bar right away", ProgressBar.deferFirstReelBar(true));
+        assertFalse("later reels stay false and are not counted", ProgressBar.deferFirstReelBar(false));
+        assertTrue(statusLine(), statusLine().contains(ProgressBar.FIRST_REEL_SHOWN + " 1"));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertTrue("paused, Facebook defers again", ProgressBar.deferFirstReelBar(true));
+        PauseForTests.resume();
+
+        SettingsContextRule.withoutContext(() ->
+                assertTrue("cold before settings, Facebook defers", ProgressBar.deferFirstReelBar(true)));
+    }
+
     private static void asksHandOver() {
         ProgressBar.asksHandOver(HAND_OVER[0], HAND_OVER[1], HAND_OVER[2], HAND_OVER[3], HAND_OVER[4], HAND_OVER[5],
                 HAND_OVER[6], (Integer) HAND_OVER[7], (Integer) HAND_OVER[8]);
