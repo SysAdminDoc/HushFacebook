@@ -376,7 +376,16 @@ class SortGroupSearchResultsFixtureTest {
                     assertEquals("$name: the edge is the module's own field", module.type, rows.edge.definingClass)
                     assertTrue("$name: the extension can read the edge",
                         AccessFlags.PUBLIC.isSet(module.fields.single { it.name == rows.edge.name }.accessFlags))
-                    assertEquals("$name: the node answers the edge's results", rows.node.returnType, rows.results.definingClass)
+                    val results = rows.results
+                    if (results.constants.isEmpty()) {
+                        assertEquals("$name: the node answers the edge's results", rows.node.returnType, results.call.definingClass)
+                    } else {
+                        // The Android 9 converter reads them off the node's tree with two keys, the ones it loads itself.
+                        assertEquals("$name: the results are read off the node's tree, with its keys",
+                            listOf(reached.getValue(rows.node.returnType).superclass, "I", "I"), results.call.parameterTypes.map { it.toString() })
+                        assertEquals("$name: the read answers an edge", rows.edge.type, results.call.returnType)
+                        assertEquals("$name: two keys", 2, results.constants.filterIsInstance<Int>().distinct().size)
+                    }
                     assertEquals("$name: an item is an edge", rows.edge.type, rows.entity.definingClass)
                     assertEquals("$name: an item's entity is a node", rows.node.returnType, rows.entity.returnType)
                     assertEquals("$name: the row holder is built from the edge and its node",
@@ -420,7 +429,7 @@ class SortGroupSearchResultsFixtureTest {
                         listOf(smali(rows.edge), smali(rows.reader)) + tail, read)
                     val stubCalls = calls(line).map(::smali)
                     val route = listOf(
-                        rows.node, rows.results, rows.items, rows.entity, rows.typeName, rows.parent, rows.child, rows.lines,
+                        rows.node, rows.results.call, rows.items, rows.entity, rows.typeName, rows.parent, rows.child, rows.lines,
                         rows.lineList.call, rows.lineTree.call, rows.lineText,
                     ).map(::smali)
                     assertEquals("$name: the stub takes the converter's steps in order", route, stubCalls.filter { it in route })

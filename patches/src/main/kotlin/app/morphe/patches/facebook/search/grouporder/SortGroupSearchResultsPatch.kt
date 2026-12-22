@@ -73,7 +73,7 @@ private const val STRING = "Ljava/lang/String;"
 private const val CLASS = "Ljava/lang/Class;"
 private const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
 
-/** A call made with constants after its first argument: the call, and each constant (an Int, or a class type). */
+/** A call made with constants after its first argument, or with none: the call, and each constant (an Int, or a class type). */
 internal class ConstantCall(val call: MethodReference, val constants: List<Any>)
 
 /** How a build's group results show their lines: [GroupRows] up to 589, [EntityGroupRows] from 590 on. */
@@ -123,7 +123,8 @@ internal class WrappedResults(
 /**
  * How Facebook builds a group result's row from a search module, named here as on 589 arm64:
  * the module's [edge] (LX/0CyF's A02, an LX/01cL), the edge's [node] (A0r, an LX/0Cyf), the
- * node's [results] (A01) and their [items] (A1d), one item's [entity] (A0q) and its [typeName]; the
+ * node's [results] (A01, or on the Android 9 build the tree read it wraps, LX/01Bu's A0J with its
+ * two keys) and their [items] (A1d), one item's [entity] (A0q) and its [typeName]; the
  * row holder built with [parent] (LX/0D0V's `(01cL, Object, I)`) and the item's row made with
  * [child] (A00); and the row's lines: the lines holder the [reader] singleton (LX/119P's A00) answers
  * through [lines] (A02, an LX/0jLj), its list of lines ([lineList], read the way the reader's
@@ -134,7 +135,7 @@ internal class GroupRows(
     override val pages: SearchPages,
     val edge: FieldReference,
     val node: MethodReference,
-    val results: MethodReference,
+    val results: ConstantCall,
     val items: MethodReference,
     val entity: MethodReference,
     val typeName: MethodReference,
@@ -280,6 +281,10 @@ private fun constantBefore(code: List<Instruction>, index: Int, register: Int): 
     return null
 }
 
+/** Whether [type] is [parent] or one of its subclasses. */
+private fun inherits(type: String, parent: String): Boolean =
+    generateSequence(type) { classDefByOrNull(it)?.superclass }.any { it == parent }
+
 /** [code]'s call at [index] with the constants it hands after its first argument, which have to match its parameters. */
 private fun constantCall(code: List<Instruction>, index: Int, call: MethodReference, what: String): ConstantCall {
     val static = code[index].opcode == Opcode.INVOKE_STATIC || code[index].opcode == Opcode.INVOKE_STATIC_RANGE
@@ -302,9 +307,14 @@ private fun constantCall(code: List<Instruction>, index: Int, call: MethodRefere
 private class Walk(val method: Method) {
     val code = method.readOnly().implementation?.instructions?.toList().orEmpty()
 
-    fun <T : Any> next(after: Int, what: String, until: Int = code.size, pick: (Instruction) -> T?): Pair<Int, T> {
+    fun <T : Any> next(after: Int, what: String, until: Int = code.size, pick: (Instruction) -> T?): Pair<Int, T> =
+        nextOrNull(after, until, pick) ?: throw PatchException(
+            "$PATCH: ${method.definingClass}->${method.name} has no $what where it builds a search result's row",
+        )
+
+    fun <T : Any> nextOrNull(after: Int, until: Int = code.size, pick: (Instruction) -> T?): Pair<Int, T>? {
         for (at in after + 1 until until) pick(code[at])?.let { return at to it }
-        throw PatchException("$PATCH: ${method.definingClass}->${method.name} has no $what where it builds a search result's row")
+        return null
     }
 }
 
@@ -347,9 +357,17 @@ internal fun groupRows(): GroupRows {
         directCall(instruction)?.takeIf { it.name == "<init>" && parametersOf(it) == listOf(edgeType, OBJECT, "I") }
     }
     val holder = parent.definingClass
-    val (resultsAt, results) = walk.next(parentAt, "call asking the node for its results") { instruction ->
+    // 589's Android 9 build asks the node with the tree read its getter wraps, handing over the getter's two keys.
+    val (resultsAt, results) = walk.nextOrNull(parentAt) { instruction ->
         virtualCall(instruction)?.takeIf { it.definingClass == nodeType && it.parameterTypes.isEmpty() && it.returnType == edgeType }
-    }
+    }?.let { (at, call) -> at to ConstantCall(call, emptyList()) }
+        ?: walk.next(parentAt, "call asking the node for its results") { instruction ->
+            staticCall(instruction)?.takeIf {
+                val parameters = parametersOf(it)
+                parameters.size == 3 && parameters.drop(1) == listOf("I", "I") && it.returnType == edgeType &&
+                    inherits(nodeType, parameters.first())
+            }
+        }.let { (at, call) -> at to constantCall(walk.code, at, call, "the node's results") }
     val (itemsAt, items) = walk.next(resultsAt, "call asking the results for their items") { instruction ->
         virtualCall(instruction)?.takeIf { it.definingClass == edgeType && it.parameterTypes.isEmpty() && it.returnType == IMMUTABLE_LIST }
     }
@@ -421,7 +439,7 @@ internal fun groupRows(): GroupRows {
     requireReadable(edge, "the search module's edge", static = false)
     requireReadable(reader, "the lines reader", static = true)
     listOf(
-        node to "the module's node", results to "the node's results", items to "the results' items",
+        node to "the module's node", results.call to "the node's results", items to "the results' items",
         entity to "an item's entity", typeName to "an entity's type name", parent to "the row holder",
         child to "an item's row", lines to "a row's lines", list to "the lines holder's list",
         tree to "a line's words tree", lineText to "a line's words",
@@ -652,7 +670,12 @@ internal fun groupLineSmali(rows: GroupRows, tail: String): String {
         appendLine("invoke-virtual { v0 }, ${smali(rows.node)}")
         appendLine("move-result-object v1")
         appendLine("if-eqz v1, :none")
-        appendLine("invoke-virtual { v1 }, ${smali(rows.results)}")
+        if (rows.results.constants.isEmpty()) {
+            appendLine("invoke-virtual { v1 }, ${smali(rows.results.call)}")
+        } else {
+            append(constantsInto(rows.results, listOf("v2", "v3")))
+            appendLine("invoke-static { v1, v2, v3 }, ${smali(rows.results.call)}")
+        }
         appendLine("move-result-object v2")
         appendLine("if-eqz v2, :none")
         appendLine("invoke-virtual { v2 }, ${smali(rows.items)}")
