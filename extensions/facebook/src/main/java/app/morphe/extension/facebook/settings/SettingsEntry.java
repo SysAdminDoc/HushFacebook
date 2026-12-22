@@ -133,6 +133,8 @@ public final class SettingsEntry {
     private static volatile long requestedAt;
     /** The setting the pending request opens at, or null for the overview. */
     private static volatile String requestedSetting;
+    /** The setting the screen that's up was taken to, for opening it again over the next activity. */
+    private static volatile String shownSetting;
     /**
      * The page the next open lands on, or null for the first page. Set by a restart from the
      * restart row, kept while the screen is opened again over a later activity, and dropped
@@ -485,6 +487,7 @@ public final class SettingsEntry {
     static String takeRequestedSetting() {
         String key = requestedSetting;
         requestedSetting = null;
+        if (key != null) shownSetting = key;
         return key;
     }
 
@@ -1109,6 +1112,8 @@ public final class SettingsEntry {
             if (closedByUser) return;
             if (SystemClock.elapsedRealtime() - requestedAt > REQUEST_LIFETIME_MS) return;
             openPending = true;
+            // A recreated activity brings its own screen back, on the page the person left it on.
+            if (!activity.isChangingConfigurations()) requestedSetting = shownSetting;
             Logger.printInfo(() -> "Settings host " + activity.getClass().getSimpleName()
                     + " went away; opening again over the next screen");
             // Android resumes the next screen before it destroys the one it replaced, so that
@@ -1172,6 +1177,7 @@ public final class SettingsEntry {
                 return false;
             }
             closedByUser = false;
+            shownSetting = null;
             SettingsDialog dialog = SettingsDialog.onPage(requestedPage);
             opening.put(activity, new WeakReference<>(dialog));
             dialog.show(fragments, DIALOG_TAG);

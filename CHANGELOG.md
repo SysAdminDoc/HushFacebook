@@ -98,6 +98,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* A notification button that opens one setting takes you to that setting even while Facebook is still starting. It could leave you on the main settings page.
+* **Tooling:** With debug logging on, a Marketplace search now lists the names of the fields Facebook sent, never what was in them.
 * `Hide posts with words you choose` now checks every card of a post that has several links. Before, only a single link's card counted. It also checks the headline you see on a card when Facebook stores another title for it, such as the site's name (#255).
 * `Move the speaker above the three dots` keeps the speaker there after you turn Clean mode off. Facebook draws the reel again at that point, and the speaker could drop back under the three dots, where only a sliver of it took a tap. (#331)
 * With `See-through bars` or `Rounded tab bar` on, the first reels after you open the Reels tab fill the screen again. Some came out short by the height of the tab bar, so the next reel showed under it, and the last one loaded could sit that much too low with the reel before it peeking in at the top.

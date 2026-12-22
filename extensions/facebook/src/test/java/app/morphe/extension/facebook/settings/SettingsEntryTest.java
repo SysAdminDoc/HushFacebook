@@ -600,6 +600,43 @@ public class SettingsEntryTest {
         assertNull("the request was kept for the next screen", SettingsEntry.takeRequestedSetting());
     }
 
+    /**
+     * Facebook's launcher screen can hand over to the next one just after the settings opened over
+     * it, as it does signed out. The screen opened again over that one, but on the overview.
+     */
+    @Test public void aRequestForASettingKeepsItsRowOverTheNextScreen() {
+        PatchFamily.inBuildForTests = java.util.EnumSet.allOf(PatchFamily.class);
+        Intent asked = SettingsEntry.settingIntent(RuntimeEnvironment.getApplication(), Settings.DOWNLOAD_COMPATIBLE.key);
+        ActivityController<Activity> first = Robolectric.buildActivity(Activity.class, asked).create();
+        SettingsEntry.onActivityCreate(first.get());
+        first.start().resume();
+        ShadowLooper.idleMainLooper();
+        ActivityController<Activity> second = replace(first);
+        assertTrue("the next screen opened on the overview", pageOver(second.get()).navigation.isExpanded("Downloads"));
+        ActivityController<Activity> third = replace(second);
+        assertTrue("the row was lost at the second hand over", pageOver(third.get()).navigation.isExpanded("Downloads"));
+        assertNull("the request was kept for the next open", SettingsEntry.takeRequestedSetting());
+
+        // Closed and asked for again without a row, it opens on the overview as it always has.
+        SettingsEntry.onClosedByUser();
+        assertFalse(pageOver(replace(openedOverNewActivity()).get()).navigation.isExpanded("Downloads"));
+    }
+
+    /** Turning the phone brings the screen back where the person left it, not at the row asked for. */
+    @Test public void aTurnedPhoneKeepsThePageThePersonWentTo() {
+        PatchFamily.inBuildForTests = java.util.EnumSet.allOf(PatchFamily.class);
+        Intent asked = SettingsEntry.settingIntent(RuntimeEnvironment.getApplication(), Settings.DOWNLOAD_COMPATIBLE.key);
+        ActivityController<Activity> activity = Robolectric.buildActivity(Activity.class, asked).create();
+        SettingsEntry.onActivityCreate(activity.get());
+        activity.start().resume();
+        ShadowLooper.idleMainLooper();
+        pageOver(activity.get()).navigation.navigate("Playback");
+        activity.recreate();
+        ShadowLooper.idleMainLooper();
+        assertTrue(pageOver(activity.get()).navigation.isExpanded("Playback"));
+        assertFalse(pageOver(activity.get()).navigation.isExpanded("Downloads"));
+    }
+
     /** The break cover's Break settings button: the screen opens at Take breaks, not at the top. */
     @Test public void anOpenAtARowLandsOnIt() {
         PatchFamily.inBuildForTests = java.util.EnumSet.allOf(PatchFamily.class);
