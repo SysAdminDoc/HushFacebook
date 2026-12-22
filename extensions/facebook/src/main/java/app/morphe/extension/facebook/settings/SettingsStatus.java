@@ -482,6 +482,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean sensitiveCovers() {
+        return false;
+    }
+
     public static boolean autoTranslation() {
         return false;
     }

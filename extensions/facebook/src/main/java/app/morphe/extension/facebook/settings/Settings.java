@@ -5005,6 +5005,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_photo_carousel", FALSE);
 
     /**
+     * A photo or video Facebook covers with a warning someone can tap through shows right away
+     * ({@link app.morphe.extension.facebook.feed.SensitiveCovers}, #768). Age limits, fact checks and
+     * covers with no way past them stay. Off by default. A change shows on the posts drawn after it.
+     */
+    public static final BooleanSetting SKIP_SENSITIVE_COVERS =
+            new BooleanSetting("hushfacebook_skip_sensitive_covers", FALSE);
+
+    /**
      * The frame a post's photo, album or video sits in gets rounded corners
      * ({@link app.morphe.extension.facebook.feed.RoundedFeedMedia}, #690). Off by default. A change
      * shows on the posts drawn after it.

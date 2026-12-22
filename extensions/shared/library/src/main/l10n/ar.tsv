@@ -3001,3 +3001,7 @@ Facebook opens on a page with only stories. Back goes to Home.	يفتح فيسب
 # context: switch title; the stories row is the strip of stories at the top of Home
 Keep my place in the stories row	الاحتفاظ بمكاني في صف القصص
 The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	يبقى صف القصص في الرئيسية حيث تركته عندما تغلق قصة. النقر على الرئيسية أو السحب للأسفل للتحديث يعيدك إلى البداية كالمعتاد.
+# context: switch title; Facebook covers some photos and videos with a "Sensitive content" warning and a button, and this shows them without it
+Skip sensitive content covers	تخطي أغطية المحتوى الحساس
+# context: summary of that switch
+Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	الصور ومقاطع الفيديو التي يخفيها فيسبوك خلف تحذير تظهر فورًا دون أن تضغط على شيء. قد تبدأ مقاطع الفيديو وحدها. تبقى المنشورات المقيّدة بالعمر أو التي خضعت لتدقيق الحقائق مغطاة.

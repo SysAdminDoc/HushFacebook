@@ -293,6 +293,21 @@ final class FeedSketches {
         p.rect(43, top + 14, WIDTH, top + 26, 0, p.accent);
     }
 
+    /** A post's photo under a cover with an eye struck out and a button, then the photo itself. */
+    static void sensitiveCover(Phone p, boolean on) {
+        Post post = new Post(p);
+        if (on) post.photo = p.accent;
+        home(p, post);
+        if (on) return;
+        float top = FEED_TOP + 25.5f;
+        float middle = WIDTH / 2f;
+        p.ring(middle, top + 6.5f, 3.4f, 1, p.line);
+        p.circle(middle, top + 6.5f, 1.2f, p.line);
+        p.rect(middle - 6, top + 5.9f, middle + 6, top + 7.1f, 0.6f, p.line);
+        p.text(middle - 16, top + 13.5f, 32, p.line);
+        p.rect(middle - 12, top + 17, middle + 12, top + 23, 3, p.accent);
+    }
+
     /** A post's photo with square corners, then rounded. */
     static void roundedMedia(Phone p, boolean on) {
         Post post = new Post(p);

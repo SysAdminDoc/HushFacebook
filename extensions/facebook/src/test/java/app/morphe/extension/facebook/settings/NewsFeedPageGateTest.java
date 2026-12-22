@@ -53,6 +53,7 @@ public class NewsFeedPageGateTest {
         rows.put(PatchFamily.REEL_GESTURES, Settings.SELECT_POST_TEXT.key);
         rows.put(PatchFamily.WHO_SHARED, Settings.SEE_WHO_SHARED.key);
         rows.put(PatchFamily.PHOTO_CAROUSEL, Settings.PHOTO_CAROUSEL.key);
+        rows.put(PatchFamily.SENSITIVE_COVERS, Settings.SKIP_SENSITIVE_COVERS.key);
         for (Map.Entry<PatchFamily, String> row : rows.entrySet()) {
             PatchFamily.inBuildForTests = EnumSet.of(row.getKey());
             try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {

@@ -3909,3 +3909,7 @@ Facebook opens on a page with only stories. Back goes to Home.	Facebook이 스�
 # context: switch title; the stories row is the strip of stories at the top of Home
 Keep my place in the stories row	스토리 줄에서 보던 위치 유지
 The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	스토리를 닫아도 홈의 스토리 줄이 보던 위치에 그대로 있어요. 홈을 누르거나 아래로 당겨 새로고침하면 전처럼 맨 앞으로 돌아가요.
+# context: switch title; Facebook covers some photos and videos with a "Sensitive content" warning and a button, and this shows them without it
+Skip sensitive content covers	민감한 콘텐츠 가림막 건너뛰기
+# context: summary of that switch
+Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Facebook이 경고로 가린 사진과 동영상이 탭하지 않아도 바로 보여요. 동영상이 저절로 재생될 수 있어요. 연령 제한이나 팩트체크가 있는 게시물은 계속 가려져요.

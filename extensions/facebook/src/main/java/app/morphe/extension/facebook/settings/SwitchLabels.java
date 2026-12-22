@@ -113,6 +113,7 @@ final class SwitchLabels {
         if (setting == Settings.SEE_WHO_SHARED) return L10n.t("See who shared");
         if (setting == Settings.PHOTO_CAROUSEL) return L10n.t("Photo carousel");
         if (setting == Settings.ROUNDED_FEED_MEDIA) return L10n.t("Rounded feed photos and videos");
+        if (setting == Settings.SKIP_SENSITIVE_COVERS) return L10n.t("Skip sensitive content covers");
         if (setting == Settings.TURN_OFF_AUTO_TRANSLATION) return L10n.t("Turn off auto-translation");
         if (setting == Settings.HIDE_SEE_TRANSLATION) return L10n.t("Hide See translation on posts and comments");
         if (setting == Settings.TRANSLATE_EVERY_COMMENT) return L10n.t("Translate every comment");

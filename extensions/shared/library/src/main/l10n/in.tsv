@@ -3909,3 +3909,7 @@ Facebook opens on a page with only stories. Back goes to Home.	Facebook terbuka 
 # context: switch title; the stories row is the strip of stories at the top of Home
 Keep my place in the stories row	Pertahankan posisi saya di baris cerita
 The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	Baris cerita di Beranda tetap di posisi terakhir saat Anda menutup cerita. Mengetuk Beranda atau menarik ke bawah untuk memuat ulang tetap membawa Anda ke awal.
+# context: switch title; Facebook covers some photos and videos with a "Sensitive content" warning and a button, and this shows them without it
+Skip sensitive content covers	Lewati penutup konten sensitif
+# context: summary of that switch
+Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Foto dan video yang disembunyikan Facebook di balik peringatan langsung tampil, tanpa perlu mengetuk dulu. Video bisa mulai diputar sendiri. Postingan dengan batas usia atau pemeriksaan fakta tetap ditutup.

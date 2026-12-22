@@ -214,6 +214,7 @@ final class FeedPages {
                 || build.contains(PatchFamily.REEL_GESTURES)
                 || build.contains(PatchFamily.WHO_SHARED)
                 || build.contains(PatchFamily.PHOTO_CAROUSEL)
+                || build.contains(PatchFamily.SENSITIVE_COVERS)
                 || build.contains(PatchFamily.POST_MENU_ITEMS)
                 || build.contains(PatchFamily.DEFAULT_GROUP_ORDER)) {
             PreferenceCategory feed = category(screen, L10n.t("News feed"));
@@ -505,6 +506,13 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.ROUNDED_FEED_MEDIA,
                         L10n.t("Gives the photos and videos in posts rounded corners. A change shows on the posts "
                                 + "drawn after it.")));
+            }
+            if (build.contains(PatchFamily.SENSITIVE_COVERS)) {
+                // Asked as each post is drawn, so a change shows on the posts drawn after it (#768).
+                feed.addPreference(toggle(context, Settings.SKIP_SENSITIVE_COVERS,
+                        L10n.t("Photos and videos Facebook hides behind a content warning show right away, with "
+                                + "nothing to tap first. Videos can start playing by themselves. Posts with an age "
+                                + "limit or a fact check stay covered.")));
             }
             if (build.contains(PatchFamily.AUTO_TRANSLATION)) {
                 // Each post, comment and reel reads the answer as it's drawn, so a change shows on the next ones.

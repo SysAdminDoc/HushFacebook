@@ -3904,3 +3904,7 @@ Facebook opens on a page with only stories. Back goes to Home.	Facebook 会打�
 # context: switch title; the stories row is the strip of stories at the top of Home
 Keep my place in the stories row	保持我在快拍栏中的位置
 The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	关闭快拍后，主页的快拍栏会停在你离开时的位置。点按主页或下拉刷新仍会回到开头。
+# context: switch title; Facebook covers some photos and videos with a "Sensitive content" warning and a button, and this shows them without it
+Skip sensitive content covers	跳过敏感内容遮挡
+# context: summary of that switch
+Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Facebook 用警告遮住的照片和视频会直接显示，不用先点任何按钮。视频可能会自动播放。有年龄限制或事实核查的帖子仍会被遮住.

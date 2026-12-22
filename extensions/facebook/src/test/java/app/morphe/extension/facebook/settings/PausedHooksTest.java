@@ -105,6 +105,7 @@ import app.morphe.extension.facebook.feed.HomeBack;
 import app.morphe.extension.facebook.feed.PhotoCarousel;
 import app.morphe.extension.facebook.feed.PhotoUploadForTests;
 import app.morphe.extension.facebook.feed.RoundedFeedMediaForTests;
+import app.morphe.extension.facebook.feed.SensitiveCoversForTests;
 import app.morphe.extension.facebook.feed.ReturnRefresh;
 import app.morphe.extension.facebook.feed.FeedGuardForTests;
 import app.morphe.extension.facebook.feed.FullPostText;
@@ -729,6 +730,9 @@ public class PausedHooksTest {
         probes.put(PatchFamily.PHOTO_CAROUSEL, Arrays.asList(() -> PhotoCarousel.carousel(0),
                 () -> PhotoCarousel.skipLayout("com.facebook.feedplugins.attachments.album.PhotoLayoutFramePlugin"),
                 RoundedFeedMediaForTests::roundsAFrame));
+        // A graphic post with a Learn more button loses its cover, and its older flags don't bring it back.
+        probes.put(PatchFamily.SENSITIVE_COVERS, Arrays.asList(SensitiveCoversForTests::uncoversAPost,
+                SensitiveCoversForTests::ignoresItsFlags));
         // A post marked for automatic translation reads as one to translate on request, the reels
         // footer hears a caption can't be translated by itself, so it asks for nothing, a Reels
         // query asks the server for captions as written, an auto-translated comment reads as one

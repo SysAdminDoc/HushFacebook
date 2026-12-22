@@ -5601,6 +5601,53 @@
       "options": []
     },
     {
+      "name": "Skip sensitive content covers",
+      "description": "Shows photos and videos right away where Facebook puts a \"Sensitive content\" cover with a Learn more or See button over them. Age limits and fact checks keep their covers. Starts off. Turn it on in Hushfacebook settings > News feed.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "Hushfacebook settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.katana": [
+          "591.1.0.61.56",
+          "589.0.0.103.55"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook",
+          "packageName": "com.facebook.katana",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
+              "version": "589.0.0.103.55",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 707827137,
+                "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Skip silent parts",
       "description": "Plays videos, reels and stories past the silent stretches in their sound, so talks and how-tos get to the point sooner. Starts off. Turn it on in Hushfacebook settings > Video and audio. With Resume long videos patched too, a video's menu can keep the silent parts in that one video.",
       "category": "Playback",

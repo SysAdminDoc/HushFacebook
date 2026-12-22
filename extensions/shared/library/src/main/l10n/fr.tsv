@@ -3909,3 +3909,7 @@ Facebook opens on a page with only stories. Back goes to Home.	Facebook s'ouvre 
 # context: switch title; the stories row is the strip of stories at the top of Home
 Keep my place in the stories row	Garder ma place dans la rangée de stories
 The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	La rangée de stories de l'Accueil reste là où vous l'avez laissée quand vous fermez une story. Toucher Accueil ou tirer vers le bas pour actualiser ramène toujours au début.
+# context: switch title; Facebook covers some photos and videos with a "Sensitive content" warning and a button, and this shows them without it
+Skip sensitive content covers	Passer les écrans de contenu sensible
+# context: summary of that switch
+Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Les photos et vidéos que Facebook cache derrière un avertissement s'affichent tout de suite, sans rien toucher. Les vidéos peuvent se lancer toutes seules. Les publications avec une limite d'âge ou une vérification des faits restent masquées.

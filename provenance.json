@@ -479,6 +479,17 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/feed/SensitiveCovers.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/feed/sensitive/SensitiveCoverAnchors.kt",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/feed/sensitive/SkipSensitiveCoversPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook, for issue #768: Skip sensitive content covers. Every surface asks one class whether a post's media carries a warning. Its yes goes past the extension, which reads the warning's category, kind and buttons and answers no for the ones about how a post looks or sounds, when a button gets past them. The check that adds the older flags on the same media asks the extension first. The getters are found by the category text and the null checks Facebook's own code keeps beside them."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetItems.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetGroups.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetPeople.java",

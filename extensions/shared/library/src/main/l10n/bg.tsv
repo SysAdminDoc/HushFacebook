@@ -3909,3 +3909,7 @@ Facebook opens on a page with only stories. Back goes to Home.	Facebook се о�
 # context: switch title; the stories row is the strip of stories at the top of Home
 Keep my place in the stories row	Запази мястото ми в реда с истории
 The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	Редът с истории в „Начало“ остава там, където си го оставил, когато затвориш история. Докосването на „Начало“ или дърпането надолу за обновяване пак те връща в началото му.
+# context: switch title; Facebook covers some photos and videos with a "Sensitive content" warning and a button, and this shows them without it
+Skip sensitive content covers	Пропускане на екраните за деликатно съдържание
+# context: summary of that switch
+Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Снимките и видеата, които Facebook крие зад предупреждение, се показват веднага, без да докосваш нищо. Видеата може да тръгнат сами. Постовете с възрастова граница или проверка на фактите остават закрити.

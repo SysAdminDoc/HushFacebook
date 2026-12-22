@@ -197,6 +197,7 @@ public final class Sketches {
         toggle("hushfacebook_hide_see_translation", FeedSketches.hide((post, color) -> post.link = color));
         toggle("hushfacebook_photo_carousel", FeedSketches::photoCarousel);
         toggle("hushfacebook_rounded_feed_media", FeedSketches::roundedMedia);
+        toggle("hushfacebook_skip_sensitive_covers", FeedSketches::sensitiveCover);
         toggle("hushfacebook_frosted_post_menu", FeedSketches::frostedPostMenu);
         // Profiles.
         toggle("hushfacebook_hide_profile_notes", FeedSketches.hideOnProfile(0));

@@ -3795,3 +3795,7 @@ Facebook opens on a page with only stories. Back goes to Home.	O Facebook abre e
 # context: switch title; the stories row is the strip of stories at the top of Home
 Keep my place in the stories row	Manter meu lugar na fila de stories
 The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	A fila de stories da Página inicial fica onde você a deixou ao fechar um story. Tocar em Página inicial ou puxar para baixo para atualizar ainda leva você ao começo.
+# context: switch title; Facebook covers some photos and videos with a "Sensitive content" warning and a button, and this shows them without it
+Skip sensitive content covers	Pular os avisos de conteúdo sensível
+# context: summary of that switch
+Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Fotos e vídeos que o Facebook esconde atrás de um aviso aparecem na hora, sem precisar tocar em nada. Os vídeos podem começar sozinhos. Publicações com limite de idade ou checagem de fatos continuam cobertas.

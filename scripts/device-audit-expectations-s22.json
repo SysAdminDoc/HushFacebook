@@ -200,6 +200,7 @@
     "Share to Facebook chats",
     "Show View profile on Marketplace sellers",
     "Skip location prompts",
+    "Skip sensitive content covers",
     "Start on x86 devices",
     "Stop Story auto-advance",
     "Stop update prompts",
@@ -217,6 +218,7 @@
     "Photo carousel",
     "Pinch to zoom",
     "Remove the gap above Marketplace listings",
-    "Skip location prompts"
+    "Skip location prompts",
+    "Skip sensitive content covers"
   ]
 }
