@@ -439,6 +439,101 @@ public class LogoPressTest {
         assertNull(screen());
     }
 
+    /** Taps on the name in letters over Home, and on the button in letters at the far end. */
+    private int titleTaps;
+    private int farTaps;
+
+    /** A title bar as the patch leaves it: each touch goes past SettingsEntry before the bar hands it on. */
+    private static final class PatchedBar extends FrameLayout {
+        PatchedBar(Activity activity) {
+            super(activity);
+        }
+
+        @Override public boolean dispatchTouchEvent(MotionEvent event) {
+            SettingsEntry.titleBarTouched(this, event);
+            return super.dispatchTouchEvent(event);
+        }
+    }
+
+    private void put(FrameLayout bar, View view, int left, int width) {
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(width, 90);
+        at.leftMargin = left;
+        bar.addView(view, at);
+    }
+
+    /**
+     * Home's bar on an account that gets Facebook's name in letters instead of its logo (#691): a
+     * menu button, the name with a tap of Facebook's own, and Done at the far end.
+     */
+    private FrameLayout barWithATappableName() {
+        FrameLayout bar = new PatchedBar(feed.get());
+        View menu = new View(feed.get());
+        menu.setOnClickListener(v -> menuTaps++);
+        put(bar, menu, 0, 50);
+        FrameLayout nameTap = new FrameLayout(feed.get());
+        nameTap.setOnClickListener(v -> titleTaps++);
+        TextView name = new TextView(feed.get());
+        name.setText("facebook");
+        nameTap.addView(name, new FrameLayout.LayoutParams(100, 90));
+        put(bar, nameTap, 60, 120);
+        TextView done = new TextView(feed.get());
+        done.setText("Done");
+        done.setOnClickListener(v -> farTaps++);
+        put(bar, done, bar(feed) - 60, 60);
+        feed.get().setContentView(bar);
+        ShadowLooper.idleMainLooper();
+        SettingsEntry.watchTitleBar(bar);
+        return bar;
+    }
+
+    private static int bar(ActivityController<Activity> screen) {
+        return screen.get().getResources().getDisplayMetrics().widthPixels;
+    }
+
+    @Test public void aLongPressOnANameThatTakesTheTouchOpensTheScreenAndIsNoTap() {
+        FrameLayout bar = barWithATappableName();
+
+        pressAt(bar, 100, longPress());
+
+        assertNotNull("a long press on Facebook's name over Home didn't open the screen", screen());
+        assertEquals("letting go was a tap on the name too", 0, titleTaps);
+    }
+
+    @Test public void aTapOnTheNameStaysFacebooks() {
+        FrameLayout bar = barWithATappableName();
+
+        pressAt(bar, 100, 80);
+        ShadowLooper.idleMainLooper(longPress(), TimeUnit.MILLISECONDS);
+
+        assertEquals("the name lost its tap", 1, titleTaps);
+        assertNull("a tap on the name opened the screen", screen());
+    }
+
+    /** The bar's buttons, pictures and the ones in letters at the far end, are never timed. */
+    @Test public void aLongPressOnAButtonBesideTheNameOpensNothing() {
+        FrameLayout bar = barWithATappableName();
+
+        pressAt(bar, 20, longPress());
+        pressAt(bar, bar.getWidth() - 20, longPress());
+
+        assertEquals(1, menuTaps);
+        assertEquals(1, farTaps);
+        assertNull("a long press on a button opened the screen", screen());
+    }
+
+    /** Switched off, or on a name Facebook gave a long press of its own, the hold is Facebook's. */
+    @Test public void aNameIsFacebooksWithTheSwitchOffOrALongPressOfItsOwn() {
+        FrameLayout bar = barWithATappableName();
+        Settings.SETTINGS_LOGO_PRESS.save(false);
+        pressAt(bar, 100, longPress());
+        assertNull(screen());
+
+        Settings.SETTINGS_LOGO_PRESS.save(true);
+        bar.getChildAt(1).setLongClickable(true);
+        pressAt(bar, 100, longPress());
+        assertNull(screen());
+    }
+
     /** Switched off, the touch goes past the logo with no tap to the bar, as it does without Hushfacebook. */
     @Test public void switchedOffTheTouchGoesPastALogoWithNoTap() {
         Settings.SETTINGS_LOGO_PRESS.save(false);

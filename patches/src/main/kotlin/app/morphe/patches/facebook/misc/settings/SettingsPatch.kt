@@ -261,6 +261,9 @@ val settingsPatch = patch(
         // The other tabs show a menu button and a title in that bar, with no logo (#374), so every new title bar is
         // handed to the extension too, which gives the bar the same long press.
         hookTitleBarLongPress()
+        // A title Facebook gave a tap takes the touch before that listener hears it (#691), so the bar also shows the
+        // extension each touch on its way in.
+        hookTitleBarTouches()
 
         // A picked App name also goes on the task, the label the recent apps screen shows, which
         // Facebook sets from its brand string. See AppLabel.kt.

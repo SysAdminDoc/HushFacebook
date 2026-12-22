@@ -32,6 +32,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
 
@@ -50,6 +51,7 @@ import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.preference.ReopenSettingsAfterRestart;
 import app.morphe.extension.facebook.ads.AudienceNetwork;
 import app.morphe.extension.facebook.chats.ShareToChats;
+import app.morphe.extension.facebook.comments.CommentSearch;
 import app.morphe.extension.facebook.comments.CommentSheetOptions;
 import app.morphe.extension.facebook.download.ClipboardLink;
 import app.morphe.extension.facebook.download.FeedPhotoCopy;
@@ -720,6 +722,87 @@ public final class SettingsEntry {
         }
     }
 
+    /** The hold being timed on each title bar whose title takes the touch itself, by bar. */
+    private static final Map<View, LogoPress> TITLE_HOLDS = new WeakHashMap<>();
+
+    /**
+     * Every touch on a bar across the top of Facebook's tabs comes past here before the bar hands it
+     * to what it holds (#691). Some accounts get no Facebook logo over Home but its name in letters,
+     * and a tap on those letters is Facebook's, so the touch never reaches the listener
+     * {@link #watchTitleBar} gives the bar and holding them did nothing. A hold that starts on a
+     * title with a tap of its own is timed here instead. A button in the bar, a title Facebook gave a
+     * long press, and a spot nothing takes, which the bar's listener hears, are left alone. The
+     * touch goes on to Facebook either way. Never throws.
+     */
+    public static void titleBarTouched(View bar, MotionEvent event) {
+        try {
+            LogoPress hold = TITLE_HOLDS.get(bar);
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                if (hold != null) hold.stop();
+                if (!logoPressOn() || !onTappableTitle(bar, event.getX(), event.getY())) {
+                    TITLE_HOLDS.remove(bar);
+                    return;
+                }
+                if (hold == null) TITLE_HOLDS.put(bar, hold = new LogoPress(false, true, true));
+            }
+            if (hold != null) hold.onTouch(bar, event);
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Settings entry: could not follow a touch on a title bar", failure);
+        }
+    }
+
+    /**
+     * Whether what takes a touch at [x], [y] on [bar] is its title: it draws letters and starts in the
+     * half the bar's text starts from. The bar's buttons are pictures, some with a number on them, and
+     * a button in letters (Done, Create) sits at the far end.
+     */
+    private static boolean onTappableTitle(View bar, float x, float y) {
+        View taking = takes(bar, x, y);
+        if (taking == null || taking == bar || taking.isLongClickable() || !drawsLetters(taking, 0)) return false;
+        int start = 0;
+        for (View view = taking; view != bar; ) {
+            start += view.getLeft();
+            if (!(view.getParent() instanceof View)) return false;
+            view = (View) view.getParent();
+            start -= view.getScrollX();
+        }
+        boolean rightToLeft = bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        return rightToLeft ? start + taking.getWidth() > bar.getWidth() / 2 : start < bar.getWidth() / 2;
+    }
+
+    /** The view at or below [view] that would take a touch at [x], [y] in it: the topmost one with a tap or a long press. Null when none would. */
+    @Nullable
+    private static View takes(View view, float x, float y) {
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                View child = group.getChildAt(i);
+                if (child == null || child.getVisibility() != View.VISIBLE) continue;
+                float inX = x + group.getScrollX() - child.getX();
+                float inY = y + group.getScrollY() - child.getY();
+                if (inX < 0 || inY < 0 || inX >= child.getWidth() || inY >= child.getHeight()) continue;
+                View taking = takes(child, inX, inY);
+                if (taking != null) return taking;
+            }
+        }
+        return view.isClickable() || view.isLongClickable() ? view : null;
+    }
+
+    /** Whether [view], or something in it, draws text with a letter in it. */
+    private static boolean drawsLetters(View view, int depth) {
+        CharSequence text = CommentSearch.ownText(view);
+        for (int i = 0; text != null && i < text.length(); i++) {
+            if (Character.isLetter(text.charAt(i))) return true;
+        }
+        if (!(view instanceof ViewGroup) || depth > 8) return false;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child != null && child.getVisibility() == View.VISIBLE && drawsLetters(child, depth + 1)) return true;
+        }
+        return false;
+    }
+
     /**
      * Whether a long press on the Facebook logo opens the settings. Its switch, except that when
      * every one of the three ways in is stored off (a backup imported that way, say) the press
@@ -780,6 +863,11 @@ public final class SettingsEntry {
          * like a logo with no tap.
          */
         private final boolean titleBar;
+        /**
+         * Whether this only watches a bar's touches go by to a title that takes them
+         * ({@link #titleBarTouched}), so the title has to be told when the touch isn't its tap any more.
+         */
+        private final boolean passing;
         /** The logo while a press on it is being timed. */
         private View pressed;
         private float downX;
@@ -796,8 +884,13 @@ public final class SettingsEntry {
         }
 
         LogoPress(boolean claims, boolean titleBar) {
+            this(claims, titleBar, false);
+        }
+
+        LogoPress(boolean claims, boolean titleBar, boolean passing) {
             this.claims = claims;
             this.titleBar = titleBar;
+            this.passing = passing;
         }
 
         /** Whether a press on the logo is being timed for a long press. Package-visible for tests. */
@@ -868,7 +961,8 @@ public final class SettingsEntry {
                 // The logo lets go of its press here, so letting go of the screen isn't a tap on it.
                 long now = SystemClock.uptimeMillis();
                 MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, downX, downY, 0);
-                logo.onTouchEvent(cancel);
+                if (passing) logo.dispatchTouchEvent(cancel);
+                else logo.onTouchEvent(cancel);
                 cancel.recycle();
             } catch (Throwable failure) {
                 Logger.printException(() -> "Settings entry: the long press on the Facebook logo failed", failure);

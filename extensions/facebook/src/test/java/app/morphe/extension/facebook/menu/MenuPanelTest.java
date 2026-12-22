@@ -20,6 +20,8 @@ import org.robolectric.annotation.Config;
 import java.util.List;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
+import app.morphe.extension.facebook.settings.PatchFamily;
+import app.morphe.extension.facebook.settings.PatchFamilyForTests;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
@@ -46,6 +48,8 @@ public class MenuPanelTest {
     @After
     public void restore() {
         PauseForTests.resume();
+        PatchFamilyForTests.reset();
+        Settings.SETTINGS_MENU_ROW.resetToDefault();
         Settings.HIDE_MENU_UPGRADES.resetToDefault();
         Settings.HIDE_MENU_ALSO_FROM_META.resetToDefault();
         Settings.HIDE_MENU_HELP.resetToDefault();
@@ -213,5 +217,27 @@ public class MenuPanelTest {
         boolean[] bloks = {false};
         SettingsContextRule.withoutContext(() -> bloks[0] = MenuPanel.bloksShell(true));
         assertTrue("before the settings are ready the shell is the server's", bloks[0]);
+    }
+
+    /**
+     * #691: the Hushfacebook settings row lives in Facebook's own Menu, so with every hide switched off
+     * an account the server gives the Bloks Menu had no row. The row alone is enough for the swap,
+     * while it's switched on and in the build, and a pause leaves the Menu the server's.
+     */
+    @Test
+    public void theSettingsRowAloneGetsFacebooksOwnMenu() {
+        allSwitchesOff();
+        assertTrue("a build without the row has nothing to swap for", MenuPanel.bloksPanel(true));
+
+        PatchFamilyForTests.carry(PatchFamily.MENU_PROMOTIONS, PatchFamily.MENU_SETTINGS_ROW);
+        assertFalse(MenuPanel.bloksPanel(true));
+        assertFalse(MenuPanel.bloksMenu(true));
+        assertFalse(MenuPanel.bloksShell(true));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertTrue(MenuPanel.bloksPanel(true));
+        PauseForTests.resume();
+        Settings.SETTINGS_MENU_ROW.save(false);
+        assertTrue("the row is switched off", MenuPanel.bloksPanel(true));
     }
 }

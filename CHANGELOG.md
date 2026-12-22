@@ -98,6 +98,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Tap to play` now holds the song on a photo or text post even when you touched the screen just before it scrolled in or opened the photo. Tap the post's sound button to hear it. Reports count the songs it held.
 * With `Tap to play` on, a video in a group or your feed no longer starts on its own right after you touch the screen, say to stop the scroll or open the group. A video whose link Facebook was still refreshing could start without asking too, and now it waits like the rest. Tap the video and it plays. (#715)
 * `Hide suggested groups` now works inside a group you've joined too. Facebook can put the "Suggested for you" row with Discover more groups between that group's posts, and it comes in a form the switch never looked at there. The group's own posts stay. (#347)
+* Holding Facebook's name at the top of Home opens Hushfacebook's settings, on the accounts that get the name in letters there instead of the logo. Holding it used to do nothing. The Hushfacebook row shows in Facebook's newer Menu too, even with every Menu switch off. (#691)
 * `Load whole reply threads` now finishes the threads Facebook opens by itself with a reply or two showing. You had to tap View more replies on those. It also asks again when a page of replies doesn't come in. (#740)
 * `Open every reply thread` opens the replies under sponsored posts too. (#740)
 * Show About your account now brings the card and its buttons into view without an extra scroll.

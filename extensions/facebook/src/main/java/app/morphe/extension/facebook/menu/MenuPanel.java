@@ -5,11 +5,14 @@
 package app.morphe.extension.facebook.menu;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
+import app.morphe.extension.facebook.settings.PatchFamily;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.settings.SettingsEntry;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.HushfacebookPause;
 
 /**
  * Which Menu Facebook's side panel shows (#184).
@@ -25,6 +28,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * got the Bloks page back inside the swapped panel (#184's 0.16.0 report: the panel swapped, no Menu
  * hook ran). That answer goes to {@link #bloksMenu}, which also gives such an account's Menu tab
  * Facebook's own Menu.
+ *
+ * <p>The Hushfacebook settings row and the rows beside it live in Facebook's own Menu only, so the row
+ * counts as something acting too: with every hide switched off, an account the server gives the Bloks
+ * Menu had no row to open the settings from (#691).
  *
  * <p>The panel is set up once per screen, so a switch changed later shows after a restart. With every
  * switch off, a pause, settings that aren't ready, or any failure in here, the panel and the page are
@@ -81,7 +88,7 @@ public final class MenuPanel {
             HookStatus.invoked(FamilyNames.MENU_PROMOTIONS);
             if (!facebooks) return false;
             // Ready first: Settings loads every switch, and it can't before the context is set.
-            if (!Utils.settingsReady() || !anySwitchActs()) return true;
+            if (!Utils.settingsReady() || !(anySwitchActs() || settingsRowActs())) return true;
             HookStatus.bound(FamilyNames.MENU_PROMOTIONS, HOOK);
             FeedFilterCounters.sawList(ROUTE, 1);
             FeedFilterCounters.removed(ROUTE, 1, reason);
@@ -91,6 +98,14 @@ public final class MenuPanel {
             HookStatus.threw(FamilyNames.MENU_PROMOTIONS, HOOK, failure);
             return facebooks;
         }
+    }
+
+    /**
+     * Whether the Hushfacebook settings row has a place to go in the Menu. The row outlives a pause,
+     * but a paused Menu is the one the server picked, whichever it is.
+     */
+    static boolean settingsRowActs() {
+        return !HushfacebookPause.isPaused() && SettingsEntry.menuRowOn() && PatchFamily.MENU_SETTINGS_ROW.inBuild();
     }
 
     /** Whether any switch of Hide Menu promotions has something to change in the Menu. */

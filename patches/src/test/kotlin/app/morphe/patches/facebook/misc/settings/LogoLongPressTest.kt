@@ -30,6 +30,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
@@ -210,6 +211,7 @@ class LogoLongPressTest {
         assertTrue("SettingsEntry declares no public static $LOGO_TOUCH_STAND_IN: $declared", LOGO_TOUCH_STAND_IN in declared)
         assertTrue("SettingsEntry declares no public static $LOGO_WITHOUT_TAP_STAND_IN: $declared", LOGO_WITHOUT_TAP_STAND_IN in declared)
         assertTrue("SettingsEntry declares no public static $TITLE_BAR_MADE: $declared", TITLE_BAR_MADE in declared)
+        assertTrue("SettingsEntry declares no public static $TITLE_BAR_TOUCHED: $declared", TITLE_BAR_TOUCHED in declared)
     }
 
     /** The title bar class in [classes] after the title bar hook ran over them. */
@@ -260,6 +262,60 @@ class LogoLongPressTest {
         assertEquals(listOf(2, 4), builds.indices.filter { builds[it].call() == TITLE_BAR_MADE })
         assertEquals(listOf(3, 5), builds.indices.filter { builds[it].opcode == Opcode.RETURN_VOID })
         assertEquals("the jump to the second return skips its call", 4, gotoTarget(builds, 1))
+    }
+
+    /** The body the title bar's `dispatchTouchEvent` has once the touch hook ran over [classes]. */
+    private fun touchesAfterHook(vararg classes: ClassDef): List<Instruction> {
+        val context = PatchContexts.of(classes.toList())
+        hookTitleBarTouches()
+        return context.mutableClassDefBy(NAVIGATION_BAR).methods.single { it.name == "dispatchTouchEvent" }.instructions()
+    }
+
+    /**
+     * An account that gets Facebook's name in letters over Home has a title with a tap of its own, so
+     * the bar shows SettingsEntry each touch before the title takes it (#691). A bar with no
+     * dispatchTouchEvent gets one that asks the class it extends afterwards, and one with its own
+     * keeps it behind the call.
+     */
+    @Test
+    fun theTitleBarShowsEachTouchBeforeItGoesOn() {
+        val added = touchesAfterHook(SettingsPatchHosts.titleBar())
+        assertEquals(listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_SUPER, Opcode.MOVE_RESULT, Opcode.RETURN), added.map { it.opcode })
+        assertEquals(TITLE_BAR_TOUCHED, added[0].call())
+        assertEquals("Landroid/widget/FrameLayout;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z", added[1].call())
+        assertEquals("the bar and the touch", listOf(1, 2), added[0].registers())
+        assertEquals(listOf(1, 2), added[1].registers())
+
+        val own = ImmutableMethod(
+            NAVIGATION_BAR, "dispatchTouchEvent", listOf(ImmutableMethodParameter("Landroid/view/MotionEvent;", null, null)), "Z",
+            AccessFlags.PUBLIC.value, null, null,
+            ImmutableMethodImplementation(3, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 1), ImmutableInstruction11x(Opcode.RETURN, 0)), null, null),
+        )
+        val bar = SettingsPatchHosts.titleBar()
+        val kept = touchesAfterHook(ImmutableClassDef(bar.type, bar.accessFlags, bar.superclass, null, null, null, null, bar.methods + own))
+        assertEquals(listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.CONST_4, Opcode.RETURN), kept.map { it.opcode })
+        assertEquals(TITLE_BAR_TOUCHED, kept[0].call())
+        assertEquals(listOf(1, 2), kept[0].registers())
+    }
+
+    /** Overriding a final method stops Facebook as the class loads, so the patch stops first. */
+    @Test
+    fun aFinalDispatchAboveTheTitleBarStopsThePatch() {
+        val above = "LX/0291;"
+        val final = ImmutableMethod(
+            above, "dispatchTouchEvent", listOf(ImmutableMethodParameter("Landroid/view/MotionEvent;", null, null)), "Z",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
+            ImmutableMethodImplementation(3, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 1), ImmutableInstruction11x(Opcode.RETURN, 0)), null, null),
+        )
+        val host = ImmutableClassDef(above, AccessFlags.PUBLIC.value, "Landroid/widget/FrameLayout;", null, null, null, null, listOf(final))
+        val bar = SettingsPatchHosts.titleBar()
+        val under = ImmutableClassDef(bar.type, bar.accessFlags, above, null, null, null, null, bar.methods)
+        try {
+            touchesAfterHook(host, under)
+            fail("the patch overrode a final method")
+        } catch (expected: PatchException) {
+            assertTrue(expected.message.orEmpty(), expected.message.orEmpty().contains("keeps dispatchTouchEvent final"))
+        }
     }
 
     private fun titleBarRefusal(vararg classes: ClassDef): String = try {
@@ -442,6 +498,9 @@ class LogoLongPressTest {
                         listOf(titleBarBuilds.single().localRegisterCount()), titleBarNow[at + added].registers())
                     assertEquals("${bundle.name}: then the return", Opcode.RETURN_VOID, titleBarNow[at + added + 1].opcode)
                 }
+
+                assertEquals("${bundle.name}: the bar's touches go past SettingsEntry", TITLE_BAR_TOUCHED,
+                    context.mutableClassDefBy(NAVIGATION_BAR).methods.single { it.name == "dispatchTouchEvent" }.instructions()[0].call())
 
                 val now = context.mutableClassDefBy(WORDMARK_NAVIGATION_BAR).methods
                     .single { holdsString(it, CREATE_WORDMARK_VIEW) }.instructions()

@@ -381,7 +381,7 @@ public final class CommentSearch {
      * TextContent objects rather than the text, each one's getItems holding items with a getText.
      */
     @Nullable
-    static CharSequence ownText(View view) {
+    public static CharSequence ownText(View view) {
         if (view instanceof TextView) {
             CharSequence text = ((TextView) view).getText();
             return TextUtils.isEmpty(text) ? null : text;

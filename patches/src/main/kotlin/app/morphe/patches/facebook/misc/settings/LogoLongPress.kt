@@ -5,14 +5,19 @@
 package app.morphe.patches.facebook.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.requireThisIntact
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -21,6 +26,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 /**
  * The home feed's top bar, the view that builds the Facebook logo. The class keeps this name in
@@ -41,6 +48,11 @@ internal const val NAVIGATION_BAR = "Lcom/facebook/navigation/navbar/NavigationB
 
 /** SettingsEntry's method each new [NAVIGATION_BAR] is handed to as its constructor ends. */
 internal const val TITLE_BAR_MADE = "$ENTRY->watchTitleBar(Landroid/view/View;)V"
+
+/** SettingsEntry's look at each touch on a [NAVIGATION_BAR], before the bar hands it to what it holds. */
+internal const val TITLE_BAR_TOUCHED = "$ENTRY->titleBarTouched(Landroid/view/View;Landroid/view/MotionEvent;)V"
+
+private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 
 /** The trace section the bar opens while it builds the logo. Only the method that does holds it. */
 internal const val CREATE_WORDMARK_VIEW = "WordmarkNavigationBar#createWordmarkView"
@@ -204,4 +216,47 @@ internal fun hookTitleBarLongPress() {
             constructor.addInstruction(at + 1, "return-void")
         }
     }
+}
+
+/** Whether this is a view's own `dispatchTouchEvent`. */
+private fun Method.dispatchesTouches(): Boolean =
+    name == "dispatchTouchEvent" && returnType == "Z" && parameterTypes.map { it.toString() } == listOf(MOTION_EVENT)
+
+/**
+ * Shows SettingsEntry each touch on a title bar before the bar hands it on (#691). An account with
+ * Facebook's name in letters over Home gets a title with a tap of its own, which takes the touch,
+ * so the listener [hookTitleBarLongPress] gives the bar never hears it. The bar has no
+ * `dispatchTouchEvent` of its own on 589 and 591, so it gets one that asks the class it extends
+ * afterwards. One it does have gets the call at its start. Stops the patch when a class between the
+ * bar and the framework keeps the method final, since adding one there would stop Facebook.
+ */
+internal fun hookTitleBarTouches() {
+    val bar = mutableClassDefByOrNull(NAVIGATION_BAR)
+        ?: throw PatchException("This Facebook has no $NAVIGATION_BAR, the bar across the top of its tabs")
+    bar.methods.singleOrNull { it.dispatchesTouches() }?.let { own ->
+        own.addInstruction(0, "invoke-static/range { p0 .. p1 }, $TITLE_BAR_TOUCHED")
+        return
+    }
+    val extends = bar.superclass ?: throw PatchException("$NAVIGATION_BAR extends nothing")
+    generateSequence(classDefByOrNull(extends)) { above -> above.superclass?.let(::classDefByOrNull) }.forEach { above ->
+        if (above.methods.any { it.dispatchesTouches() && AccessFlags.FINAL.isSet(it.accessFlags) }) {
+            throw PatchException("${above.type}, which $NAVIGATION_BAR extends, keeps dispatchTouchEvent final")
+        }
+    }
+    bar.methods.add(
+        ImmutableMethod(
+            NAVIGATION_BAR, "dispatchTouchEvent", listOf(ImmutableMethodParameter(MOTION_EVENT, null, null)), "Z",
+            AccessFlags.PUBLIC.value, null, null, MutableMethodImplementation(3),
+        ).toMutable().apply {
+            addInstructions(
+                0,
+                """
+                    invoke-static { p0, p1 }, $TITLE_BAR_TOUCHED
+                    invoke-super { p0, p1 }, $extends->dispatchTouchEvent($MOTION_EVENT)Z
+                    move-result v0
+                    return v0
+                """,
+            )
+        },
+    )
 }
