@@ -293,6 +293,39 @@ public class PictureInPictureButtonTest {
         assertEquals("back on screen, its tap opened nothing", 1, screen.entered.size());
     }
 
+    /** In a feed the video takes part of the screen, and the button sat over the next post's name. */
+    @Test
+    public void inAFeedItStaysOnTheVideo() {
+        View video = new View(screen);
+        ViewGroup content = screen.findViewById(android.R.id.content);
+        content.addView(video, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        PictureInPicture.views = played -> video;
+        PictureInPicture.armed(screen, player, null);
+        idle();
+        View button = PictureInPictureButton.showing();
+        drawn(button);
+        assertEquals("over a reel, which fills the screen, it left the middle", 0f, button.getTranslationY(), 0f);
+
+        int screenful = content.getHeight();
+        int size = button.getHeight();
+        assertTrue("nothing was laid out", size > 0 && screenful > size * 6);
+        int tall = screenful / 3;
+        video.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, tall));
+        idle();
+        drawn(button);
+        float middle = (screenful - size) / 2f;
+        assertEquals("a video at the top of the feed", tall - size, middle + button.getTranslationY(), 1f);
+        video.setTranslationY(-tall / 4f);
+        drawn(button);
+        assertEquals("the button didn't follow the video up", tall - tall / 4f - size, middle + button.getTranslationY(), 1.5f);
+        video.setTranslationY(screenful - tall);
+        drawn(button);
+        assertEquals("a video at the bottom of the feed", screenful - tall, middle + button.getTranslationY(), 1.5f);
+        video.setTranslationY((screenful - tall) / 2f);
+        drawn(button);
+        assertEquals("a video over the middle", 0f, button.getTranslationY(), 0f);
+    }
+
     @Test
     public void aVideoWhoseViewIsNeverKnownKeepsTheButton() {
         PictureInPicture.armed(screen, player, null);

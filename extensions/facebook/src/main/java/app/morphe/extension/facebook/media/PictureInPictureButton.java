@@ -8,6 +8,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.view.Gravity;
 import android.view.View;
@@ -31,7 +32,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * armed on the screen, the switch is on, no window is open, and the reel on screen is a shape the
  * window takes; otherwise it is taken off again. While the armed video is off screen, on another tab
  * or scrolled away, it stays there unseen, since Facebook leaves the window armed for it and a tap
- * would put the page on screen in the window.
+ * would put the page on screen in the window. It sits halfway down the screen, and in a feed, where
+ * the video takes only part of the screen, it moves up or down to stay on the video, off the posts
+ * around it.
  */
 public final class PictureInPictureButton {
     private static final String FAMILY = FamilyNames.PICTURE_IN_PICTURE;
@@ -118,6 +121,8 @@ public final class PictureInPictureButton {
         private final RectF rect = new RectF();
         private final Runnable look = this::look;
         private final ViewTreeObserver.OnPreDrawListener drawn = this::drawn;
+        private final Rect video = new Rect();
+        private final int[] at = new int[2];
         private boolean looking;
 
         Button(Activity screen) {
@@ -145,6 +150,7 @@ public final class PictureInPictureButton {
 
         /** Its screen draws, so the video may have moved: one look follows the last frame at the latest. */
         private boolean drawn() {
+            stayOnVideo();
             if (!looking) {
                 looking = true;
                 postDelayed(look, LOOK_MS);
@@ -161,6 +167,19 @@ public final class PictureInPictureButton {
         void follow() {
             int wanted = PictureInPicture.videoAway() ? INVISIBLE : VISIBLE;
             if (getVisibility() != wanted) setVisibility(wanted);
+        }
+
+        /** Moves it up or down from the middle of the screen as far as the video needs, and no further. */
+        private void stayOnVideo() {
+            float shift = 0;
+            if (getVisibility() == VISIBLE && getHeight() > 0 && PictureInPicture.videoPlace(video)) {
+                getLocationInWindow(at);
+                float top = at[1] - getTranslationY();
+                float lowest = video.bottom - getHeight();
+                if (lowest < video.top) shift = video.exactCenterY() - getHeight() / 2f - top;
+                else shift = Math.max(video.top, Math.min(lowest, top)) - top;
+            }
+            if (getTranslationY() != shift) setTranslationY(shift);
         }
 
         @Override

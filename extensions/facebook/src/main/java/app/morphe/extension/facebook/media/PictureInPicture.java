@@ -543,6 +543,23 @@ public final class PictureInPicture {
     }
 
     /**
+     * Puts the part of the armed video that's on screen in [place], in its window's own pixels.
+     * False when no view is known for it or none of it shows. The button asks before each frame.
+     */
+    static boolean videoPlace(Rect place) {
+        try {
+            Object player;
+            synchronized (PictureInPicture.class) {
+                player = armedScreen.get() == null ? null : current.get();
+            }
+            View view = player == null ? null : views.of(player);
+            return view != null && view.isAttachedToWindow() && view.getGlobalVisibleRect(place);
+        } catch (Throwable failure) {
+            return false;
+        }
+    }
+
+    /**
      * Whether [player]'s video is attached to a view of a screen other than the armed one. Once the
      * reel viewer floats, Facebook opened from the launcher shows Home full screen beside it, and
      * Home's inline videos then armed the floating window for themselves. A player with no view
