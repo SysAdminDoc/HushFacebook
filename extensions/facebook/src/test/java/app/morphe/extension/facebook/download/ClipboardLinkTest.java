@@ -315,7 +315,7 @@ public class ClipboardLinkTest {
         ClipboardLink.Found found = ClipboardLink.find("https://www.facebook.com/reel/17320508076");
         try (SaveSlotsForTests ignored = SaveSlotsForTests.holdAll(application)) {
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             int before = saved.size();
             ClipboardLink.download(application, new WeakReference<>(activity), found);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
@@ -333,7 +333,7 @@ public class ClipboardLinkTest {
         assertEquals(later, ClipboardLink.waitingFor());
         try (SaveSlotsForTests ignored = SaveSlotsForTests.holdAll(application)) {
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             int before = saved.size();
             PlayerSources.rememberVideo(new Params(later), "videoId", "hd", "manifest");
             Shadows.shadowOf(Looper.getMainLooper()).idle();

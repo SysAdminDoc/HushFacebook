@@ -759,7 +759,7 @@ public class SettingsBackupTest {
             assertTrue(row.isChecked());
             assertFalse(store().containsKey(Settings.HIDE_SPONSORED_POSTS.key));
 
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             deliver(activity, tap(activity, page, IMPORT_ROW), file);
             try (FailingStore ignored = FailingStore.install(FailingStore.Fault.COMMIT_FALSE, FailingStore.Fault.LOST)) {
                 shownPreview().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
@@ -4852,7 +4852,7 @@ public class SettingsBackupTest {
             SettingsL10nTest.declareSettingsFileScreen();
             application.checkActivities(true);
             for (String row : new String[]{EXPORT_ROW, IMPORT_ROW}) {
-                ShadowToast.reset();
+                SettingsContextRule.forgetToasts();
                 click(page.findPreference(row));
                 Intent opened = shadowOf(controller.get()).getNextStartedActivity();
                 assertNotNull(row + " opened nothing", opened);
@@ -4894,7 +4894,7 @@ public class SettingsBackupTest {
             HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
             application.checkActivities(true);
 
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             click(page.findPreference(EXPORT_ROW));
             ShadowActivity.IntentForResult saving = shadowOf(activity).getNextStartedActivityForResult();
             assertNotNull("Export opened no picker without its screen", saving);
@@ -5366,7 +5366,7 @@ public class SettingsBackupTest {
             HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
             Map<String, ?> before = store();
             for (Map.Entry<String, SettingsBackup.Reason> entry : files.entrySet()) {
-                ShadowToast.reset();
+                SettingsContextRule.forgetToasts();
                 ShadowAlertDialog.reset();
                 Counts counts = new Counts();
                 withStore(counting(Setting.preferences.preferences, counts, () -> false, false), () -> {
@@ -5610,7 +5610,7 @@ public class SettingsBackupTest {
                 assertTrue(page.findPreference(EXPORT_ROW).isEnabled());
                 assertEquals("the cancel never reached the app", 1, SettingsFileProvider.cancels.get());
 
-                ShadowToast.reset();
+                SettingsContextRule.forgetToasts();
                 click(page.findPreference(EXPORT_ROW));
                 assertNull("a picker opened while a stuck app held a worker",
                         shadowOf(activity).getNextStartedActivity());
@@ -5701,7 +5701,7 @@ public class SettingsBackupTest {
                 awaitHeldOpen();
                 waitOut();
                 assertEquals(EXPORT_TIMEOUT, ShadowToast.getTextOfLatestToast());
-                ShadowToast.reset();
+                SettingsContextRule.forgetToasts();
                 click(page.findPreference(EXPORT_ROW));
                 assertNull("a second write could reach the file", shadowOf(activity).getNextStartedActivity());
                 assertEquals(STALLED, ShadowToast.getTextOfLatestToast());

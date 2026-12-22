@@ -386,7 +386,7 @@ public class PhotoMenuItemTest {
         List<PhotoMenuItem.Photo> photos = PhotoMenuItem.photosOf(album(2), ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
         try (SaveSlotsForTests ignored = SaveSlotsForTests.holdAll(context)) {
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             // The saves holding the slots are counted too.
             int before = saved.size();
 

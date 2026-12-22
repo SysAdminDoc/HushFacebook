@@ -523,7 +523,7 @@ public class FontFilePreferenceTest {
                 assertBeforeKept(page, rubik);
                 assertEquals("the cancel never reached the app", 1, FontFileProvider.cancels.get());
 
-                ShadowToast.reset();
+                SettingsContextRule.forgetToasts();
                 choose.getOnPreferenceClickListener().onPreferenceClick(choose);
                 assertNull("a picker opened while a stuck app held a worker",
                         shadowOf(activity).getNextStartedActivityForResult());
@@ -604,7 +604,7 @@ public class FontFilePreferenceTest {
                 assertEquals("", Settings.FONT_SOURCE.savedValue());
                 assertFalse(copy().exists());
 
-                ShadowToast.reset();
+                SettingsContextRule.forgetToasts();
                 choose.getOnPreferenceClickListener().onPreferenceClick(choose);
                 assertNull("a picker opened while a stuck app held a worker",
                         shadowOf(activity).getNextStartedActivityForResult());

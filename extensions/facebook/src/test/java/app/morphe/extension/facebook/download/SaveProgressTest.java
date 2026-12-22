@@ -498,7 +498,7 @@ public class SaveProgressTest {
 
             server.serveGenerated("/whole.mp4", "video/mp4", MP4_HEAD, 256 * 1024, Long.MAX_VALUE, null);
             Shadows.shadowOf(context.getContentResolver()).registerOutputStream(gallery.videoUri(1), published);
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             finish(save("/whole.mp4"));
             assertEquals("the save didn't finish", 256 * 1024, published.count.get());
             assertNull("the finished save toasted", ShadowToast.getTextOfLatestToast());

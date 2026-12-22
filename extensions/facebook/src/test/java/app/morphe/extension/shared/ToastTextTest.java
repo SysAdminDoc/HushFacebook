@@ -8,9 +8,12 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.graphics.Typeface;
 import android.os.Looper;
 import android.text.StaticLayout;
 import android.text.TextPaint;
+import android.util.TypedValue;
+import android.widget.Toast;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -21,7 +24,9 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -30,6 +35,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.TimeUnit;
 
 /** A toast says all of its message on Android 12 and later, which cut a text toast after two lines. */
 @RunWith(RobolectricTestRunner.class)
@@ -90,7 +96,71 @@ public class ToastTextTest {
         }
     }
 
-    /** Whatever a toast says, in every language and at a larger font size too, it shows whole. */
+    /** The second toast read "stopped waiting.Nothing was changed.": the end of one sentence stuck to the next. */
+    @Test
+    public void aSentenceThatSharesTheLastToastKeepsItsSpace() {
+        List<String> parts = ToastText.parts(context, "The app holding that file is taking too long, so Hushfacebook "
+                + "stopped waiting. Nothing was changed.");
+        assertEquals(parts.toString(), 2, parts.size());
+        assertTrue(parts.toString(), parts.get(1).endsWith("stopped waiting. Nothing was changed."));
+    }
+
+    /**
+     * Android keeps five of an app's toasts and drops the rest, so with large text the end of a
+     * long message never showed. The ones past four wait until one before them is gone.
+     */
+    @Test
+    public void aMessageOfManyToastsShowsAllOfThemInOrder() {
+        String message = String.join(" ", Collections.nCopies(7, "This one sentence is long enough for a toast of its own."));
+        RuntimeEnvironment.setFontScale(1.3f);
+        List<String> parts = ToastText.parts(context, message);
+        assertTrue("Android would keep all " + parts.size(), parts.size() > 5);
+        ToastText.show(context, message, Toast.LENGTH_LONG);
+        ToastText.show(context, "Later", Toast.LENGTH_LONG);
+        List<Toast> shown = Shadows.shadowOf(RuntimeEnvironment.getApplication()).getShownToasts();
+        List<String> expected = new ArrayList<>(parts);
+        expected.add("Later");
+        for (int gone = 0; gone < expected.size(); gone++) {
+            assertEquals("after " + gone, Math.min(expected.size(), gone + 4), shown.size());
+            // Android can say so twice.
+            hide(shown.get(gone));
+            hide(shown.get(gone));
+        }
+        List<String> texts = new ArrayList<>();
+        for (Toast toast : shown) texts.add(text(toast));
+        assertEquals(expected, texts);
+    }
+
+    /** Many messages at once don't go on for a minute: one that has begun ends, then only the newest follows. */
+    @Test
+    public void theNewestMessageTakesThePlaceOfTheOnesWaiting() {
+        String longOne = String.join(" ", Collections.nCopies(6, "This one sentence is long enough for a toast of its own."));
+        RuntimeEnvironment.setFontScale(1.3f);
+        List<String> expected = new ArrayList<>(ToastText.parts(context, longOne));
+        assertTrue("it has to start and not end: " + expected.size(), expected.size() > 4);
+        ToastText.show(context, longOne, Toast.LENGTH_LONG);
+        for (int i = 1; i <= 20; i++) ToastText.show(context, "Saved " + i, Toast.LENGTH_SHORT);
+        expected.add("Saved 20");
+        List<Toast> shown = Shadows.shadowOf(RuntimeEnvironment.getApplication()).getShownToasts();
+        for (int gone = 0; gone < shown.size(); gone++) hide(shown.get(gone));
+        List<String> texts = new ArrayList<>();
+        for (Toast toast : shown) texts.add(text(toast));
+        assertEquals(expected, texts);
+    }
+
+    /** Android can drop a toast, and then it's never hidden. What waited behind it still shows. */
+    @Test
+    public void aDroppedToastDoesNotHoldUpTheRest() {
+        for (int i = 0; i < 5; i++) ToastText.show(context, "Toast " + i, Toast.LENGTH_SHORT);
+        assertEquals(4, ShadowToast.shownToastCount());
+        ShadowLooper.idleMainLooper(9, TimeUnit.SECONDS);
+        assertEquals("given up while it could still be up", 4, ShadowToast.shownToastCount());
+        ShadowLooper.idleMainLooper(60, TimeUnit.SECONDS);
+        assertEquals(5, ShadowToast.shownToastCount());
+        assertEquals("Toast 4", ShadowToast.getTextOfLatestToast());
+    }
+
+    /** Whatever a toast says, in every language, with large text and Android's Bold text too, it shows whole. */
     @Test
     public void everyToastInEveryLanguageShowsWhole() throws Exception {
         Map<String, List<String>> shown = new TreeMap<>();
@@ -111,15 +181,28 @@ public class ToastTextTest {
         int split = 0;
         for (Map.Entry<String, List<String>> language : shown.entrySet()) {
             RuntimeEnvironment.setQualifiers(qualifier(language.getKey()));
-            for (float scale : new float[] {1f, 1.3f}) {
-                RuntimeEnvironment.setFontScale(scale);
+            for (float[] look : new float[][] {{1f, 400}, {1.3f, 400}, {1.5f, 400}, {1f, 700}}) {
+                RuntimeEnvironment.setFontScale(look[0]);
+                context.getResources().getConfiguration().fontWeightAdjustment = (int) look[1] - 400;
+                // From Android 14, 14sp text at font scale 1.5 comes out at 22dp, not 21.
+                float larger = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14, context.getResources().getDisplayMetrics())
+                        / (14 * context.getResources().getDisplayMetrics().density);
+                assertTrue("this Android doesn't scale on a curve: " + larger, look[0] < 1.5f || larger > 1.53f);
+                String at = language.getKey() + " at " + look[0] + ", weight " + (int) look[1];
                 for (String text : language.getValue()) {
                     if (text.trim().isEmpty()) continue;
                     List<String> parts = ToastText.parts(context, text);
                     if (parts.size() > 1) split++;
-                    if (!letters(text).equals(letters(String.join("", parts)))) wrong.add(language.getKey() + " lost some of: " + text);
+                    if (!letters(text).equals(letters(String.join("", parts)))) wrong.add(at + " lost some of: " + text);
+                    // Each toast is a piece of the text as it's written, the spaces inside it included.
+                    int from = 0;
                     for (String part : parts) {
-                        if (lines(part, scale) > 2) wrong.add(language.getKey() + " at " + scale + " cut: " + part);
+                        int found = text.indexOf(part, from);
+                        if (found < 0) wrong.add(at + " changed: " + part);
+                        else from = found + part.length();
+                    }
+                    for (String part : parts) {
+                        if (lines(part, larger, (int) look[1]) > 2) wrong.add(at + " cut: " + part);
                     }
                 }
             }
@@ -148,14 +231,26 @@ public class ToastTextTest {
         return text.replaceAll("\\s+", "");
     }
 
-    private static int lines(String text) {
-        return lines(text, 1f);
+    /** Tells the app [toast] is gone, the way Android does. */
+    private static void hide(Toast toast) {
+        List<Toast.Callback> callbacks = ReflectionHelpers.getField(toast, "mCallbacks");
+        for (Toast.Callback callback : callbacks) callback.onToastHidden();
     }
 
-    /** The lines [text] takes in a toast as wide as the S22's, at font size [scale]. */
-    private static int lines(String text, float scale) {
+    private static String text(Toast toast) {
+        // Robolectric keeps the text on its shadow and leaves the toast's own field empty.
+        return ReflectionHelpers.getField(Shadows.shadowOf(toast), "text");
+    }
+
+    private static int lines(String text) {
+        return lines(text, 1f, 400);
+    }
+
+    /** The lines [text] takes in a toast as wide as the S22's, drawn [larger] than at font scale 1 in a font of [weight]. */
+    private static int lines(String text, float larger, int weight) {
         TextPaint paint = new TextPaint();
-        paint.setTextSize(200 * scale);
+        paint.setTextSize(200 * larger);
+        if (weight != 400) paint.setTypeface(Typeface.create(Typeface.DEFAULT, weight, false));
         return StaticLayout.Builder.obtain(text, 0, text.length(), paint, Math.round(200 * S22_LINE)).build()
                 .getLineCount();
     }

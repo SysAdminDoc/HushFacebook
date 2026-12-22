@@ -273,6 +273,7 @@ public class CompletedSaveActionsTest {
 
     @Test public void notificationDenialAndDisabledChannelKeepSuccessFeedbackWithoutPermissionRequests() throws Exception {
         for (boolean appWide : new boolean[]{true, false}) {
+            SettingsContextRule.forgetToasts();
             shadowOf(notifications()).setNotificationsEnabled(!appWide);
             if (!appWide) notifications().createNotificationChannel(new NotificationChannel(SaveControl.CHANNEL,
                     "Disabled", NotificationManager.IMPORTANCE_NONE));
@@ -298,7 +299,7 @@ public class CompletedSaveActionsTest {
             if (failure == 2) gallery.rows.get(1L).put(MediaStore.MediaColumns.OWNER_PACKAGE_NAME, "other.package");
             if (failure == 4) gallery.rows.get(1L).put(MediaStore.MediaColumns.IS_TRASHED, 1);
             for (int action = 0; action < 2; action++) {
-                ShadowToast.reset();
+                SettingsContextRule.forgetToasts();
                 try (ActivityController<Activity> controller = receive(entry(note, action))) {
                     assertNull(shadowOf(controller.get()).getNextStartedActivity());
                     assertEquals("That saved file is no longer available.", ShadowToast.getTextOfLatestToast());
@@ -313,6 +314,7 @@ public class CompletedSaveActionsTest {
         for (boolean missing : new boolean[]{true, false}) {
             for (int action = 0; action < 2; action++) {
                 FailingActivity.missing = missing;
+                SettingsContextRule.forgetToasts();
                 try (ActivityController<FailingActivity> controller = Robolectric.buildActivity(FailingActivity.class,
                         entry(note, action)).create()) {
                     SettingsEntry.onActivityCreate(controller.get());

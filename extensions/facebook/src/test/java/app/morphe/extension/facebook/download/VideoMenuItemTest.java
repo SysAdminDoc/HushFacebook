@@ -552,7 +552,7 @@ public class VideoMenuItemTest {
             }
             assertEquals(3, MediaDownload.savesInFlight());
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
 
             tap(filled(VideoMenuItemForTests.videoPost()));
             Shadows.shadowOf(Looper.getMainLooper()).idle();

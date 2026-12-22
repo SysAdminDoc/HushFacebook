@@ -259,7 +259,7 @@ public class HushfacebookPreferenceFragmentTest {
             assertTrue(String.valueOf(sound.getSummary()).contains("for categories set to None"));
             assertEquals(-1, indexOfKey(rows, Settings.BLOCK_ACCOUNT_SETUP_NOTIFICATIONS.key));
 
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             sound.getOnPreferenceClickListener().onPreferenceClick(sound);
             app.morphe.extension.shared.Utils.awaitBackgroundTasksForTests();
             ShadowLooper.idleMainLooper();
@@ -297,7 +297,7 @@ public class HushfacebookPreferenceFragmentTest {
             assertTrue("the row's tap acts at once, so it goes without a chevron", ((SettingsRows.Row) row).actsOnTap());
             assertTrue(String.valueOf(row.getSummary()).contains("which some accounts don't have"));
 
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             row.getOnPreferenceClickListener().onPreferenceClick(row);
             ShadowLooper.idleMainLooper();
             assertEquals("This build can't mark notifications as read.", ShadowToast.getTextOfLatestToast());
@@ -894,7 +894,7 @@ public class HushfacebookPreferenceFragmentTest {
             assertEquals("No words yet.", String.valueOf(keep.getSummary()));
             assertFalse("the list's field is one line", hide.getEditText().getMaxLines() == 1);
 
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             ShadowAlertDialog.reset();
             Preference.OnPreferenceChangeListener ok = hide.getOnPreferenceChangeListener();
             assertFalse("a list with lines out of bounds was kept as typed",
@@ -2098,7 +2098,7 @@ public class HushfacebookPreferenceFragmentTest {
             assertEquals("Clip_{date}", Settings.FILENAME_TEMPLATE.savedValue());
             assertEquals("File name set to " + L10n.isolate("Clip_{date}") + ".", ShadowToast.getTextOfLatestToast());
 
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             assertTrue("a clean template was changed", ok.onPreferenceChange(name, "{date} {video_id}"));
             name.setText("{date} {video_id}");
             ShadowLooper.idleMainLooper();
@@ -2161,7 +2161,7 @@ public class HushfacebookPreferenceFragmentTest {
             ShadowLooper.idleMainLooper();
             assertEquals("Shot_{date}", Settings.PHOTO_FILENAME_TEMPLATE.savedValue());
 
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             assertTrue("a clean template was changed", ok.onPreferenceChange(photo, "{date} {photo_id}"));
             assertNull("a clean template raised a toast", ShadowToast.getLatestToast());
 

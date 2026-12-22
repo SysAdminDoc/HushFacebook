@@ -602,7 +602,7 @@
       "upstream": "https://github.com/SysAdminDoc/HushThreads",
       "commit": "4398faaf5d06a70df229f5b737b6303a536df60b",
       "license": "GPL-3.0-only",
-      "changes": "HushThreads' split of a long toast by measured width, unchanged but for a show() that every toast call here goes through."
+      "changes": "HushThreads' split of a long toast by measured width, with its later fixes for the space between two sentences, more toasts than Android keeps, and larger or bold text. Here only the newest message waits behind one that has begun."
     },
     {
       "paths": [

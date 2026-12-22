@@ -18,6 +18,7 @@ import java.lang.reflect.Field;
 
 import org.junit.rules.ExternalResource;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowToast;
 
 /**
  * Installs the application context before each test, and again after it.
@@ -39,10 +40,18 @@ import org.robolectric.RuntimeEnvironment;
  * been touched. ColdStartHooksTest declares neither on purpose.
  */
 public final class SettingsContextRule extends ExternalResource {
+    /** Starts a test's next case with no toast on the screen or on its way. */
+    public static void forgetToasts() {
+        ShadowToast.reset();
+        ToastText.forgetForTests();
+    }
+
     @Override
     protected void before() {
         // Languages a screen in an earlier test noted are that test's Facebook, not this one's.
         L10n.forgetFacebooksLanguages();
+        // Toasts an earlier test left waiting would hold up this one's.
+        ToastText.forgetForTests();
         Utils.setContext(RuntimeEnvironment.getApplication());
         // Robolectric hands every test method a fresh application and preference cache, but
         // Setting's store is a static captured when its class first loaded in this sandbox,
