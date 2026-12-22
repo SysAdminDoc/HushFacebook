@@ -128,15 +128,25 @@ private const val CLEAN_TEST_ID = "clean_mode_button"
 private const val CLEAN_LABEL = "$CLEAN_MODE->cleanLabel()Ljava/lang/String;"
 internal const val CLEAN_ICON = "SIDEBAR_RIGHT_BLANK"
 
-/** Asked inside the helper, once the sidebar's switch said yes, for each of the three buttons. */
+/** The Not interested button (D#763), whose tap goes to Facebook's own Not interested; see NotInterestedButton.kt. */
+private const val NOT_INTERESTED_TEST_ID = "not_interested_button"
+private const val NOT_INTERESTED_LABEL = "$NOT_INTERESTED->notInterestedLabel()Ljava/lang/String;"
+internal const val NOT_INTERESTED_ICON = "MINUS_CIRCLE"
+
+/** Handed the session and the scoped context, returns what that button's handlers hold in place of the player. */
+private const val NOT_INTERESTED_TARGET = "$NOT_INTERESTED->target(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+
+/** Asked inside the helper, once the sidebar's switch said yes, for each of the four buttons. */
 private const val DOWNLOAD_BUTTON = "$HANDLER->downloadButton()Z"
 private const val CAST_BUTTON = "$HANDLER->castButton()Z"
 private const val CLEAN_BUTTON = "$CLEAN_MODE->cleanButton()Z"
+private const val NOT_INTERESTED_BUTTON = "$NOT_INTERESTED->notInterestedButton()Z"
 
 /** What each button's handlers are, as [HANDLER] takes it. */
 private const val SAVE_KIND = 0
 private const val CAST_KIND = 1
 private const val CLEAN_KIND = 2
+private const val NOT_INTERESTED_KIND = 3
 
 /**
  * What is written under the icon.
@@ -390,6 +400,10 @@ val downloadReelPatch = patch(
         if (castIcon == null) patchLog.warning("$PATCH: $iconEnumType names no $CAST_ICON, so reels get no Cast button.")
         val cleanIcon = mutableClassDefByOrNull(iconEnumType)?.let { enumConstant(it, CLEAN_ICON) }
         if (cleanIcon == null) patchLog.warning("$PATCH: $iconEnumType names no $CLEAN_ICON, so reels get no Clean mode button.")
+        val notInterestedIcon = mutableClassDefByOrNull(iconEnumType)?.let { enumConstant(it, NOT_INTERESTED_ICON) }
+        if (notInterestedIcon == null) {
+            patchLog.warning("$PATCH: $iconEnumType names no $NOT_INTERESTED_ICON, so reels get no Not interested button.")
+        }
 
         // ---- what the component holds --------------------------------------------------------
         //
@@ -467,6 +481,9 @@ val downloadReelPatch = patch(
                     download = button("${icon!!.definingClass}->${icon!!.name}:$iconEnumType", TEST_ID, LABEL, SAVE_KIND),
                     cast = castIcon?.let { button(it, CAST_TEST_ID, CAST_LABEL, CAST_KIND) },
                     clean = cleanIcon?.let { button(it, CLEAN_TEST_ID, CLEAN_LABEL, CLEAN_KIND) },
+                    notInterested = notInterestedIcon?.let {
+                        button(it, NOT_INTERESTED_TEST_ID, NOT_INTERESTED_LABEL, NOT_INTERESTED_KIND)
+                    },
                 ),
             )
         }
@@ -596,6 +613,16 @@ val downloadReelPatch = patch(
                 helper = "$sidebarClass->$HELPER($FB_USER_SESSION$scopedType${playerField.type}$OBJECT$LIST$LIST)V",
             ),
         )
+
+        // ---- Not interested ------------------------------------------------------------------------
+        //
+        // The helper builds this button only once the extension's stub is filled (D#763), so a build
+        // whose own Not interested isn't found keeps the other buttons and gets a warning here.
+        try {
+            addNotInterested(owner = sidebarClass, reel = storyType, scoped = scopedType)
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so reels get no Not interested button.")
+        }
 
         // ---- the older button layout --------------------------------------------------------------
         //
@@ -1159,12 +1186,12 @@ internal fun <T : Field> fieldOfType(fields: Iterable<T>, type: String, what: St
     fields.filter { it.type.toString() == type }.singleOrPatchException("$PATCH: $what")
 
 /**
- * The helper's whole body: the Download button, the Cast button (#182) and the Clean mode button
- * (#391), each built only when its own switch is on. The sidebar's block asked whether any is, so it
- * calls the helper for a sidebar that gets at least one. [cast] and [clean] are null on a build whose
- * icon enum lacks their icon.
+ * The helper's whole body: the Download button, the Cast button (#182), the Clean mode button (#391)
+ * and the Not interested button (D#763), each built only when its own switch is on. The sidebar's
+ * block asked whether any is, so it calls the helper for a sidebar that gets at least one. [cast],
+ * [clean] and [notInterested] are null on a build whose icon enum lacks their icon.
  */
-private fun helperBody(download: String, cast: String?, clean: String?): String = """
+private fun helperBody(download: String, cast: String?, clean: String?, notInterested: String?): String = """
         invoke-static { }, $DOWNLOAD_BUTTON
         move-result v0
         if-eqz v0, :no_download
@@ -1185,6 +1212,14 @@ $it
         if-eqz v0, :no_clean
 $it
         :no_clean
+"""
+} ?: "") + (notInterested?.let {
+    """
+        invoke-static { }, $NOT_INTERESTED_BUTTON
+        move-result v0
+        if-eqz v0, :no_not_interested
+$it
+        :no_not_interested
 """
 } ?: "") + """
         return-void
@@ -1209,7 +1244,8 @@ $it
  *
  * The six parameters are the session, the scoped context, the player, the reel's story and the
  * sidebar's lists of buttons and markers. The story goes to every handler beside the player, as
- * `v3`. The button the factory builds and its icon's marker are added to the two lists here, so the
+ * `v3`. The Not interested button's handlers get the session and the scoped context in the player's
+ * place, which is what Facebook's own Not interested takes beside the reel. The button the factory builds and its icon's marker are added to the two lists here, so the
  * sidebar's own code only has to call this, and `v0` to `v2` are scratch of this method alone.
  */
 private fun buildButton(
@@ -1239,12 +1275,17 @@ private fun buildButton(
     // and everything after the icon one more for each value 589 put after it.
     val shift = actions - 1
     val tail = shift + extras
+    val held = if (kind == NOT_INTERESTED_KIND) {
+        "invoke-static/range { p0 .. p1 }, $NOT_INTERESTED_TARGET\n        move-result-object v4"
+    } else {
+        "move-object/from16 v4, p2"
+    }
 
     return """
         move-object/from16 v0, p1
         iget-object v0, v0, $scopedType->$contextField:$CONTEXT
         move-object/from16 v5, v0
-        move-object/from16 v4, p2
+        $held
         move-object/from16 v6, p0
         move-object/from16 v3, p3
 
@@ -1316,8 +1357,8 @@ private fun trailingBooleanArguments(count: Int, first: Int): String =
  *
  * Only the tap slot saves. The others are still given a handler, which returns without a word,
  * and the touch slot's carries a long press on the button (#41, #449). Each gets the player (v4), the context (v5) and the reel's story (v3), and the [kind] of
- * button it belongs to: the Cast button's tap casts and the Clean mode button's hides the sidebar
- * instead of saving.
+ * button it belongs to: the Cast button's tap casts, the Clean mode button's hides the sidebar and the
+ * Not interested button's marks the reel instead of saving.
  */
 private fun handlers(hd: String, sd: String, manifest: String, kind: Int) = (1..6).joinToString("\n") { slot ->
     val saves = if (slot == TAP_SLOT) 1 else 0

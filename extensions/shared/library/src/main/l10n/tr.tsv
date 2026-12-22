@@ -2922,6 +2922,10 @@ Shows a bar along the bottom of a video story that you drag to move through it. 
 With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.	“Hikayelerde sarma çubuğu” açıkken çubuk, hikaye başladıktan ya da ona son dokunuşunuzdan birkaç saniye sonra solar. Bir dokunuş ya da duraklatma onu geri getirir.
 Clean mode	Temiz mod
 Clean mode button on reels	Reels'te temiz mod düğmesi
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	Reels'te İlgilenmiyorum düğmesi
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	Reels'in yanına bir İlgilenmiyorum düğmesi ekler. Bir reel'i basılı tuttuğunda Facebook'un kendi İlgilenmiyorum seçeneği ne yapıyorsa onu yapar, Geri al dahil.
 Faint Clean mode button	Soluk temiz mod düğmesi
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	Facebook'un temiz moddan çıkış düğmesi soluk görünür, böylece altındaki videodaki yazı okunur kalır. Dokununca yine çalışır.
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	Bir reel'in yanındaki düğmelere bir temiz mod düğmesi ekler. Onları gizlemek için dokun, kaydırırken temiz mod açık kalır. Facebook'un kendi temiz mod düğmesi onları geri getirir.
@@ -3109,6 +3113,12 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: title of that row's list of checkboxes
 Hide from the 3-dot menus of posts, reels and stories	Gönderilerin, reels videolarının ve hikayelerin üç nokta menüsünden gizle
 Stories: %1$s	Hikayeler: %1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	Basılı tutma: %1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	Gizle
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	Reels sesi
 Mute	Sessize al
 Save photo or video	Fotoğrafı veya videoyu kaydet
 Create a story	Hikaye oluştur
@@ -3699,6 +3709,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	Reels videolarının üç nokta menüsü sırası
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Facebook'ta olduğu gibi. Üstte duracak öğeleri istediğiniz sırayla seçmek için dokunun.
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	Bir reel'i basılı tuttuğunda çıkan düğmeler de bu sırayı izler.
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Üstte, bu sırayla: %1$s. Her öğe menünün kendi bölümünde yer değiştirir, gerisi Facebook'un sırasını korur.
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)

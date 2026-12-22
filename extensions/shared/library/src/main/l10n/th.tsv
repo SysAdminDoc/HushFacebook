@@ -2922,6 +2922,10 @@ Shows a bar along the bottom of a video story that you drag to move through it. 
 With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.	เมื่อเปิดใช้งาน "แถบเลื่อนในสตอรี่" แถบจะจางลงหลังจากสตอรี่เริ่มเล่นหรือสัมผัสครั้งล่าสุดไม่กี่วินาที สัมผัสหรือหยุดชั่วคราวเพื่อเรียกแถบกลับมา
 Clean mode	โหมดสะอาด
 Clean mode button on reels	ปุ่มโหมดสะอาดใน Reels
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	ปุ่มไม่สนใจใน Reels
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	เพิ่มปุ่มไม่สนใจข้าง Reels ทำงานเหมือนไม่สนใจของ Facebook เมื่อคุณกดค้างที่ Reel รวมถึงเลิกทำได้ด้วย
 Faint Clean mode button	ปุ่มโหมดสะอาดแบบจาง
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	ปุ่มของ Facebook สำหรับออกจากโหมดสะอาดจะแสดงแบบจาง ข้อความในวิดีโอที่อยู่ใต้ปุ่มจึงยังอ่านได้ ปุ่มยังใช้งานได้เมื่อคุณแตะ
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	เพิ่มปุ่มโหมดสะอาดในแถบปุ่มด้านข้างของ Reel แตะปุ่มเพื่อซ่อน และโหมดสะอาดจะยังคงเปิดใช้งานอยู่เมื่อคุณปัด ปุ่มโหมดสะอาดของ Facebook เองจะเรียกปุ่มเหล่านั้นกลับมา
@@ -3109,6 +3113,12 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: title of that row's list of checkboxes
 Hide from the 3-dot menus of posts, reels and stories	ซ่อนจากเมนูจุดสามจุดของโพสต์ Reels และสตอรี่
 Stories: %1$s	สตอรี่: %1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	กดค้าง: %1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	ซ่อน
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	เสียง Reels
 Mute	ปิดเสียง
 Save photo or video	บันทึกรูปภาพหรือวิดีโอ
 Create a story	สร้างสตอรี่
@@ -3699,6 +3709,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	ลำดับเมนูจุดสามจุดของ Reels
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	ตามที่ Facebook กำหนด แตะเพื่อเลือกรายการที่จะอยู่ด้านบน ตามลำดับที่คุณต้องการ
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	ปุ่มที่แสดงเมื่อคุณกดค้างที่ Reel จะเรียงตามลำดับนี้ด้วย
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	อยู่ด้านบนตามลำดับนี้: %1$s แต่ละรายการจะย้ายได้เฉพาะในส่วนของตัวเองในเมนู และรายการที่เหลือจะคงลำดับของ Facebook ไว้
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)

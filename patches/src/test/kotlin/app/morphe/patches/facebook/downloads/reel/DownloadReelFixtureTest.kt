@@ -17,7 +17,9 @@ import app.morphe.patches.facebook.media.resume.trackers
 import app.morphe.patches.facebook.media.taptoplay.FB_SHORTS
 import app.morphe.patches.facebook.media.taptoplay.GROOT_PLAY
 import app.morphe.patches.facebook.media.taptoplay.grootPlays
+import app.morphe.patches.facebook.feed.postmenu.LONG_PRESS_BUTTONS
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.facebook.misc.upsells.isEnumNaming
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -45,7 +47,9 @@ import org.junit.Test
  * straight run where six consecutive locals are dead and every value it reads is what the call
  * gets (the player from its parked register), and it calls the helper over those six registers. The
  * helper builds the button and adds it and its marker to the two lists itself, then the Cast button
- * the same way from the build's GOOGLE_CAST icon (#182), each behind its own switch. The build's
+ * the same way from the build's GOOGLE_CAST icon (#182), the Clean mode one (#391) and the Not
+ * interested one (D#763), each behind its own switch. The Not interested button's tap reaches the
+ * method Facebook's own Not interested calls, through a helper on the sidebar's class. The build's
  * one FbShortsSideBarComponent render, which the button can't go in, gets a counter as its first
  * instruction and nothing else (#18). And the More sheet's builder asks for a Download row first
  * thing, through a helper on its class, with the handler made to take the row's click interface
@@ -193,6 +197,22 @@ class DownloadReelFixtureTest {
                     .mapNotNull { reportedValues(it)[FB_SHORTS] }.distinctBy(FieldReference::toString).single()
                 // The config dump that names the layout flag, which the reader is found by (#316).
                 FixtureDex.classesHolding(bundle, VERTICAL_UFI_FLAG).forEach { classes.putIfAbsent(it.type, it) }
+                // Facebook's own Not interested, what opens the menu it's in, and what its call is made of (D#763).
+                val longPress = listOf(LONG_PRESS_NEGATIVE, LONG_PRESS_SHOWN, LONG_PRESS_BUTTONS.first())
+                    .flatMap { FixtureDex.classesHolding(bundle, it) }
+                longPress.forEach { classes.putIfAbsent(it.type, it) }
+                val marksReel = longPress.flatMap { it.methods }.distinctBy(Method::toString).single {
+                    holdsString(it, LONG_PRESS_NEGATIVE) && holdsString(it, LONG_PRESS_POSITIVE)
+                }
+                val marksTakes = marksReel.parameterTypes.map(CharSequence::toString)
+                FixtureDex.classes(bundle, marksTakes.toSet()).forEach { (type, classDef) -> classes.putIfAbsent(type, classDef) }
+                // The menu's opener reports itself through a static of the logger the action takes.
+                val logger = longPress.flatMap { it.methods }.distinctBy(Method::toString).single { holdsString(it, LONG_PRESS_SHOWN) }
+                    .body().mapNotNull { it.called() }.filter { call ->
+                        call.definingClass in marksTakes && call.returnType == "V" &&
+                            call.parameterTypes.map(CharSequence::toString).take(2) == marksTakes.take(2)
+                    }.map { it.definingClass }.distinct().single()
+                classes[NOT_INTERESTED] = ExtensionDex.classDef(NOT_INTERESTED)
                 val context = PatchContexts.of(classes.values)
                 val sheet = moreSheet("the fixture")
 
@@ -326,15 +346,15 @@ class DownloadReelFixtureTest {
                 }
                 actual["$version $abi"] = "before=${assemblyAt - (injectAt - hookShift)} scratch=$scratch sources=$sources layout=$layoutOriginal v$flagRegister"
 
-                // The helper builds the Download, Cast (#182) and Clean mode (#391) buttons, each behind
-                // its own switch, and adds each and its marker itself.
+                // The helper builds the Download, Cast (#182), Clean mode (#391) and Not interested
+                // (D#763) buttons, each behind its own switch, and adds each and its marker itself.
                 val helperMethod = patchedClass.methods.single { it.name == helperName }
                 assertTrue("${bundle.name}: the helper is static", AccessFlags.STATIC.isSet(helperMethod.accessFlags))
                 assertEquals("${bundle.name}: the helper takes six values", 6, helperMethod.parameterTypes.size)
                 assertEquals("${bundle.name}: and answers nothing", "V", helperMethod.returnType)
                 val helperBody = helperMethod.implementation!!.instructions.toList()
                 assertEquals("${bundle.name}: the helper returns void", Opcode.RETURN_VOID, helperBody.last().opcode)
-                assertEquals("${bundle.name}: it makes three buttons", 3, helperBody.count { it.called()?.toString() == factory.toString() })
+                assertEquals("${bundle.name}: it makes four buttons", 4, helperBody.count { it.called()?.toString() == factory.toString() })
                 val gates = helperBody.mapNotNull { it.called()?.toString() }.filter { it.endsWith("Button()Z") }
                 assertEquals(
                     "${bundle.name}: each behind its own switch, Download first",
@@ -342,6 +362,7 @@ class DownloadReelFixtureTest {
                         "$reelDownload->downloadButton()Z",
                         "$reelDownload->castButton()Z",
                         "Lapp/morphe/extension/facebook/reels/ReelCleanMode;->cleanButton()Z",
+                        "$NOT_INTERESTED->notInterestedButton()Z",
                     ),
                     gates,
                 )
@@ -365,13 +386,13 @@ class DownloadReelFixtureTest {
                     helperBody[at].called()?.let { it.definingClass == reelDownload && it.name == "<init>" } == true
                 }.map { at -> (helperBody[at - 1] as NarrowLiteralInstruction).narrowLiteral }
                 assertEquals(
-                    "${bundle.name}: six handlers that save, six that cast, then six that turn on Clean mode",
-                    List(6) { 0 } + List(6) { 1 } + List(6) { 2 },
+                    "${bundle.name}: six handlers that save, six that cast, six that turn on Clean mode, then six that mark the reel",
+                    List(6) { 0 } + List(6) { 1 } + List(6) { 2 } + List(6) { 3 },
                     handlerFlags,
                 )
                 assertEquals(
-                    "${bundle.name}: it adds all three buttons and their markers",
-                    6,
+                    "${bundle.name}: it adds all four buttons and their markers",
+                    8,
                     helperBody.count { instruction ->
                         instruction.opcode == Opcode.INVOKE_INTERFACE &&
                             instruction.called()?.let { it.definingClass == "Ljava/util/List;" && it.name == "add" } == true
@@ -402,6 +423,60 @@ class DownloadReelFixtureTest {
                     "${bundle.name}: the Clean mode button has its own slot name",
                     helperBody.any { (it as? ReferenceInstruction)?.reference?.let { ref -> ref is StringReference && ref.string == "clean_mode_button" } == true },
                 )
+                val notInterestedIcon = enumConstant(context.classDefBy(iconEnum), NOT_INTERESTED_ICON)
+                assertTrue(
+                    "${bundle.name}: the Not interested button draws $NOT_INTERESTED_ICON, $notInterestedIcon",
+                    notInterestedIcon != null && notInterestedIcon in helperFields,
+                )
+                assertTrue(
+                    "${bundle.name}: the Not interested button has its own slot name",
+                    helperBody.any { (it as? ReferenceInstruction)?.reference?.let { ref -> ref is StringReference && ref.string == "not_interested_button" } == true },
+                )
+
+                // That button's tap: the extension's stub calls the helper on the sidebar's class, and the
+                // helper calls the method Facebook's own Not interested calls, once, with every value of
+                // the type it takes, in its order, for the constant that is Not interested.
+                val button = context.mutableClassDefBy(NOT_INTERESTED)
+                val filled = button.methods.single { it.name == "filled" }.implementation!!.instructions.toList()
+                assertEquals("${bundle.name}: the button's build check answers yes", 1, (filled[0] as NarrowLiteralInstruction).narrowLiteral)
+                val mark = button.methods.single { it.name == "mark" }.implementation!!.instructions.first()
+                assertEquals("${bundle.name}: the tap goes to the sidebar's class",
+                    "${builderClass.type}->$NOT_INTERESTED_HELPER(${"Ljava/lang/Object;".repeat(3)})V", mark.called().toString())
+                val tap = patchedClass.methods.single { it.name == NOT_INTERESTED_HELPER }
+                val tapBody = tap.implementation!!.instructions.toList()
+                assertTrue("${bundle.name}: the extension can call it",
+                    AccessFlags.PUBLIC.isSet(tap.accessFlags) && AccessFlags.PUBLIC.isSet(builderClass.accessFlags))
+                assertEquals("${bundle.name}: the helper ends on the action", listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.RETURN_VOID),
+                    tapBody.takeLast(2).map { it.opcode })
+                val action = tapBody[tapBody.size - 2]
+                assertEquals("${bundle.name}: Facebook's own Not interested", "$marksReel", action.called().toString())
+                assertEquals("${bundle.name}: handed every register from v0", listOf(0, marksTakes.size),
+                    listOf((action as RegisterRangeInstruction).startRegister, action.registerCount))
+                // What each argument register holds last: the type it was cast to, the lookup's answer, the new logger or the constant.
+                val holds = mutableMapOf<Int, String>()
+                tapBody.dropLast(2).forEach { instruction ->
+                    val register = (instruction as? OneRegisterInstruction)?.registerA ?: return@forEach
+                    when (instruction.opcode) {
+                        Opcode.CHECK_CAST -> holds[register] = ((instruction as ReferenceInstruction).reference as TypeReference).type
+                        Opcode.SGET_OBJECT -> holds[register] = instruction.field()!!.type
+                        Opcode.NEW_INSTANCE -> holds[register] = ((instruction as ReferenceInstruction).reference as TypeReference).type
+                        Opcode.MOVE_RESULT_OBJECT -> holds[register] = tapBody[tapBody.indexOf(instruction) - 1].called()!!.returnType
+                        else -> {}
+                    }
+                }
+                assertEquals("${bundle.name}: each value is of the type taken", marksTakes, marksTakes.indices.map { holds[it] })
+                val enum = longPress.distinctBy { it.type }.single { isEnumNaming(it, LONG_PRESS_BUTTONS) }
+                assertEquals("${bundle.name}: the constant is Not interested, not Interested", listOf(enumConstant(enum, SHOW_LESS)),
+                    tapBody.filter { it.opcode == Opcode.SGET_OBJECT }.map { it.field().toString() })
+                // The logger holds nothing of its own, so the helper makes one instead of asking the injector.
+                val madeAt = tapBody.indices.single { tapBody[it].opcode == Opcode.NEW_INSTANCE }
+                assertEquals("${bundle.name}: the helper's logger", logger,
+                    ((tapBody[madeAt] as ReferenceInstruction).reference as TypeReference).type)
+                assertEquals("${bundle.name}: made in full before it's handed over", "$logger-><init>()V", tapBody[madeAt + 1].called().toString())
+                assertEquals("${bundle.name}: in its own register", (tapBody[madeAt] as OneRegisterInstruction).registerA,
+                    (tapBody[madeAt + 1] as RegisterRangeInstruction).startRegister)
+                val loggerFields = classes.getValue(logger).fields.filterNot { AccessFlags.STATIC.isSet(it.accessFlags) }
+                assertEquals("${bundle.name}: Facebook's logger keeps nothing", emptyList<Any>(), loggerFields.toList())
 
                 val otherRender = context.mutableClassDefBy(other.type).methods.single { rendersLike(it, render) }
                 val otherOriginal = other.methods.single { rendersLike(it, render) }

@@ -4756,7 +4756,7 @@
     },
     {
       "name": "Post menu items",
-      "description": "Lets you hide rows you never use from the three-dot menu of posts, reels and stories, such as Interested, Not interested or Cast, so you can't tap them by accident, and put the rows you use most on top. Nothing changes until you pick. Two switches can also show a post's whole menu on the first tap and turn the menu to frosted glass. They're all in Hushfacebook settings > News feed.",
+      "description": "Lets you hide rows you never use from the three-dot menu of posts, reels and stories, such as Interested, Not interested or Cast, so you can't tap them by accident, and put the rows you use most on top. The buttons you get when you hold down a reel can go or move too. Nothing changes until you pick. Two switches can also show a post's whole menu on the first tap and turn the menu to frosted glass. They're all in Hushfacebook settings > News feed.",
       "category": "Interface",
       "use": true,
       "dependencies": [

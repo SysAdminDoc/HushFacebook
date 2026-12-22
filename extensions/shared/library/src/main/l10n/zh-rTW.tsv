@@ -2926,6 +2926,10 @@ Shows a bar along the bottom of a video story that you drag to move through it. 
 With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.	開啟「限時動態上的進度列」後，進度列會在限時動態開始或你最後一次觸碰幾秒後變淡。觸碰或暫停就會恢復。
 Clean mode	簡潔模式
 Clean mode button on reels	Reels 上的簡潔模式按鈕
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	Reels 上的沒興趣按鈕
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	在 Reels 旁加入沒興趣按鈕。作用與長按 Reel 時 Facebook 內建的沒興趣相同，也可以復原。
 Faint Clean mode button	淡化簡潔模式按鈕
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	Facebook 用來退出簡潔模式的按鈕會淡化顯示，下方影片裡的文字依然清楚可讀。點擊它仍然有效。
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	在 Reels 側邊的按鈕中加入簡潔模式按鈕。點按它即可隱藏這些按鈕，滑動時簡潔模式會保持開啟。Facebook 內建的簡潔模式按鈕可讓它們重新顯示。
@@ -3113,6 +3117,12 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: title of that row's list of checkboxes
 Hide from the 3-dot menus of posts, reels and stories	從貼文、Reels 和限時動態的三點選單隱藏
 Stories: %1$s	限時動態：%1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	長按：%1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	隱藏
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	Reels 音效
 Mute	設為靜音
 Save photo or video	儲存相片或影片
 Create a story	建立限時動態
@@ -3703,6 +3713,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	Reels 三點選單的順序
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	依 Facebook 原有設定。輕觸即可選擇要放在最上方的項目，依你想要的順序排列。
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	長按 Reel 時出現的按鈕也會依此順序排列。
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	放在最上方，依此順序：%1$s。每個項目只會在選單中自己的區塊內移動，其餘項目維持 Facebook 的順序。
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)

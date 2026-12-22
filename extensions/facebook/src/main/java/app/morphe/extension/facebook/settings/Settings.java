@@ -3864,6 +3864,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_reel_cast_button", FALSE);
 
     /**
+     * A Not interested button on reels (D#763), which does what Facebook's own Not interested under a
+     * held reel does, one tap instead of a hold and a tap. Starts off. See ReelNotInterested.
+     */
+    public static final BooleanSetting REEL_NOT_INTERESTED_BUTTON =
+            new BooleanSetting("hushfacebook_reel_not_interested_button", FALSE);
+
+    /**
      * Copy caption in a reel's More sheet, which copies the reel's whole caption (#240). Starts on.
      * It saves nothing, so it stands apart from DOWNLOAD_REELS.
      */

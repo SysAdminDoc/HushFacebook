@@ -2922,6 +2922,10 @@ Shows a bar along the bottom of a video story that you drag to move through it. 
 With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.	Con Barra di scorrimento nelle storie attivo, la barra sfuma qualche secondo dopo l'avvio della storia o dopo l'ultimo tocco. Un tocco o una pausa la fanno tornare.
 Clean mode	Modalità pulita
 Clean mode button on reels	Pulsante Modalità pulita sui reel
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	Pulsante Non mi interessa sui reel
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	Aggiunge un pulsante Non mi interessa accanto ai reel. Fa ciò che fa il Non mi interessa di Facebook quando tieni premuto un reel, Annulla compreso.
 Faint Clean mode button	Pulsante Modalità pulita tenue
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	Il pulsante di Facebook per uscire dalla Modalità pulita appare tenue, così il testo del video sotto resta leggibile. Funziona ancora quando lo tocchi.
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	Aggiunge un pulsante Modalità pulita ai pulsanti laterali di un reel. Toccalo per nasconderli, e la Modalità pulita resta attiva mentre scorri. Il pulsante Modalità pulita di Facebook li fa tornare.
@@ -3109,6 +3113,12 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: title of that row's list of checkboxes
 Hide from the 3-dot menus of posts, reels and stories	Nascondi dai menu con i tre puntini di post, reel e storie
 Stories: %1$s	Storie: %1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	Pressione prolungata: %1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	Nascondi
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	Audio dei reel
 Mute	Silenzia
 Save photo or video	Salva foto o video
 Create a story	Crea una storia
@@ -3699,6 +3709,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	Ordine del menu con i tre puntini dei reel
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Come in Facebook. Tocca per scegliere le voci da mettere in cima, nell'ordine che vuoi.
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	Anche i pulsanti che compaiono tenendo premuto un reel seguono questo ordine.
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	In cima, in questo ordine: %1$s. Ogni voce si sposta nella sua parte del menu e le altre mantengono l'ordine di Facebook.
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)

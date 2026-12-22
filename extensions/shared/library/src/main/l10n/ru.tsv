@@ -2974,6 +2974,10 @@ Shows a bar along the bottom of a video story that you drag to move through it. 
 With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.	Когда включена «Полоса перемотки в Историях», полоса становится бледнее через несколько секунд после начала Истории или после последнего касания. Касание или пауза возвращают её.
 Clean mode	Чистый режим
 Clean mode button on reels	Кнопка чистого режима в Reels
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	Кнопка «Неинтересно» в Reels
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	Добавляет кнопку «Неинтересно» рядом с видео Reels. Она делает то же, что «Неинтересно» от Facebook при удержании видео, включая «Отменить».
 Faint Clean mode button	Бледная кнопка чистого режима
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	Кнопка Facebook для выхода из чистого режима становится бледной, и текст в видео под ней остается читаемым. Нажатие на нее по-прежнему работает.
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	Добавляет кнопку чистого режима к кнопкам сбоку от Reels. Нажмите ее, чтобы скрыть их, и чистый режим останется включенным при пролистывании. Собственная кнопка чистого режима Facebook возвращает их.
@@ -3161,6 +3165,12 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: title of that row's list of checkboxes
 Hide from the 3-dot menus of posts, reels and stories	Скрывать в меню с тремя точками у публикаций, Reels и историй
 Stories: %1$s	Истории: %1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	Долгое нажатие: %1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	Скрыть
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	Звук Reels
 Mute	Заглушить
 Save photo or video	Сохранить фото или видео
 Create a story	Создать историю
@@ -3755,6 +3765,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	Порядок меню с тремя точками у Reels
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Как в Facebook. Нажмите, чтобы выбрать пункты, которые будут сверху, в нужном порядке.
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	Кнопки, которые появляются при удержании видео Reels, тоже следуют этому порядку.
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Сверху, в таком порядке: %1$s. Каждый пункт перемещается только в своей части меню, остальные сохраняют порядок Facebook.
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)

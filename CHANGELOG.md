@@ -6,6 +6,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* Turn on `Not interested button on reels` under Reels and Watch to mark a reel with one tap, without holding it down first. It does what Facebook's own Not interested does, and you still get Undo. It starts off. (Discussion #763)
+* The buttons you get when you hold down a reel can be hidden or moved now. Hold a reel once, then look for the ones marked "Long press:" in `3-dot menu items to hide` under News feed. Their order follows `3-dot menu order for reels`. (Discussion #763)
 * Pinch to hide reel buttons lets you spread two fingers to hide the buttons and caption on one reel. Pinch back to show them again. You’ll find the switch under Reels and Watch.
 * Picture-in-picture now keeps a playing Story or feed video on screen when you leave Facebook. Paused videos stay put.
 * Turn on Hide tab sparkles under Tabs and navigation to stop the blue animation on Marketplace and other tabs. Your badge settings stay the same. (#690)

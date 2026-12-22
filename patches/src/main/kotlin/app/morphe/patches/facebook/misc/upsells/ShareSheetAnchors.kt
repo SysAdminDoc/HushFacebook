@@ -77,7 +77,7 @@ internal fun hookShareSheetItems() {
     }
     val list = lists.singleOrNull()
         ?: refuseShareHook("expected one share sheet item list reading $threads, found ${lists.map { it.first }}")
-    mutableClassDefBy(list.first).findMutableMethodOf(list.second).filterShareTargets()
+    mutableClassDefBy(list.first).findMutableMethodOf(list.second).filterReturnedList(SHARE_TARGETS)
 }
 
 private fun Method.reads(field: FieldReference) = implementation?.instructions?.any {
@@ -96,18 +96,19 @@ internal fun definesImmutableCopy(immutableList: ClassDef): Boolean = immutableL
 }
 
 /**
- * In front of each return of the share sheet's list of item types, the list goes through the
- * extension and back through copyOf on its own register. The code goes in at each return's control
- * flow label, so every branch to a return runs it.
+ * In front of each return of a method answering an ImmutableList, such as the share sheet's list of
+ * item types, the list goes through [hook], a static taking and answering a List, and back through
+ * copyOf on its own register. The code goes in at each return's control flow label, so every branch
+ * to a return runs it.
  */
-internal fun MutableMethod.filterShareTargets() {
+internal fun MutableMethod.filterReturnedList(hook: String) {
     val returns = implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }
     for (index in returns.asReversed()) {
         val answer = getInstruction<OneRegisterInstruction>(index).registerA
         addInstructionsAtControlFlowLabel(
             index,
             """
-                invoke-static/range { v$answer .. v$answer }, $SHARE_TARGETS
+                invoke-static/range { v$answer .. v$answer }, $hook
                 move-result-object v$answer
                 invoke-static/range { v$answer .. v$answer }, $IMMUTABLE_COPY
                 move-result-object v$answer

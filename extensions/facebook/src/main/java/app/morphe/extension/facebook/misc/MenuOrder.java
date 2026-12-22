@@ -32,6 +32,9 @@ import app.morphe.extension.shared.L10n;
  * listed, and take their place in their own part; one that isn't listed stays first in it. Manage
  * your Feed is never listed.
  *
+ * <p>The reel list also orders the buttons Facebook shows when a reel is held down
+ * ({@link PostMenuItems#longPressRows}, D#763), which come as one list and have no card.
+ *
  * <p>Facebook's rows go by the kinds Post menu items already reads. Hushfacebook's own rows have
  * none: on a reel they go by the ids the patches give them, and in a post's menu by the object
  * itself, which the code adding each row hands to {@link #ownRow}.
@@ -264,7 +267,8 @@ public final class MenuOrder {
     /**
      * The rows a list offers, for the reel menu when [reel]: Hushfacebook's own first, then the kinds
      * Post menu items offers, but for Manage your Feed, the ones it keeps out and a story menu's, which
-     * neither menu has (#475), the ones {@link #NOT_OFFERED} names, and in the post list the reel
+     * neither menu has (#475), a held reel's, which take the reel list's places by its own kinds
+     * (D#763), the ones {@link #NOT_OFFERED} names, and in the post list the reel
      * rows {@link #REEL_ONLY} names. Skip silent parts only while its switch is on, the only time a
      * menu has its row (#705).
      */
@@ -273,7 +277,7 @@ public final class MenuOrder {
         Set<String> hidden = PostMenuItems.hidden();
         for (String kind : PostMenuItems.choices()) {
             if (MANAGE_FEED.equals(kind) || hidden.contains(kind) || PostMenuItems.isStoryKind(kind)
-                    || NOT_OFFERED.contains(kind) || (!reel && REEL_ONLY.contains(kind))) {
+                    || PostMenuItems.isHoldKind(kind) || NOT_OFFERED.contains(kind) || (!reel && REEL_ONLY.contains(kind))) {
                 continue;
             }
             all.add(kind);

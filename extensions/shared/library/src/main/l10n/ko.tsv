@@ -2922,6 +2922,10 @@ Shows a bar along the bottom of a video story that you drag to move through it. 
 With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.	"스토리 탐색 막대"가 켜져 있으면 스토리가 시작되거나 마지막으로 터치한 후 몇 초가 지나면 막대가 흐려져요. 터치하거나 일시 정지하면 다시 나타나요.
 Clean mode	클린 모드
 Clean mode button on reels	릴스 클린 모드 버튼
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	릴스 관심 없음 버튼
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	릴스 옆에 관심 없음 버튼을 추가해요. 릴스를 길게 누를 때 나오는 Facebook의 관심 없음과 똑같이 작동하고, 실행 취소도 할 수 있어요.
 Faint Clean mode button	흐린 클린 모드 버튼
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	클린 모드를 끄는 Facebook 버튼이 흐리게 표시되어 그 아래 동영상의 글자가 잘 보입니다. 탭하면 그대로 작동합니다.
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	릴스 옆쪽 버튼에 클린 모드 버튼을 추가해요. 탭하면 옆쪽 버튼이 숨겨지고 스와이프해도 클린 모드가 유지돼요. Facebook 자체 클린 모드 버튼을 누르면 다시 나타나요.
@@ -3109,6 +3113,12 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: title of that row's list of checkboxes
 Hide from the 3-dot menus of posts, reels and stories	게시물, 릴스, 스토리의 점 3개 메뉴에서 숨기기
 Stories: %1$s	스토리: %1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	길게 누르기: %1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	숨기기
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	릴스 사운드
 Mute	뮤트
 Save photo or video	사진 또는 동영상 저장
 Create a story	스토리 만들기
@@ -3699,6 +3709,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	릴스 점 3개 메뉴 순서
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Facebook 기본값. 탭해서 맨 위에 둘 항목을 원하는 순서로 고르세요.
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	릴스를 길게 누르면 나오는 버튼도 이 순서를 따라요.
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	맨 위, 이 순서로: %1$s. 각 항목은 메뉴의 자기 영역 안에서만 옮겨지고, 나머지는 Facebook 순서를 유지해요.
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)

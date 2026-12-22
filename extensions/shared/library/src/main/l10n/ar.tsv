@@ -378,6 +378,10 @@ The app Android picks	التطبيق الذي يختاره أندرويد
 %1$s (not installed)	%1$s (غير مثبّت)
 Clean mode	الوضع النظيف
 Clean mode button on reels	زر الوضع النظيف على ريلز
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	زر غير مهتم على ريلز
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	يضيف زر غير مهتم بجانب مقاطع ريلز. يفعل ما يفعله خيار غير مهتم الخاص بفيسبوك عند الضغط المطوّل على ريل، بما في ذلك التراجع.
 Faint Clean mode button	زر الوضع النظيف باهت
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	يظهر زر فيسبوك للخروج من الوضع النظيف باهتًا، فيبقى النص الموجود في الفيديو تحته مقروءًا. ما زال يعمل عند النقر عليه.
 Cleaner reels and video controls	أدوات أنظف للريلز والفيديو
@@ -723,6 +727,12 @@ Hide friends' locations	إخفاء مواقع الأصدقاء
 Hide friends' reactions on photos and videos	إخفاء تفاعلات الأصدقاء على الصور والفيديوهات
 Hide from the 3-dot menus of posts, reels and stories	إخفاء من قوائم النقاط الثلاث في المنشورات والريلز والقصص
 Stories: %1$s	القصص: %1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	ضغط مطوّل: %1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	إخفاء
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	صوت ريلز
 Mute	كتم
 Save photo or video	حفظ الصورة أو الفيديو
 Create a story	إنشاء قصة
@@ -2791,6 +2801,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	ترتيب قائمة النقاط الثلاث للريلز
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	كما في فيسبوك. اضغط لاختيار العناصر التي تظهر في الأعلى، بالترتيب الذي تريده.
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	الأزرار التي تظهر عند الضغط المطوّل على ريل تتبع هذا الترتيب أيضًا.
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	في الأعلى، بهذا الترتيب: %1$s. يتحرك كل عنصر داخل جزئه من القائمة، ويبقى الباقي بترتيب فيسبوك.
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)

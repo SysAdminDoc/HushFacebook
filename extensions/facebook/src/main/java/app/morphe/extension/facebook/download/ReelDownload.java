@@ -14,6 +14,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 
 import app.morphe.extension.facebook.reels.ReelCleanMode;
+import app.morphe.extension.facebook.reels.ReelNotInterested;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.L10n;
@@ -94,8 +95,9 @@ public final class ReelDownload implements Function1<Object, Object> {
     static final int SAVE = 0;
     static final int CAST = 1;
     static final int CLEAN = 2;
+    static final int NOT_INTERESTED = 3;
 
-    /** Which button this handler belongs to: the Download button, Cast (#182) or Clean mode (#391). */
+    /** Which button this handler belongs to: Download, Cast (#182), Clean mode (#391) or Not interested (D#763). */
     private final int kind;
 
     /** A handler with no story of the reel: the name then has no poster and no post day. */
@@ -138,7 +140,11 @@ public final class ReelDownload implements Function1<Object, Object> {
         this(playerParams, context, hdField, sdField, manifestField, slot, saves, story, cast ? CAST : SAVE);
     }
 
-    /** The patch's handler, [kind] naming its button: {@link #SAVE}, {@link #CAST} or {@link #CLEAN}. */
+    /**
+     * The patch's handler, [kind] naming its button: {@link #SAVE}, {@link #CAST}, {@link #CLEAN} or
+     * {@link #NOT_INTERESTED}, which holds what {@link ReelNotInterested#target} made in place of the
+     * player.
+     */
     public ReelDownload(
         Object playerParams,
         Context context,
@@ -205,6 +211,7 @@ public final class ReelDownload implements Function1<Object, Object> {
     static final String SIDEBAR_NOT_READY = "UDD sidebar without Download, settings not ready";
     static final String SIDEBAR_WITH_CAST = "UDD sidebar with Cast";
     static final String SIDEBAR_WITH_CLEAN = "UDD sidebar with Clean mode";
+    static final String SIDEBAR_WITH_NOT_INTERESTED = "UDD sidebar with Not interested";
     static final String OTHER_SIDEBAR = "FbShorts sidebar, which gets no Download";
     static final String LAYOUT_NEWER = "newer reel button layout from Facebook";
     static final String LAYOUT_SWITCHED = "older reel button layout switched for Download";
@@ -226,11 +233,11 @@ public final class ReelDownload implements Function1<Object, Object> {
                 HookStatus.counted(FamilyNames.REEL_DOWNLOAD, LAYOUT_NEWER);
                 return true;
             }
-            // The Cast (#182) and Clean mode (#391) buttons go in the same sidebar, so they want
-            // the newer layout too.
+            // The Cast (#182), Clean mode (#391) and Not interested (D#763) buttons go in the same
+            // sidebar, so they want the newer layout too.
             boolean shows = Utils.settingsReady() && (Settings.DOWNLOAD_REELS.get()
                     && Settings.SHOW_REEL_DOWNLOAD_BUTTON.get() || Settings.REEL_CAST_BUTTON.get()
-                    || ReelCleanMode.cleanButton());
+                    || ReelCleanMode.cleanButton() || ReelNotInterested.notInterestedButton());
             HookStatus.counted(FamilyNames.REEL_DOWNLOAD, shows ? LAYOUT_SWITCHED : LAYOUT_OLDER);
             return shows;
         } catch (Throwable t) {
@@ -243,10 +250,11 @@ public final class ReelDownload implements Function1<Object, Object> {
 
     /**
      * Whether the sidebar Facebook is building for a reel gets the Download button, the Cast button
-     * (#182), the Clean mode button (#391) or more than one. The patch asks before it builds any, so
-     * with all of them off, paused, or before the settings are ready, the reel has only Facebook's
-     * own buttons; the helper then asks {@link #downloadButton}, {@link #castButton} and
-     * {@link ReelCleanMode#cleanButton} for each one. Hiding the Download button leaves
+     * (#182), the Clean mode button (#391), the Not interested button (D#763) or more than one. The
+     * patch asks before it builds any, so with all of them off, paused, or before the settings are
+     * ready, the reel has only Facebook's own buttons; the helper then asks {@link #downloadButton},
+     * {@link #castButton}, {@link ReelCleanMode#cleanButton} and
+     * {@link ReelNotInterested#notInterestedButton} for each one. Hiding the Download button leaves
      * the More menu's download alone. Each answer and its reason are counted in Hook status. Never
      * throws: false is Facebook's own path.
      */
@@ -266,7 +274,9 @@ public final class ReelDownload implements Function1<Object, Object> {
             if (casts) HookStatus.counted(FamilyNames.REEL_DOWNLOAD, SIDEBAR_WITH_CAST);
             boolean cleans = ReelCleanMode.cleanButton();
             if (cleans) HookStatus.counted(FamilyNames.REEL_DOWNLOAD, SIDEBAR_WITH_CLEAN);
-            return shows || casts || cleans;
+            boolean marks = ReelNotInterested.notInterestedButton();
+            if (marks) HookStatus.counted(FamilyNames.REEL_DOWNLOAD, SIDEBAR_WITH_NOT_INTERESTED);
+            return shows || casts || cleans || marks;
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "button switch", t);
             Logger.diagnosticError(DiagnosticCategory.DOWNLOADS, SOURCE,
@@ -348,15 +358,19 @@ public final class ReelDownload implements Function1<Object, Object> {
     @Override
     public Object invoke(Object argument) {
         try {
-            // A Cast button's tap slot casts, a Clean mode button's hides the sidebar, and their
-            // other slots stay silent. A long press copies nothing there, since that's the Download
-            // button's.
+            // A Cast button's tap slot casts, a Clean mode button's hides the sidebar, a Not
+            // interested button's marks the reel, and their other slots stay silent. A long press
+            // copies nothing there, since that's the Download button's.
             if (kind == CAST) {
                 if (saves) castTap();
                 return null;
             }
             if (kind == CLEAN) {
                 if (saves) ReelCleanMode.enterClean(viewOf(argument));
+                return null;
+            }
+            if (kind == NOT_INTERESTED) {
+                if (saves) ReelNotInterested.tapped(playerParams, story);
                 return null;
             }
             // Only the tap slot saves. The others get the same object and return without a word. They fire on every touch and

@@ -1234,7 +1234,8 @@ public class HushfacebookPreferenceFragmentTest {
             assertEquals("the reel menu's list stays", ";COPY_CAPTION", Settings.MENU_ORDER.savedValue());
             assertEquals(asFacebook, String.valueOf(post.getSummary()));
             assertEquals("On top, in this order: Copy caption. Each row moves within its own part of the menu, and "
-                    + "the rest keep Facebook's order.", String.valueOf(reel.getSummary()));
+                    + "the rest keep Facebook's order. The buttons you get when you hold down a reel follow this order too.",
+                    String.valueOf(reel.getSummary()));
         } finally {
             Settings.MENU_ORDER.resetToDefault();
         }

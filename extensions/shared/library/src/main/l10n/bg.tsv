@@ -2922,6 +2922,10 @@ Shows a bar along the bottom of a video story that you drag to move through it. 
 With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.	При включено „Лента за превъртане в историите“ лентата избледнява няколко секунди след началото на историята или след последното ти докосване. Докосване или пауза я връща.
 Clean mode	Чист режим
 Clean mode button on reels	Бутон „Чист режим“ в клиповете
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	Бутон „Не ме интересува“ в клиповете
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	Добавя бутон „Не ме интересува“ до клиповете. Прави същото като „Не ме интересува“ на Facebook при задържане на клип, включително „Отмени“.
 Faint Clean mode button	Блед бутон „Чист режим“
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	Бутонът на Facebook за излизане от чистия режим е бледен, за да се чете текстът във видеото под него. Пак работи, когато го докоснеш.
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	Добавя бутон „Чист режим“ към бутоните отстрани на клипа. Докосни го, за да ги скриеш, и чистият режим остава включен, докато плъзгаш. Бутонът на Facebook за чист режим ги връща.
@@ -3109,6 +3113,12 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: title of that row's list of checkboxes
 Hide from the 3-dot menus of posts, reels and stories	Скриване от менютата с три точки на публикации, клипове и истории
 Stories: %1$s	Истории: %1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	Дълго натискане: %1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	Скриване
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	Звук на клиповете
 Mute	Заглушаване
 Save photo or video	Запази снимката или видеото
 Create a story	Създай история
@@ -3699,6 +3709,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	Ред на менюто с три точки за клипове
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Както е във Facebook. Докосни, за да избереш елементите, които да са най-отгоре, в реда, който искаш.
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	Бутоните, които се показват при задържане на клип, също следват този ред.
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Най-отгоре, в този ред: %1$s. Всеки елемент се мести в своята част от менюто, а останалите запазват реда на Facebook.
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)

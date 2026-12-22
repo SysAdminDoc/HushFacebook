@@ -562,6 +562,7 @@ public final class SettingsBackup {
             Settings.SHOW_REEL_DOWNLOAD_BUTTON,
             Settings.QUEUE_REEL_SAVES,
             Settings.REEL_CAST_BUTTON,
+            Settings.REEL_NOT_INTERESTED_BUTTON,
             Settings.COPY_REEL_CAPTION,
             Settings.DOWNLOAD_VIDEOS,
             Settings.CLIPBOARD_DOWNLOAD,

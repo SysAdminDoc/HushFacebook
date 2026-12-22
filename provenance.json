@@ -2158,6 +2158,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/reels/ReelNotInterested.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/downloads/reel/NotInterestedButton.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook 589 and 591 for discussion #763: a Not interested button beside a reel, off by default. The patch finds the one static method Facebook's own Interested and Not interested call by the names its logger gives the two taps, and makes each value it takes the way the method that opens the long-press menu does. A helper on the sidebar's class makes that call, and the button's tap reaches it through the extension with the sidebar's session, scoped context and reel."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/ReelPhoto.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/downloads/reel/ReelPhotoRow.kt"
       ],

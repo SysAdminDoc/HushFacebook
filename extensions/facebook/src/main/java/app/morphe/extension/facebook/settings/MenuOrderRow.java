@@ -54,13 +54,17 @@ final class MenuOrderRow {
     /** The summary of the reel menu's row when [reel], else the post menu's, for the saved [stored]. */
     static String summary(@Nullable String stored, boolean reel) {
         List<String> saved = reel ? MenuOrder.reel(stored) : MenuOrder.post(stored);
+        String summary;
         if (saved.isEmpty()) {
-            return L10n.t("As Facebook has it. Tap to pick the rows that go on top, in the order you want.");
+            summary = L10n.t("As Facebook has it. Tap to pick the rows that go on top, in the order you want.");
+        } else {
+            List<String> names = new ArrayList<>();
+            for (String kind : saved) names.add(MenuOrder.label(kind, reel));
+            summary = L10n.f("On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest "
+                    + "keep Facebook's order.", L10n.join(names));
         }
-        List<String> names = new ArrayList<>();
-        for (String kind : saved) names.add(MenuOrder.label(kind, reel));
-        return L10n.f("On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest "
-                + "keep Facebook's order.", L10n.join(names));
+        // The buttons under a held reel take the same order (D#763).
+        return reel ? summary + " " + L10n.t("The buttons you get when you hold down a reel follow this order too.") : summary;
     }
 
     /** Shows the saved order again, after an import or a change here. */

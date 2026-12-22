@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.facebook.download;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -20,11 +21,14 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import java.net.InetAddress;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import app.morphe.extension.facebook.reels.ReelCleanMode;
+import app.morphe.extension.facebook.reels.ReelNotInterested;
+import app.morphe.extension.facebook.reels.ReelNotInterestedForTests;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -53,6 +57,8 @@ public class ReelSidebarReportTest {
         Settings.SHOW_REEL_DOWNLOAD_BUTTON.resetToDefault();
         Settings.REEL_CAST_BUTTON.resetToDefault();
         Settings.REEL_CLEAN_BUTTON.resetToDefault();
+        Settings.REEL_NOT_INTERESTED_BUTTON.resetToDefault();
+        ReelNotInterestedForTests.reset();
     }
 
     private static String line() {
@@ -287,6 +293,54 @@ public class ReelSidebarReportTest {
                 report);
     }
 
+    /**
+     * D#763: the Not interested button goes in the same sidebar under its own switch, where the build
+     * has Facebook's own Not interested. With only it on, the sidebar is built for it and the older
+     * layout switches for it. Its tap slot hands the reel over once a tap and never saves it.
+     */
+    @Test
+    public void theNotInterestedButtonGetsTheSidebarAndItsTapNeverSaves() throws Exception {
+        Settings.SHOW_REEL_DOWNLOAD_BUTTON.save(false);
+        List<Object[]> marked = new ArrayList<>();
+        ReelNotInterestedForTests.fill(marked::add);
+        assertFalse("the Not interested button started on", ReelDownload.showsButton());
+
+        Settings.REEL_NOT_INTERESTED_BUTTON.save(true);
+        assertTrue("only Not interested on built no sidebar for it", ReelDownload.showsButton());
+        assertTrue("the older layout kept the reel from its Not interested button", ReelDownload.verticalUfi(false));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("a paused build showed the Not interested button", ReelDownload.showsButton());
+        PauseForTests.resume();
+        String line = line();
+        assertTrue(line, line.contains(ReelDownload.SIDEBAR_WITH_NOT_INTERESTED + " 1"));
+        assertTrue(line, line.contains(ReelDownload.LAYOUT_SWITCHED + " 1"));
+        HookStatus.clear();
+
+        AtomicInteger saves = new AtomicInteger();
+        MediaDownload.detailsForTests = details -> saves.incrementAndGet();
+        Object session = new Object();
+        Object scoped = new Object();
+        Object story = new Object();
+        List<String> report;
+        try {
+            for (int slot = 0; slot <= 6; slot++) {
+                new ReelDownload(ReelNotInterested.target(session, scoped), RuntimeEnvironment.getApplication(),
+                        "hd", "sd", "manifest", slot, slot == 1, story, ReelDownload.NOT_INTERESTED).invoke(null);
+            }
+            // Read before the log clear below, which clears Hook status with it.
+            report = HookStatus.report();
+        } finally {
+            MediaDownload.detailsForTests = null;
+            LogBufferManager.clearLogBuffer();
+        }
+        assertEquals("a Not interested slot saved the reel", 0, saves.get());
+        assertEquals(0, MediaDownload.savesInFlight());
+        assertEquals("only the tap slot marks the reel, once", 1, marked.size());
+        assertArrayEquals(new Object[]{session, scoped, story}, marked.get(0));
+        assertEquals(Collections.singletonList(FamilyNames.REEL_DOWNLOAD + ": invoked 1, 1 found, 0 missing. Counted: "
+                + "reel marked Not interested from its button 1"), report);
+    }
+
     /** Facebook's Clean mode store, held here so the extension's weak hold on it lasts the test. */
     private static final Object STORE = new Object();
 
@@ -294,7 +348,7 @@ public class ReelSidebarReportTest {
     @Test
     public void everyCountedPhraseIsFixedText() {
         for (String phrase : new String[]{ReelDownload.SIDEBAR_WITH_BUTTON, ReelDownload.SIDEBAR_WITH_CAST,
-                ReelDownload.SIDEBAR_WITH_CLEAN,
+                ReelDownload.SIDEBAR_WITH_CLEAN, ReelDownload.SIDEBAR_WITH_NOT_INTERESTED,
                 ReelDownload.SIDEBAR_SWITCH_OFF,
                 ReelDownload.SIDEBAR_HIDDEN, ReelDownload.SIDEBAR_PAUSED, ReelDownload.SIDEBAR_NOT_READY,
                 ReelDownload.OTHER_SIDEBAR, ReelDownload.LAYOUT_NEWER, ReelDownload.LAYOUT_SWITCHED,

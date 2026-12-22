@@ -77,6 +77,8 @@ Turn on **Queue reel saves** there too, and Download on a reel adds it to a queu
 
 **Clean mode button on reels** puts a Clean mode button on that sidebar as well. Tap it and the buttons down the side go away, and they stay away on the next reels until you tap Facebook's own Clean mode button. It starts off, and it shows anyway while **Always use Clean mode** is on, since that's how a reel you took out of Clean mode goes back in.
 
+**Not interested button on reels** saves you the long press. Tap it and Facebook marks the reel the way its own Not interested does, with the same Undo. It starts off.
+
 For just one reel, turn on **Pinch to hide reel buttons** under **Reels and Watch**. Spread two fingers on the video to hide the buttons and caption. Pinch them together to bring both back, or swipe to the next reel. The switch starts off. Leave **Pinch to zoom reels** and **Fill the screen with reels** off too, since both take priority.
 
 **Hide WhatsApp on reels**, also under **Reels and Watch**, removes the direct WhatsApp button beside a reel or video. It starts off. WhatsApp stays available in the Share menu.
