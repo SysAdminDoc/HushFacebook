@@ -737,18 +737,33 @@ public final class TranslucentBars {
     static final Set<View> LEFT_ALONE = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     /**
+     * The gap taken from under each stretched page, by the page, read off the main thread too as Reels
+     * rows are made.
+     */
+    static final Map<View, Integer> TAKEN_FROM = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
      * How much taller [list] gets once the page holding it runs under the tab bar: the room under
      * the page that stops at [edge], the top of the bar's rows in the window. Its gap is still
      * Facebook's until the next look takes it, or it's taken and the page waits for its next layout.
-     * 0 for a page laid out under the bar, one left alone, and a list that stops at the bar itself,
+     * That layout reaches the page before the list in it, and Facebook makes rows in between too: 14
+     * ms after a stretch on the S22 (591 and 590) the page ran under the bar already and the list
+     * still ended at it, so its row came out short and the first reel jumped 200 px. 0 for a page
+     * laid out under the bar with its list, one left alone, and a list that stops at the bar itself,
      * which keeps its gap where it pages (#412).
      */
     static int roomToCome(View list, int edge) {
+        boolean listStops = Math.abs(laidOutTop(list) + list.getHeight() - edge) <= 1;
         ViewParent parent = list.getParent();
         while (parent instanceof ViewGroup) {
             ViewGroup page = (ViewGroup) parent;
             parent = page.getParent();
-            if (Math.abs(laidOutTop(page) + page.getHeight() - edge) > 1) continue;
+            int past = laidOutTop(page) + page.getHeight() - edge;
+            if (Math.abs(past) > 1) {
+                Integer taken = listStops && past > 0 && page.isInLayout() ? TAKEN_FROM.get(page) : null;
+                if (taken != null && Math.abs(past - taken) <= 1) return past;
+                continue;
+            }
             int gap = gapBelow(page);
             if (gap <= 0 && parent instanceof ViewGroup && (parent instanceof FrameLayout || isPager((View) parent))) {
                 ViewGroup holder = (ViewGroup) parent;
@@ -798,6 +813,7 @@ public final class TranslucentBars {
             }
             margin = bottomMargin(view);
             takenAt = now;
+            TAKEN_FROM.put(view, padding + margin);
             if (padding > 0) holder.setPadding(holder.getPaddingLeft(), holder.getPaddingTop(), holder.getPaddingRight(), 0);
             if (margin > 0) {
                 ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
@@ -808,6 +824,7 @@ public final class TranslucentBars {
 
         /** Facebook's gap back on [view], where nothing has set it since. */
         void giveBack(View view) {
+            TAKEN_FROM.remove(view);
             ViewGroup holder = this.holder.get();
             if (holder != null && padding > 0 && holder.getPaddingBottom() == 0) {
                 holder.setPadding(holder.getPaddingLeft(), holder.getPaddingTop(), holder.getPaddingRight(), padding);

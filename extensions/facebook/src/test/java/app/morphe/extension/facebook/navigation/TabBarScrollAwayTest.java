@@ -23,7 +23,10 @@ import android.widget.FrameLayout;
 
 import java.lang.ref.WeakReference;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 
 import org.junit.After;
 import org.junit.Before;
@@ -969,6 +972,69 @@ public class TabBarScrollAwayTest {
         assertEquals("a Reels tab list taller than the row still fills it", 2290, TabBarScrollAway.rowFor(2133, -1, 2290));
         onTabOf(new FeedTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
         assertEquals("and is the one kept", 2290, TabBarScrollAway.rowFor(2133, -1, 0));
+    }
+
+    @Test
+    public void aReelsRowMadeWhileTheStretchedPageIsLaidOutGetsTheWholeList() throws Exception {
+        // S22, 591 and 590: the row worked out 14 ms after the stretch came between the page's new
+        // height and its list's. The page ran under the bar already, the list still ended at it, so
+        // the 2241 kept was dropped and the first reel was 2041 tall until the next row.
+        ActivityController<FbMainTabActivity> main = Robolectric.buildActivity(FbMainTabActivity.class).create();
+        try {
+            screen = main.get();
+            FrameLayout root = new FrameLayout(screen);
+            FrameLayout holder = new FrameLayout(screen);
+            holder.setPadding(0, 0, 0, 60);
+            View list = new View(screen);
+            List<Integer> rows = new ArrayList<>();
+            int[] row = new int[1];
+            // Facebook's own page hands its list the new height only after it made the rows for it.
+            FrameLayout page = new FrameLayout(screen) {
+                @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+                    if (row[0] > 0) rows.add(TabBarScrollAway.rowFor(row[0], -1, TabBarScrollAway.reelsListHeight()));
+                    super.onLayout(changed, left, top, right, bottom);
+                }
+            };
+            page.addView(list);
+            holder.addView(page);
+            root.addView(holder);
+            root.addView(new TabBarContainerLayout(screen), new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, 60, Gravity.BOTTOM));
+            screen.setContentView(root);
+            main.start().resume().visible();
+            shadowOf(Looper.getMainLooper()).idle();
+            screen.currentTab = new WatchTab();
+            TabBarScrollAway.mainScreenCreated(screen);
+            StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new WatchTab(), new NotificationsTab()), null);
+            ShimmerTitleTest.appVisible(list, true);
+            TabBarScrollAway.reelsList = new WeakReference<>(list);
+            TabBarScrollAway.topBarsLetGo();
+            int whole = holder.getHeight();
+            row[0] = whole - 60;
+            assertEquals("the page stops at the tab bar", row[0], list.getHeight());
+            Settings.TRANSLUCENT_BARS.save(true);
+            assertEquals("a stretched list was seen before", whole, TabBarScrollAway.rowFor(row[0], -1, whole));
+
+            TranslucentBars.Stretch stretch = new TranslucentBars.Stretch();
+            stretch.take(page, 0);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("laid out under the bar", whole, list.getHeight());
+            assertFalse("a row was made in the layout", rows.isEmpty());
+            assertEquals("rows made in the layout: " + rows, Set.of(whole), Set.copyOf(rows));
+            String line = statusLine();
+            assertFalse(line, line != null && line.contains(TabBarScrollAway.REEL_ROW_REFIT));
+            assertEquals("no more room is coming", whole, TabBarScrollAway.reelsListHeight());
+
+            // Once Facebook has its gap back the page stops at the bar again, and nothing is to come.
+            row[0] = 0;
+            stretch.giveBack(page);
+            TranslucentBars.LEFT_ALONE.add(page);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("the gap's back", whole - 60, TabBarScrollAway.reelsListHeight());
+        } finally {
+            TranslucentBars.LEFT_ALONE.clear();
+            main.pause().stop().destroy();
+        }
     }
 
     @Test
