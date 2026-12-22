@@ -9,6 +9,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.layout.theme.REACT_IMAGE_MANAGERS
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -36,6 +37,7 @@ import org.junit.Test
  * first instruction.
  */
 class ListingPhotoShapesTest {
+    private val imageManager = REACT_IMAGE_MANAGERS.first()
     private val view = "Lfixture/ImageView;"
     private val array = "Lcom/facebook/react/bridge/ReadableArray;"
     private val dispatcher = "Lfixture/TouchDispatcher;"
@@ -97,7 +99,7 @@ class ListingPhotoShapesTest {
 
     /** A setter as the manager writes it: check the view, hand it the sources. */
     private fun typedSetter(name: String, locals: Int = 1, loopToStart: Boolean = false, viewType: String = view) = method(
-        VITO_IMAGE_MANAGER, name, listOf(viewType, array), "V", locals,
+        imageManager, name, listOf(viewType, array), "V", locals,
         if (loopToStart) {
             """
                 :top
@@ -117,21 +119,21 @@ class ListingPhotoShapesTest {
     )
 
     private fun bridgeSetSource() = method(
-        VITO_IMAGE_MANAGER, "setSource", listOf("Landroid/view/View;", array), "V", 0,
+        imageManager, "setSource", listOf("Landroid/view/View;", array), "V", 0,
         """
             check-cast p1, $view
-            invoke-virtual { p0, p1, p2 }, $VITO_IMAGE_MANAGER->setSource($view$array)V
+            invoke-virtual { p0, p1, p2 }, $imageManager->setSource($view$array)V
             return-void
         """,
     )
 
     private fun manager(vararg methods: Method) =
-        classOf(VITO_IMAGE_MANAGER, "Lcom/facebook/react/uimanager/SimpleViewManager;", *methods)
+        classOf(imageManager, "Lcom/facebook/react/uimanager/SimpleViewManager;", *methods)
 
     private fun imageView(type: String = view, superclass: String = "Landroid/widget/ImageView;") = classOf(type, superclass)
 
     private fun code(context: BytecodePatchContext, name: String, firstParameter: String) =
-        context.mutableClassDefBy(VITO_IMAGE_MANAGER).methods.single {
+        context.mutableClassDefBy(imageManager).methods.single {
             it.name == name && it.parameterTypes.first().toString() == firstParameter
         }.implementation!!.instructions.toList()
 

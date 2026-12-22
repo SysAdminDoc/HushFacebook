@@ -10,14 +10,14 @@ import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.ads.sponsoredmarketplace.READABLE_ARRAY
 import app.morphe.patches.facebook.feed.posttext.methodsWithString
+import app.morphe.patches.facebook.layout.theme.REACT_IMAGE_MANAGERS
 import app.morphe.patches.facebook.layout.theme.branchTargets
+import app.morphe.patches.facebook.layout.theme.reactImageManager
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 
-/** React Native's image manager on Fresco Vito, a kept name: it draws every photo on a Marketplace listing. */
-internal const val VITO_IMAGE_MANAGER = "Lcom/facebook/fresco/vito/rn/ReactVitoImageManager;"
 internal const val LISTING_PHOTO = "$EXTENSION_PACKAGE/download/ListingPhoto;"
 internal const val LISTING_SOURCE = "$LISTING_PHOTO->source(Landroid/view/View;Ljava/lang/Object;)V"
 internal const val LISTING_ROOT = "$LISTING_PHOTO->root(Landroid/view/MotionEvent;)V"
@@ -51,15 +51,15 @@ private fun isTypedSetter(method: Method): Boolean {
  * instruction, which would skip the call. Nothing changes until the step runs.
  */
 internal fun listingPhotoSave(): () -> Unit {
-    val manager = classDefByOrNull(VITO_IMAGE_MANAGER)
-        ?: throw PatchException("$PHOTO_PATCH: found no React Native image manager ($VITO_IMAGE_MANAGER)")
+    val manager = reactImageManager()
+        ?: throw PatchException("$PHOTO_PATCH: found no React Native image manager (${REACT_IMAGE_MANAGERS.joinToString(" or ")})")
     val setters = manager.methods.filter(::isTypedSetter)
     if (setters.isEmpty()) {
-        throw PatchException("$PHOTO_PATCH: found no setSource or setSrc on $VITO_IMAGE_MANAGER taking its own view and a ReadableArray")
+        throw PatchException("$PHOTO_PATCH: found no setSource or setSrc on ${manager.type} taking its own view and a ReadableArray")
     }
     for ((name, same) in setters.groupBy { it.name }) {
         if (same.size > 1) {
-            throw PatchException("$PHOTO_PATCH: expected one typed $name on $VITO_IMAGE_MANAGER, found ${same.size}")
+            throw PatchException("$PHOTO_PATCH: expected one typed $name on ${manager.type}, found ${same.size}")
         }
     }
     for (setter in setters) {
@@ -70,11 +70,11 @@ internal fun listingPhotoSave(): () -> Unit {
             throw PatchException("$PHOTO_PATCH: the image manager's view $viewType extends ${view.superclass}, not an ImageView")
         }
         if (0 in branchTargets(setter.implementation!!.instructions.toList())) {
-            throw PatchException("$PHOTO_PATCH: $VITO_IMAGE_MANAGER->${setter.name} jumps back to its first instruction")
+            throw PatchException("$PHOTO_PATCH: ${manager.type}->${setter.name} jumps back to its first instruction")
         }
     }
     return {
-        val mutable = mutableClassDefBy(VITO_IMAGE_MANAGER)
+        val mutable = mutableClassDefBy(manager.type)
         for (setter in setters) {
             mutable.findMutableMethodOf(setter).addInstructions(0, "invoke-static/range { p1 .. p2 }, $LISTING_SOURCE")
         }

@@ -35,8 +35,18 @@ internal const val REACT_BASE_VIEW_MANAGER = "Lcom/facebook/react/uimanager/Base
 /** The border colours of React's plain views. */
 internal const val REACT_VIEW_MANAGER = "Lcom/facebook/react/views/view/ReactViewManager;"
 
-/** React's image view, whose tint colours icons such as Marketplace's location pin. */
-internal const val REACT_IMAGE_MANAGER = "Lcom/facebook/fresco/vito/rn/ReactVitoImageManager;"
+/**
+ * React Native's image manager on Fresco Vito, a kept name, newest first: 591 moved it from Fresco's
+ * package to React's with its setters as they were. It draws every photo on a Marketplace listing,
+ * and its tint colours icons such as Marketplace's location pin. A build has one of them.
+ */
+internal val REACT_IMAGE_MANAGERS = listOf(
+    "Lcom/facebook/react/views/image/vito/ReactVitoImageManager;",
+    "Lcom/facebook/fresco/vito/rn/ReactVitoImageManager;",
+)
+
+/** This build's image manager ([REACT_IMAGE_MANAGERS]), or null where it has neither. */
+internal fun reactImageManager(): ClassDef? = REACT_IMAGE_MANAGERS.firstNotNullOfOrNull { classDefByOrNull(it) }
 
 /** React's text view manager, which hands each text's spans to a callback of its own interface. */
 internal const val REACT_TEXT_MANAGER = "Lcom/facebook/react/views/text/PreparedLayoutTextViewManager;"
@@ -61,7 +71,7 @@ internal fun hookReactColours() {
     background.passThrough(1, "invoke-static/range", "move-result", "$REACT_COLOURS->background(I)I")
     reactMethod(REACT_VIEW_MANAGER, "setBorderColor") { it.size == 3 && it[1] == "I" && it[2] == INTEGER }
         .passThrough(2, "invoke-static/range", "move-result-object", "$REACT_COLOURS->colour($INTEGER)$INTEGER")
-    reactMethod(REACT_IMAGE_MANAGER, "setTintColor") { it.size == 2 && it[1] == INTEGER }
+    reactMethod(reactImageManager()?.type ?: REACT_IMAGE_MANAGERS.first(), "setTintColor") { it.size == 2 && it[1] == INTEGER }
         .passThrough(1, "invoke-static/range", "move-result-object", "$REACT_COLOURS->colour($INTEGER)$INTEGER")
 
     val span = reactTextSpan()
