@@ -142,6 +142,12 @@ val hushfacebookInTheMenuPatch = patch(
             val found = inlinedRowTap(lambda, resolve, isRowItem)
                 ?: throw PatchException("$ROW_PATCH: ${lambda.definingClass}->invoke changed before its tap could be hooked")
             lambda.skipInlinedRow(found)
+            // 591 inlines only the tap: the row component still has both of the row's loggers.
+            val component = mutableClassDefBy(found.component)
+            rowLoggers(component, null, item).forEach { logger ->
+                val mutable = component.findMutableMethodOf(logger)
+                mutable.skipRow(mutable.parameterTypes.indexOfFirst { it.toString() == item }, id, tapToo = false)
+            }
             enableStatus("menuSettingsRow")
             return@execute
         }

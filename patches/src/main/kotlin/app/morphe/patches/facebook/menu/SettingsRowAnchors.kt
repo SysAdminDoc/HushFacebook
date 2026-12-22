@@ -149,9 +149,13 @@ internal fun rowHandOvers(method: Method): List<MethodReference> {
 /** The row item type [tap] takes. */
 internal fun rowItemType(tap: Method): String = tap.parameterTypes[3].toString()
 
-/** The other static methods of the tap handler's class that take the row item: the row's loggers. */
-internal fun rowLoggers(owner: ClassDef, tap: Method, item: String): List<Method> = owner.methods.filter {
-    it !== tap && it.name != tap.name && it.implementation != null && it.isStatic() && it.returnType == "V" &&
+/**
+ * The other static methods of the tap handler's class that take the row item: the row's loggers.
+ * With the handler inlined there's no [tap], and [owner] is the row component the lambda reads the
+ * item from ([InlinedRowTap.component]): 591 keeps both loggers there (`LX/0ZZN;->A09` and `A0A`).
+ */
+internal fun rowLoggers(owner: ClassDef, tap: Method?, item: String): List<Method> = owner.methods.filter {
+    it !== tap && it.name != tap?.name && it.implementation != null && it.isStatic() && it.returnType == "V" &&
         item in it.parameters()
 }
 
@@ -193,14 +197,22 @@ internal fun rowLogCalls(lambda: Method, id: FieldReference): List<MethodReferen
 }
 
 /**
- * Where 583's 32-bit build taps a row. It has no tap handler: the handler's body is inlined into
- * one case of a merged Kotlin lambda's `invoke` (`LX/YUe;`, cases 4 to 7, which share it). That
+ * Where 583's 32-bit build and 591 tap a row. They have no tap handler: the handler's body is inlined into
+ * one case of a merged Kotlin lambda's `invoke` (`LX/YUe;`, cases 4 to 7, which share it, 591's `LX/0bdh;`). That
  * code reads the row item out of the row component's field, then the row's view from a call
  * answering a View, then names [ROW_TAP_TRACE] further down. [hook] is the instruction after the
  * view's `move-result-object`, reached only by falling through from the item read, and [view] and
- * [item] hold the view and the row item of type [itemType] there.
+ * [item] hold the view and the row item of type [itemType] there. [component] is the row component,
+ * the class whose field the item is read from.
  */
-internal class InlinedRowTap(val method: Method, val hook: Int, val view: Int, val item: Int, val itemType: String)
+internal class InlinedRowTap(
+    val method: Method,
+    val hook: Int,
+    val view: Int,
+    val item: Int,
+    val itemType: String,
+    val component: String,
+)
 
 /** Whether [method] is a Kotlin lambda's `invoke(Object)Object`, where 583's 32-bit build inlines the tap. */
 internal fun isLambdaInvoke(method: Method): Boolean =
@@ -253,7 +265,8 @@ internal fun inlinedRowTap(method: Method, resolve: (MethodReference) -> Method?
             return null
         }
     }
-    return InlinedRowTap(method, hook, view, item, ((code[itemRead] as ReferenceInstruction).reference as FieldReference).type)
+    val read = (code[itemRead] as ReferenceInstruction).reference as FieldReference
+    return InlinedRowTap(method, hook, view, item, read.type, read.definingClass)
 }
 
 /** Whether [instruction] writes [register], half of a wide value included. */

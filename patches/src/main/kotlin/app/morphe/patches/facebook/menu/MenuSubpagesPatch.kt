@@ -192,7 +192,8 @@ internal fun menuSubpages(): MenuSubpages? {
  * itself: a class with a method taking the context that keeps a WeakReference to it, and a method
  * running a Function1 on every one kept. 590 does this (arm64 `LX/0BER;->A0r` handing the context
  * to `LX/0BF4;->A00`, and the push and pop asking every Menu for the page through `LX/0BF4;->A01`,
- * read 2026-12-13), so there's nothing for the patch to keep in step. [classOf] finds a class by
+ * read 2026-12-13), and so does 591 (`LX/0BJn;->A0m`, `LX/0BKG;`), so there's nothing for the patch
+ * to keep in step. [classOf] finds a class by
  * its type. Null for any other build.
  */
 internal fun menuRegistry(build: Method, classOf: (String) -> ClassDef?): ClassDef? {
