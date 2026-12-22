@@ -57,6 +57,8 @@ Download button on reels	Reels 下载按钮
 Download failed. Try again in a moment.	下载失败。请稍后重试。
 Download feed and Watch videos	下载动态消息和 Watch 视频
 Save any photo	保存任意照片
+Open photos at full size	以完整尺寸打开照片
+Asks Facebook for up to 4096 pixels when you open a photo, instead of 2048, so you can zoom in further and Save photo keeps more detail. A photo Facebook only has smaller stays as it is. Uses more data.	打开照片时向 Facebook 请求最高 4096 像素，而不是 2048，这样可以放得更大，保存照片也能保留更多细节。Facebook 只有较小版本的照片保持不变。会使用更多流量.
 Shows Save photo on every photo you open, even where saving is turned off, and saves the biggest size. Off or paused, Facebook decides again.	在你打开的每张照片上显示“保存照片”，即使该处已禁止保存，并保存最大尺寸。关闭或暂停后，由 Facebook 重新决定。
 Download to phone	下载到手机
 Downloading	正在下载

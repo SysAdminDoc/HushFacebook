@@ -57,6 +57,8 @@ Download button on reels	Bouton Télécharger sur les reels
 Download failed. Try again in a moment.	Échec du téléchargement. Réessayez dans un instant.
 Download feed and Watch videos	Télécharger les vidéos du fil et de Watch
 Save any photo	Enregistrer n'importe quelle photo
+Open photos at full size	Ouvrir les photos en taille réelle
+Asks Facebook for up to 4096 pixels when you open a photo, instead of 2048, so you can zoom in further and Save photo keeps more detail. A photo Facebook only has smaller stays as it is. Uses more data.	Demande à Facebook jusqu'à 4096 pixels quand tu ouvres une photo, au lieu de 2048, pour zoomer plus loin et garder plus de détails avec Enregistrer la photo. Une photo que Facebook n'a qu'en plus petit reste telle quelle. Utilise plus de données.
 Shows Save photo on every photo you open, even where saving is turned off, and saves the biggest size. Off or paused, Facebook decides again.	Affiche Enregistrer la photo sur chaque photo que vous ouvrez, même là où l'enregistrement est désactivé, et enregistre la plus grande taille. Si l'option est désactivée ou en pause, Facebook décide à nouveau.
 Download to phone	Télécharger sur le téléphone
 Downloading	Téléchargement

@@ -61,6 +61,8 @@ Download button on reels	Кнопка скачивания в Reels
 Download failed. Try again in a moment.	Не удалось скачать. Повторите попытку позже.
 Download feed and Watch videos	Скачивание видео из Ленты и Watch
 Save any photo	Сохранять любые фото
+Open photos at full size	Открывать фото в полном размере
+Asks Facebook for up to 4096 pixels when you open a photo, instead of 2048, so you can zoom in further and Save photo keeps more detail. A photo Facebook only has smaller stays as it is. Uses more data.	При открытии фото запрашивает у Facebook до 4096 пикселей вместо 2048, чтобы можно было сильнее приблизить, а в сохранённом фото было больше деталей. Фото, которое у Facebook есть только в меньшем размере, остаётся как есть. Расходует больше трафика.
 Shows Save photo on every photo you open, even where saving is turned off, and saves the biggest size. Off or paused, Facebook decides again.	Показывает пункт «Сохранить фото» для каждого открытого фото, даже если сохранение отключено, и сохраняет изображение в максимальном размере. Если функция выключена или приостановлена, решение снова принимает Facebook.
 Download to phone	Скачать на телефон
 Downloading	Скачивание

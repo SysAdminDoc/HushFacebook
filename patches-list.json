@@ -1347,7 +1347,7 @@
     },
     {
       "name": "Download any photo",
-      "description": "Shows Save photo on every photo you open, even where the poster turned saving off, and saves the largest size so you get the best copy. A long press on a comment with a photo or GIF in it offers Save photo or Save GIF. On by default. Turn it off in Hushfacebook settings > Downloads.",
+      "description": "Shows Save photo on every photo you open, even where the poster turned saving off, and saves the largest size so you get the best copy. A long press on a comment with a photo or GIF in it offers Save photo or Save GIF. On by default. Turn it off in Hushfacebook settings > Downloads, where Open photos at full size, off at first, asks Facebook for up to 4096 pixels when you open a photo instead of 2048.",
       "category": "Downloads",
       "use": true,
       "dependencies": [

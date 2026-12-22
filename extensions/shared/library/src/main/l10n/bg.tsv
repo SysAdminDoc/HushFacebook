@@ -57,6 +57,8 @@ Download button on reels	Бутон „Изтегляне“ в клиповет
 Download failed. Try again in a moment.	Изтеглянето не успя. Опитай пак след малко.
 Download feed and Watch videos	Изтегляне на видеа от новините и Watch
 Save any photo	Запазване на всяка снимка
+Open photos at full size	Отваряне на снимките в пълен размер
+Asks Facebook for up to 4096 pixels when you open a photo, instead of 2048, so you can zoom in further and Save photo keeps more detail. A photo Facebook only has smaller stays as it is. Uses more data.	Когато отвориш снимка, иска от Facebook до 4096 пиксела вместо 2048, за да можеш да увеличаваш повече, а запазената снимка да пази повече детайли. Снимка, която Facebook има само по-малка, остава каквато е. Използва повече данни.
 Shows Save photo on every photo you open, even where saving is turned off, and saves the biggest size. Off or paused, Facebook decides again.	Показва „Запази снимката“ на всяка снимка, която отвориш, дори там, където запазването е изключено, и запазва най-големия размер. Когато е изключено или на пауза, Facebook отново решава сам.
 Download to phone	Изтегляне на телефона
 Downloading	Изтегля се

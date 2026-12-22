@@ -45,6 +45,7 @@ import app.morphe.extension.facebook.feed.CaptionBackdrop;
 import app.morphe.extension.facebook.feed.ProfilePictures;
 import app.morphe.extension.facebook.reels.ReelDeclutter;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
+import app.morphe.extension.facebook.download.FullSizePhotos;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.settings.BooleanSetting;
 
@@ -881,6 +882,10 @@ final class VideoPages {
                         L10n.t("Shows Save photo on every photo you open, even where saving is turned off, and saves the biggest "
                                 + "size. Off or paused, Facebook decides again.")
                                 + " " + L10n.t("A GIF comment gets Save GIF when you long-press it.")));
+                if (FullSizePhotos.inBuild()) {
+                    downloads.addPreference(toggle(context, Settings.FULL_SIZE_PHOTOS,
+                            L10n.t("Asks Facebook for up to 4096 pixels when you open a photo, instead of 2048, so you can zoom in further and Save photo keeps more detail. A photo Facebook only has smaller stays as it is. Uses more data.")));
+                }
                 downloads.addPreference(toggle(context, Settings.POST_MENU_PHOTO_SAVE,
                         L10n.t("With Save any photo on, a post with photos gets Save photo in its three-dot menu too. A post with several saves each one, one after another.")));
                 downloads.addPreference(toggle(context, Settings.POST_MENU_PHOTO_SEARCH,

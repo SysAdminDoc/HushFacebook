@@ -78,6 +78,7 @@ import app.morphe.extension.facebook.download.CommentGifForTests;
 import app.morphe.extension.facebook.download.CommentPhotoForTests;
 import app.morphe.extension.facebook.download.CommentVideoForTests;
 import app.morphe.extension.facebook.download.FileDownloadsForTests;
+import app.morphe.extension.facebook.download.FullSizePhotosForTests;
 import app.morphe.extension.facebook.download.ListingPhotoForTests;
 import app.morphe.extension.facebook.download.MediaDownload;
 import app.morphe.extension.facebook.download.PhotoMenuItemForTests;
@@ -1152,14 +1153,16 @@ public class PausedHooksTest {
                 ClipboardLinkForTests::readsTheClipboard));
         // Every photo the viewer opens offers Save photo, a photo post's menu gets Save photo, a GIF
         // comment's sheet gets Save GIF, a photo comment's sheet gets Save photo, and a Marketplace
-        // listing's full-screen photo keeps its address for a long press to save.
+        // listing's full-screen photo keeps its address for a long press to save. A photo's query asks
+        // for the bigger copy.
         probes.put(PatchFamily.PHOTO_DOWNLOAD, Arrays.asList(
                 () -> PhotoSave.offersSaveFor(new com.facebook.graphservice.tree.TreeJNI("Photo")
                         .holding("should_show_profile_picture_guard", false), 0),
                 PhotoMenuItemForTests::addsAnItem,
                 CommentGifForTests::addsARow,
                 CommentPhotoForTests::addsARow,
-                ListingPhotoForTests::keepsTheAddress));
+                ListingPhotoForTests::keepsTheAddress,
+                FullSizePhotosForTests::asksForMore));
         // A file downloaded from a post goes to the Downloads folder.
         probes.put(PatchFamily.FILE_DOWNLOADS, Collections.singletonList(FileDownloadsForTests::movesAFile));
         // A start from the launcher icon asks Facebook for the chosen tab.

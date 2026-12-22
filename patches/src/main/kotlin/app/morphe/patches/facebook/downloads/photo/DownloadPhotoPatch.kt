@@ -105,6 +105,9 @@ internal val SUBATTACHMENTS_FIELD = "subattachments".hashCode()
  * extension's FeedPhotoCopy wraps each screen's window callback from the settings patch's activity
  * callbacks, and puts the photo on the clipboard through the provider [declarePhotoSearchProvider]
  * declares.
+ *
+ * Its sixth switch asks for a photo you open at up to 4096 pixels instead of 2048 (#725,
+ * FullSizePhotoAnchors.kt), so what the viewer shows and saves is no smaller than it has to be.
  */
 @Suppress("unused")
 val downloadPhotoPatch = patch(
@@ -112,7 +115,8 @@ val downloadPhotoPatch = patch(
     name = "Download any photo",
     description = "Shows Save photo on every photo you open, even where the poster turned saving off, and saves " +
         "the largest size so you get the best copy. A long press on a comment with a photo or GIF in it offers Save " +
-        "photo or Save GIF. On by default. Turn it off in Hushfacebook settings > Downloads.",
+        "photo or Save GIF. On by default. Turn it off in Hushfacebook settings > Downloads, where Open photos at " +
+        "full size, off at first, asks Facebook for up to 4096 pixels when you open a photo instead of 2048.",
     default = true,
 ) {
     category("Downloads")
@@ -137,6 +141,7 @@ val downloadPhotoPatch = patch(
         addCommentPhotoRow()
         addListingPhoto()
         addListingTouches()
+        askForFullSizePhotos()
         enableStatus("photoDownload")
     }
 }

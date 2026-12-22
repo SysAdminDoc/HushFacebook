@@ -2070,6 +2070,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/FullSizePhotos.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/downloads/photo/FullSizePhotoAnchors.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #725: Open photos at full size. Every query of the kept PaginatedMediaQuery, the photo viewer's, leaves by one bridge method in Facebook 589 to 591. A helper the patch adds there sets image_high_width and image_high_height to the extension's answer through the setter Facebook's own SizeAwareImageUtil uses, in place of the screen's width and 2048."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/AlbumPages.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/downloads/photo/AlbumPagesAnchors.kt"
       ],

@@ -3939,6 +3939,15 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting POST_MENU_PHOTO_SEARCH =
             new BooleanSetting("hushfacebook_post_menu_photo_search", FALSE);
 
+    /**
+     * Download any photo's sixth switch (#725): a photo you open is asked for at up to 4096 pixels
+     * instead of the 2048 Facebook asks for ({@link app.morphe.extension.facebook.download.FullSizePhotos}).
+     * Off until you turn it on, since a bigger photo takes more data and memory. It works without
+     * {@link #DOWNLOAD_PHOTOS}, for zooming in.
+     */
+    public static final BooleanSetting FULL_SIZE_PHOTOS =
+            new BooleanSetting("hushfacebook_full_size_photos", FALSE);
+
     /** Ask Android which app should read one photo or a frame from the playing video (#713). */
     public static final BooleanSetting COPY_TEXT_LENS =
             new BooleanSetting("hushfacebook_copy_text_lens", FALSE);

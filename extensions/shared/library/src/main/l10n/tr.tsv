@@ -57,6 +57,8 @@ Download button on reels	Reels'teki İndir düğmesi
 Download failed. Try again in a moment.	İndirme başarısız oldu. Biraz sonra yeniden deneyin.
 Download feed and Watch videos	Akış ve Watch videolarını indir
 Save any photo	Her fotoğrafı kaydet
+Open photos at full size	Fotoğrafları tam boyutta aç
+Asks Facebook for up to 4096 pixels when you open a photo, instead of 2048, so you can zoom in further and Save photo keeps more detail. A photo Facebook only has smaller stays as it is. Uses more data.	Bir fotoğrafı açtığında Facebook'tan 2048 yerine 4096 piksele kadar ister; böylece daha çok yakınlaştırabilirsin ve Fotoğrafı kaydet daha çok ayrıntı saklar. Facebook'ta yalnızca daha küçüğü olan fotoğraf olduğu gibi kalır. Daha fazla veri kullanır.
 Shows Save photo on every photo you open, even where saving is turned off, and saves the biggest size. Off or paused, Facebook decides again.	Açtığınız her fotoğrafta, kaydetme kapatılmış olsa bile Fotoğrafı kaydet seçeneğini gösterir ve en büyük boyutu kaydeder. Kapalıyken veya duraklatılmışken karar yine Facebook'a aittir.
 Download to phone	Telefona indir
 Downloading	İndiriliyor
