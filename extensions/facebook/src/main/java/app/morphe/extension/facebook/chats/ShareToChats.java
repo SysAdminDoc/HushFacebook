@@ -34,6 +34,7 @@ import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.ToastText;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
@@ -261,7 +262,7 @@ public final class ShareToChats extends Activity {
     }
 
     private static void toast(Context context, String message) {
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show();
+        ToastText.show(context, message, Toast.LENGTH_LONG);
     }
 
     /** Brings Facebook forward, and asks the next screen of it to come up to press Messaging. */

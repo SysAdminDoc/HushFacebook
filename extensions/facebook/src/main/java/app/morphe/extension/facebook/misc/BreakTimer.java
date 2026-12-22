@@ -49,6 +49,7 @@ import app.morphe.extension.facebook.settings.SettingsEntry;
 import app.morphe.extension.facebook.settings.ShimmerTitle;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.ToastText;
 import app.morphe.extension.shared.Utils;
 
 /**
@@ -510,7 +511,7 @@ public final class BreakTimer {
             closeCovers();
             save(activity);
             Logger.printDebug(() -> "Breaks: snoozed, the break starts again in 5 minutes");
-            Toast.makeText(activity, L10n.t("Your break is back in 5 minutes."), Toast.LENGTH_SHORT).show();
+            ToastText.show(activity, L10n.t("Your break is back in 5 minutes."), Toast.LENGTH_SHORT);
         } catch (Throwable failure) {
             Logger.printException(() -> "Breaks: could not snooze", failure);
         }
@@ -546,7 +547,7 @@ public final class BreakTimer {
         closeCovers();
         save(activity);
         Logger.printDebug(() -> "Breaks: the break is over");
-        if (shown) Toast.makeText(activity, L10n.t("Your break is over."), Toast.LENGTH_SHORT).show();
+        if (shown) ToastText.show(activity, L10n.t("Your break is over."), Toast.LENGTH_SHORT);
     }
 
     private static boolean screenOn(Activity activity) {

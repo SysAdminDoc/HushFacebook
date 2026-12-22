@@ -38,7 +38,7 @@ import java.util.regex.Pattern;
  */
 public class ToastLengthTest {
     /** The calls that show a toast. */
-    private static final String TOAST = "\\b(?:showToastShort|showToastLong|showToast|makeText|Feedback\\s*\\.\\s*show)\\s*\\(";
+    private static final String TOAST = "\\b(?:showToastShort|showToastLong|showToast|makeText|(?:Feedback|ToastText)\\s*\\.\\s*show)\\s*\\(";
 
     /** A file's own way to show a toast: a call to one of these there carries the toast's text. */
     private static final Map<String, List<String>> WRAPPERS = names(

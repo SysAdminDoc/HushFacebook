@@ -13,6 +13,7 @@ import android.os.Looper;
 import android.widget.Toast;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.ToastText;
 import app.morphe.extension.shared.diagnostics.DiagnosticCategory;
 
 /**
@@ -41,11 +42,7 @@ final class Feedback {
                 // so it carries its own guard. An exception from here reaches the
                 // looper and stops the app.
                 try {
-                    Toast.makeText(
-                        applicationContext,
-                        text,
-                        longToast ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT
-                    ).show();
+                    ToastText.show(applicationContext, text, longToast ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT);
                 } catch (Throwable t) {
                     Logger.diagnosticError(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "could not show a message", t);
                 }

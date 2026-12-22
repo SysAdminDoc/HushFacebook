@@ -35,6 +35,7 @@ import java.util.TimeZone;
 
 import app.morphe.extension.facebook.profile.BulkDelete;
 import app.morphe.extension.shared.L10n;
+import app.morphe.extension.shared.ToastText;
 import app.morphe.extension.shared.Utils;
 
 /** #746. One foreground Sent Requests page. Only Facebook's own visible cancel controls are used. */
@@ -135,14 +136,14 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
 
     private boolean atLimit() {
         if (tally.used(System.currentTimeMillis()) < BulkDelete.DEFAULT_CAP) return false;
-        Toast.makeText(activity, L10n.t("Daily cancellation limit reached."), Toast.LENGTH_SHORT).show();
+        ToastText.show(activity, L10n.t("Daily cancellation limit reached."), Toast.LENGTH_SHORT);
         return true;
     }
 
     private void showReview() {
         List<Request> choices = visibleRequests(true);
         if (choices.isEmpty()) {
-            Toast.makeText(activity, L10n.t("The list changed. Review sent requests again."), Toast.LENGTH_SHORT).show();
+            ToastText.show(activity, L10n.t("The list changed. Review sent requests again."), Toast.LENGTH_SHORT);
             return;
         }
         if (atLimit()) return;
@@ -207,7 +208,7 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
             return;
         }
         stop();
-        Toast.makeText(activity, L10n.t("The list changed. Review sent requests again."), Toast.LENGTH_SHORT).show();
+        ToastText.show(activity, L10n.t("The list changed. Review sent requests again."), Toast.LENGTH_SHORT);
     }
 
     // A recycled row can even be rebound to another recipient with exactly the same name.

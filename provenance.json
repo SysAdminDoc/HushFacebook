@@ -596,6 +596,16 @@
     },
     {
       "paths": [
+        "extensions/shared/library/src/main/java/app/morphe/extension/shared/ToastText.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "commit": "4398faaf5d06a70df229f5b737b6303a536df60b",
+      "license": "GPL-3.0-only",
+      "changes": "HushThreads' split of a long toast by measured width, unchanged but for a show() that every toast call here goes through."
+    },
+    {
+      "paths": [
         "extensions/shared/library/src/main/l10n/ar.tsv"
       ],
       "origin": "ported",

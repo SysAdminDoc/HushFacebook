@@ -38,6 +38,8 @@ https://github.com/SysAdminDoc/HushGram/pull/970
 https://github.com/StarDust-rs
 Feed behind the status bar is ported from HushGram's feed glass reaching up
 behind the status bar, with its changes marked in its header.
+The split of a long message into several toasts, each short enough for
+Android to show whole, is HushThreads's.
 Hide sponsored posts in Lite gives a Facebook Lite ad no height, so it leaves
 no gap, which is how the README of BlazeFTL's FaceBook-Lite-Morphe
 (https://github.com/BlazeFTL/FaceBook-Lite-Morphe, GPL-3.0) says it hides
@@ -52,6 +54,7 @@ Hushfacebook, then More settings, About and Licenses.
   HushGram                    https://github.com/SysAdminDoc/HushGram
   HushMessenger               https://github.com/SysAdminDoc/HushMessenger
   HushPinterest               https://github.com/SysAdminDoc/HushPinterest
+  HushThreads                 https://github.com/SysAdminDoc/HushThreads
   hamedhani1998's translation https://github.com/hamedhani1998/HushFacebook
   JhouHank's translation      https://github.com/JhouHank/HushFacebook
   MangaThatsFine's translation https://github.com/MangaThatsFine/HushFacebook

@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.ToastText;
 
 /**
  * Open in Facebook, a share target (#111). Messenger opens a facebook.com link it's sent in its own
@@ -47,7 +48,7 @@ public final class OpenInFacebook extends Activity {
         try {
             String link = link(getIntent());
             if (link == null) {
-                Toast.makeText(this, L10n.t(this, "There's no Facebook link in what you shared."), Toast.LENGTH_LONG).show();
+                ToastText.show(this, L10n.t(this, "There's no Facebook link in what you shared."), Toast.LENGTH_LONG);
             } else {
                 try {
                     startActivity(view(getPackageName(), link));
