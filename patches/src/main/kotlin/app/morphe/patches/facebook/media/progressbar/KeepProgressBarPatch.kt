@@ -14,6 +14,7 @@ import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -236,6 +237,9 @@ internal const val PLAYER_SEEK = "HeroServicePlayer.seekToInternal"
 internal const val EXACT_SEEK = "$PROGRESS_BAR->exactSeek(Ljava/lang/String;JZ)Z"
 internal const val TAKES_TOUCH =
     "Lapp/morphe/extension/facebook/media/TapToSeek;->takesTouch(${SEEK_BAR}Landroid/view/MotionEvent;)Z"
+internal const val TAKES_ACTION =
+    "Lapp/morphe/extension/facebook/media/TapToSeek;->takesAction(${SEEK_BAR}ILandroid/os/Bundle;)Z"
+internal const val ON_ACTION = "performAccessibilityAction(ILandroid/os/Bundle;)Z"
 internal const val VIEW_GROUP = "Landroid/view/ViewGroup;"
 
 internal const val ON_TOUCH = "onTouchEvent(Landroid/view/MotionEvent;)Z"
@@ -678,6 +682,7 @@ val keepProgressBarPatch = patch(
         mutableClassDefBy(fade.type).methods.single { it.sameAs(fadeRun) }.noTimerWhileKept()
         mutableClassDefBy(hider.type).methods.single { it.sameAs(hiderRun) }.noTimerWhileKept()
         mutableClassDefBy(barType).methods.single { it.sameAs(touch) }.takesTapsToSeek()
+        mutableClassDefBy(barType).takesActionsToSeek()
         mutableClassDefBy(seek.definingClass).methods.single { it.sameAs(seek) }.requestsExactTap()
         val listener = mutableClassDefBy(release.method.definingClass)
         listener.methods.single { it.name == "onProgressChanged" }.releaseOnly(release, liveCheck)
@@ -4838,5 +4843,42 @@ internal fun MutableMethod.takesTapsToSeek() {
             return v$register
         """,
         ExternalLabel("facebook", getInstruction(0)),
+    )
+}
+
+/**
+ * Gives the bar's class its own [ON_ACTION], which TalkBack's seek and step reach before any
+ * accessibility delegate: the extension is asked first, and a no goes on to what the class
+ * inherits. Facebook's bar has none of its own on 589 to 591. Refuses when it has, since that one
+ * would need the question in front of its own code instead.
+ */
+internal fun MutableClass.takesActionsToSeek() {
+    if (methods.any { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == ON_ACTION }) {
+        refuse("$type has a $ON_ACTION of its own")
+    }
+    methods.add(
+        ImmutableMethod(
+            type,
+            ON_ACTION.substringBefore('('),
+            listOf("I", "Landroid/os/Bundle;").map { ImmutableMethodParameter(it, null, null) },
+            "Z",
+            AccessFlags.PUBLIC.value,
+            null,
+            null,
+            MutableMethodImplementation(4),
+        ).toMutable().apply {
+            addInstructions(
+                0,
+                """
+                    invoke-static { p0, p1, p2 }, $TAKES_ACTION
+                    move-result v0
+                    if-nez v0, :taken
+                    invoke-super { p0, p1, p2 }, $superclass->$ON_ACTION
+                    move-result v0
+                    :taken
+                    return v0
+                """,
+            )
+        },
     )
 }

@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.graphics.drawable.ShapeDrawable;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -17,6 +18,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.SeekBar;
 
@@ -601,5 +603,153 @@ public class TapToSeekTest {
         SettingsContextRule.withoutContext(() ->
                 assertFalse("the press was held before the settings were ready", touch(bar, MotionEvent.ACTION_DOWN, 800, Y)));
         assertTrue("on again after the pause, the press wasn't held", touch(bar(1000, 100), MotionEvent.ACTION_DOWN, 800, Y));
+    }
+
+    /**
+     * Facebook's bar with the patch's accessibility override on it, and a video that moves as
+     * Facebook moves it: when a drag ends, never on a bare progress change. Thumb-only turns away a
+     * press that misses the thumb, as Facebook's handler does for the accounts it's on for.
+     */
+    private static final class PatchedBar extends SeekBar {
+        final boolean thumbOnly;
+        int video = -1;
+        int taps;
+        private float pressedAt;
+        private boolean moved;
+
+        PatchedBar(boolean thumbOnly) {
+            super(RuntimeEnvironment.getApplication());
+            this.thumbOnly = thumbOnly;
+            setOnSeekBarChangeListener(new OnSeekBarChangeListener() {
+                @Override public void onProgressChanged(SeekBar bar, int progress, boolean user) {}
+                @Override public void onStartTrackingTouch(SeekBar bar) {}
+                @Override public void onStopTrackingTouch(SeekBar bar) {
+                    if (moved) video = bar.getProgress();
+                }
+            });
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                if (thumbOnly && !getThumb().getBounds().contains((int) event.getX(), getThumb().getBounds().centerY())) return false;
+                pressedAt = event.getX();
+                moved = false;
+            }
+            if (Math.abs(event.getX() - pressedAt) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) moved = true;
+            if (event.getActionMasked() == MotionEvent.ACTION_UP && !moved) taps++;
+            return super.onTouchEvent(event);
+        }
+
+        @Override
+        public boolean performAccessibilityAction(int action, Bundle arguments) {
+            return TapToSeek.takesAction(this, action, arguments) || super.performAccessibilityAction(action, arguments);
+        }
+
+        boolean setsTo(float progress) {
+            Bundle arguments = new Bundle();
+            arguments.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, progress);
+            boolean answered = performAccessibilityAction(android.R.id.accessibilityActionSetProgress, arguments);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(TapToSeek.LIFT_DELAY_MS));
+            return answered;
+        }
+
+        boolean steps(boolean forward) {
+            boolean answered = performAccessibilityAction(forward ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                    : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(TapToSeek.LIFT_DELAY_MS));
+            return answered;
+        }
+    }
+
+    private static PatchedBar patchedBar(boolean thumbOnly, int progress) {
+        PatchedBar bar = new PatchedBar(thumbOnly);
+        ShapeDrawable thumb = new ShapeDrawable();
+        thumb.setIntrinsicWidth(40);
+        thumb.setIntrinsicHeight(40);
+        bar.setThumb(thumb);
+        bar.setThumbOffset(20);
+        bar.setPadding(20, 0, 20, 0);
+        bar.setMax(1000);
+        bar.setProgress(progress);
+        bar.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(60, View.MeasureSpec.EXACTLY));
+        bar.layout(0, 0, 1000, 60);
+        return bar;
+    }
+
+    @Test
+    public void talkBacksSeekMovesTheVideoAndNotOnlyTheBar() {
+        Settings.TAP_TO_SEEK.save(true);
+        for (boolean thumbOnly : new boolean[]{false, true}) {
+            PatchedBar bar = patchedBar(thumbOnly, 0);
+            assertTrue("the seek wasn't answered", bar.setsTo(420));
+            assertTrue("thumb only " + thumbOnly + ": the video went to " + bar.video, Math.abs(420 - bar.video) <= 2);
+            assertEquals("the bar shows another spot", bar.video, bar.getProgress());
+            assertTrue("back wasn't answered", bar.setsTo(100));
+            assertTrue("thumb only " + thumbOnly + ": back went to " + bar.video, Math.abs(100 - bar.video) <= 2);
+            assertTrue(bar.setsTo(1000));
+            assertTrue("the end wasn't reached: " + bar.video, bar.video >= 998);
+            assertEquals("a seek reached the video as a tap", 0, bar.taps);
+        }
+        String line = statusLine();
+        assertTrue(line, line != null && line.contains(TapToSeek.ACTED + " 6"));
+    }
+
+    @Test
+    public void talkBacksStepMovesTheVideoATwentiethAtATime() {
+        Settings.TAP_TO_SEEK.save(true);
+        PatchedBar bar = patchedBar(true, 500);
+        assertTrue(bar.steps(true));
+        assertTrue("forward went to " + bar.video, Math.abs(550 - bar.video) <= 2);
+        assertTrue(bar.steps(false));
+        assertTrue(bar.steps(false));
+        assertTrue("back went to " + bar.video, Math.abs(450 - bar.video) <= 4);
+        PatchedBar atEnd = patchedBar(true, 1000);
+        assertFalse("a step past the end was answered", atEnd.steps(true));
+        assertEquals("a step past the end seeked", -1, atEnd.video);
+    }
+
+    @Test
+    public void aVeryShortSeekIsStillADragAndNotATapOnTheVideo() {
+        Settings.TAP_TO_SEEK.save(true);
+        for (int from : new int[]{0, 500, 1000}) {
+            PatchedBar bar = patchedBar(true, from);
+            int to = from == 1000 ? 995 : from + 5;
+            assertTrue(bar.setsTo(to));
+            assertTrue("from " + from + " it went to " + bar.video, Math.abs(to - bar.video) <= 2);
+            assertEquals("it reached the video as a tap", 0, bar.taps);
+        }
+    }
+
+    @Test
+    public void talkBacksSeekRunsTheRightWayOnARightToLeftBar() {
+        Settings.TAP_TO_SEEK.save(true);
+        PatchedBar bar = patchedBar(false, 0);
+        bar.getContext().getApplicationInfo().flags |= android.content.pm.ApplicationInfo.FLAG_SUPPORTS_RTL;
+        bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        bar.layout(0, 0, 999, 60);
+        bar.layout(0, 0, 1000, 60);
+        assertTrue(bar.setsTo(300));
+        assertTrue("it went to " + bar.video, Math.abs(300 - bar.video) <= 25);
+    }
+
+    @Test
+    public void offPausedOrDisabledTalkBacksSeekStaysFacebooks() {
+        PatchedBar off = patchedBar(false, 0);
+        assertTrue(off.setsTo(420));
+        assertEquals("off, Android still moves the bar", 420, off.getProgress());
+        assertEquals("off, the video moved", -1, off.video);
+
+        Settings.TAP_TO_SEEK.save(true);
+        PatchedBar disabled = patchedBar(false, 0);
+        disabled.setEnabled(false);
+        assertFalse(disabled.setsTo(420));
+        assertEquals(-1, disabled.video);
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        PatchedBar paused = patchedBar(false, 0);
+        assertTrue(paused.setsTo(420));
+        assertEquals("paused, the video moved", -1, paused.video);
     }
 }
