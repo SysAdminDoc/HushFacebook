@@ -12,6 +12,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -20,6 +21,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.downloads.reel.moreSheet
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.media.backgroundplay.nextReelBindingPatch
 import app.morphe.patches.facebook.media.framestep.VIEW
 import app.morphe.patches.facebook.media.framestep.VIEW_GROUP
@@ -65,6 +67,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
@@ -768,10 +771,20 @@ private fun inlineOwnerFields(arming: Method, player: String): Pair<FieldReferen
             it.parameterList() == listOf(ACTIVITY, PIP_PARAMS) && it.returnType == "Z" } == true
     } ?: return null
     val setter = code[setAt] as? FiveRegisterInstruction ?: return null
-    val wrap = code[screenAt - 2] as? FiveRegisterInstruction ?: return null
+    // The activity's weak reference comes from a helper through 589, and is made here on 591.
+    val screen = if (code[screenAt - 1].opcode == Opcode.INVOKE_DIRECT) {
+        val made = code[screenAt - 1] as FiveRegisterInstruction
+        made.registerD.takeIf {
+            call(screenAt - 1)?.toString() == "$weak-><init>(Ljava/lang/Object;)V" &&
+                made.registerC == (code[screenAt] as OneRegisterInstruction).registerA
+        }
+    } else {
+        (code[screenAt - 2] as? FiveRegisterInstruction)?.registerC?.takeIf {
+            code[screenAt - 1].opcode == Opcode.MOVE_RESULT_OBJECT && call(screenAt - 2)?.returnType == weak
+        }
+    } ?: return null
     if (code[setAt + 1].opcode != Opcode.MOVE_RESULT || code[setAt + 2].opcode != Opcode.IF_EQZ ||
-        code[screenAt - 1].opcode != Opcode.MOVE_RESULT_OBJECT || setter.registerC != wrap.registerC ||
-        call(screenAt - 2)?.returnType != weak) return null
+        setter.registerC != screen) return null
     val failure = code[setAt + 2] as OffsetInstruction
     if (failure.codeOffset < (setAt + 2..ownerAt).sumOf { code[it].codeUnits }) return null
     fun field(at: Int) = (code[at] as ReferenceInstruction).reference as FieldReference
@@ -1216,9 +1229,10 @@ internal fun applyViewerId(opening: Method) {
  * Where the Watch topic feed's onResume asks its picture-in-picture flag: the index of the
  * move-result of the last MobileConfig boolean read before its call of [check], when an if-eqz
  * follows it. 581 read it through the reader's static (Object, long) helper, 582 calls the
- * reader's (long) method on the context itself, so either form counts. Changes nothing.
+ * reader's (long) method on the context itself, and 591 asks it through a helper [resolve] finds
+ * ([isFlagRead]), so each form counts. Changes nothing.
  */
-internal fun topicFlagAt(onResume: Method, check: Method): Int {
+internal fun topicFlagAt(onResume: Method, check: Method, resolve: (MethodReference) -> Method? = ::flagHelper): Int {
     val code = onResume.implementation?.instructions?.toList().orEmpty()
     val asked = code.indexOfFirst { instruction ->
         val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
@@ -1226,7 +1240,7 @@ internal fun topicFlagAt(onResume: Method, check: Method): Int {
             callsCheck(call, check)
     }
     if (asked < 0) return -1
-    val read = (asked - 1 downTo 0).firstOrNull { isFlagRead(code[it]) } ?: return -1
+    val read = (asked - 1 downTo 0).firstOrNull { isFlagRead(code[it], resolve) } ?: return -1
     val result = code.getOrNull(read + 1)
     if (result?.opcode != Opcode.MOVE_RESULT || code.getOrNull(read + 2)?.opcode != Opcode.IF_EQZ) return -1
     return read + 1
@@ -1272,14 +1286,32 @@ private fun asksCheck(instruction: Instruction, check: Method): Boolean {
         callsCheck(call, check)
 }
 
+/** The static a flag read names, for [isFlagRead]. */
+private fun flagHelper(call: MethodReference): Method? = classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) }
+
 /**
- * Whether [instruction] reads a MobileConfig boolean, in either form a build compiles one to: a
- * static (Object, long) -> boolean call on Facebook's reader, or a (long) -> boolean call on the
- * reader itself.
+ * Whether [helper] only casts its first parameter to Facebook's reader and answers the reader's
+ * (long) -> boolean call on it, as 591's outlined read does (arm64 `LX/01Br;->A1a`).
  */
-internal fun isFlagRead(instruction: Instruction): Boolean {
+private fun readsFlagOnly(helper: Method): Boolean {
+    val body = helper.implementation?.instructions?.toList() ?: return false
+    if (body.map { it.opcode.name.removeSuffix("/range") } != listOf("check-cast", "invoke-interface", "move-result", "return")) return false
+    return ((body[0] as ReferenceInstruction).reference as? TypeReference)?.type == PIP_MOBILE_CONFIG && isFlagRead(body[1])
+}
+
+/**
+ * Whether [instruction] reads a MobileConfig boolean, in any form a build compiles one to: a
+ * static (Object, long) -> boolean call on Facebook's reader, a (long) -> boolean call on the
+ * reader itself, or a static of another class that does only that call ([readsFlagOnly]), which
+ * [resolve] finds.
+ */
+internal fun isFlagRead(instruction: Instruction, resolve: (MethodReference) -> Method? = { null }): Boolean {
     val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
-    if (call.definingClass != PIP_MOBILE_CONFIG || call.returnType != "Z") return false
+    if (call.returnType != "Z") return false
+    if (call.definingClass != PIP_MOBILE_CONFIG) {
+        return (instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            call.parameterList() == listOf("Ljava/lang/Object;", "J") && resolve(call)?.let(::readsFlagOnly) == true
+    }
     return when (instruction.opcode) {
         Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE -> call.parameterList() == listOf("Ljava/lang/Object;", "J")
         Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE, Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE ->
@@ -1353,7 +1385,7 @@ internal fun homeGateAt(home: Method, gate: Method, check: Method): Int {
  */
 internal fun surfaceFlagChecks(holder: ClassDef): List<Method> = holder.methods.filter { method ->
     method.returnType == "Z" && method.readOnly().let { scan ->
-        holdsString(scan, VIDEO_TAB_SURFACE) && scan.implementation?.instructions?.any(::isFlagRead) == true
+        holdsString(scan, VIDEO_TAB_SURFACE) && scan.implementation?.instructions?.any { isFlagRead(it) } == true
     }
 }
 
