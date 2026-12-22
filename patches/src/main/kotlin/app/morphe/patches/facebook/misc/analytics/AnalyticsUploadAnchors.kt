@@ -117,18 +117,23 @@ internal fun MutableMethod.observeGroupLog(): Boolean {
 }
 
 /** A compressed send has no separate event names. Count only a successful append, using the
- * first String encoded (the name). Never read the second String or anything in the buffer. */
+ * first String encoded (the name). Never read the second String or anything in the buffer.
+ * 591 (LX/08sq;->A02) checks the event's own bytes in front of the first String. */
 private fun MutableMethod.observeGroupCompression(code: List<Instruction>): Boolean {
     if (!logsGroupEvents() || code.size < 12 || parameterTypes.size != 1) return false
     fun ref(at: Int) = (code[at] as? ReferenceInstruction)?.reference?.toString()
-    val read = code[0] as? TwoRegisterInstruction ?: return false
-    val field = ref(0) ?: return false
+    val encoded = code.indices.filter { ref(it) == "Ljava/lang/String;->getBytes(Ljava/nio/charset/Charset;)[B" }
+    if (encoded.size != 2) return false
+    fun source(call: Int) = writersReaching(call, code[call].callRegisters().first()).singleOrNull()?.takeIf { it >= 0 }
+    val first = source(encoded[0]) ?: return false
+    val second = source(encoded[1]) ?: return false
+    val read = code[first] as? TwoRegisterInstruction ?: return false
+    val field = ref(first) ?: return false
     val at = code.lastIndex - 1
     val result = code[at] as? OneRegisterInstruction ?: return false
     if (read.opcode != Opcode.IGET_OBJECT || read.registerB != implementation!!.registerCount - 1 ||
         !field.startsWith("${parameterTypes[0]}->") || !field.endsWith(":Ljava/lang/String;") ||
-        ref(2) != "Ljava/lang/String;->getBytes(Ljava/nio/charset/Charset;)[B" || code[2].callRegisters().firstOrNull() != read.registerA ||
-        ref(5) != ref(2) || ref(4) == field || writersReaching(at, read.registerB) != listOf(-1) ||
+        code[second].opcode != Opcode.IGET_OBJECT || ref(second) == field || writersReaching(at, read.registerB) != listOf(-1) ||
         result.opcode != Opcode.RETURN || read.registerA == result.registerA || code.last().opcode != Opcode.RETURN ||
         code[at - 1].opcode != Opcode.IPUT || code[at - 2].opcode != Opcode.ADD_INT_LIT8 ||
         (code[at - 3] as? NarrowLiteralInstruction)?.narrowLiteral != 1 ||
