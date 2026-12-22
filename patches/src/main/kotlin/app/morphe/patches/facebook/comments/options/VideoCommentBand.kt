@@ -259,7 +259,7 @@ internal fun keptAfterMerge(root: Method, merge: Int, bar: Int, config: Int): In
 }
 
 /** The indices of [method] reachable from [from], [from] included. */
-private fun reachableFrom(method: Method, from: Int): Set<Int> {
+internal fun reachableFrom(method: Method, from: Int): Set<Int> {
     val flow = ControlFlow.of(method)
     val seen = mutableSetOf<Int>()
     val next = ArrayDeque(listOf(from))
@@ -544,9 +544,9 @@ private fun chainedCommentBar(owner: ClassDef, render: Method, at: Int): Chained
     val holders = videoBarHolders(render, at)
     val bar = holders.filter { it in live }.singleOrNull()
         ?: refuse("$where doesn't go on with the bar it builds at ${at - 1} in one register, held in $holders")
-    if (bar > 15) refuse("$where keeps its bar in v$bar, past v15")
+    // 591's Android 9 build keeps it in v36, so its null comes from a const/16.
     val bringsNull = code.indices.any { from ->
-        from != at && merge in flow.normal[from] && code[from].opcode == Opcode.CONST_4 &&
+        from != at && merge in flow.normal[from] && (code[from].opcode == Opcode.CONST_4 || code[from].opcode == Opcode.CONST_16) &&
             (code[from] as OneRegisterInstruction).registerA == bar && (code[from] as NarrowLiteralInstruction).narrowLiteral == 0
     }
     if (!bringsNull) refuse("$where has no path of its own bringing null to $merge in v$bar")
@@ -864,15 +864,17 @@ internal fun MutableMethod.dropVideoCommentBar(at: Int) {
  * 586's form of [dropVideoCommentBar]: right before the goto at [at] takes the bar in [bar] to where
  * the picks meet, a yes from the extension leaves null there instead, what the root's own no-bar path
  * (arm64 `LX/087O;->render` 560) brings. The answer goes in [free], which nothing reads after the goto.
+ * A const/4 only reaches v15, so a [bar] past it gets its null from a const/16.
  */
 internal fun MutableMethod.dropVideoCommentBarJump(at: Int, bar: Int, free: Int) {
+    val none = if (bar > 15) "const/16" else "const/4"
     addInstructions(
         at,
         """
             invoke-static {}, $DROPS_SHORTS_COMMENT_BAR
             move-result v$free
             if-eqz v$free, :bar
-            const/4 v$bar, 0x0
+            $none v$bar, 0x0
         """,
         ExternalLabel("bar", getInstruction(at)),
     )

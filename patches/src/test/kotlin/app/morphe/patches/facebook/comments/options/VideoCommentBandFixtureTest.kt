@@ -96,6 +96,7 @@ class VideoCommentBandFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to 1,
             "armeabi-v7a" to 1,
+            "arm64-v8a-minapi28-storeless" to 1,
         ),
     )
 
@@ -507,7 +508,9 @@ class VideoCommentBandFixtureTest {
                     assertFalse("$where: it reads v$free after the goto", free in RegisterLiveness.of(found.render).liveInto(hook))
                     assertEquals("$where: tests the answer", listOf(Opcode.IF_EQZ, free),
                         (patched[hook + 2] as OneRegisterInstruction).let { listOf(it.opcode, it.registerA) })
-                    assertEquals("$where: a yes leaves null in the bar's register", listOf(Opcode.CONST_4, barThere, 0),
+                    // A const/4 can't name a register past v15 (591's Android 9 build keeps the bar in v36).
+                    val none = if (barThere > 15) Opcode.CONST_16 else Opcode.CONST_4
+                    assertEquals("$where: a yes leaves null in the bar's register", listOf(none, barThere, 0),
                         patched[hook + 3].let { listOf(it.opcode, (it as OneRegisterInstruction).registerA, (it as NarrowLiteralInstruction).narrowLiteral) })
                     assertEquals("$where: a no goes straight to Facebook's goto", setOf(hook + 3, hook + 4), flow.normal[hook + 2].toSet())
                     assertEquals("$where: the goto still lands where it did", setOf(if (merge > hook) merge + 4 else merge), flow.normal[hook + 4].toSet())
@@ -516,7 +519,7 @@ class VideoCommentBandFixtureTest {
                     // Facebook's own no-bar path brings null to the same spot in the same register.
                     val before = ControlFlow.of(found.render)
                     assertTrue("$where: no path of its own brings null to $merge in v$barThere", original.indices.any { nulled ->
-                        nulled != hook && merge in before.normal[nulled] && original[nulled].opcode == Opcode.CONST_4 &&
+                        nulled != hook && merge in before.normal[nulled] && original[nulled].opcode == none &&
                             (original[nulled] as OneRegisterInstruction).registerA == barThere &&
                             (original[nulled] as NarrowLiteralInstruction).narrowLiteral == 0
                     })
