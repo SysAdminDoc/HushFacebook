@@ -4,11 +4,14 @@
  */
 package app.morphe.extension.facebook.reels;
 
+import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
+
+import java.lang.ref.WeakReference;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -38,7 +41,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *
  * <p>Facebook 591 has none of this left: no test, no skip and no label. There the patch hands each
  * double tap on the player's gesture view to {@link #takes} before the heart and the like, and the
- * skip, its sides, its seconds and their label are all done here, the same way.
+ * skip, its sides, its seconds and their label are all done here, the same way. The taps that follow
+ * a skip come to {@link #holds}, so quick tapping on a side skips and never pauses.
  *
  * <p>Off, paused, settings that aren't ready yet or a failure in here, and Facebook's own answer
  * goes on.
@@ -56,11 +60,21 @@ public final class DoubleTapSkip {
     /** Counted each time a double tap skipped where Facebook has no skip of its own. */
     static final String SKIPPED = "double tap skipped";
 
+    /** Counted each time a tap right after a skip is kept from pausing the video. */
+    static final String TAP_HELD = "tap right after a skip held back";
+
     /** How much of the player's width, on the left and on the right, a double tap skips from while the switch is on. */
     static final float EDGE = 1f / 3f;
 
     /** How far a skip of ours goes, and how far on a video shorter than {@link #SHORT_UNDER_MS}, as Facebook's did. */
     static final int LONG_SKIP_MS = 10_000, SHORT_SKIP_MS = 5_000, SHORT_UNDER_MS = 30_000;
+
+    /** How long after a skip a tap on either side does nothing, as after Facebook's own skip. */
+    static final long TAPS_HELD_MS = 1_000;
+
+    /** The player the last skip of ours moved, and when. Main thread only. */
+    private static WeakReference<Object> skipped = new WeakReference<>(null);
+    private static long skippedAt;
 
     private DoubleTapSkip() {
     }
@@ -127,8 +141,8 @@ public final class DoubleTapSkip {
      * Injection point, on a build whose player has no double-tap skip of its own (591): first in what
      * a double tap on the gesture view [over] a reel or video does, before the heart and the like.
      * True when the tap skipped, and Facebook then takes the tap as it did for its own skip, so no
-     * heart or like follows and a third tap on that side doesn't pause. False in the middle, on an ad,
-     * on photos, with the switch off, and when anything in here fails. Never throws.
+     * heart or like follows. False in the middle, on an ad, on photos, with the switch off, and when
+     * anything in here fails. Never throws.
      */
     public static boolean takes(@Nullable View over, @Nullable MotionEvent event) {
         try {
@@ -142,6 +156,8 @@ public final class DoubleTapSkip {
             int length = FeedVideoControls.lengthOf(player);
             int by = length < SHORT_UNDER_MS ? SHORT_SKIP_MS : LONG_SKIP_MS;
             if (length == 0 || !FeedVideoControls.jump(player, side * by)) return false;
+            skipped = new WeakReference<>(player);
+            skippedAt = SystemClock.uptimeMillis();
             HookStatus.counted(FamilyNames.DOUBLE_TAP_SKIP, SKIPPED);
             if (Settings.HIDE_SKIP_SECONDS.get()) {
                 HookStatus.counted(FamilyNames.DOUBLE_TAP_SKIP, SECONDS_HIDDEN);
@@ -152,6 +168,31 @@ public final class DoubleTapSkip {
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.DOUBLE_TAP_SKIP, "double tap on a player", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Injection point, first in what a single tap on the gesture view [over] asks about the last skip:
+     * true for a tap on either side within {@link #TAPS_HELD_MS} of a skip on the same video, and the
+     * tap then does nothing. Facebook's own answer follows a false. Its answer alone isn't enough: it
+     * covers only the outer quarter on each side, narrower than {@link #EDGE}, and it forgets the skip
+     * when the reel is drawn again, which the skip itself can cause, so a third quick tap paused the
+     * reel. Never throws.
+     */
+    public static boolean holds(@Nullable View over, @Nullable MotionEvent event) {
+        try {
+            HookStatus.invoked(FamilyNames.DOUBLE_TAP_SKIP);
+            HookStatus.bound(FamilyNames.DOUBLE_TAP_SKIP, "tap after a skip");
+            Object player = skipped.get();
+            if (player == null || over == null || event == null) return false;
+            // The tap's own time: the call for a lone tap comes a third of a second after it.
+            if (event.getDownTime() - skippedAt > TAPS_HELD_MS || side(over, event.getRawX()) == 0) return false;
+            if (playerUnder(over) != player) return false;
+            HookStatus.counted(FamilyNames.DOUBLE_TAP_SKIP, TAP_HELD);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.DOUBLE_TAP_SKIP, "tap after a skip", failure);
             return false;
         }
     }

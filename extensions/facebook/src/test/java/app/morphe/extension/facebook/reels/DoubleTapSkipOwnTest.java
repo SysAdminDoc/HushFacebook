@@ -131,6 +131,45 @@ public class DoubleTapSkipOwnTest {
         }
     }
 
+    /** Whether a lone tap [after] ms from now, [across] of the way along the page, does nothing. */
+    private boolean heldTap(long after, float across) {
+        int[] at = new int[2];
+        over.getLocationOnScreen(at);
+        long down = SystemClock.uptimeMillis() + after;
+        // Facebook hears of a lone tap once no second one can follow it.
+        MotionEvent event = MotionEvent.obtain(down, down + 300, MotionEvent.ACTION_UP, at[0] + 1080 * across, at[1] + 200, 0);
+        try {
+            return DoubleTapSkip.holds(over, event);
+        } finally {
+            event.recycle();
+        }
+    }
+
+    /** A third quick tap paused the reel: Facebook's own check forgot the skip, or put the tap outside its side. */
+    @Test public void aTapRightAfterASkipDoesNothing() {
+        assertFalse("nothing skipped yet", heldTap(0, 0.9f));
+        assertTrue(doubleTap(0.7f));
+        assertTrue("further in than the outer quarter Facebook counts", heldTap(150, 0.7f));
+        assertTrue(heldTap(150, 0.9f));
+        assertTrue("the other side", heldTap(150, 0.1f));
+        assertTrue("told by the tap's own time", heldTap(900, 0.7f));
+        assertFalse("the middle still pauses", heldTap(150, 0.5f));
+        assertFalse("later on the sides pause again", heldTap(1_100, 0.9f));
+        assertEquals("the taps skip nothing", List.of("reel 30000"), seeks);
+        assertTrue(String.join("\n", HookStatus.report()).contains(DoubleTapSkip.TAP_HELD));
+    }
+
+    @Test public void aTapOnAnotherReelRightAfterASkipIsFacebooks() {
+        assertTrue(doubleTap(0.9f));
+        Player next = new Player();
+        next.view = new FrameLayout(window.get());
+        ViewGroup page = (ViewGroup) over.getParent();
+        place(page, next.view, 0, 0, 1080, 2000);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50));
+        attach(next);
+        assertFalse(heldTap(150, 0.9f));
+    }
+
     @Test public void theRightSideSkipsAheadAndTheLeftBack() {
         assertTrue(doubleTap(0.7f));
         assertEquals(List.of("reel 30000"), seeks);

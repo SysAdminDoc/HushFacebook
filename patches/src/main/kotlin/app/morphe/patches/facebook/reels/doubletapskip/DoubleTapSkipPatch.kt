@@ -6,6 +6,7 @@ package app.morphe.patches.facebook.reels.doubletapskip
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -23,6 +24,7 @@ import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.patchLog
+import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.extension.requireParameterIntact
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
@@ -123,9 +125,15 @@ import java.util.EnumSet
  *     :not_taken
  *
  * The patch puts the extension's takes(View, MotionEvent)Z at :not_taken, and a yes goes to the code
- * after the interceptor's yes. That note of the time is what makes Facebook drop single taps and long
- * presses at the sides for the next second, so a third tap doesn't pause. The extension finds the player
- * under the view and seeks it with what Tap to play's player controls bring ([playerControlsPatch]).
+ * after the interceptor's yes. The extension finds the player under the view and seeks it with what
+ * Tap to play's player controls bring ([playerControlsPatch]).
+ *
+ * That note of the time is what makes Facebook drop single taps and long presses at the sides for the
+ * next second, but it doesn't hold for ours: both of the listener's single-tap calls ask one static of
+ * the view (LX/0A8m;->A08), which counts only the outer quarter on each side, and the component's
+ * unmount (LX/09nU;->A0x) puts the time back to 0 whenever the reel is drawn again. A third quick tap
+ * paused the reel on a phone, 3 of 3. So the extension's holds(View, MotionEvent)Z answers that static
+ * first, from the time and the player it kept itself, and Facebook's own check follows a no.
  */
 
 internal const val SKIP_PATCH = "Double tap to skip"
@@ -495,6 +503,39 @@ internal fun askBeforeHeart(skip: OwnSkip) {
     )
 }
 
+internal const val SKIP_HOLDS_CALL = "$EXTENSION_PACKAGE/reels/DoubleTapSkip;->holds($VIEW$MOTION_EVENT)Z"
+
+/** The field [skip]'s way out notes the time of a taken double tap in. Null unless it writes exactly one. */
+internal fun notedTime(skip: OwnSkip): FieldReference? = skip.method.code().subList(skip.taken, skip.insertAt)
+    .filter { it.opcode == Opcode.IPUT_WIDE }.mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }.singleOrNull()
+
+/**
+ * What the listener's single taps ask about the last taken double tap: the one static of [view], the
+ * gesture view, that takes the tap and the view, answers yes or no and reads the time noted in [noted].
+ */
+internal fun sideTapCheck(view: ClassDef, noted: FieldReference): Method? = view.methods.filter { method ->
+    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
+        method.parameterTypes.map(CharSequence::toString) == listOf(MOTION_EVENT, view.type) &&
+        method.code().any { it.opcode == Opcode.IGET_WIDE && (it as ReferenceInstruction).reference == noted }
+}.singleOrNull()
+
+/** Has the extension answer [check] first, and leaves with true on a yes. */
+internal fun askAfterSkip(check: Method) {
+    val mutable = mutableClassDefBy(check.definingClass).findMutableMethodOf(check)
+    mutable.requireLocals(SKIP_PATCH, 1)
+    if (check.parameterRegisterNumber(1) > 15) refuse("${check.definingClass}->${check.name} takes its view past v15")
+    mutable.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { ${check.parameterRegister(1)}, ${check.parameterRegister(0)} }, $SKIP_HOLDS_CALL
+            move-result v0
+            if-eqz v0, :facebook
+            return v0
+        """,
+        ExternalLabel("facebook", mutable.getInstruction(0)),
+    )
+}
+
 /**
  * A double tap on the left or right edge of a reel or video skips back or forward. See the notes
  * above for where, and the extension's DoubleTapSkip for when.
@@ -516,7 +557,11 @@ val doubleTapSkipPatch = patch(
         requireStatusMethod("doubleTapSkip")
         val lambda = findSkipLambda()
         if (lambda == null) {
-            askBeforeHeart(findOwnSkip())
+            val skip = findOwnSkip()
+            val check = notedTime(skip)?.let { noted -> classDefByOrNull(noted.definingClass)?.let { sideTapCheck(it, noted) } }
+            askBeforeHeart(skip)
+            if (check == null) patchLog.warning("$SKIP_PATCH: no single check of the last skip found, so a third quick tap can pause.")
+            else askAfterSkip(check)
             enableStatus("doubleTapSkip")
             return@execute
         }

@@ -35,6 +35,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -231,7 +232,35 @@ class DoubleTapSkipFixtureTest {
         })
         assertEquals("$where: everything else as Facebook wrote it", code.map(::kind),
             body.indices.filterNot { it in at..at + 2 }.map { kind(body[it]) })
+        checkTapsAfterSkip(name, view, listeners.single { it.type == before.definingClass }, way) { method -> bodyOf(method) }
         checkStatus(name, context.mutableClassDefBy(SETTINGS_STATUS))
+    }
+
+    /**
+     * Both of [listener]'s single-tap calls ask one static of the gesture [view] about the time a taken
+     * double tap noted on the [way] out, and that static asks the extension before anything else.
+     */
+    private fun checkTapsAfterSkip(name: String, view: ClassDef, listener: ClassDef, way: List<Instruction>, bodyOf: (Method) -> Method) {
+        val noted = fieldOf(way.single { it.opcode == Opcode.IPUT_WIDE })!!
+        val check = sideTapCheck(view, noted)
+        assertNotNull("$name: the check of the last taken double tap", check)
+        val where = "$name: ${check!!.definingClass}->${check.name}"
+        listOf("onSingleTapUp", "onSingleTapConfirmed").forEach { called ->
+            val asks = listener.methods.single { it.name == called }.implementation!!.instructions.count {
+                val asked = (it as? ReferenceInstruction)?.reference as? MethodReference
+                asked != null && asked.definingClass == check.definingClass && asked.name == check.name &&
+                    asked.parameterTypes.map(CharSequence::toString) == check.parameterTypes.map(CharSequence::toString)
+            }
+            assertEquals("$where: asked by ${listener.type}->$called", 1, asks)
+        }
+        val facebooks = check.implementation!!.instructions.toList()
+        val body = bodyOf(check).implementation!!.instructions.toList()
+        assertEquals("$where: asks the extension once, first", listOf(0), body.indices(SKIP_HOLDS_CALL))
+        assertEquals("$where: the view and the tap", listOf(check.parameterRegisterNumber(1), check.parameterRegisterNumber(0)),
+            registersOf(body[0]))
+        assertEquals("$where: a yes is the answer", listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN), body.subList(1, 4).map { it.opcode })
+        assertEquals("$where: a no goes on to Facebook's", listOf(3, 4), ControlFlow.of(bodyOf(check)).normal[2].sorted())
+        assertEquals("$where: Facebook's own as it was", facebooks.map(::kind), body.drop(4).map(::kind))
     }
 
     private fun Iterable<Instruction>.indices(call: String): List<Int> = withIndex()
