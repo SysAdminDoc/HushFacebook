@@ -15,6 +15,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.addressed
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.resolveStatic
@@ -1177,14 +1178,33 @@ private fun Instruction.lastRegister(): Int? = when (this) {
 }
 
 /**
+ * The goto closing the loop round the ask at [ask]: whatever runs after the answer is kept in [list]
+ * goes back above the ask, never returns and leaves [list] alone, and the last of it is that goto. Up
+ * to 589 it's the one instruction there. 591 first notes whether the source it just asked had more to
+ * give (arm64 `LX/0Byz;->A02`), with two branches going back up before the goto. Null otherwise.
+ */
+private fun stepBack(flow: ControlFlow, ask: Int, list: Int): Int? {
+    val after = mutableSetOf<Int>()
+    val pending = ArrayDeque(listOf(ask + 2))
+    while (pending.isNotEmpty()) {
+        val at = pending.removeLast()
+        if (at <= ask || !after.add(at)) continue
+        if (flow.normal[at].isEmpty() || writesRegister(flow.instructions[at], list)) return null
+        pending += flow.normal[at]
+    }
+    return after.maxOrNull()?.takeIf { flow.instructions[it].opcode in GOTOS && flow.normal[it].single() <= ask }
+}
+
+/**
  * The one place in [runner] where a source is asked for the list (session, flags and the list so
  * far in, a list out), its answer goes back into the list's own register, and the loop steps back
- * up, with a branch before it coming out of the loop right after that step. Null unless there's
- * exactly one.
+ * up ([stepBack]), with a branch before it coming out of the loop right after that step. Null unless
+ * there's exactly one.
  */
 internal fun sourcesDone(runner: Method): SourcesDone? {
     val code = runner.implementation?.instructions?.toList() ?: return null
     val at = code.runningFold(0) { offset, it -> offset + it.codeUnits }
+    val flow by lazy { ControlFlow.of(runner) }
     val found = (0 until code.size - 3).mapNotNull { i ->
         val ask = code[i]
         if (ask.opcode != Opcode.INVOKE_INTERFACE && ask.opcode != Opcode.INVOKE_INTERFACE_RANGE) return@mapNotNull null
@@ -1196,12 +1216,11 @@ internal fun sourcesDone(runner: Method): SourcesDone? {
         val list = ask.lastRegister() ?: return@mapNotNull null
         val kept = code[i + 1]
         if (kept.opcode != Opcode.MOVE_RESULT_OBJECT || (kept as OneRegisterInstruction).registerA != list) return@mapNotNull null
-        val step = code[i + 2]
-        if (step.opcode !in GOTOS || at[i + 2] + (step as OffsetInstruction).codeOffset > at[i]) return@mapNotNull null
+        val done = (stepBack(flow, i, list) ?: return@mapNotNull null) + 1
         val out = (0 until i).any { j ->
-            code[j].opcode in CONDITIONALS && at[j] + (code[j] as OffsetInstruction).codeOffset == at[i + 3]
+            code[j].opcode in CONDITIONALS && at[j] + (code[j] as OffsetInstruction).codeOffset == at[done]
         }
-        if (out) SourcesDone(i + 3, list) else null
+        if (out) SourcesDone(done, list) else null
     }
     return found.singleOrNull()
 }

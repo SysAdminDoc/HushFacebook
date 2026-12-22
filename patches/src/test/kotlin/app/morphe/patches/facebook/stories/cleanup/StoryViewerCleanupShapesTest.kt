@@ -177,6 +177,22 @@ class StoryViewerCleanupShapesTest {
         assertEquals(SourcesDone(at = 13, register = 7), sourcesDone(runner()))
     }
 
+    /** 591 looks at the source it just asked before it goes on, with two ways back up before the goto. */
+    @Test
+    fun `the runner is done with its sources where what follows the answer steps back`() {
+        val looked = """
+            instance-of v0, v1, Lfixture/Paged;
+            if-eqz v0, :loop
+            iget-boolean v0, v1, Lfixture/Paged;->more:Z
+            if-eqz v0, :loop
+            sput-boolean v0, Lfixture/Controller;->more:Z
+            goto :loop
+        """
+        assertEquals(SourcesDone(at = 18, register = 7), sourcesDone(runner(step = looked)))
+        assertNull("one way out of what follows returns", sourcesDone(runner(step = looked.replace("sput-boolean v0, Lfixture/Controller;->more:Z", "return-object p2"))))
+        assertNull("the list changes after the answer", sourcesDone(runner(step = looked.replace("sput-boolean v0, Lfixture/Controller;->more:Z", "const/4 p2, 0x0"))))
+    }
+
     /** An answer kept in another register isn't the runner's list going round. */
     @Test
     fun `an answer kept elsewhere isn't the list going round`() {
