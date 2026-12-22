@@ -228,7 +228,9 @@ public class ToastTextTest {
         int later = 0;
         for (float scale : new float[] {1f, 1.15f, 1.3f, 1.5f, 1.8f}) {
             RuntimeEnvironment.setFontScale(scale);
-            for (String text : L10nCatalogTest.readTable("ar").values()) {
+            for (Map.Entry<String, String> row : L10nCatalogTest.readTable("ar").entrySet()) {
+                // Filled in, as it's shown: the "d" of a number's placeholder is a letter, the number isn't.
+                String text = ToastLengthTest.filled(row.getValue(), row.getKey());
                 if (!TextDirectionHeuristics.ANYRTL_LTR.isRtl(text, 0, text.length())) continue;
                 List<String> parts = ToastText.parts(context, text);
                 for (int i = 0; i < parts.size(); i++) {

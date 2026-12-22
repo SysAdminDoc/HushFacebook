@@ -365,7 +365,7 @@ public final class L10n {
     /**
      * Has the views under [root], one of Hushfacebook's own screens, read the way {@link #rightToLeft}
      * says. Android goes by a text's first letter, so an Arabic row that starts with "Marketplace" or
-     * a number and a name would read, and line up, from the left.
+     * someone's name would read, and line up, from the left.
      */
     public static void setDirection(View root) {
         boolean rightToLeft = rightToLeft(root.getContext());

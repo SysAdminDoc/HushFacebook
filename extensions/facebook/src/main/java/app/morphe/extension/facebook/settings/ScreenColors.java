@@ -818,6 +818,8 @@ final class ScreenColors {
         for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
             Button button = dialog.getButton(which);
             if (button == null) continue;
+            // Android's strip of buttons goes by the app's language and takes nothing from the dialog.
+            if (button.getParent() instanceof View) L10n.setDirection((View) button.getParent());
             paintAction(button, which == AlertDialog.BUTTON_POSITIVE);
             // The framework button's own insets: the 48dp touch height keeps a 36dp fill, clear of
             // the dialog's edge like every Material button.

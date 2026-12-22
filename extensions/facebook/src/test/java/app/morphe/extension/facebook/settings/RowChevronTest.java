@@ -271,6 +271,8 @@ public class RowChevronTest {
             String words = message.getText().toString();
             assertEquals(words, rightToLeft ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR, message.getLayoutDirection());
             assertEquals(words, rightToLeft, message.getTextDirectionHeuristic().isRtl(words, 0, words.length()));
+            View buttons = (View) dialog.getButton(AlertDialog.BUTTON_POSITIVE).getParent();
+            assertEquals("the buttons with " + words, message.getLayoutDirection(), buttons.getLayoutDirection());
             dialog.dismiss();
         }
     }
