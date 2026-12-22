@@ -180,7 +180,7 @@ public class MarketplaceEbayTest {
         assertEquals(search(local, other), MarketplaceAdFilterForTests.responseWhole(HEAD, answer));
         String counters = counterLine();
         assertNotNull(counters);
-        assertTrue(counters, counters.contains(MarketplaceSearchAds.FROM_EBAY + " 5"));
+        assertTrue(counters, counters.contains(MarketplacePicks.FROM_EBAY + " 5"));
     }
 
     /**
@@ -229,8 +229,8 @@ public class MarketplaceEbayTest {
         assertEquals(search(local), MarketplaceAdFilterForTests.responseWhole(HEAD, answer));
         String counters = counterLine();
         assertTrue(counters, counters.contains(MarketplaceSearchAds.REMOVED + " 1"));
-        assertTrue(counters, counters.contains(MarketplaceSearchAds.FROM_EBAY + " 1"));
-        assertTrue(counters, counters.contains(MarketplaceSearchAds.SHIPS_ONLY + " 1"));
+        assertTrue(counters, counters.contains(MarketplacePicks.FROM_EBAY + " 1"));
+        assertTrue(counters, counters.contains(MarketplacePicks.SHIPS_ONLY + " 1"));
     }
 
     /** A streamed eBay listing gives way to no data, and the next one moves up into its place. */

@@ -3684,6 +3684,18 @@ Hides listings you can only have shipped, the ones with "Ships for" under the pr
 Hide eBay listings in Marketplace	Ẩn tin từ eBay trong Marketplace
 # context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
 Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Ẩn các tin Facebook lấy từ eBay khỏi bảng feed và kết quả tìm kiếm của Marketplace. Tin mọi người đăng trên Facebook vẫn được giữ lại.
+# context: a switch under Marketplace; made-up prices are numbers like $1 or $1,234 that sellers type when they do not want to say the price
+Hide made-up prices in Marketplace	Ẩn giá ghi bừa trong Marketplace
+# context: summary of Hide made-up prices in Marketplace; the numbers are examples, keep the digits
+Hides listings priced at numbers sellers put in when they won't say the price, like $1, $123, $1,234 or $1,111, from Marketplace's feed and search results. Free listings stay.	Ẩn khỏi bảng tin và kết quả tìm kiếm của Marketplace những món có giá là con số người bán ghi khi không muốn nói giá, như $1, $123, $1.234 hoặc $1.111. Món miễn phí vẫn ở lại.
+# context: a switch under Marketplace; it hides listings whose price is Free
+Hide free listings in Marketplace	Ẩn món miễn phí trong Marketplace
+# context: summary of Hide free listings in Marketplace; Free stuff is Facebook's own shortcut in Marketplace, described here in words since Facebook's own wording per language isn't known; the top price is the highest price in the search filter
+Hides listings marked Free from Marketplace's feed and search results. They still show when you open Free stuff, search for something free or set the top price to zero.	Ẩn các món miễn phí khỏi bảng tin và kết quả tìm kiếm của Marketplace. Chúng vẫn hiện khi bạn mở trang đồ miễn phí, tìm thứ gì đó miễn phí hoặc đặt giá cao nhất là 0.
+# context: a switch under Marketplace; your words are the ones in the Words to hide list
+Hide listings with your words	Ẩn món có từ của bạn
+# context: summary of Hide listings with your words; Words to hide, News feed and Words that keep a post are named as the settings name them
+Hides listings whose title has a word from your Words to hide list in News feed. Words that keep a post keep a listing too.	Ẩn những món có tiêu đề chứa một từ trong danh sách Từ cần ẩn của bạn ở Bảng tin. Từ giữ lại bài viết cũng giữ lại món hàng.
 # context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
 Hide the Discover button in Groups	Ẩn nút Khám phá trong Nhóm
 # context: summary under the Hide the Discover button in Groups switch

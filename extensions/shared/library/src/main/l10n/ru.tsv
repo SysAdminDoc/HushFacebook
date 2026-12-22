@@ -3740,6 +3740,18 @@ Hides listings you can only have shipped, the ones with "Ships for" under the pr
 Hide eBay listings in Marketplace	Скрыть объявления eBay в Marketplace
 # context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
 Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Скрывает из ленты и результатов поиска Marketplace объявления, которые Facebook берёт с eBay. Объявления, которые люди публикуют на Facebook, остаются.
+# context: a switch under Marketplace; made-up prices are numbers like $1 or $1,234 that sellers type when they do not want to say the price
+Hide made-up prices in Marketplace	Скрывать выдуманные цены в Marketplace
+# context: summary of Hide made-up prices in Marketplace; the numbers are examples, keep the digits
+Hides listings priced at numbers sellers put in when they won't say the price, like $1, $123, $1,234 or $1,111, from Marketplace's feed and search results. Free listings stay.	Убирает из ленты и результатов поиска Marketplace объявления с числами, которые продавцы ставят, когда не хотят называть цену, например $1, $123, $1234 или $1111. Бесплатные объявления остаются.
+# context: a switch under Marketplace; it hides listings whose price is Free
+Hide free listings in Marketplace	Скрывать бесплатные объявления в Marketplace
+# context: summary of Hide free listings in Marketplace; Free stuff is Facebook's own shortcut in Marketplace, described here in words since Facebook's own wording per language isn't known; the top price is the highest price in the search filter
+Hides listings marked Free from Marketplace's feed and search results. They still show when you open Free stuff, search for something free or set the top price to zero.	Убирает бесплатные объявления из ленты и результатов поиска Marketplace. Они по-прежнему видны, когда вы открываете страницу бесплатных вещей, ищете что-то бесплатное или ставите максимальную цену ноль.
+# context: a switch under Marketplace; your words are the ones in the Words to hide list
+Hide listings with your words	Скрывать объявления по заданным словам
+# context: summary of Hide listings with your words; Words to hide, News feed and Words that keep a post are named as the settings name them
+Hides listings whose title has a word from your Words to hide list in News feed. Words that keep a post keep a listing too.	Убирает объявления, в названии которых есть слово из списка «Слова для скрытия» в разделе «Лента новостей». Слова, разрешающие публикацию, оставляют и объявление.
 # context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
 Hide the Discover button in Groups	Скрывать кнопку «Обзор» в разделе «Группы»
 # context: summary under the Hide the Discover button in Groups switch

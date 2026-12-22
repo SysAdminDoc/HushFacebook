@@ -400,6 +400,20 @@ final class AppPages {
             marketplace.addPreference(toggle(context, Settings.HIDE_EBAY_MARKETPLACE_LISTINGS,
                     L10n.t("Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. "
                             + "Listings people post on Facebook stay.")));
+            // Read as each answer of the feed or a search starts, like the ones above.
+            marketplace.addPreference(toggle(context, Settings.HIDE_MADE_UP_MARKETPLACE_PRICES,
+                    L10n.t("Hides listings priced at numbers sellers put in when they won't say the price, like $1, $123, "
+                            + "$1,234 or $1,111, from Marketplace's feed and search results. Free listings stay.")));
+            marketplace.addPreference(toggle(context, Settings.HIDE_FREE_MARKETPLACE_LISTINGS,
+                    L10n.t("Hides listings marked Free from Marketplace's feed and search results. They still show when you "
+                            + "open Free stuff, search for something free or set the top price to zero.")));
+            // The words are the feed's own lists, edited on the News feed page, so the switch shows
+            // only in a build that has them.
+            if (build.contains(PatchFamily.POST_WORDS)) {
+                marketplace.addPreference(toggle(context, Settings.MARKETPLACE_WORDS,
+                        L10n.t("Hides listings whose title has a word from your Words to hide list in News feed. Words that "
+                                + "keep a post keep a listing too.")));
+            }
         }
         if (build.contains(PatchFamily.SELLER_VIEW_PROFILE)) {
             // Read as a seller's page opens, so a change shows on the next one.

@@ -7,6 +7,7 @@ package app.morphe.extension.facebook.ads;
 import androidx.annotation.Nullable;
 
 import java.lang.reflect.Method;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,6 +19,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
+import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.navigation.MarketplaceFilterButton;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -298,6 +300,8 @@ public final class MarketplaceAdFilter {
                 return null;
             }
             if (searchQuery(RELAY + query) != null) {
+                // Read before the rules are taken out of its text, since "free" can be one of them.
+                if (hidesFree()) log(query + ": " + MarketplacePrices.searched(variablesUtf8(body), resultsQuery(query)) + ".");
                 // Every search query has its text rewritten alike, so none of them tells Facebook a
                 // text the others don't. Only a page of results puts the button up.
                 if (advancedSearch()) {
@@ -628,14 +632,14 @@ public final class MarketplaceAdFilter {
         }
         HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, SEARCH_ANSWER);
         return MarketplaceSearchAds.Answer.search(query, switchedOn(),
-                advancedSearch() ? MarketplaceSearchSyntax.active() : null, hidesShipping(), hidesEbay());
+                advancedSearch() ? MarketplaceSearchSyntax.active() : null, picks(!MarketplacePrices.freeAsked()));
     }
 
     /**
      * A home answer's reading, only made while {@link #readsHome} says so. With Hide the
      * Marketplace feed on (#643), a home feed answer loses every result, while the home's own
      * answer, which also carries what isn't a listing, loses only its listings. Otherwise only the
-     * listings that only ship (D#31) or came from eBay (#699) come out, as their switches say.
+     * listings {@link MarketplacePicks} names come out, as their switches say.
      */
     private static MarketplaceSearchAds.Answer newFeedAnswer(String query) {
         HookStatus.invoked(FamilyNames.SPONSORED_MARKETPLACE);
@@ -645,7 +649,7 @@ public final class MarketplaceAdFilter {
             throw failure;
         }
         HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, FEED_ANSWER);
-        if (!hidesFeed()) return MarketplaceSearchAds.Answer.homePicked(query, hidesShipping(), hidesEbay());
+        if (!hidesFeed()) return MarketplaceSearchAds.Answer.homePicked(query, picks(true));
         if (homeFeedQuery(RELAY + query) == null) return MarketplaceSearchAds.Answer.listingsOnly(query);
         return new MarketplaceSearchAds.Answer(query, false, null, true);
     }
@@ -664,41 +668,49 @@ public final class MarketplaceAdFilter {
     }
 
     /**
-     * Whether listings that only ship come out of the home feed and search (D#31). Out while
+     * Which listings come out of the home feed and search one by one, as the switches say now:
+     * those that only ship (D#31), eBay's (#699), those with a made-up price, free ones unless
+     * [free] is false, and those with one of the feed's words to hide in their title. None while
      * paused or before the settings are ready.
      */
-    static boolean hidesShipping() {
+    private static MarketplacePicks picks(boolean free) {
         try {
-            return Utils.settingsReady() && !HushfacebookPause.isPaused()
-                    && Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS.get();
+            if (!Utils.settingsReady() || HushfacebookPause.isPaused()) return MarketplacePicks.NONE;
+            MarketplacePicks.Titles words = null;
+            String hidden = Settings.HIDDEN_WORDS.get();
+            if (Settings.MARKETPLACE_WORDS.get() && !hidden.trim().isEmpty()) {
+                String kept = Settings.KEPT_WORDS.get();
+                boolean whole = Settings.POST_WORDS_WHOLE_WORDS.get();
+                words = title -> PostWords.hidesText(title, hidden, kept, whole);
+            }
+            return new MarketplacePicks(Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS.get(),
+                    Settings.HIDE_EBAY_MARKETPLACE_LISTINGS.get(), Settings.HIDE_MADE_UP_MARKETPLACE_PRICES.get(),
+                    free && Settings.HIDE_FREE_MARKETPLACE_LISTINGS.get(), words);
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.SPONSORED_MARKETPLACE, "shipping switch read", failure);
-            return false;
+            HookStatus.threw(FamilyNames.SPONSORED_MARKETPLACE, "listing switches read", failure);
+            return MarketplacePicks.NONE;
         }
     }
 
-    /**
-     * Whether eBay's listings come out of the home feed and search (#699). Out while paused or
-     * before the settings are ready.
-     */
-    static boolean hidesEbay() {
+    /** Whether free listings come out of the home feed, and of searches that don't ask for them. */
+    private static boolean hidesFree() {
         try {
             return Utils.settingsReady() && !HushfacebookPause.isPaused()
-                    && Settings.HIDE_EBAY_MARKETPLACE_LISTINGS.get();
+                    && Settings.HIDE_FREE_MARKETPLACE_LISTINGS.get();
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.SPONSORED_MARKETPLACE, "eBay switch read", failure);
+            HookStatus.threw(FamilyNames.SPONSORED_MARKETPLACE, "free listings switch read", failure);
             return false;
         }
     }
 
     /**
      * Whether the home's answers are read on their way to React Native: while the feed is hidden
-     * (#643), or while listings that only ship (D#31) or came from eBay (#699) come out of it. Then
-     * the home Facebook saved or fetched ahead is passed over too, so every tile it draws comes
-     * through the hooks.
+     * (#643), or while listings are picked out of it one by one ({@link #picks}). Then the home
+     * Facebook saved or fetched ahead is passed over too, so every tile it draws comes through
+     * the hooks.
      */
     static boolean readsHome() {
-        return hidesFeed() || hidesShipping() || hidesEbay();
+        return hidesFeed() || picks(true).any();
     }
 
     /**
@@ -882,10 +894,19 @@ public final class MarketplaceAdFilter {
 
     /** [body]'s variables percent-decoded, one char per byte, or "" when it has none that read. */
     static String variablesText(String body) {
+        return variables(body, StandardCharsets.ISO_8859_1);
+    }
+
+    /** [body]'s variables percent-decoded as the text they are, or "" when it has none that read. */
+    private static String variablesUtf8(String body) {
+        return variables(body, StandardCharsets.UTF_8);
+    }
+
+    private static String variables(String body, Charset charset) {
         if (body.length() > MAX_BODY_CHARS) return "";
         int[] value = variablesParameter(body);
         Decoded decoded = value == null ? null : Decoded.of(body, value[0], value[1]);
-        return decoded == null ? "" : new String(decoded.bytes, 0, decoded.length, StandardCharsets.ISO_8859_1);
+        return decoded == null ? "" : new String(decoded.bytes, 0, decoded.length, charset);
     }
 
     /**
@@ -1109,6 +1130,7 @@ public final class MarketplaceAdFilter {
         lines.set(0);
         MarketplaceSearchAds.forget();
         MarketplaceSearchSyntax.forget();
+        MarketplacePrices.forget();
         MarketplaceResponseDiagnostics.forget();
         synchronized (answers) {
             answers.clear();

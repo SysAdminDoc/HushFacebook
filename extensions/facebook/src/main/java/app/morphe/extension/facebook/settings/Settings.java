@@ -1023,6 +1023,32 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_ebay_marketplace_listings", FALSE);
 
     /**
+     * Listings whose price only stands in for one, $1, $123, $1,234, $1,111 and the like, leave
+     * Marketplace's home feed and search results, known by {@link
+     * app.morphe.extension.facebook.ads.MarketplacePrices}. Free ones stay. Read as each answer
+     * starts, so a change shows the next time the feed or a search loads. Off by default.
+     */
+    public static final BooleanSetting HIDE_MADE_UP_MARKETPLACE_PRICES =
+            new BooleanSetting("hushfacebook_hide_made_up_marketplace_prices", FALSE);
+
+    /**
+     * Free listings leave Marketplace's home feed and search results. A search that asks for them,
+     * by a top price of zero, by Facebook's free category or by the word free, keeps them ({@link
+     * app.morphe.extension.facebook.ads.MarketplacePrices#searched}). Read as each answer starts, so
+     * a change shows the next time the feed or a search loads. Off by default.
+     */
+    public static final BooleanSetting HIDE_FREE_MARKETPLACE_LISTINGS =
+            new BooleanSetting("hushfacebook_hide_free_marketplace_listings", FALSE);
+
+    /**
+     * Listings with a phrase from {@link #HIDDEN_WORDS} and none from {@link #KEPT_WORDS} in their
+     * title leave Marketplace's home feed and search results, matched as posts are. It doesn't wait
+     * for {@link #HIDE_POSTS_WITH_WORDS}. Off by default.
+     */
+    public static final BooleanSetting MARKETPLACE_WORDS =
+            new BooleanSetting("hushfacebook_marketplace_words", FALSE);
+
+    /**
      * A seller's Marketplace page always offers View profile, which opens the seller's regular
      * Facebook profile ({@link app.morphe.extension.facebook.navigation.MarketplaceSellerProfile}).
      * Off or paused, the page asks Facebook's experiment flag again, which shows it to some accounts.

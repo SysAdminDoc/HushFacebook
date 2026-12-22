@@ -3688,6 +3688,18 @@ Hides listings you can only have shipped, the ones with "Ships for" under the pr
 Hide eBay listings in Marketplace	在 Marketplace 中隱藏 eBay 商品
 # context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
 Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	在 Marketplace 動態和搜尋結果中隱藏 Facebook 從 eBay 引入的商品。使用者在 Facebook 上發布的商品會保留。
+# context: a switch under Marketplace; made-up prices are numbers like $1 or $1,234 that sellers type when they do not want to say the price
+Hide made-up prices in Marketplace	隱藏 Marketplace 中的虛構價格
+# context: summary of Hide made-up prices in Marketplace; the numbers are examples, keep the digits
+Hides listings priced at numbers sellers put in when they won't say the price, like $1, $123, $1,234 or $1,111, from Marketplace's feed and search results. Free listings stay.	在 Marketplace 動態和搜尋結果中隱藏賣家不想說明價格時隨手填寫數字的商品，例如 $1、$123、$1,234 或 $1,111。免費商品會保留。
+# context: a switch under Marketplace; it hides listings whose price is Free
+Hide free listings in Marketplace	隱藏 Marketplace 中的免費商品
+# context: summary of Hide free listings in Marketplace; Free stuff is Facebook's own shortcut in Marketplace, described here in words since Facebook's own wording per language isn't known; the top price is the highest price in the search filter
+Hides listings marked Free from Marketplace's feed and search results. They still show when you open Free stuff, search for something free or set the top price to zero.	在 Marketplace 動態和搜尋結果中隱藏免費商品。當你開啟免費物品頁面、搜尋免費的東西或將最高價設為零時，它們仍會顯示。
+# context: a switch under Marketplace; your words are the ones in the Words to hide list
+Hide listings with your words	隱藏包含指定字詞的商品
+# context: summary of Hide listings with your words; Words to hide, News feed and Words that keep a post are named as the settings name them
+Hides listings whose title has a word from your Words to hide list in News feed. Words that keep a post keep a listing too.	隱藏標題中含有動態消息「要隱藏的字詞」清單中字詞的商品。保留貼文的字詞也會保留商品。
 # context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
 Hide the Discover button in Groups	隱藏社團中的「探索」按鈕
 # context: summary under the Hide the Discover button in Groups switch

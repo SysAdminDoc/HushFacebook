@@ -178,7 +178,7 @@ public class MarketplaceShippingTest {
         assertEquals(search(pickup, both, none, empty, odd), MarketplaceAdFilterForTests.responseWhole(HEAD, answer));
         String counters = counterLine();
         assertNotNull(counters);
-        assertTrue(counters, counters.contains(MarketplaceSearchAds.SHIPS_ONLY + " 2"));
+        assertTrue(counters, counters.contains(MarketplacePicks.SHIPS_ONLY + " 2"));
     }
 
     /** The rule reads the delivery types only: a "Ships for" price in a listing's text is never parsed. */
@@ -199,7 +199,7 @@ public class MarketplaceShippingTest {
         assertEquals(search(pickup), MarketplaceAdFilterForTests.responseWhole(HEAD, answer));
         String counters = counterLine();
         assertTrue(counters, counters.contains(MarketplaceSearchAds.REMOVED + " 1"));
-        assertTrue(counters, counters.contains(MarketplaceSearchAds.SHIPS_ONLY + " 1"));
+        assertTrue(counters, counters.contains(MarketplacePicks.SHIPS_ONLY + " 1"));
     }
 
     /** A streamed listing that only ships gives way to no data, and the next one moves up into its place. */

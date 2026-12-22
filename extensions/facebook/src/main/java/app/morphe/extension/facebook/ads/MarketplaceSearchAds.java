@@ -74,12 +74,6 @@ final class MarketplaceSearchAds {
     /** Why a home feed listing was taken out, as the counter and the log tell it (#643). */
     static final String FEED_REMOVED = "feed listings hidden";
 
-    /** Why a listing that can only be shipped was taken out, as the counter and the log tell it (D#31). */
-    static final String SHIPS_ONLY = "listings that only ship";
-
-    /** Why a listing Facebook brought in from eBay was taken out, as the counter and the log tell it (#699). */
-    static final String FROM_EBAY = "eBay listings";
-
     /**
      * The label Facebook puts on eBay's listings: the web's Marketplace shows "Partner listing" on
      * them, and buying one goes on to eBay (#699). Matched as a whole string, in any case.
@@ -171,15 +165,10 @@ final class MarketplaceSearchAds {
          */
         private final boolean listings;
         /**
-         * Whether listings that can only be shipped come out, wherever they are, with Hide listings
-         * that only ship on (D#31). The rest of the answer stays, its next pages too.
+         * Which listings come out one by one, wherever they are, as the switches under Marketplace
+         * say ({@link MarketplacePicks}). The rest of the answer stays, its next pages too.
          */
-        private final boolean shipping;
-        /**
-         * Whether the listings Facebook brings in from eBay come out, wherever they are, with Hide
-         * eBay listings in Marketplace on (#699). The rest of the answer stays, its next pages too.
-         */
-        private final boolean ebay;
+        private final MarketplacePicks picks;
 
         Answer(String query, boolean reading) {
             this(query, reading, null);
@@ -190,52 +179,49 @@ final class MarketplaceSearchAds {
         }
 
         Answer(String query, boolean ads, @Nullable MarketplaceSearchSyntax.Filter filter, boolean everything) {
-            this(query, ads, filter, everything, false, false, false);
+            this(query, ads, filter, everything, false, MarketplacePicks.NONE);
         }
 
         private Answer(String query, boolean ads, @Nullable MarketplaceSearchSyntax.Filter filter, boolean everything,
-                boolean listings, boolean shipping, boolean ebay) {
+                boolean listings, MarketplacePicks picks) {
             this.query = query;
             this.ads = ads;
             this.filter = filter;
             this.everything = everything;
             this.listings = listings;
-            this.shipping = shipping && !everything && !listings;
-            this.ebay = ebay && !everything && !listings;
+            this.picks = everything || listings ? MarketplacePicks.NONE : picks;
             this.reading = ads || filter != null || everything || listings || picks();
             if (!reading) log(query + " answer went on unread, the switch is off.");
             else if (everything) log(query + " answer: its listings come out, Hide the Marketplace feed is on.");
             else if (listings) log(query + " answer: its listings come out and the rest stays, Hide the Marketplace feed is on.");
             else if (filter != null) log(query + " answer: titles filtered by " + filter.describe() + (ads ? "" : ", ads left in") + ".");
-            if (this.shipping) log(query + " answer: listings that only ship come out.");
-            if (this.ebay) log(query + " answer: eBay's listings come out.");
+            if (this.picks.any()) log(query + " answer: these come out: " + this.picks.describe() + ".");
         }
 
         /** A home answer's reading that takes out only its listings (#643). */
         static Answer listingsOnly(String query) {
-            return new Answer(query, false, null, false, true, false, false);
+            return new Answer(query, false, null, false, true, MarketplacePicks.NONE);
         }
 
         /**
          * A search answer's reading: its ads out with [ads], its titles held to [filter] when there
-         * is one, listings that only ship out with [shipping] and eBay's listings out with [ebay].
+         * is one, and the listings [picks] names out.
          */
         static Answer search(String query, boolean ads, @Nullable MarketplaceSearchSyntax.Filter filter,
-                boolean shipping, boolean ebay) {
-            return new Answer(query, ads, filter, false, false, shipping, ebay);
+                MarketplacePicks picks) {
+            return new Answer(query, ads, filter, false, false, picks);
         }
 
         /**
-         * A home answer's reading with the feed kept, that takes out only listings that only ship
-         * with [shipping] (D#31) and eBay's listings with [ebay] (#699).
+         * A home answer's reading with the feed kept, that takes out only the listings [picks] names.
          */
-        static Answer homePicked(String query, boolean shipping, boolean ebay) {
-            return new Answer(query, false, null, false, false, shipping, ebay);
+        static Answer homePicked(String query, MarketplacePicks picks) {
+            return new Answer(query, false, null, false, false, picks);
         }
 
-        /** Whether listings are judged one by one and some stay: they only ship, or came from eBay. */
+        /** Whether listings are judged one by one and some stay. */
         private boolean picks() {
-            return shipping || ebay;
+            return picks.any();
         }
 
         /** Whether this answer's log lines speak of listings rather than ads: a home answer's. */
@@ -255,8 +241,8 @@ final class MarketplaceSearchAds {
                 String ad = adReason(s, result);
                 if (ad != null) return ad;
             }
-            if (ebay && fromEbay(s, result)) return FROM_EBAY;
-            if (shipping && shipsOnly(s, result)) return SHIPS_ONLY;
+            String picked = picks.why(s, result);
+            if (picked != null) return picked;
             if (filter == null) return null;
             String title = MarketplaceSearchSyntax.title(s, result);
             if (title == null) return null;
@@ -265,7 +251,7 @@ final class MarketplaceSearchAds {
 
         /** What the counter says [why] took a result out for. */
         private String counted(String why) {
-            if (why.equals(FEED_REMOVED) || why.equals(SHIPS_ONLY) || why.equals(FROM_EBAY)) return why;
+            if (why.equals(FEED_REMOVED) || MarketplacePicks.reason(why)) return why;
             return why.startsWith(MarketplaceSearchSyntax.RULE) ? MarketplaceSearchSyntax.REMOVED : REMOVED;
         }
 
@@ -507,7 +493,7 @@ final class MarketplaceSearchAds {
                 int seen = 0;
                 int took = 0;
                 int titles = 0;
-                // Listings taken out for the feed (#643), for shipping (D#31) or as eBay's (#699), by counter.
+                // Listings taken out for the feed (#643) or picked out one by one, by counter.
                 Map<String, Integer> listed = new LinkedHashMap<>();
                 for (int i = 0; i < value.items.size(); i++) {
                     Value item = value.items.get(i);
@@ -551,7 +537,7 @@ final class MarketplaceSearchAds {
          * bare product items with no node around them (S22, 2026-12-02: the home's one unit held
          * every pick under Today's picks). They come out of those arrays, and [result] leaves its
          * list too when every array that held a listing is left empty, so no heading stands over
-         * nothing. With only listings that only ship (D#31) or eBay's (#699) coming out, the rest of
+         * nothing. With only some listings picked out ({@link MarketplacePicks}), the rest of
          * the listings stay. [at] is where the node lies, or null. Each listing taken out goes into
          * [counts] under its counter. Answers how many listings came out.
          */
@@ -601,8 +587,8 @@ final class MarketplaceSearchAds {
          * product items with no edge or node around them, as the rows over Today's picks may (S22,
          * 2026-12-02: six tiles stood there after the home's own unit was emptied). Those listings
          * come out of [array], which lies at [at], or somewhere unknown when null, and the rest of
-         * it stays. With Hide listings that only ship (D#31) or Hide eBay listings in Marketplace
-         * (#699) on instead, only those listings come out. Answers how many came out.
+         * it stays. With switches that pick listings one by one on instead ({@link
+         * MarketplacePicks}), only those listings come out. Answers how many came out.
          */
         private int bare(String s, Value array, @Nullable List<Object> at, Part part) {
             TreeSet<Integer> list = null;
@@ -630,17 +616,14 @@ final class MarketplaceSearchAds {
 
         /**
          * Why [item], a listing in an array with no edge or node around it, comes out, or null when
-         * it stays or isn't a listing: every listing with the feed hidden (#643), one Facebook
-         * brought in from eBay with Hide eBay listings in Marketplace on (#699), and one that only
-         * ships with Hide listings that only ship on (D#31). Each answer is its own counter's name.
+         * it stays or isn't a listing: every listing with the feed hidden (#643), and otherwise the
+         * ones {@link MarketplacePicks} names. Each answer is its own counter's name.
          */
         @Nullable
         private String bareWhy(String s, Value item) {
             if (item.kind != '{' || listingType(s, item) == null) return null;
             if (everything || listings) return FEED_REMOVED;
-            if (ebay && fromEbay(s, item)) return FROM_EBAY;
-            if (shipping && shipsOnly(s, item)) return SHIPS_ONLY;
-            return null;
+            return picks.why(s, item);
         }
 
         /** One more listing taken out under [counter] in [counts]. */
