@@ -12,10 +12,12 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.settings.SettingsStatus;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
@@ -23,8 +25,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.BooleanSetting;
 
 /**
- * Hide posts with words you choose and Hide link posts on a profile's or a Page's timeline, in
- * groups and in search results (#458).
+ * Hide posts with words you choose, Hide link posts and Hide AI-detected posts on a profile's or a
+ * Page's timeline, in groups and in search results (#458, #769).
  *
  * <p>Every post on a timeline is drawn by the one timeline story component Hide sponsored profile
  * posts judges, and Hide posts by words goes first in its render method too, with the unit the row
@@ -50,6 +52,12 @@ import app.morphe.extension.shared.settings.BooleanSetting;
  * Pages and sites, with its switch for groups ({@link PostSources#sourcesKind}), and Hide group
  * shares from Pages you don't follow ({@link PostSources#pageShareKind}). They read a row only after
  * the words and link rules have kept it.
+ *
+ * <p>The AI switches' rule ({@link GenAiLabel#postKind}) goes after the others, each place with its
+ * own switch, which starts off (#769). It reads the same marks as the News feed's: Facebook's own
+ * detection, and the creator's or the Page's label once that switch is on. A search result with no
+ * story carries no mark, so it stays. That rule belongs to another patch, so each reader is null
+ * while its patch isn't in the build, and either patch works here alone.
  *
  * <p>It fails open: switches off, a pause, settings that aren't ready, a unit that isn't a story or
  * can't be read, a list it can't name, or any failure in here, and Facebook draws the row. Each row
@@ -79,13 +87,18 @@ public final class TimelineWords {
     /** One rule on a surface: its switch, the surface's own switch, its route and what takes a row off. */
     static final class Rule {
         final String route;
-        private final BooleanSetting setting;
+        private final BooleanSupplier on;
         private final BooleanSetting place;
         private final Predicate<String> hides;
 
         Rule(String route, BooleanSetting setting, BooleanSetting place, Predicate<String> hides) {
+            this(route, setting::get, place, hides);
+        }
+
+        /** A rule more than one switch turns [on]. */
+        Rule(String route, BooleanSupplier on, BooleanSetting place, Predicate<String> hides) {
             this.route = route;
-            this.setting = setting;
+            this.on = on;
             this.place = place;
             this.hides = hides;
         }
@@ -96,7 +109,7 @@ public final class TimelineWords {
         }
 
         boolean switchedOn() {
-            return setting.get() && place.get();
+            return on.getAsBoolean() && place.get();
         }
 
         /** Whether [unit] comes off, counted on {@link #route} under what [reader] found. */
@@ -126,6 +139,12 @@ public final class TimelineWords {
             Settings.POST_WORDS_IN_SEARCH, PostWords::storyHides);
     static final Rule SEARCH_LINKS = new Rule("Search posts with links", Settings.HIDE_LINK_POSTS,
             Settings.LINK_POSTS_IN_SEARCH, PostTypes::captionLinkHides);
+    static final Rule AI = new Rule("Profile posts made with AI", GenAiLabel::switchedOn,
+            Settings.AI_POSTS_ON_TIMELINES, GenAiLabel::hidesKind);
+    static final Rule GROUP_AI = new Rule("Group posts made with AI", GenAiLabel::switchedOn,
+            Settings.AI_POSTS_IN_GROUPS, GenAiLabel::hidesKind);
+    static final Rule SEARCH_AI = new Rule("Search posts made with AI", GenAiLabel::switchedOn,
+            Settings.AI_POSTS_IN_SEARCH, GenAiLabel::hidesKind);
 
     /** Where each list the story component drew a row in is counted, while a switch is on. */
     static final String LISTS = "Story lists";
@@ -168,6 +187,7 @@ public final class TimelineWords {
 
     static final Reader WORDS_READER = TimelineWords::wordsKind;
     static final Reader LINKS_READER = TimelineWords::linksKind;
+    static final Reader AI_READER = TimelineWords::aiKind;
     static final SourcesReader SOURCES_READER = (story, acrossGroups) -> PostSources.sourcesKind(story,
             PostSources.ACTORS, PostSources.ATTACHMENTS, PostText.ATTACHED,
             acrossGroups ? PostSources.GROUP : PostSources.NO_GROUP, Settings.HIDDEN_SOURCES.get());
@@ -186,17 +206,26 @@ public final class TimelineWords {
      * @param unit the timeline unit the row draws.
      */
     public static boolean hide(Object unit) {
-        return hide(unit, WORDS_READER, LINKS_READER);
+        boolean words = SettingsStatus.postWords();
+        return hide(unit, words ? WORDS_READER : null, words ? LINKS_READER : null,
+                SettingsStatus.aiDetectedPosts() ? AI_READER : null);
     }
 
-    /** {@link #hide(Object)} with the readers passed in, so a test can hand it a story's words. */
+    /** {@link #hide(Object)} with the words patch's readers passed in, so a test can hand it a story's words. */
     static boolean hide(@Nullable Object unit, Reader words, Reader links) {
+        return hide(unit, words, links, null);
+    }
+
+    /** {@link #hide(Object)} with every reader passed in, each null when its patch isn't in the build. */
+    static boolean hide(@Nullable Object unit, @Nullable Reader words, @Nullable Reader links, @Nullable Reader ai) {
+        String judging = invoked(words, ai);
         try {
-            HookStatus.invoked(FamilyNames.POST_WORDS);
             if (!Utils.settingsReady()) return false;
-            return judge(unit, WORDS, LINKS, words, links, "Profile timeline row");
+            if (words != null && judge(unit, WORDS, LINKS, words, links, "Profile timeline row")) return true;
+            judging = FamilyNames.AI_DETECTED_POSTS;
+            return judgeAi(unit, AI, ai, "Profile timeline row");
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.POST_WORDS, "timeline row", failure);
+            HookStatus.threw(judging, "timeline row", failure);
             Logger.printException(() -> "Post words: could not judge a timeline row", failure);
             return false;
         }
@@ -210,42 +239,53 @@ public final class TimelineWords {
      * @param environment the row's feed environment, which knows the list the row is in.
      */
     public static boolean hideInList(Object story, Object environment) {
-        return hideInList(story, environment, LIST_READER, WORDS_READER, LINKS_READER, SOURCES_READER,
-                PAGE_SHARES_READER);
+        boolean words = SettingsStatus.postWords();
+        return hideInList(story, environment, LIST_READER, words ? WORDS_READER : null, words ? LINKS_READER : null,
+                SOURCES_READER, PAGE_SHARES_READER, SettingsStatus.aiDetectedPosts() ? AI_READER : null);
     }
 
     /** {@link #hideInList(Object, Object)} with the readers passed in, so a test can name the list. */
     static boolean hideInList(@Nullable Object story, @Nullable Object environment, ListReader lists,
                               Reader words, Reader links) {
-        return hideInList(story, environment, lists, words, links, SOURCES_READER, PAGE_SHARES_READER);
+        return hideInList(story, environment, lists, words, links, SOURCES_READER, PAGE_SHARES_READER, null);
     }
 
-    /** {@link #hideInList(Object, Object)} with every reader passed in, the group rules' too (#715). */
+    /**
+     * {@link #hideInList(Object, Object)} with every reader passed in, the group rules' too (#715).
+     * [words] and its patch's other readers count for nothing when it's null, as [ai] does.
+     */
     static boolean hideInList(@Nullable Object story, @Nullable Object environment, ListReader lists,
-                              Reader words, Reader links, SourcesReader sources, Reader shares) {
+                              @Nullable Reader words, @Nullable Reader links, SourcesReader sources, Reader shares,
+                              @Nullable Reader ai) {
+        String judging = invoked(words, ai);
         try {
-            HookStatus.invoked(FamilyNames.POST_WORDS);
             if (!Utils.settingsReady()) return false;
             // The story component draws every post, the News feed's included, so nothing is read
             // until a switch is on.
-            boolean groups = GROUP_WORDS.switchedOn() || GROUP_LINKS.switchedOn() || GROUP_SOURCES.switchedOn()
-                    || GROUP_PAGE_SHARES.switchedOn();
-            boolean search = SEARCH_WORDS.switchedOn() || SEARCH_LINKS.switchedOn();
+            boolean groups = words != null && (GROUP_WORDS.switchedOn() || GROUP_LINKS.switchedOn()
+                    || GROUP_SOURCES.switchedOn() || GROUP_PAGE_SHARES.switchedOn())
+                    || ai != null && GROUP_AI.switchedOn();
+            boolean search = words != null && (SEARCH_WORDS.switchedOn() || SEARCH_LINKS.switchedOn())
+                    || ai != null && SEARCH_AI.switchedOn();
             if (!groups && !search) return false;
             String list = lists.name(environment);
             FeedFilterCounters.sawList(LISTS, 1);
             FeedFilterCounters.sawKind(LISTS, list == null ? UNNAMED_LIST : list);
             if (list == null) return false;
             if (groups && GROUP_LISTS.contains(list)) {
-                return judge(story, GROUP_WORDS, GROUP_LINKS, words, links, "Group feed row")
-                        || judgeGroup(story, ACROSS_GROUPS.contains(list), sources, shares);
+                if (words != null && (judge(story, GROUP_WORDS, GROUP_LINKS, words, links, "Group feed row")
+                        || judgeGroup(story, ACROSS_GROUPS.contains(list), sources, shares))) return true;
+                judging = FamilyNames.AI_DETECTED_POSTS;
+                return judgeAi(story, GROUP_AI, ai, "Group feed row");
             }
             if (search && SEARCH_LISTS.contains(list)) {
-                return judge(story, SEARCH_WORDS, SEARCH_LINKS, words, links, "Search result row");
+                if (words != null && judge(story, SEARCH_WORDS, SEARCH_LINKS, words, links, "Search result row")) return true;
+                judging = FamilyNames.AI_DETECTED_POSTS;
+                return judgeAi(story, SEARCH_AI, ai, "Search result row");
             }
             return false;
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.POST_WORDS, "group feed row", failure);
+            HookStatus.threw(judging, "group feed row", failure);
             Logger.printException(() -> "Post words: could not judge a group feed row", failure);
             return false;
         }
@@ -261,16 +301,26 @@ public final class TimelineWords {
      */
     @Nullable
     public static List<Object> keptSearchResults(@Nullable List<?> modules, @Nullable String page) {
-        return keptSearchResults(modules, MODULE_READER, WORDS_READER, LINKS_READER);
+        boolean words = SettingsStatus.postWords();
+        return keptSearchResults(modules, MODULE_READER, words ? WORDS_READER : null, words ? LINKS_READER : null,
+                SettingsStatus.aiDetectedPosts() ? AI_READER : null);
     }
 
     /** {@link #keptSearchResults(List, String)} with the readers passed in, so a test can stand in for them. */
     @Nullable
     static List<Object> keptSearchResults(@Nullable List<?> modules, ModuleReader stories, Reader words, Reader links) {
+        return keptSearchResults(modules, stories, words, links, null);
+    }
+
+    /** {@link #keptSearchResults(List, String)} with every reader passed in, null for a patch this build lacks. */
+    @Nullable
+    static List<Object> keptSearchResults(@Nullable List<?> modules, ModuleReader stories, @Nullable Reader words,
+                                          @Nullable Reader links, @Nullable Reader ai) {
+        String judging = invoked(words, ai);
         try {
-            HookStatus.invoked(FamilyNames.POST_WORDS);
             if (modules == null || modules.isEmpty() || !Utils.settingsReady()) return null;
-            if (!SEARCH_WORDS.switchedOn() && !SEARCH_LINKS.switchedOn()) return null;
+            boolean byWords = words != null && (SEARCH_WORDS.switchedOn() || SEARCH_LINKS.switchedOn());
+            if (!byWords && (ai == null || !SEARCH_AI.switchedOn())) return null;
             FeedFilterCounters.sawList(SEARCH_MODULES, modules.size());
             ArrayList<Object> kept = null;
             int posts = 0;
@@ -281,7 +331,12 @@ public final class TimelineWords {
                 boolean hidden = false;
                 if (post != null) {
                     posts++;
-                    hidden = judge(post, SEARCH_WORDS, SEARCH_LINKS, words, links, "Search result");
+                    judging = words == null ? FamilyNames.AI_DETECTED_POSTS : FamilyNames.POST_WORDS;
+                    hidden = words != null && judge(post, SEARCH_WORDS, SEARCH_LINKS, words, links, "Search result");
+                    if (!hidden) {
+                        judging = FamilyNames.AI_DETECTED_POSTS;
+                        hidden = judgeAi(post, SEARCH_AI, ai, "Search result");
+                    }
                 }
                 if (hidden) {
                     if (kept == null) kept = new ArrayList<>(modules.subList(0, index));
@@ -296,7 +351,7 @@ public final class TimelineWords {
                     + (total - left) + " taken off");
             return kept;
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.POST_WORDS, "search results page", failure);
+            HookStatus.threw(judging, "search results page", failure);
             Logger.printException(() -> "Post words: could not judge a page of search results", failure);
             return null;
         }
@@ -315,6 +370,23 @@ public final class TimelineWords {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Counts a hook's run under each patch that has a rule in it, and answers the one that judges
+     * first, which a failure is put down to until the other's turn.
+     */
+    private static String invoked(@Nullable Reader words, @Nullable Reader ai) {
+        if (words != null) HookStatus.invoked(FamilyNames.POST_WORDS);
+        if (ai != null) HookStatus.invoked(FamilyNames.AI_DETECTED_POSTS);
+        return words != null ? FamilyNames.POST_WORDS : FamilyNames.AI_DETECTED_POSTS;
+    }
+
+    /** Whether [unit] comes off by the AI [rule], when that patch is in the build and the switches are on. */
+    private static boolean judgeAi(@Nullable Object unit, Rule rule, @Nullable Reader ai, String where) {
+        if (ai == null || !rule.switchedOn() || !rule.hides(unit, ai)) return false;
+        Logger.printDebug(() -> where + ": hid a post made with AI");
+        return true;
     }
 
     /**
@@ -342,6 +414,14 @@ public final class TimelineWords {
         return post instanceof String ? PostWords.textKind((String) post) : PostWords.storyKind(post);
     }
 
+    /** What a search result with no story is counted under: Facebook sends it without its AI marks. */
+    static final String NO_STORY = "no story";
+
+    /** What the AI switches make of [post]. The text a search result's card shows says nothing about AI. */
+    static String aiKind(@Nullable Object post) {
+        return post instanceof String ? NO_STORY : GenAiLabel.postKind(post);
+    }
+
     /** What the link rule makes of [post], read the same two ways as {@link #wordsKind}. */
     static String linksKind(@Nullable Object post) {
         return post instanceof String ? PostTypes.textLinkKind((String) post) : PostTypes.captionLinkKind(post);
@@ -361,7 +441,7 @@ public final class TimelineWords {
     }
 
     /**
-     * The list type a row's environment holds. Hide posts by words fills this in with a call to the
+     * The list type a row's environment holds. The patches that judge posts here fill this in with a call to the
      * environment's renamed getter of it; until then it answers {@link StoryFlag#NOT_PATCHED}.
      */
     public static Object listType(Object environment) {
@@ -369,7 +449,7 @@ public final class TimelineWords {
     }
 
     /**
-     * The list's name, Facebook's own enum of them, from a list type. Hide posts by words fills
+     * The list's name, Facebook's own enum of them, from a list type. The same patches fill
      * this in with a call to the type's renamed getter; until then it answers
      * {@link StoryFlag#NOT_PATCHED}.
      */
@@ -390,7 +470,7 @@ public final class TimelineWords {
     }
 
     /**
-     * Injection point, filled in by Hide posts by words: whether an item of a page of search results
+     * Injection point, filled in by the patches that judge posts here: whether an item of a page of search results
      * is a search module. The patch replaces this body with an instance-of the module class, whose
      * name changes every build. Until then nothing is, so no module is read.
      */
@@ -399,7 +479,7 @@ public final class TimelineWords {
     }
 
     /**
-     * Injection point, filled in by Hide posts by words: the GraphQLStory a search module carries,
+     * Injection point, filled in by the patches that judge posts here: the GraphQLStory a search module carries,
      * or null. The patch replaces this body with a read of the module's story field, which Facebook
      * fills in only for an ad. Only an item {@link #isSearchModule} took may be passed.
      */
@@ -408,7 +488,7 @@ public final class TimelineWords {
     }
 
     /**
-     * Injection point, filled in by Hide posts by words: the words of the post a search module's
+     * Injection point, filled in by the patches that judge posts here: the words of the post a search module's
      * card shows, "" for a post with none, or null when the module carries no post. On 588 every
      * post that isn't an ad comes with no story, and its words are on the module's own tree. The
      * patch replaces this body with the calls Facebook's search card makes to read them. Only an

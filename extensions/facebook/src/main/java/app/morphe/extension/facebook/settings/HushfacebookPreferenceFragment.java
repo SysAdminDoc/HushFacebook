@@ -286,6 +286,9 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         // The tab bar switches have no rows of their own: each pair is one choice row.
         TabBarChoices.Pair pair = TabBarChoices.Pair.forKey(key);
         if (target == null && pair != null) target = findPreference(pair.rowKey);
+        // Nor do the places a post filter works in: each filter has one row that lists them.
+        PostPlaces places = PostPlaces.forKey(key);
+        if (target == null && places != null) target = findPreference(places.rowKey);
         if (target != null) jumpTo(target);
     }
 
@@ -950,10 +953,17 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     @Override
     protected void updateUIAvailability() {
         super.updateUIAvailability();
+        showPostPlaces();
         showMarketplaceSettings();
         showSaveFolder();
         noteSeeThroughRestart();
         if (refreshWaysIn != null) refreshWaysIn.run();
+    }
+
+    /** No setting is behind a filter's places row, so its summary and greying are redone here. */
+    private void showPostPlaces() {
+        if (getPreferenceScreen() == null) return;
+        for (PostPlaces places : PostPlaces.values()) places.showSaved(findPreference(places.rowKey));
     }
 
     /**
@@ -972,6 +982,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     @Override
     protected void updateUIToSettingValues() {
         super.updateUIToSettingValues();
+        showPostPlaces();
         showMarketplaceSettings();
         showSaveFolder();
         showShareItemsSummary();

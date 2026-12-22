@@ -21,6 +21,7 @@ import app.morphe.patches.facebook.feed.hook.feedFilterHookPatch
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.requireStoryFlagReaders
 import app.morphe.patches.facebook.feed.resolveStatic
+import app.morphe.patches.facebook.feed.words.postPlacesPatch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.patchLog
@@ -60,6 +61,11 @@ private const val PATCH = "Hide AI-detected posts"
  * labelled as AI. Its accessor is found and held to the plugin the same way and written into
  * `GenAiLabel.selfDisclosureInfo`, for the opt-in switch that hides those posts too.
  *
+ * The two switches for posts also reach profile and Page timelines, groups and search results once
+ * those places are picked (#769). The checks there belong to [postPlacesPatch], which Hide posts by
+ * words shares, and the extension reads the same two accessors in them. A search result Facebook
+ * sends without a story carries no AI flag, so it stays.
+ *
  * A fifth switch takes out posts featuring one of Meta's AI characters. Facebook asks for such a
  * post's attachment style through a finder of its own, and this patch writes GraphQLStory's
  * attachments accessor and a call of that finder into `AiCharacterPosts` (see AiCharacterAnchors.kt).
@@ -87,13 +93,15 @@ private const val PATCH = "Hide AI-detected posts"
 val hideAiDetectedPostsPatch = patch(
     name = "Hide AI-detected posts",
     description = "Removes posts and reels Facebook marked as made with AI, posts creators labeled as AI, posts " +
-        "with Meta's AI characters and Meta AI cards in the feed. Only the Meta AI cards switch starts on. " +
+        "with Meta's AI characters and Meta AI cards in the feed. You pick whether marked posts also go in groups " +
+        "and on profiles and Pages. Only the Meta AI cards switch starts on. " +
         "Change them in Hushfacebook settings > News feed and Reels and Watch.",
     default = true,
 ) {
     category("Feed")
     dependsOn(settingsPatch)
     dependsOn(feedFilterHookPatch)
+    dependsOn(postPlacesPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     execute {

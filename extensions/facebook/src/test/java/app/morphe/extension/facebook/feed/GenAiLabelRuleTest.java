@@ -67,6 +67,7 @@ public class GenAiLabelRuleTest {
         PauseForTests.resume();
         Settings.HIDE_AI_DETECTED_POSTS.resetToDefault();
         Settings.HIDE_AI_LABELLED_POSTS.resetToDefault();
+        Settings.AI_POSTS_ON_FEED.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
         LogBufferManager.clearLogBuffer();
         StoryFlag.cachedMembers = null;
@@ -112,6 +113,26 @@ public class GenAiLabelRuleTest {
         assertFalse("the switch has to start off until a labelled post has been seen going on a signed-in feed",
                 Settings.HIDE_AI_LABELLED_POSTS.defaultValue);
         assertFalse(Settings.HIDE_AI_LABELLED_POSTS.get());
+    }
+
+    /**
+     * News feed is one of the AI list's places (#769). It starts ticked, so the switches work where
+     * they did. Unticked, the feed keeps both kinds of post and reads neither flag.
+     */
+    @Test
+    public void theFeedIsAPlaceThatStartsTicked() {
+        assertTrue(Settings.AI_POSTS_ON_FEED.defaultValue);
+        Settings.HIDE_AI_DETECTED_POSTS.save(true);
+        Settings.HIDE_AI_LABELLED_POSTS.save(true);
+        Settings.AI_POSTS_ON_FEED.save(false);
+        Answer detected = new Answer(FeedGuardForTests.detectedInfo(true));
+        Answer label = new Answer(FeedGuardForTests.selfDisclosureInfo(true));
+        assertFalse(guard(new GraphQLStory(), detected, label));
+        assertEquals("the flag was read for a place left out", 0, detected.calls + label.calls);
+        assertNull(line(FeedFilter.AI_ROUTE));
+
+        Settings.AI_POSTS_ON_FEED.save(true);
+        assertTrue(guard(new GraphQLStory(), detected, label));
     }
 
     /** The story fragment behind the feed menu's ai_creator_row on 589 and 590. */

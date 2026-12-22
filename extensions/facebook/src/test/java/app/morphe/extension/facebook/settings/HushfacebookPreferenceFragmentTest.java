@@ -214,6 +214,11 @@ public class HushfacebookPreferenceFragmentTest {
                         shown.add(pair.second.key);
                     }
                 }
+                // A post filter's places are one row with a list of them.
+                PostPlaces places = PostPlaces.forRow(row.getKey());
+                if (places != null) {
+                    for (BooleanSetting place : places.places) shown.add(place.key);
+                }
                 if (HushfacebookPreferenceFragment.STAYS_WHILE_PAUSED.contentEquals(row.getTitle())) stays = row;
             }
             assertEquals("a switch Pause turns off is missing from the screen", switchKeys, shown);

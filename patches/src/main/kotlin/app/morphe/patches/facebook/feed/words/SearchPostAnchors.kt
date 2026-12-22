@@ -89,7 +89,7 @@ internal fun searchPosts(): SearchPosts {
     val story = searchStoryField(module)
     val text = postTextInTree(module)
     val page = classDefBy(pages.page)
-    requireSharedPageShape(pageConstructorOf(page.methods, page.superclass, PATCH), pages.moduleList)
+    requireSharedPageShape(pageConstructorOf(page.methods, page.superclass, POST_PLACES), pages.moduleList)
     return SearchPosts(pages, story, text)
 }
 
@@ -97,7 +97,7 @@ internal fun searchPosts(): SearchPosts {
 internal fun searchStoryField(module: ClassDef): Field {
     val fields = module.fields.filter { it.type == GRAPHQL_STORY && !AccessFlags.STATIC.isSet(it.accessFlags) }
     val field = fields.singleOrNull() ?: throw PatchException(
-        "$PATCH: ${module.type}, the search module, has ${fields.size} fields of GraphQLStory, expected one",
+        "$POST_PLACES: ${module.type}, the search module, has ${fields.size} fields of GraphQLStory, expected one",
     )
     val written = module.methods.filter { it.name == "<init>" }.any { constructor ->
         constructor.readOnly().implementation?.instructions?.any { instruction ->
@@ -107,9 +107,9 @@ internal fun searchStoryField(module: ClassDef): Field {
                 }
         } == true
     }
-    if (!written) throw PatchException("$PATCH: no constructor of ${module.type} writes its GraphQLStory ${field.name}")
+    if (!written) throw PatchException("$POST_PLACES: no constructor of ${module.type} writes its GraphQLStory ${field.name}")
     if (!AccessFlags.PUBLIC.isSet(field.accessFlags)) {
-        throw PatchException("$PATCH: ${module.type}->${field.name}, the search module's post, isn't public, so the extension can't read it")
+        throw PatchException("$POST_PLACES: ${module.type}->${field.name}, the search module's post, isn't public, so the extension can't read it")
     }
     return field
 }
@@ -165,9 +165,9 @@ internal fun builds(method: Method, types: Set<String>): Boolean =
 
 /** Throws unless [type] is a public class of the app, which the extension may cast to and call. */
 private fun requirePublic(type: String, what: String) {
-    val classDef = classDefByOrNull(type) ?: throw PatchException("$PATCH: $type, $what, isn't in the app")
+    val classDef = classDefByOrNull(type) ?: throw PatchException("$POST_PLACES: $type, $what, isn't in the app")
     if (!AccessFlags.PUBLIC.isSet(classDef.accessFlags)) {
-        throw PatchException("$PATCH: $type, $what, isn't public, so the extension can't read through it")
+        throw PatchException("$POST_PLACES: $type, $what, isn't public, so the extension can't read through it")
     }
 }
 
@@ -226,7 +226,7 @@ internal fun postTextInTree(module: ClassDef): PostTextInTree {
         }
     }
     val route = tied.singleOrNull() ?: throw PatchException(
-        "$PATCH: ${tied.size} search results cards built from the module's tree hand a view's post to a builder " +
+        "$POST_PLACES: ${tied.size} search results cards built from the module's tree hand a view's post to a builder " +
             "that reads its words, expected one (${routes.joinToString { it.card }})",
     )
     val (post, node, text) = route.read
@@ -265,7 +265,7 @@ private fun wordsReadBy(builder: MethodReference): List<MethodReference>? {
  * tree. Each card built is traced back from that argument through moves to the field it was read
  * from. Exactly one field of [module] may come out, and it has to be public.
  */
-internal fun cardTreeField(module: ClassDef, card: String, patch: String = PATCH): FieldReference {
+internal fun cardTreeField(module: ClassDef, card: String, patch: String = POST_PLACES): FieldReference {
     val trees = mutableSetOf<String>()
     var found: FieldReference? = null
     classDefForEachReferencing(types = listOf(card)) { classDef ->
@@ -375,7 +375,7 @@ internal fun searchPostTextSmali(module: String, read: PostTextInTree): String =
 
 /**
  * Fills TimelineWords' three stubs from [search] and puts the shared page hook first in the page
- * constructor, which the extension then runs Hide posts by words' filter in. The hook goes in once
+ * constructor, which the extension then runs the post filters in. The hook goes in once
  * whichever search patches ask for it. The first two stubs use only their parameter register. D8
  * builds searchPostText in two registers, so it's rebuilt with a third to test the view in.
  */
@@ -412,5 +412,5 @@ internal fun judgeSearchPosts(search: SearchPosts) {
     text.addInstructions(0, searchPostTextSmali(module, search.text))
 
     val page = mutableClassDefBy(search.pages.page)
-    pageConstructorOf(page.methods, page.superclass, PATCH).filterPageModulesFirst(PATCH)
+    pageConstructorOf(page.methods, page.superclass, POST_PLACES).filterPageModulesFirst(POST_PLACES)
 }

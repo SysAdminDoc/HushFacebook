@@ -3250,7 +3250,7 @@ Copy photo	複製相片
 Long press to copy feed photos	長按複製動態消息中的相片
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
 With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	開啟「儲存任何相片」後，長按動態消息中的相片會顯示「複製相片」，將相片放入剪貼簿，以便貼到聊天或其他應用程式中.
-# context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
+# context: names of the places ticked in the lists Where your words work and Where link posts are hidden, shown where changed settings are listed; Home, the Reels tab and Pages are Facebook's own names for them
 Your words on Home	在首頁使用你的字詞
 Your words on the Reels tab	在 Reels 分頁使用你的字詞
 Your words in groups	在社團中使用你的字詞
@@ -3259,14 +3259,29 @@ Link posts on Home	首頁上的連結貼文
 Link reels on the Reels tab	Reels 分頁中的連結 Reels
 Link posts in groups	社團中的連結貼文
 Link posts on profiles and Pages	個人檔案和粉絲專頁上的連結貼文
-Posts on Home, the feed Facebook opens on.	首頁上的貼文，也就是 Facebook 開啟時顯示的動態。
-Reels on the Reels tab, going by their captions.	Reels 分頁中的 Reels，依說明文字判斷。
-Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting for an admin stay.	社團動態、社團分頁以及成員在社團中的貼文。等待管理員處理的貼文會保留。
-Posts on people's profiles and on Pages.	個人檔案和粉絲專頁上的貼文。
-# context: the search results switches under Hide posts with words you choose and Hide link posts, which start off; search results is Facebook's own name for the page a search opens
+# context: the search results place of those two lists, which starts off; search results is Facebook's own name for the page a search opens
 Your words in search results	在搜尋結果中使用你的字詞
 Link posts in search results	搜尋結果中的連結貼文
-Posts in search results. Off to begin with, so what you search for still shows.	搜尋結果中的貼文。預設為關閉，你搜尋的內容仍會顯示。
+# context: the same for the list Where AI posts are hidden; AI posts are the ones Facebook marked or their creator labeled as made with AI
+AI posts on Home	首頁上的 AI 貼文
+AI posts in groups	社團中的 AI 貼文
+AI posts on profiles and Pages	個人檔案和粉絲專頁上的 AI 貼文
+AI posts in search results	搜尋結果中的 AI 貼文
+# context: titles of the three rows that open a list of places to tick, for the words, link posts and AI posts filters
+Where your words work	你的字詞在哪裡生效
+Where link posts are hidden	在哪裡隱藏連結貼文
+Where AI posts are hidden	在哪裡隱藏 AI 貼文
+# context: places in those lists, next to News feed and Groups; the Reels tab, profiles and Pages are Facebook's own
+Reels tab	Reels 分頁
+Profiles and Pages	個人檔案和粉絲專頁
+Search results	搜尋結果
+# context: note under those lists and in the row's summary; "stay" means the posts are still shown
+Facebook seldom marks posts in search results, so most of those stay.	Facebook 很少標記搜尋結果中的貼文，所以其中大多數會保留。
+Reels go by their captions, and posts waiting for a group admin stay.	Reels 依說明文字判斷，等待社團管理員處理的貼文會保留。
+# context: summary of such a row with nothing ticked
+No place picked, so nothing is hidden.	未選擇任何位置，所以不會隱藏任何內容。
+# context: summary of such a row; the placeholder is the ticked places joined as a list, such as News feed and Groups
+Hides them in: %s.	隱藏位置：%s。
 # context: title of the list under Video quality that picks how much of a video loads before it starts and while it plays
 Video buffer	影片緩衝
 # context: the three sizes in the Video buffer list, from the least loaded ahead to the most

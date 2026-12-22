@@ -614,6 +614,7 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.HIDE_AI_LABELLED_POSTS,
                         L10n.t("Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages "
                                 + "Facebook labels as AI-generated, including shares. Off by default.")));
+                feed.addPreference(PostPlaces.AI.row(page, context));
                 feed.addPreference(toggle(context, Settings.HIDE_META_AI_FEED_UNITS,
                         L10n.t("Hides Meta AI cards between posts and cards promoting the Vibes app. People's posts stay, whatever "
                                 + "they say about AI.")));
@@ -635,9 +636,7 @@ final class FeedPages {
                                 + "spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, "
                                 + "and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet."))
                         .needs(Settings.HIDE_POSTS_WITH_WORDS));
-                placeRows(feed, context, Settings.HIDE_POSTS_WITH_WORDS, Settings.POST_WORDS_ON_FEED,
-                        Settings.POST_WORDS_ON_REELS, Settings.POST_WORDS_IN_GROUPS, Settings.POST_WORDS_ON_TIMELINES,
-                        Settings.POST_WORDS_IN_SEARCH);
+                feed.addPreference(PostPlaces.WORDS.row(page, context));
                 feed.addPreference(toggle(context, Settings.HIDE_POSTS_FROM_SOURCES,
                         L10n.t("Hides posts by people or Pages on your list below, posted in a group on it, or linking to sites "
                                 + "on it, including shares. Your list stays on this phone unless you export it.")));
@@ -654,9 +653,7 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.HIDE_LINK_POSTS,
                         L10n.t("Hides posts that share a link to a website, with its preview card. On profiles, Pages, groups and "
                                 + "the Reels tab, a post or reel whose words name a website goes too.")));
-                placeRows(feed, context, Settings.HIDE_LINK_POSTS, Settings.LINK_POSTS_ON_FEED,
-                        Settings.LINK_POSTS_ON_REELS, Settings.LINK_POSTS_IN_GROUPS, Settings.LINK_POSTS_ON_TIMELINES,
-                        Settings.LINK_POSTS_IN_SEARCH);
+                feed.addPreference(PostPlaces.LINKS.row(page, context));
                 feed.addPreference(toggle(context, Settings.HIDE_BACKGROUND_POSTS,
                         L10n.t("Hides short posts shown as big text on a colored background.")));
                 feed.addPreference(toggle(context, Settings.HIDE_REPOSTS,
@@ -919,26 +916,6 @@ final class FeedPages {
             row.setSummary(feedTypesSummary(FeedTypeNames.hidden()));
             list.dismiss();
         });
-    }
-
-    /**
-     * The five places a words or links switch reaches, each with its own switch under it (#458), so
-     * one can stay while the others still go. Greyed out while the switch above is off.
-     */
-    private static void placeRows(PreferenceCategory feed, Context context, BooleanSetting parent, BooleanSetting home,
-                                  BooleanSetting reels, BooleanSetting groups, BooleanSetting timelines,
-                                  BooleanSetting search) {
-        feed.addPreference(toggle(context, home,
-                L10n.t("Posts on Home, the feed Facebook opens on.")).needs(parent));
-        feed.addPreference(toggle(context, reels,
-                L10n.t("Reels on the Reels tab, going by their captions.")).needs(parent));
-        feed.addPreference(toggle(context, groups,
-                L10n.t("Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting "
-                        + "for an admin stay.")).needs(parent));
-        feed.addPreference(toggle(context, timelines,
-                L10n.t("Posts on people's profiles and on Pages.")).needs(parent));
-        feed.addPreference(toggle(context, search,
-                L10n.t("Posts in search results. Off to begin with, so what you search for still shows.")).needs(parent));
     }
 
     /**

@@ -75,34 +75,34 @@ internal fun storyComponent(): StoryComponent {
         .filter { classDef -> methodsHolding(classDef, STORY_COMPONENT_NAME).any { it.name == "<init>" } }
         .distinctBy { it.type }
     val component = components.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one class whose constructor holds \"$STORY_COMPONENT_NAME\", found " +
+        "$POST_PLACES: expected one class whose constructor holds \"$STORY_COMPONENT_NAME\", found " +
             components.joinToString { it.type }.ifEmpty { "none" },
     )
 
     val renders = component.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType.startsWith("L") }
         .mapNotNull { method -> storyRead(method)?.let { method to it } }
     val (render, story) = renders.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one method of ${component.type} that casts an Object field of its props to GraphQLStory, " +
+        "$POST_PLACES: expected one method of ${component.type} that casts an Object field of its props to GraphQLStory, " +
             "found ${renders.joinToString { it.first.name }.ifEmpty { "none" }}",
     )
 
     val instanceFields = component.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
     val props = instanceFields.filter { it.type == story.definingClass }
     val propsField = props.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one field of ${component.type} typed ${story.definingClass}, found ${props.size}",
+        "$POST_PLACES: expected one field of ${component.type} typed ${story.definingClass}, found ${props.size}",
     )
     if (!readsField(render, propsField)) {
-        throw PatchException("$PATCH: ${component.type}->${render.name} doesn't read ${propsField.name}")
+        throw PatchException("$POST_PLACES: ${component.type}->${render.name} doesn't read ${propsField.name}")
     }
 
     val enums = mutableMapOf<String, Boolean>()
     val environments = instanceFields.mapNotNull { field -> listGetters(field.type, enums)?.let { field to it } }
     val (environment, getters) = environments.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one field of ${component.type} whose type names the row's list, found " +
+        "$POST_PLACES: expected one field of ${component.type} whose type names the row's list, found " +
             environments.joinToString { it.first.name }.ifEmpty { "none" },
     )
     if (!readsField(render, environment)) {
-        throw PatchException("$PATCH: ${component.type}->${render.name} doesn't read ${environment.name}")
+        throw PatchException("$POST_PLACES: ${component.type}->${render.name} doesn't read ${environment.name}")
     }
     return StoryComponent(render, propsField, story, environment, getters.first, getters.second)
 }
@@ -196,11 +196,11 @@ private fun isListNameEnum(type: String, seen: MutableMap<String, Boolean>): Boo
  * goes straight to Facebook's own code.
  */
 internal fun MutableMethod.judgeStoryRows(found: StoryComponent) {
-    if (AccessFlags.STATIC.isSet(accessFlags)) throw PatchException("$PATCH: $definingClass->$name is static")
+    if (AccessFlags.STATIC.isSet(accessFlags)) throw PatchException("$POST_PLACES: $definingClass->$name is static")
     val props = found.props
     val environment = found.environment
     val story = found.story
-    requireLocals(PATCH, 2)
+    requireLocals(POST_PLACES, 2)
     addInstructions(
         0,
         """

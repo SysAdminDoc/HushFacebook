@@ -3246,7 +3246,7 @@ Copy photo	Копирай снимката
 Long press to copy feed photos	Копиране на снимки от Новини с дълго натискане
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
 With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	При включено „Запазване на всяка снимка“ дълго натискане върху снимка в Новини предлага „Копирай снимката“, което поставя снимката в клипборда, за да я поставиш в чат или друго приложение.
-# context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
+# context: names of the places ticked in the lists Where your words work and Where link posts are hidden, shown where changed settings are listed; Home, the Reels tab and Pages are Facebook's own names for them
 Your words on Home	Твоите думи в „Начало“
 Your words on the Reels tab	Твоите думи в раздела Reels
 Your words in groups	Твоите думи в групите
@@ -3255,14 +3255,29 @@ Link posts on Home	Публикации с връзки в „Начало“
 Link reels on the Reels tab	Клипове с връзки в раздела Reels
 Link posts in groups	Публикации с връзки в групите
 Link posts on profiles and Pages	Публикации с връзки в профилите и страниците
-Posts on Home, the feed Facebook opens on.	Публикациите в „Начало“, където се отваря Facebook.
-Reels on the Reels tab, going by their captions.	Клиповете в раздела Reels, според описанията им.
-Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting for an admin stay.	Публикации в група, в раздела „Групи“ и в публикациите на член в група. Публикациите, които чакат преглед от администратор, остават.
-Posts on people's profiles and on Pages.	Публикациите в профилите на хората и в страниците.
-# context: the search results switches under Hide posts with words you choose and Hide link posts, which start off; search results is Facebook's own name for the page a search opens
+# context: the search results place of those two lists, which starts off; search results is Facebook's own name for the page a search opens
 Your words in search results	Твоите думи в резултатите от търсенето
 Link posts in search results	Публикации с връзки в резултатите от търсенето
-Posts in search results. Off to begin with, so what you search for still shows.	Публикации в резултатите от търсенето. Отначало е изключено, за да се показва това, което търсиш.
+# context: the same for the list Where AI posts are hidden; AI posts are the ones Facebook marked or their creator labeled as made with AI
+AI posts on Home	Публикации с ИИ в „Начало“
+AI posts in groups	Публикации с ИИ в групите
+AI posts on profiles and Pages	Публикации с ИИ в профилите и страниците
+AI posts in search results	Публикации с ИИ в резултатите от търсенето
+# context: titles of the three rows that open a list of places to tick, for the words, link posts and AI posts filters
+Where your words work	Къде важат твоите думи
+Where link posts are hidden	Къде се скриват публикациите с връзки
+Where AI posts are hidden	Къде се скриват публикациите с ИИ
+# context: places in those lists, next to News feed and Groups; the Reels tab, profiles and Pages are Facebook's own
+Reels tab	Раздел Reels
+Profiles and Pages	Профили и страници
+Search results	Резултати от търсенето
+# context: note under those lists and in the row's summary; "stay" means the posts are still shown
+Facebook seldom marks posts in search results, so most of those stay.	Facebook рядко отбелязва публикации в резултатите от търсенето, затова повечето от тях остават.
+Reels go by their captions, and posts waiting for a group admin stay.	Клиповете се преценяват по описанията им, а публикациите, които чакат администратор на група, остават.
+# context: summary of such a row with nothing ticked
+No place picked, so nothing is hidden.	Няма избрано място, затова нищо не се скрива.
+# context: summary of such a row; the placeholder is the ticked places joined as a list, such as News feed and Groups
+Hides them in: %s.	Скрива ги в: %s.
 # context: title of the list under Video quality that picks how much of a video loads before it starts and while it plays
 Video buffer	Видеобуфер
 # context: the three sizes in the Video buffer list, from the least loaded ahead to the most

@@ -3246,7 +3246,7 @@ Copy photo	Fotoğrafı kopyala
 Long press to copy feed photos	Akıştaki fotoğrafları uzun basarak kopyala
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
 With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	Her fotoğrafı kaydet açıkken, Akış'taki bir fotoğrafa uzun basmak Fotoğrafı kopyala seçeneğini sunar. Fotoğraf, bir sohbete veya başka bir uygulamaya yapıştırmak için panoya alınır.
-# context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
+# context: names of the places ticked in the lists Where your words work and Where link posts are hidden, shown where changed settings are listed; Home, the Reels tab and Pages are Facebook's own names for them
 Your words on Home	Ana Sayfa'da sözcükleriniz
 Your words on the Reels tab	Reels sekmesinde sözcükleriniz
 Your words in groups	Gruplarda sözcükleriniz
@@ -3255,14 +3255,29 @@ Link posts on Home	Ana Sayfa'da bağlantı gönderileri
 Link reels on the Reels tab	Reels sekmesinde bağlantılı reeller
 Link posts in groups	Gruplarda bağlantı gönderileri
 Link posts on profiles and Pages	Profillerde ve Sayfalarda bağlantı gönderileri
-Posts on Home, the feed Facebook opens on.	Ana Sayfa'daki gönderiler, Facebook'un açıldığı akış.
-Reels on the Reels tab, going by their captions.	Reels sekmesindeki reeller, açıklamalarına göre.
-Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting for an admin stay.	Bir grubun akışındaki, Gruplar sekmesindeki ve bir üyenin gruptaki gönderilerindeki gönderiler. Yönetici bekleyen gönderiler kalır.
-Posts on people's profiles and on Pages.	Kişilerin profillerindeki ve Sayfalardaki gönderiler.
-# context: the search results switches under Hide posts with words you choose and Hide link posts, which start off; search results is Facebook's own name for the page a search opens
+# context: the search results place of those two lists, which starts off; search results is Facebook's own name for the page a search opens
 Your words in search results	Arama sonuçlarında sözcükleriniz
 Link posts in search results	Arama sonuçlarında bağlantı gönderileri
-Posts in search results. Off to begin with, so what you search for still shows.	Arama sonuçlarındaki gönderiler. Başta kapalıdır, böylece aradığınız şeyler görünmeye devam eder.
+# context: the same for the list Where AI posts are hidden; AI posts are the ones Facebook marked or their creator labeled as made with AI
+AI posts on Home	Ana Sayfa'da yapay zekâ gönderileri
+AI posts in groups	Gruplarda yapay zekâ gönderileri
+AI posts on profiles and Pages	Profillerde ve Sayfalarda yapay zekâ gönderileri
+AI posts in search results	Arama sonuçlarında yapay zekâ gönderileri
+# context: titles of the three rows that open a list of places to tick, for the words, link posts and AI posts filters
+Where your words work	Sözcükleriniz nerede geçerli
+Where link posts are hidden	Bağlantı gönderileri nerede gizlensin
+Where AI posts are hidden	Yapay zekâ gönderileri nerede gizlensin
+# context: places in those lists, next to News feed and Groups; the Reels tab, profiles and Pages are Facebook's own
+Reels tab	Reels sekmesi
+Profiles and Pages	Profiller ve Sayfalar
+Search results	Arama sonuçları
+# context: note under those lists and in the row's summary; "stay" means the posts are still shown
+Facebook seldom marks posts in search results, so most of those stay.	Facebook arama sonuçlarındaki gönderileri nadiren işaretler, bu yüzden çoğu kalır.
+Reels go by their captions, and posts waiting for a group admin stay.	Reeller açıklamalarına göre değerlendirilir, grup yöneticisini bekleyen gönderiler kalır.
+# context: summary of such a row with nothing ticked
+No place picked, so nothing is hidden.	Yer seçilmedi, bu yüzden hiçbir şey gizlenmez.
+# context: summary of such a row; the placeholder is the ticked places joined as a list, such as News feed and Groups
+Hides them in: %s.	Gizlendiği yerler: %s.
 # context: title of the list under Video quality that picks how much of a video loads before it starts and while it plays
 Video buffer	Video arabelleği
 # context: the three sizes in the Video buffer list, from the least loaded ahead to the most

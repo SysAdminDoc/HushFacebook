@@ -1302,6 +1302,14 @@ final class SettingsNavigation extends BaseAdapter {
                 if (!into.contains(pair.second) && resets(pair.second)) into.add(pair.second);
                 continue;
             }
+            // So does each filter's list of places, for five of them.
+            PostPlaces places = PostPlaces.forRow(row.getKey());
+            if (places != null) {
+                for (BooleanSetting place : places.places) {
+                    if (!into.contains(place) && resets(place)) into.add(place);
+                }
+                continue;
+            }
             Setting<?> setting = row.hasKey() ? Setting.getSettingFromPath(row.getKey()) : null;
             if (setting == null || into.contains(setting) || !resets(setting)) continue;
             Object fallback = setting.defaultValue;

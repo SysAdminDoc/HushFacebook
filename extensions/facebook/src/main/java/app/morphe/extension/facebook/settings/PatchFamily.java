@@ -64,7 +64,9 @@ public enum PatchFamily {
             Settings.BLOCK_RETURN_REFRESH, Settings.RETURN_REFRESH_NO_LIMIT, Settings.BACK_KEEPS_HOME,
             Settings.HIDE_BACK_REMINDER, Settings.BACK_LEAVES_FACEBOOK),
     AI_DETECTED_POSTS(FamilyNames.AI_DETECTED_POSTS, "aiDetectedPosts", null,
-            Settings.HIDE_AI_DETECTED_POSTS, Settings.HIDE_AI_LABELLED_POSTS, Settings.HIDE_AI_DETECTED_REELS,
+            Settings.HIDE_AI_DETECTED_POSTS, Settings.HIDE_AI_LABELLED_POSTS, Settings.AI_POSTS_ON_FEED,
+            Settings.AI_POSTS_IN_GROUPS, Settings.AI_POSTS_ON_TIMELINES, Settings.AI_POSTS_IN_SEARCH,
+            Settings.HIDE_AI_DETECTED_REELS,
             Settings.HIDE_META_AI_FEED_UNITS, Settings.HIDE_AI_CHARACTER_POSTS),
     POST_WORDS(FamilyNames.POST_WORDS, "postWords", null,
             Settings.HIDE_POSTS_WITH_WORDS, Settings.POST_WORDS_WHOLE_WORDS, Settings.POST_WORDS_IN_PICTURES,
@@ -730,6 +732,12 @@ public enum PatchFamily {
                     anyOn |= setting.savedValue();
                 }
             }
+        }
+        // The places an AI switch works in hide nothing on their own (#769).
+        if (this == AI_DETECTED_POSTS) {
+            anyOn = Settings.HIDE_AI_DETECTED_POSTS.savedValue() || Settings.HIDE_AI_LABELLED_POSTS.savedValue()
+                    || Settings.HIDE_AI_DETECTED_REELS.savedValue() || Settings.HIDE_META_AI_FEED_UNITS.savedValue()
+                    || Settings.HIDE_AI_CHARACTER_POSTS.savedValue();
         }
         if (this == POST_WORDS) {
             anyOn = Settings.HIDE_POSTS_WITH_WORDS.savedValue() || Settings.HIDE_POSTS_FROM_SOURCES.savedValue()

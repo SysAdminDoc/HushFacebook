@@ -3241,7 +3241,7 @@ Copy photo	复制照片
 Long press to copy feed photos	长按复制动态消息中的照片
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
 With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	开启“保存任意照片”后，长按动态消息中的照片会显示“复制照片”，将照片放入剪贴板，以便粘贴到聊天或其他应用中.
-# context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
+# context: names of the places ticked in the lists Where your words work and Where link posts are hidden, shown where changed settings are listed; Home, the Reels tab and Pages are Facebook's own names for them
 Your words on Home	在主页使用你的字词
 Your words on the Reels tab	在 Reels 标签页使用你的字词
 Your words in groups	在小组中使用你的字词
@@ -3250,14 +3250,29 @@ Link posts on Home	主页上的链接帖子
 Link reels on the Reels tab	Reels 标签页中的链接 Reels
 Link posts in groups	小组中的链接帖子
 Link posts on profiles and Pages	个人主页和公共主页上的链接帖子
-Posts on Home, the feed Facebook opens on.	主页上的帖子，即 Facebook 打开时显示的动态。
-Reels on the Reels tab, going by their captions.	Reels 标签页中的 Reels，按说明文字判断。
-Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting for an admin stay.	小组动态、小组标签页以及成员在小组中的帖子。等待管理员处理的帖子会保留。
-Posts on people's profiles and on Pages.	个人主页和公共主页上的帖子。
-# context: the search results switches under Hide posts with words you choose and Hide link posts, which start off; search results is Facebook's own name for the page a search opens
+# context: the search results place of those two lists, which starts off; search results is Facebook's own name for the page a search opens
 Your words in search results	在搜索结果中使用你的字词
 Link posts in search results	搜索结果中的链接帖子
-Posts in search results. Off to begin with, so what you search for still shows.	搜索结果中的帖子。默认关闭，你搜索的内容仍会显示。
+# context: the same for the list Where AI posts are hidden; AI posts are the ones Facebook marked or their creator labeled as made with AI
+AI posts on Home	主页上的 AI 帖子
+AI posts in groups	小组中的 AI 帖子
+AI posts on profiles and Pages	个人主页和公共主页上的 AI 帖子
+AI posts in search results	搜索结果中的 AI 帖子
+# context: titles of the three rows that open a list of places to tick, for the words, link posts and AI posts filters
+Where your words work	你的字词在哪里生效
+Where link posts are hidden	在哪里隐藏链接帖子
+Where AI posts are hidden	在哪里隐藏 AI 帖子
+# context: places in those lists, next to News feed and Groups; the Reels tab, profiles and Pages are Facebook's own
+Reels tab	Reels 标签页
+Profiles and Pages	个人主页和公共主页
+Search results	搜索结果
+# context: note under those lists and in the row's summary; "stay" means the posts are still shown
+Facebook seldom marks posts in search results, so most of those stay.	Facebook 很少标记搜索结果中的帖子，所以其中大多数会保留。
+Reels go by their captions, and posts waiting for a group admin stay.	Reels 按说明文字判断，等待小组管理员处理的帖子会保留。
+# context: summary of such a row with nothing ticked
+No place picked, so nothing is hidden.	未选择任何位置，所以不会隐藏任何内容。
+# context: summary of such a row; the placeholder is the ticked places joined as a list, such as News feed and Groups
+Hides them in: %s.	隐藏位置：%s。
 # context: title of the list under Video quality that picks how much of a video loads before it starts and while it plays
 Video buffer	视频缓冲
 # context: the three sizes in the Video buffer list, from the least loaded ahead to the most

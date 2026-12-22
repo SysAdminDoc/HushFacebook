@@ -1407,6 +1407,8 @@ public class SettingsNavigationTest {
                 {String.valueOf(SwitchLabels.title(Settings.TOP_TAB_BAR)), TabBarChoices.POSITION_ROW},
                 {String.valueOf(SwitchLabels.title(Settings.TAB_BAR_SCROLL_AWAY)), TabBarChoices.SCROLLING_ROW},
                 {String.valueOf(SwitchLabels.title(Settings.KEEP_TAB_BAR)), TabBarChoices.SCROLLING_ROW},
+                {"AI posts in groups", PostPlaces.AI.rowKey},
+                {"Your words in search results", PostPlaces.WORDS.rowKey},
                 {"Troubleshooting", Settings.SAVE_CRASH_FILE.key}};
         for (String[] search : searches) {
             findSearch(dialog.getView()).setText(search[0]);

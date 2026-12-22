@@ -19,8 +19,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * The one hook first in the constructor of a page of search results, which three patches filter the
  * page's modules through: Hide Meta AI in search ({@link MetaAiSearch#keptResults}), Hide
  * sponsored search results ({@link SearchAdFilter#keptResults}) and Hide posts by words, whose
- * search switches judge each post a page carries ({@link TimelineWords#keptSearchResults}). Sort
- * group search results then puts the group results that stay in member order
+ * search switches judge each post a page carries ({@link TimelineWords#keptSearchResults}), as
+ * Hide AI-detected posts' search switch does in the same filter (#769). Sort group search results
+ * then puts the group results that stay in member order
  * ({@link GroupSearchOrder#sorted}).
  *
  * <p>Each patch asks for the hook and it goes in once, so the page is handed over once and each
@@ -52,7 +53,7 @@ public final class SearchResultsPage {
         return pageOf(modules, page,
                 SettingsStatus.metaAiSearch() ? MetaAiSearch::keptResults : null,
                 SettingsStatus.sponsoredSearch() ? SearchAdFilter::keptResults : null,
-                SettingsStatus.postWords() ? TimelineWords::keptSearchResults : null,
+                SettingsStatus.postWords() || SettingsStatus.aiDetectedPosts() ? TimelineWords::keptSearchResults : null,
                 SettingsStatus.groupSearchOrder() ? GroupSearchOrder::sorted : null);
     }
 
@@ -91,7 +92,11 @@ public final class SearchResultsPage {
         } catch (Throwable failure) {
             if (metaAi != null) HookStatus.threw(FamilyNames.META_AI_SEARCH, "search results page", failure);
             if (ads != null) HookStatus.threw(FamilyNames.SPONSORED_SEARCH, "search results page", failure);
-            if (words != null) HookStatus.threw(FamilyNames.POST_WORDS, "search results page", failure);
+            if (words != null) {
+                // Hide AI-detected posts judges a page's posts in the same filter, alone or after the words (#769).
+                HookStatus.threw(SettingsStatus.aiDetectedPosts() && !SettingsStatus.postWords()
+                        ? FamilyNames.AI_DETECTED_POSTS : FamilyNames.POST_WORDS, "search results page", failure);
+            }
             if (order != null) HookStatus.threw(FamilyNames.GROUP_SEARCH_ORDER, "search results page", failure);
             Logger.printException(() -> "Search results page: could not filter a page", failure);
             return null;

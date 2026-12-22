@@ -11,6 +11,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.facebook.graphql.model.GraphQLStory;
+import com.facebook.graphql.modelutil.BaseModelWithTree;
 
 import org.junit.After;
 import org.junit.Before;
@@ -26,6 +27,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
+import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
@@ -77,6 +79,12 @@ public class TimelineWordsTest {
         Settings.LINK_POSTS_IN_GROUPS.resetToDefault();
         Settings.POST_WORDS_IN_SEARCH.resetToDefault();
         Settings.LINK_POSTS_IN_SEARCH.resetToDefault();
+        Settings.HIDE_AI_DETECTED_POSTS.resetToDefault();
+        Settings.HIDE_AI_LABELLED_POSTS.resetToDefault();
+        Settings.AI_POSTS_ON_TIMELINES.resetToDefault();
+        Settings.AI_POSTS_IN_GROUPS.resetToDefault();
+        Settings.AI_POSTS_IN_SEARCH.resetToDefault();
+        StoryFlag.cachedMembers = null;
         Settings.HIDDEN_WORDS.resetToDefault();
         Settings.KEPT_WORDS.resetToDefault();
         Settings.HIDE_POSTS_FROM_SOURCES.resetToDefault();
@@ -261,7 +269,7 @@ public class TimelineWordsTest {
     };
 
     private boolean groupHides(String list, Object story) {
-        return TimelineWords.hideInList(story, environment(list), lists, words, links, sources, shares);
+        return TimelineWords.hideInList(story, environment(list), lists, words, links, sources, shares, null);
     }
 
     private GraphQLStory fromSources(String message, String kind) {
@@ -480,7 +488,7 @@ public class TimelineWordsTest {
 
         assertNull(TimelineWords.listNameOf(new Object()));
         assertNull(TimelineWords.listNameOf(null));
-        assertFalse(TimelineWords.hideInList(post(SPOILER), new Object()));
+        assertFalse(TimelineWords.hideInList(post(SPOILER), new Object(), TimelineWords.LIST_READER, words, links));
         assertTrue(line(TimelineWords.LISTS), line(TimelineWords.LISTS).contains(TimelineWords.UNNAMED_LIST + " 1"));
     }
 
@@ -635,8 +643,173 @@ public class TimelineWordsTest {
         assertNull(TimelineWords.searchPostOf(new SearchModule(post(SPOILER))));
         assertNull(TimelineWords.searchPostOf(null));
         assertNull(TimelineWords.searchPostText(new SearchModule(post(SPOILER))));
-        assertNull(TimelineWords.keptSearchResults(Arrays.asList(new SearchModule(post(SPOILER))), "search"));
+        assertNull(TimelineWords.keptSearchResults(Arrays.asList(new SearchModule(post(SPOILER))),
+                TimelineWords.MODULE_READER, TimelineWords.WORDS_READER, TimelineWords.LINKS_READER));
         String modules = line(TimelineWords.SEARCH_MODULES);
         assertTrue(modules, modules.contains(TimelineWords.SEARCH_NOT_A_POST + " 1"));
+    }
+
+    /** What each story's two AI accessors and its share answer, nothing for a story missing here. */
+    private final Map<Object, BaseModelWithTree> detected = new IdentityHashMap<>();
+    private final Map<Object, BaseModelWithTree> labelled = new IdentityHashMap<>();
+    private final Map<Object, Object> sharedPosts = new IdentityHashMap<>();
+
+    /** The AI rule's own reading, its accessors answering from the maps above. */
+    private final TimelineWords.Reader ai = post -> post instanceof String ? TimelineWords.aiKind(post)
+            : GenAiLabel.postKind(post, sharedPosts::get, detected::get,
+                    Settings.HIDE_AI_LABELLED_POSTS.get() ? labelled::get : null);
+
+    private GraphQLStory aiPost(boolean facebookDetected, boolean creatorLabelled) {
+        GraphQLStory story = post(PLAIN);
+        detected.put(story, FeedGuardForTests.detectedInfo(facebookDetected));
+        labelled.put(story, FeedGuardForTests.selfDisclosureInfo(creatorLabelled));
+        return story;
+    }
+
+    private boolean hidesAi(Object story) {
+        return TimelineWords.hide(story, null, null, ai);
+    }
+
+    private boolean hidesAiIn(String list, Object story) {
+        return TimelineWords.hideInList(story, environment(list), lists, null, null, TimelineWords.SOURCES_READER,
+                TimelineWords.PAGE_SHARES_READER, ai);
+    }
+
+    private List<Object> keptOfAi(Object... modules) {
+        return TimelineWords.keptSearchResults(Arrays.asList(modules), stories, null, null, ai);
+    }
+
+    /**
+     * Hide AI-detected posts worked on Home alone, and que102 asked for the rest of Facebook (#769).
+     * Every other place starts off, so an update hides nothing new, and each ticked place takes its
+     * own posts and leaves the others alone.
+     */
+    @Test
+    public void aiPostsGoOnlyFromThePlacesPicked() {
+        assertFalse(Settings.AI_POSTS_ON_TIMELINES.defaultValue);
+        assertFalse(Settings.AI_POSTS_IN_GROUPS.defaultValue);
+        assertFalse(Settings.AI_POSTS_IN_SEARCH.defaultValue);
+        GraphQLStory made = aiPost(true, false);
+        GraphQLStory human = aiPost(false, false);
+        Settings.HIDE_AI_DETECTED_POSTS.save(true);
+        assertFalse("no place picked yet", hidesAi(made));
+        assertFalse(hidesAiIn("GROUPS", made));
+        assertFalse(hidesAiIn("SEARCH_RESULTS", made));
+        assertNull(keptOfAi(new SearchModule(made)));
+        assertNull("nothing was read", line(TimelineWords.AI.route));
+
+        Settings.AI_POSTS_ON_TIMELINES.save(true);
+        assertTrue("a profile keeps an AI post", hidesAi(made));
+        assertFalse(hidesAi(human));
+        assertFalse("a group lost its post to the profiles place", hidesAiIn("GROUPS", made));
+        String profiles = line(TimelineWords.AI.route);
+        assertTrue(profiles, profiles.startsWith(TimelineWords.AI.route + ": 2 lists, 2 items, 1 removed"));
+
+        Settings.AI_POSTS_ON_TIMELINES.save(false);
+        Settings.AI_POSTS_IN_GROUPS.save(true);
+        assertFalse(hidesAi(made));
+        for (String list : new String[] {"GROUPS", "CROSS_GROUP_FEED", "GROUP_SET_FEED"}) {
+            assertTrue(list, hidesAiIn(list, made));
+            assertFalse(list, hidesAiIn(list, human));
+        }
+        assertFalse("search isn't a group", hidesAiIn("SEARCH_RESULTS", made));
+        assertFalse("a post opened on its own stays", hidesAiIn("PERMALINK", made));
+
+        Settings.AI_POSTS_IN_GROUPS.save(false);
+        Settings.AI_POSTS_IN_SEARCH.save(true);
+        SearchModule person = new SearchModule(null);
+        SearchModule kept = new SearchModule(human);
+        assertTrue(hidesAiIn("SEARCH_RESULTS", made));
+        assertEquals(Arrays.asList(person, kept), keptOfAi(person, new SearchModule(made), kept));
+        assertFalse(hidesAiIn("GROUPS", made));
+
+        Settings.HIDE_AI_DETECTED_POSTS.save(false);
+        assertFalse("both AI switches off, its places do nothing", hidesAiIn("SEARCH_RESULTS", made));
+    }
+
+    /**
+     * A creator's own label counts only with the switch for it, which hides a detected post too, and
+     * a share goes by the post it wraps, the way the News feed's rule reads both.
+     */
+    @Test
+    public void aiPostsElsewhereFollowTheFeedsRule() {
+        GraphQLStory made = aiPost(true, false);
+        GraphQLStory labelledOnly = aiPost(false, true);
+        GraphQLStory share = aiPost(false, false);
+        sharedPosts.put(share, made);
+        Settings.AI_POSTS_ON_TIMELINES.save(true);
+        Settings.HIDE_AI_DETECTED_POSTS.save(true);
+        assertTrue("a share of an AI post stays", hidesAi(share));
+        assertFalse("the creator's label went with its switch off", hidesAi(labelledOnly));
+
+        Settings.HIDE_AI_DETECTED_POSTS.save(false);
+        Settings.HIDE_AI_LABELLED_POSTS.save(true);
+        assertTrue(hidesAi(labelledOnly));
+        assertTrue("the label switch leaves out detected posts", hidesAi(made));
+        sharedPosts.put(share, labelledOnly);
+        assertTrue("a share of a labelled post stays", hidesAi(share));
+        String row = line(TimelineWords.AI.route);
+        assertTrue(row, row.contains(GenAiLabel.CREATOR_LABEL + " 1"));
+        assertTrue(row, row.contains(FeedFilter.SHARED + GenAiLabel.CREATOR_LABEL + " 1"));
+    }
+
+    /**
+     * An ordinary search result comes as a card with its words and no story, so Facebook sends no AI
+     * mark with it. It stays, and the report says why.
+     */
+    @Test
+    public void aSearchResultWithNoStoryCarriesNoAiMark() {
+        Settings.HIDE_AI_DETECTED_POSTS.save(true);
+        Settings.AI_POSTS_IN_SEARCH.save(true);
+        assertNull(TimelineWords.keptSearchResults(Arrays.asList(new Object()), module -> PLAIN, null, null, ai));
+        String row = line(TimelineWords.SEARCH_AI.route);
+        assertNotNull(FeedFilterCounters.report().toString(), row);
+        assertTrue(row, row.contains(TimelineWords.NO_STORY + " 1"));
+        assertTrue(row, row.contains("0 removed"));
+    }
+
+    /** With both patches in, the words and the AI rule each take their own post on one page. */
+    @Test
+    public void theWordsAndTheAiRuleShareAPlace() {
+        Settings.HIDE_POSTS_WITH_WORDS.save(true);
+        Settings.HIDE_AI_DETECTED_POSTS.save(true);
+        Settings.AI_POSTS_ON_TIMELINES.save(true);
+        assertTrue(TimelineWords.hide(post(SPOILER), words, links, ai));
+        assertTrue(TimelineWords.hide(aiPost(true, false), words, links, ai));
+        assertFalse(TimelineWords.hide(aiPost(false, false), words, links, ai));
+        assertTrue(line(TimelineWords.WORDS.route).contains("1 removed"));
+        assertTrue(line(TimelineWords.AI.route).contains("1 removed"));
+    }
+
+    /** Neither patch in the build, the hooks another patch shares judge nothing. */
+    @Test
+    public void withoutEitherPatchTheHooksKeepEverything() {
+        Settings.HIDE_POSTS_WITH_WORDS.save(true);
+        Settings.HIDE_AI_DETECTED_POSTS.save(true);
+        Settings.AI_POSTS_ON_TIMELINES.save(true);
+        assertFalse(TimelineWords.hide(post(SPOILER)));
+        assertFalse(TimelineWords.hideInList(post(SPOILER), new Object()));
+        assertNull(line(TimelineWords.WORDS.route));
+        assertNull(line(TimelineWords.AI.route));
+        assertNull(line(TimelineWords.LISTS));
+    }
+
+    /** Paused, or with a flag that can't be read, an AI post is drawn and the failure is the AI patch's. */
+    @Test
+    public void aiRowsPausedOrFailingAreDrawn() {
+        Settings.HIDE_AI_DETECTED_POSTS.save(true);
+        Settings.AI_POSTS_ON_TIMELINES.save(true);
+        GraphQLStory made = aiPost(true, false);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(hidesAi(made));
+        PauseForTests.resume();
+        TimelineWords.Reader broken = story -> {
+            throw new IllegalStateException("tree released");
+        };
+        assertFalse(TimelineWords.hide(made, words, links, broken));
+        String status = HookStatus.report().toString();
+        assertTrue(status, status.contains("timeline row"));
+        assertTrue(status, status.contains(FamilyNames.AI_DETECTED_POSTS));
+        assertTrue(hidesAi(made));
     }
 }

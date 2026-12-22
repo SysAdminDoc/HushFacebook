@@ -13,6 +13,7 @@ import app.morphe.patches.facebook.ads.sponsoredprofile.skipSponsoredStories
 import app.morphe.patches.facebook.ads.sponsoredprofile.timelineStory
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
+import app.morphe.patches.facebook.feed.aidetected.hideAiDetectedPostsPatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -21,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -30,6 +32,16 @@ import org.junit.Test
  * no reaches the other's check, whose no reaches Facebook's own code. Either one alone stands too.
  */
 class TimelineWordsFixtureTest {
+    /**
+     * The checks outside the News feed belong to neither patch alone (#769). Picked by itself, Hide
+     * AI-detected posts used to leave every place but Home as it was.
+     */
+    @Test
+    fun `both post filters bring the checks for profiles, groups and search`() {
+        assertTrue("Hide posts by words doesn't bring them", postPlacesPatch in hidePostsByWordsPatch.dependencies)
+        assertTrue("Hide AI-detected posts doesn't bring them", postPlacesPatch in hideAiDetectedPostsPatch.dependencies)
+    }
+
     private fun judge(at: Instruction): String {
         val call = (at as ReferenceInstruction).reference as MethodReference
         return "${call.definingClass}->${call.name}(${call.parameterTypes.joinToString("")})${call.returnType}"

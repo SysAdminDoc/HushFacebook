@@ -125,6 +125,10 @@ final class SwitchLabels {
         if (setting == Settings.BACK_LEAVES_FACEBOOK) return L10n.t("Back on Home leaves Facebook");
         if (setting == Settings.HIDE_AI_DETECTED_POSTS) return L10n.t("Hide AI-detected posts");
         if (setting == Settings.HIDE_AI_LABELLED_POSTS) return L10n.t("Also hide posts labeled as AI");
+        if (setting == Settings.AI_POSTS_ON_FEED) return L10n.t("AI posts on Home");
+        if (setting == Settings.AI_POSTS_IN_GROUPS) return L10n.t("AI posts in groups");
+        if (setting == Settings.AI_POSTS_ON_TIMELINES) return L10n.t("AI posts on profiles and Pages");
+        if (setting == Settings.AI_POSTS_IN_SEARCH) return L10n.t("AI posts in search results");
         if (setting == Settings.HIDE_META_AI_FEED_UNITS) return L10n.t("Hide Meta AI in the feed");
         if (setting == Settings.HIDE_AI_CHARACTER_POSTS) return L10n.t("Hide AI character posts");
         if (setting == Settings.HIDE_POSTS_WITH_WORDS) return L10n.t("Hide posts with words you choose");

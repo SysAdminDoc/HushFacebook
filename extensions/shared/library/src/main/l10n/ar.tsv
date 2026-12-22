@@ -39,6 +39,12 @@
 %1$s elapsed	مضى %1$s
 %1$s for reels, whatever Default quality is set to.	%1$s للريلز، أيًّا كانت قيمة الجودة الافتراضية.
 %1$s for video stories, whatever Default quality is set to.	%1$s لقصص الفيديو، أيًّا كانت قيمة الجودة الافتراضية.
+AI posts in groups	منشورات الذكاء الاصطناعي في المجموعات
+AI posts in search results	منشورات الذكاء الاصطناعي في نتائج البحث
+AI posts on Home	منشورات الذكاء الاصطناعي في الرئيسية
+AI posts on profiles and Pages	منشورات الذكاء الاصطناعي على الملفات الشخصية والصفحات
+Facebook seldom marks posts in search results, so most of those stay.	نادرًا ما يضع فيسبوك علامة على المنشورات في نتائج البحث، لذلك يبقى معظمها.
+Hides them in: %s.	تُخفى في: %s.
 It's already in your notification sounds.	موجود بالفعل في أصوات الإشعارات.
 %1$s is see-through. Type a solid six-digit color code (#RRGGBB), like #0D1117.	%1$s شفاف. اكتب رمز لون صلب من ست خانات (#RRGGBB) مثل #0D1117.
 %1$s is see-through. Type a solid six-digit color code (#RRGGBB), like #2ECC71.	%1$s شفاف. اكتب رمز لون صلب من ست خانات (#RRGGBB) مثل #2ECC71.
@@ -97,6 +103,11 @@ A listing's page says how long ago it was listed and the date, under its price a
 A live video that has ended gets Playback speed in its gear menu, like other videos. Videos that are still live, and ads, keep Facebook's menu.	فيديو مباشر انتهى يحصل على سرعة التشغيل في قائمة الترس الخاصة به، كغيره من الفيديوهات. الفيديوهات التي ما زالت مباشرة، والإعلانات، تُبقي قائمة فيسبوك.
 A long comment shows %1$s before See more.	التعليق الطويل يعرض %1$s قبل عرض المزيد.
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	اسم طويل في أعلى منشور يلتف إلى السطر التالي بدلًا من أن ينتهي بـ "...". الاسم الذي يتّسع يبقى في سطر واحد.
+No place picked, so nothing is hidden.	لم يُحدَّد أي مكان، لذلك لا يُخفى شيء.
+Profiles and Pages	الملفات الشخصية والصفحات
+Reels go by their captions, and posts waiting for a group admin stay.	تُقيَّم الريلز حسب أوصافها، وتبقى المنشورات المنتظرة من مشرف المجموعة.
+Reels tab	تبويب الريلز
+Search results	نتائج البحث
 Show full reel names	إظهار أسماء الريل كاملة
 A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	اسم طويل في أسفل الريل يلتف إلى السطر التالي بدلًا من أن ينتهي بـ "...". يظهر التغيير من الريل التالي.
 A long post shows %1$s before See more.	المنشور الطويل يعرض %1$s قبل عرض المزيد.
@@ -214,6 +225,9 @@ Likes and reactions shortcut	اختصار تسجيلات الإعجاب والت
 Likes and reactions isn't available in this build.	تسجيلات الإعجاب والتفاعلات غير متاحة في هذا الإصدار.
 Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	يضيف تسجيلات الإعجاب والتفاعلات، أي المنشورات والتعليقات التي أعجبتك أو تفاعلت معها، إلى القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك، إذا كان هناك متسع، وصف تسجيلات الإعجاب والتفاعلات في الإعدادات والخصوصية. الاختصارات الموجودة تبقى.
 Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	يضيف تسجيلات الإعجاب والتفاعلات، أي المنشورات والتعليقات التي أعجبتك أو تفاعلت معها، إلى القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك، إذا كان هناك متسع. الاختصارات الموجودة تبقى.
+Where AI posts are hidden	أين تُخفى منشورات الذكاء الاصطناعي
+Where link posts are hidden	أين تُخفى منشورات الروابط
+Where your words work	أين تعمل كلماتك
 ads	إعلانات
 Ads and suggestions	الإعلانات والاقتراحات
 Ads downloaded in advance	إعلانات تُنزَّل مسبقًا
@@ -1423,13 +1437,9 @@ Playback speed in the post menu	سرعة التشغيل في قائمة المن
 Playback speed on the menu's first page	سرعة التشغيل في الصفحة الأولى من القائمة
 Politics	السياسة
 posts from groups you're not in	المنشورات من مجموعات أنت لست فيها
-Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting for an admin stay.	المنشورات في خلاصة المجموعة، وعلى تبويب المجموعات، وفي منشورات عضو في مجموعة. المنشورات المنتظرة من المشرف تبقى.
 Posts in another language get a Translate link under their text. A tap sends that post's text to Google Translate.	المنشورات بلغة أخرى تحصل على رابط ترجمة أسفل نصها. نقرة ترسل نص ذلك المنشور إلى Google Translate.
 Posts in another language show translated, with See original under them. Each post's text goes to Google Translate as it's drawn.	المنشورات بلغة أخرى تظهر مترجمة، مع عرض الأصلي أسفلها. نص كل منشور يذهب إلى Google Translate أثناء رسمه.
-Posts in search results. Off to begin with, so what you search for still shows.	المنشورات في نتائج البحث. متوقف للبدء، لذلك ما تبحث عنه ما زال يظهر.
 Posts in the feed show all of their text, so there's no See more to tap. Tap the text to fold it back. Reel captions have their own switch under Reels and Watch.	المنشورات في الخلاصة تظهر كل نصها، لذلك لا يوجد عرض المزيد تضغط عليه. اضغط على النص لطيها مرة أخرى. أوصاف الريلز لديها مفتاحها الخاص تحت ريلز وWatch.
-Posts on Home, the feed Facebook opens on.	المنشورات على الرئيسية، الخلاصة التي يفتحها فيسبوك.
-Posts on people's profiles and on Pages.	المنشورات على ملفات الأشخاص الشخصية وعلى الصفحات.
 Posts stay however many reactions they have.	المنشورات تبقى مهما كانت التفاعلات التي لديها.
 posts your filters matched	المنشورات التي تطابقها فلاترك
 Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	المنشورات التي تجاوزتها تبقى خارج الخلاصة عند إعادة تحميلها. القائمة تبقى على هذا الهاتف. إيقاف هذا يفرّغها.
@@ -1511,7 +1521,6 @@ Reels are gray from the start.	الريلز رمادية من البداية.
 Reels follow the Default quality row.	الريلز تتبع صف الجودة الافتراضية.
 Reels in the feed	الريلز في الخلاصة
 Reels lose their color over %1$s of watching. 15 minutes away starts them in color again.	الريلز تفقد لونها على مدى %1$s من المشاهدة. 15 دقيقة بعيدًا تبدأها بالألوان مرة أخرى.
-Reels on the Reels tab, going by their captions.	الريلز على تبويب الريلز، اعتمادًا على أوصافها.
 Reels order	ترتيب الريلز
 Reels order will be set to %1$s.	سيتم تعيين ترتيب الريلز إلى %1$s.
 # context: switch title; on, groups open in the order picked in the list below it

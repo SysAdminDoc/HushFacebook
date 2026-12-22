@@ -3246,7 +3246,7 @@ Copy photo	Salin foto
 Long press to copy feed photos	Tekan lama untuk menyalin foto Kabar Beranda
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
 With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	Dengan Simpan foto apa pun aktif, menekan lama foto di Kabar Beranda menampilkan Salin foto, yang menaruh foto di papan klip untuk ditempel ke chat atau aplikasi lain.
-# context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
+# context: names of the places ticked in the lists Where your words work and Where link posts are hidden, shown where changed settings are listed; Home, the Reels tab and Pages are Facebook's own names for them
 Your words on Home	Kata-katamu di Beranda
 Your words on the Reels tab	Kata-katamu di tab Reels
 Your words in groups	Kata-katamu di grup
@@ -3255,14 +3255,29 @@ Link posts on Home	Postingan tautan di Beranda
 Link reels on the Reels tab	Reel tautan di tab Reels
 Link posts in groups	Postingan tautan di grup
 Link posts on profiles and Pages	Postingan tautan di profil dan Halaman
-Posts on Home, the feed Facebook opens on.	Postingan di Beranda, feed yang pertama dibuka Facebook.
-Reels on the Reels tab, going by their captions.	Reel di tab Reels, menurut keterangannya.
-Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting for an admin stay.	Postingan di feed grup, di tab Grup, dan di postingan anggota dalam grup. Postingan yang menunggu admin tetap ada.
-Posts on people's profiles and on Pages.	Postingan di profil orang dan di Halaman.
-# context: the search results switches under Hide posts with words you choose and Hide link posts, which start off; search results is Facebook's own name for the page a search opens
+# context: the search results place of those two lists, which starts off; search results is Facebook's own name for the page a search opens
 Your words in search results	Kata-katamu di hasil pencarian
 Link posts in search results	Postingan tautan di hasil pencarian
-Posts in search results. Off to begin with, so what you search for still shows.	Postingan di hasil pencarian. Mati sejak awal, jadi yang kamu cari tetap muncul.
+# context: the same for the list Where AI posts are hidden; AI posts are the ones Facebook marked or their creator labeled as made with AI
+AI posts on Home	Postingan AI di Beranda
+AI posts in groups	Postingan AI di grup
+AI posts on profiles and Pages	Postingan AI di profil dan Halaman
+AI posts in search results	Postingan AI di hasil pencarian
+# context: titles of the three rows that open a list of places to tick, for the words, link posts and AI posts filters
+Where your words work	Tempat kata-katamu berlaku
+Where link posts are hidden	Tempat postingan tautan disembunyikan
+Where AI posts are hidden	Tempat postingan AI disembunyikan
+# context: places in those lists, next to News feed and Groups; the Reels tab, profiles and Pages are Facebook's own
+Reels tab	Tab Reels
+Profiles and Pages	Profil dan Halaman
+Search results	Hasil pencarian
+# context: note under those lists and in the row's summary; "stay" means the posts are still shown
+Facebook seldom marks posts in search results, so most of those stay.	Facebook jarang menandai postingan di hasil pencarian, jadi sebagian besar tetap ada.
+Reels go by their captions, and posts waiting for a group admin stay.	Reel dinilai menurut keterangannya, dan postingan yang menunggu admin grup tetap ada.
+# context: summary of such a row with nothing ticked
+No place picked, so nothing is hidden.	Belum ada tempat yang dipilih, jadi tidak ada yang disembunyikan.
+# context: summary of such a row; the placeholder is the ticked places joined as a list, such as News feed and Groups
+Hides them in: %s.	Menyembunyikannya di: %s.
 # context: title of the list under Video quality that picks how much of a video loads before it starts and while it plays
 Video buffer	Buffer video
 # context: the three sizes in the Video buffer list, from the least loaded ahead to the most

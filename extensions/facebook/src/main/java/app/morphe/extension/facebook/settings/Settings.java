@@ -270,6 +270,20 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_ai_labelled_posts", FALSE);
 
     /**
+     * Where the two switches above hide posts (#769): the News feed, which they did before, and
+     * groups, profiles and Pages, and search results, which start off. Reels and Watch have
+     * {@link #HIDE_AI_DETECTED_REELS}, which works without either.
+     */
+    public static final BooleanSetting AI_POSTS_ON_FEED = new BooleanSetting("hushfacebook_ai_posts_on_feed", TRUE,
+            Setting.parentsAny(HIDE_AI_DETECTED_POSTS, HIDE_AI_LABELLED_POSTS));
+    public static final BooleanSetting AI_POSTS_IN_GROUPS = new BooleanSetting("hushfacebook_ai_posts_in_groups", FALSE,
+            Setting.parentsAny(HIDE_AI_DETECTED_POSTS, HIDE_AI_LABELLED_POSTS));
+    public static final BooleanSetting AI_POSTS_ON_TIMELINES = new BooleanSetting("hushfacebook_ai_posts_on_timelines", FALSE,
+            Setting.parentsAny(HIDE_AI_DETECTED_POSTS, HIDE_AI_LABELLED_POSTS));
+    public static final BooleanSetting AI_POSTS_IN_SEARCH = new BooleanSetting("hushfacebook_ai_posts_in_search", FALSE,
+            Setting.parentsAny(HIDE_AI_DETECTED_POSTS, HIDE_AI_LABELLED_POSTS));
+
+    /**
      * The Meta AI cards Facebook adds to the feed between posts, known by their GraphQL type name
      * alone. On: the cards are Facebook's own promotion, not anyone's post, and the type can't match
      * a post.

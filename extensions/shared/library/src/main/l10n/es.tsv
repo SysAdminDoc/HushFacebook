@@ -3246,7 +3246,7 @@ Copy photo	Copiar foto
 Long press to copy feed photos	Mantener pulsado para copiar fotos del Feed
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
 With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	Con Guardar cualquier foto activado, mantener pulsada una foto del Feed ofrece Copiar foto, que pone la foto en el portapapeles para pegarla en un chat u otra app.
-# context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
+# context: names of the places ticked in the lists Where your words work and Where link posts are hidden, shown where changed settings are listed; Home, the Reels tab and Pages are Facebook's own names for them
 Your words on Home	Tus palabras en Inicio
 Your words on the Reels tab	Tus palabras en la pestaña Reels
 Your words in groups	Tus palabras en grupos
@@ -3255,14 +3255,29 @@ Link posts on Home	Publicaciones con enlaces en Inicio
 Link reels on the Reels tab	Reels con enlaces en la pestaña Reels
 Link posts in groups	Publicaciones con enlaces en grupos
 Link posts on profiles and Pages	Publicaciones con enlaces en perfiles y páginas
-Posts on Home, the feed Facebook opens on.	Publicaciones en Inicio, el feed con el que se abre Facebook.
-Reels on the Reels tab, going by their captions.	Reels de la pestaña Reels, según su descripción.
-Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting for an admin stay.	Publicaciones en el feed de un grupo, en la pestaña Grupos y en las publicaciones de un miembro en un grupo. Las publicaciones pendientes de un administrador se quedan.
-Posts on people's profiles and on Pages.	Publicaciones en perfiles de personas y en páginas.
-# context: the search results switches under Hide posts with words you choose and Hide link posts, which start off; search results is Facebook's own name for the page a search opens
+# context: the search results place of those two lists, which starts off; search results is Facebook's own name for the page a search opens
 Your words in search results	Tus palabras en los resultados de búsqueda
 Link posts in search results	Publicaciones con enlaces en los resultados de búsqueda
-Posts in search results. Off to begin with, so what you search for still shows.	Publicaciones en los resultados de búsqueda. Desactivado al principio, para que lo que buscas siga apareciendo.
+# context: the same for the list Where AI posts are hidden; AI posts are the ones Facebook marked or their creator labeled as made with AI
+AI posts on Home	Publicaciones de IA en Inicio
+AI posts in groups	Publicaciones de IA en grupos
+AI posts on profiles and Pages	Publicaciones de IA en perfiles y páginas
+AI posts in search results	Publicaciones de IA en los resultados de búsqueda
+# context: titles of the three rows that open a list of places to tick, for the words, link posts and AI posts filters
+Where your words work	Dónde funcionan tus palabras
+Where link posts are hidden	Dónde se ocultan las publicaciones con enlaces
+Where AI posts are hidden	Dónde se ocultan las publicaciones de IA
+# context: places in those lists, next to News feed and Groups; the Reels tab, profiles and Pages are Facebook's own
+Reels tab	Pestaña Reels
+Profiles and Pages	Perfiles y páginas
+Search results	Resultados de búsqueda
+# context: note under those lists and in the row's summary; "stay" means the posts are still shown
+Facebook seldom marks posts in search results, so most of those stay.	Facebook casi nunca marca publicaciones en los resultados de búsqueda, así que la mayoría se quedan.
+Reels go by their captions, and posts waiting for a group admin stay.	Los reels van según su descripción, y las publicaciones pendientes de un administrador del grupo se quedan.
+# context: summary of such a row with nothing ticked
+No place picked, so nothing is hidden.	No elegiste ningún lugar, así que no se oculta nada.
+# context: summary of such a row; the placeholder is the ticked places joined as a list, such as News feed and Groups
+Hides them in: %s.	Las oculta en: %s.
 # context: title of the list under Video quality that picks how much of a video loads before it starts and while it plays
 Video buffer	Búfer de video
 # context: the three sizes in the Video buffer list, from the least loaded ahead to the most

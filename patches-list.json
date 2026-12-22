@@ -1853,7 +1853,7 @@
     },
     {
       "name": "Hide AI-detected posts",
-      "description": "Removes posts and reels Facebook marked as made with AI, posts creators labeled as AI, posts with Meta's AI characters and Meta AI cards in the feed. Only the Meta AI cards switch starts on. Change them in Hushfacebook settings > News feed and Reels and Watch.",
+      "description": "Removes posts and reels Facebook marked as made with AI, posts creators labeled as AI, posts with Meta's AI characters and Meta AI cards in the feed. You pick whether marked posts also go in groups and on profiles and Pages. Only the Meta AI cards switch starts on. Change them in Hushfacebook settings > News feed and Reels and Watch.",
       "category": "Feed",
       "use": true,
       "dependencies": [
