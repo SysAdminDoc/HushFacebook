@@ -45,6 +45,7 @@ import app.morphe.extension.facebook.theme.ForceDarkMode;
 import app.morphe.extension.facebook.theme.MaterialYouSwitch;
 import app.morphe.extension.facebook.theme.MaterialYouTheme;
 import app.morphe.extension.facebook.theme.TonePalette;
+import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.settings.preference.ImmediateAction;
 
 /**
@@ -791,6 +792,10 @@ final class ScreenColors {
                     - dp(window.getDecorView(), 32), dp(window.getDecorView(), 560));
             window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
+        // The picked Settings language's way, like the page. Android sets the window's own direction
+        // again as the dialog comes up, so this goes on what is inside it.
+        View content = dialog.findViewById(android.R.id.content);
+        if (content != null) L10n.setDirection(content);
         @SuppressWarnings("DiscouragedApi")
         int titleId = dialog.getContext().getResources().getIdentifier("alertTitle", "id", "android");
         TextView title = titleId == 0 ? null : dialog.findViewById(titleId);

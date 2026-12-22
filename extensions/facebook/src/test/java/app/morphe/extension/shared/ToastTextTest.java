@@ -10,7 +10,9 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.os.Looper;
+import android.text.Layout;
 import android.text.StaticLayout;
+import android.text.TextDirectionHeuristics;
 import android.text.TextPaint;
 import android.util.TypedValue;
 import android.widget.Toast;
@@ -193,13 +195,16 @@ public class ToastTextTest {
                     if (text.trim().isEmpty()) continue;
                     List<String> parts = ToastText.parts(context, text);
                     if (parts.size() > 1) split++;
-                    if (!letters(text).equals(letters(String.join("", parts)))) wrong.add(at + " lost some of: " + text);
+                    StringBuilder all = new StringBuilder();
+                    for (String part : parts) all.append(unmarked(part));
+                    if (!letters(text).equals(letters(all.toString()))) wrong.add(at + " lost some of: " + text);
                     // Each toast is a piece of the text as it's written, the spaces inside it included.
                     int from = 0;
                     for (String part : parts) {
-                        int found = text.indexOf(part, from);
+                        String words = unmarked(part);
+                        int found = text.indexOf(words, from);
                         if (found < 0) wrong.add(at + " changed: " + part);
-                        else from = found + part.length();
+                        else from = found + words.length();
                     }
                     for (String part : parts) {
                         if (lines(part, larger, (int) look[1]) > 2) wrong.add(at + " cut: " + part);
@@ -209,6 +214,62 @@ public class ToastTextTest {
         }
         assertTrue(wrong.size() + ": " + wrong.subList(0, Math.min(10, wrong.size())), wrong.isEmpty());
         assertTrue("nothing was long enough to split", split > 100);
+    }
+
+    /**
+     * Android lays a toast out from the side its first letter reads from. An Arabic one that starts with
+     * "Marketplace", or whose second toast starts with "Facebook", had its words out of order.
+     */
+    @Test
+    public void anArabicToastReadsFromTheRightWhateverItStartsWith() throws Exception {
+        RuntimeEnvironment.setQualifiers("ar");
+        List<String> wrong = new ArrayList<>();
+        int whole = 0;
+        int later = 0;
+        for (float scale : new float[] {1f, 1.15f, 1.3f, 1.5f, 1.8f}) {
+            RuntimeEnvironment.setFontScale(scale);
+            for (String text : L10nCatalogTest.readTable("ar").values()) {
+                if (!TextDirectionHeuristics.ANYRTL_LTR.isRtl(text, 0, text.length())) continue;
+                List<String> parts = ToastText.parts(context, text);
+                for (int i = 0; i < parts.size(); i++) {
+                    String part = parts.get(i);
+                    if (!rightToLeft(part)) wrong.add(scale + ": " + part);
+                    if (part.equals(unmarked(part))) continue;
+                    if (i == 0) whole++;
+                    else later++;
+                }
+            }
+        }
+        assertTrue(wrong.size() + ": " + wrong.subList(0, Math.min(10, wrong.size())), wrong.isEmpty());
+        assertTrue("no message starts in another script", whole > 0);
+        assertTrue("no second toast starts in another script", later > 0);
+    }
+
+    /** Before Android 12 a toast isn't split, and it read from the wrong side all the same. */
+    @Test
+    @Config(sdk = 30)
+    public void anArabicToastOnAnOlderPhoneReadsFromTheRight() throws Exception {
+        RuntimeEnvironment.setQualifiers("ar");
+        String text = L10nCatalogTest.readTable("ar").get("Marketplace only and Events only are off.");
+        assertTrue("it no longer starts with a name: " + text, !rightToLeft(text));
+        ToastText.show(context, text, Toast.LENGTH_SHORT);
+        assertTrue(rightToLeft(ShadowToast.getTextOfLatestToast()));
+        assertEquals(text, unmarked(ShadowToast.getTextOfLatestToast()));
+    }
+
+    /** An English message reads from the left when a name in it, its first word or a later toast's, is in Arabic. */
+    @Test
+    public void anEnglishToastReadsFromTheLeftWhateverItStartsWith() {
+        String name = "" + (char) 0x0645 + (char) 0x0631 + (char) 0x064A + (char) 0x0645;
+        String first = name + " wrote it.";
+        String second = "The post you saved to this phone is back in the list now. " + first;
+        for (String message : new String[] {first, second}) {
+            List<String> parts = ToastText.parts(context, message);
+            String last = parts.get(parts.size() - 1);
+            assertEquals(message, message.equals(first) ? 1 : 2, parts.size());
+            assertEquals(first, unmarked(last));
+            assertTrue(last, !rightToLeft(last));
+        }
     }
 
     /** What the extension says goes through the same split, in order. */
@@ -225,6 +286,17 @@ public class ToastTextTest {
     private static String qualifier(String language) {
         int region = language.indexOf("-r");
         return region < 0 ? language : language.substring(0, region + 2) + language.substring(region + 2).toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /** [part] without the mark in front that says which way it reads. */
+    private static String unmarked(String part) {
+        return part.charAt(0) == 0x200F || part.charAt(0) == 0x200E ? part.substring(1) : part;
+    }
+
+    /** Whether Android lays [text] out from the right, the way a toast's own text view asks. */
+    private static boolean rightToLeft(String text) {
+        return StaticLayout.Builder.obtain(text, 0, text.length(), new TextPaint(), 10_000).build()
+                .getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT;
     }
 
     private static String letters(String text) {

@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.graphics.Color;
@@ -21,6 +22,7 @@ import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.SwitchPreference;
 import android.text.Layout;
+import android.text.TextDirectionHeuristics;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
@@ -40,6 +42,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -48,6 +51,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfacebookPause;
@@ -228,6 +232,47 @@ public class RowChevronTest {
         BaseSettings.SETTINGS_LANGUAGE.save("en");
         RuntimeEnvironment.setFontScale(2f);
         assertPlaced(false);
+    }
+
+    /**
+     * Every row reads, and lines up, from the right in Arabic. One that starts with "Marketplace" or
+     * "Hushfacebook" went by that word and sat on the other side of the screen from the rest.
+     */
+    @Test
+    public void anArabicRowReadsFromTheRightWhateverItStartsWith() {
+        BaseSettings.SETTINGS_LANGUAGE.save("ar");
+        int named = 0;
+        for (View row : rows(show())) {
+            for (int id : new int[]{android.R.id.title, android.R.id.summary}) {
+                TextView text = row.findViewById(id);
+                if (text == null || text.getVisibility() != View.VISIBLE || text.getLayout() == null) continue;
+                String words = text.getText().toString();
+                if (!TextDirectionHeuristics.ANYRTL_LTR.isRtl(words, 0, words.length())) continue;
+                for (int line = 0; line < text.getLayout().getLineCount(); line++) {
+                    assertEquals(words, Layout.DIR_RIGHT_TO_LEFT, text.getLayout().getParagraphDirection(line));
+                }
+                if (!TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(words, 0, words.length())) named++;
+            }
+        }
+        assertTrue("no row starts with a name", named > 0);
+    }
+
+    /** A dialog follows the picked language too, and English picked on an Arabic phone reads from the left. */
+    @Test
+    public void aDialogReadsTheWayItsPageDoes() {
+        for (boolean rightToLeft : new boolean[]{true, false}) {
+            BaseSettings.SETTINGS_LANGUAGE.save(rightToLeft ? "ar" : "en");
+            HushfacebookPreferenceFragment page = (HushfacebookPreferenceFragment) show().getChildFragmentManager()
+                    .findFragmentById(SettingsDialog.CONTAINER_ID);
+            AlertDialog dialog = page.show(new AlertDialog.Builder(controller.get())
+                    .setMessage(L10n.t("Marketplace only")).setPositiveButton(L10n.t("Got it"), null));
+            ShadowLooper.idleMainLooper();
+            TextView message = dialog.findViewById(android.R.id.message);
+            String words = message.getText().toString();
+            assertEquals(words, rightToLeft ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR, message.getLayoutDirection());
+            assertEquals(words, rightToLeft, message.getTextDirectionHeuristic().isRtl(words, 0, words.length()));
+            dialog.dismiss();
+        }
     }
 
     @Test

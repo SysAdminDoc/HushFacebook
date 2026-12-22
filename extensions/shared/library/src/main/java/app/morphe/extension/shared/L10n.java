@@ -362,6 +362,17 @@ public final class L10n {
         return context != null && context.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
     }
 
+    /**
+     * Has the views under [root], one of Hushfacebook's own screens, read the way {@link #rightToLeft}
+     * says. Android goes by a text's first letter, so an Arabic row that starts with "Marketplace" or
+     * a number and a name would read, and line up, from the left.
+     */
+    public static void setDirection(View root) {
+        boolean rightToLeft = rightToLeft(root.getContext());
+        root.setLayoutDirection(rightToLeft ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        root.setTextDirection(rightToLeft ? View.TEXT_DIRECTION_ANY_RTL : View.TEXT_DIRECTION_FIRST_STRONG);
+    }
+
     private static final String SIMPLIFIED_CHINESE = "zh-rcn";
     private static final String TRADITIONAL_CHINESE = "zh-rtw";
 

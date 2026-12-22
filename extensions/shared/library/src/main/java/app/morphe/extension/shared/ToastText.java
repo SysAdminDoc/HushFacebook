@@ -9,9 +9,12 @@ import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.text.StaticLayout;
+import android.text.TextDirectionHeuristics;
 import android.text.TextPaint;
+import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
+import android.view.View;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.Toast;
 
@@ -63,6 +66,10 @@ public final class ToastText {
      */
     private static final ArrayDeque<Toast> next = new ArrayDeque<>();
 
+    /** Unicode's marks for text that reads from the right and from the left. They draw nothing. */
+    private static final char RIGHT_TO_LEFT = (char) 0x200F;
+    private static final char LEFT_TO_RIGHT = (char) 0x200E;
+
     /** Any size does, since the width above is counted in it. Large, so rounding doesn't matter. */
     private static final float TEXT_SIZE = 100f;
 
@@ -73,7 +80,7 @@ public final class ToastText {
      */
     public static void show(Context context, String message, int duration) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            Toast.makeText(context, message, duration).show();
+            Toast.makeText(context, parts(context, message).get(0), duration).show();
             return;
         }
         next.clear();
@@ -123,8 +130,26 @@ public final class ToastText {
         queued = 0;
     }
 
-    /** [message] as the toasts to show one after another: itself alone where it fits. */
+    /**
+     * [message] as the toasts to show one after another: itself alone where it fits.
+     *
+     * <p>Android lays a toast out from the side its first letter reads from. An Arabic one that starts
+     * with "Marketplace", or an English one that starts with an Arabic name, would have its words in
+     * the wrong order, so a toast that would turn around starts with a mark of its language's direction.
+     */
     static List<String> parts(Context context, String message) {
+        // A message in letters that all read from the left is English no table has a line for.
+        boolean rightToLeft = TextUtils.getLayoutDirectionFromLocale(L10n.textLocale(context)) == View.LAYOUT_DIRECTION_RTL
+                && TextDirectionHeuristics.ANYRTL_LTR.isRtl(message, 0, message.length());
+        List<String> parts = new ArrayList<>();
+        for (String part : split(context, message)) {
+            boolean turned = TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(part, 0, part.length()) != rightToLeft;
+            parts.add(turned ? (rightToLeft ? RIGHT_TO_LEFT : LEFT_TO_RIGHT) + part : part);
+        }
+        return parts;
+    }
+
+    private static List<String> split(Context context, String message) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return Collections.singletonList(message);
 
         Locale locale = L10n.locale(context);

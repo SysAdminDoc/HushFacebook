@@ -600,9 +600,9 @@
       ],
       "origin": "ported",
       "upstream": "https://github.com/SysAdminDoc/HushThreads",
-      "commit": "4398faaf5d06a70df229f5b737b6303a536df60b",
+      "commit": "2c110274627372f2034da87abe3afece630d6c0c",
       "license": "GPL-3.0-only",
-      "changes": "HushThreads' split of a long toast by measured width, with its later fixes for the space between two sentences, more toasts than Android keeps, and larger or bold text. Here only the newest message waits behind one that has begun."
+      "changes": "HushThreads' split of a long toast by measured width, with its later fixes for the space between two sentences, more toasts than Android keeps, larger or bold text, and a part that would read from the wrong side. Here only the newest message waits behind one that has begun, and the app's language says which side a message reads from, so whole messages are covered too."
     },
     {
       "paths": [

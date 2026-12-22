@@ -199,7 +199,7 @@ public final class SettingsDialog extends DialogFragment {
         column = root;
         root.setBackgroundColor(background());
         // The picked Settings language's way, so English on an Arabic phone reads left to right (#582).
-        root.setLayoutDirection(rightToLeft() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        L10n.setDirection(root);
 
         LinearLayout bar = new LinearLayout(getContext());
         bar.setOrientation(LinearLayout.HORIZONTAL);
