@@ -28,6 +28,7 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.lockAfterSummary;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.pauseLengthSummary;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.photoNameSummary;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.groupOrderSummary;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.reelsOrderSummary;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.seenKeepSummary;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.playbackQualitySummary;
@@ -94,6 +95,7 @@ import app.morphe.extension.facebook.download.SaveFolder;
 import app.morphe.extension.facebook.download.SaveTo;
 import app.morphe.extension.facebook.download.SendLink;
 import app.morphe.extension.facebook.feed.FoldLines;
+import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.feed.PostAge;
 import app.morphe.extension.facebook.feed.ReactionCeiling;
@@ -1493,6 +1495,41 @@ final class ValueRows {
                 if (candidate.name().equals(getValue())) order = candidate;
             }
             setSummary(reelsOrderSummary(order));
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            showAllText(view);
+            ScreenColors.row(view, this);
+            view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
+        }
+
+        @Override
+        protected void showDialog(Bundle state) {
+            super.showDialog(state);
+            if (getDialog() instanceof AlertDialog) ScreenColors.dialog((AlertDialog) getDialog());
+        }
+    }
+
+    /** The group order row, built like the comment order's: its summary follows its value. */
+    static final class GroupOrderRow extends PlainSummaryList {
+        GroupOrderRow(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void setValue(String value) {
+            super.setValue(value);
+            showSummary();
+        }
+
+        void showSummary() {
+            GroupOrder order = GroupOrder.FACEBOOK;
+            for (GroupOrder candidate : GroupOrder.values()) {
+                if (candidate.name().equals(getValue())) order = candidate;
+            }
+            setSummary(groupOrderSummary(order));
         }
 
         @Override

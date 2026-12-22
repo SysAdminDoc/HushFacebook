@@ -80,6 +80,7 @@ import app.morphe.extension.facebook.download.SaveTo;
 import app.morphe.extension.facebook.download.SendLink;
 import app.morphe.extension.facebook.comments.CommentOrder;
 import app.morphe.extension.facebook.reels.ReelsOrder;
+import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.feed.PostSources;
 import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.feed.PostWordsTest;
@@ -255,6 +256,7 @@ public class SettingsBackupTest {
         Settings.STORIES_PLAYBACK_QUALITY.resetToDefault();
         Settings.VIDEO_BUFFER.resetToDefault();
         Settings.REELS_ORDER.resetToDefault();
+        Settings.GROUP_ORDER.resetToDefault();
         Settings.BURN_IN_GUARD.resetToDefault();
         Settings.BURN_IN_WAIT.resetToDefault();
         Settings.REEL_CLEAN_RETURN.resetToDefault();
@@ -359,7 +361,7 @@ public class SettingsBackupTest {
         for (Setting<?> setting : SettingsBackup.VALUES) {
             assertFalse(setting.key + " is carried and kept out at once", VALUES_STAY_OUT.containsKey(setting.key));
         }
-        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.REEL_LIKE_FLOOR, Settings.REEL_VIEW_FLOOR, Settings.REEL_COMMENT_FLOOR, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.MENU_ORDER, Settings.HIDDEN_MENU_TILES, Settings.MENU_TILE_ORDER, Settings.MENU_TILES_SHOWN, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TOP_BAR_COLOR, Settings.TOP_BAR_SECOND_COLOR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.REEL_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
+        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.REEL_LIKE_FLOOR, Settings.REEL_VIEW_FLOOR, Settings.REEL_COMMENT_FLOOR, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.GROUP_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.MENU_ORDER, Settings.HIDDEN_MENU_TILES, Settings.MENU_TILE_ORDER, Settings.MENU_TILES_SHOWN, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TOP_BAR_COLOR, Settings.TOP_BAR_SECOND_COLOR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.REEL_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
                 Settings.SAVE_FOLDER, Settings.VIDEO_SUBFOLDER, Settings.PHOTO_SUBFOLDER, Settings.DOWNLOAD_QUALITY,
                 Settings.FILENAME_TEMPLATE, Settings.PHOTO_FILENAME_TEMPLATE, Settings.DOWNLOAD_ACTION, Settings.SEND_TO_APP,
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
@@ -391,6 +393,7 @@ public class SettingsBackupTest {
         assertEquals(Settings.STORIES_PLAYBACK_QUALITY, SettingsBackup.STORIES_QUALITY);
         assertEquals(Settings.VIDEO_BUFFER, SettingsBackup.VIDEO_BUFFER);
         assertEquals(Settings.REELS_ORDER, SettingsBackup.REELS_ORDER);
+        assertEquals(Settings.GROUP_ORDER, SettingsBackup.GROUP_ORDER);
         assertEquals(Settings.BURN_IN_GUARD, SettingsBackup.BURN_IN);
         assertEquals(Settings.BURN_IN_WAIT, SettingsBackup.BURN_IN_WAIT);
         assertEquals(Settings.REEL_CLEAN_RETURN, SettingsBackup.CLEAN_RETURN);
@@ -3023,6 +3026,61 @@ public class SettingsBackupTest {
 
         assertEquals(L10n.f("Reels order will be set to %1$s.", L10n.t("Most liked")),
                 SettingsBackupPreference.reelsOrderSentence(ReelsOrder.MOST_LIKED));
+    }
+
+    /**
+     * The order groups open in goes out as its file value and comes back only as one this build
+     * offers, and the preview says what it does. A file from before it was carried leaves it alone
+     * (D#763).
+     */
+    @Test
+    public void theGroupOrderRoundTripsAndComesBackOnlyAsOneThisBuildOffers() throws Exception {
+        for (GroupOrder order : GroupOrder.values()) {
+            Settings.GROUP_ORDER.save(order);
+            String file = SettingsBackup.create();
+            assertEquals(order.fileValue, new JSONObject(file).getJSONObject("settings").get(SettingsBackup.GROUP_ORDER.key));
+            Settings.GROUP_ORDER.save(order == GroupOrder.NEW_POSTS ? GroupOrder.FACEBOOK : GroupOrder.NEW_POSTS);
+
+            SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+            assertEquals(order, snapshot.groupOrder);
+            assertEquals(order, snapshot.groupOrderChange());
+            assertEquals(Collections.singletonMap(SettingsBackup.GROUP_ORDER, order), snapshot.changes());
+            assertEquals(1, SettingsBackup.apply(snapshot));
+            assertEquals(order, Settings.GROUP_ORDER.savedValue());
+            assertEquals("a file read back is the file", file, SettingsBackup.create());
+            assertEquals("the same order again changes nothing", 0, SettingsBackup.parse(file).changes().size());
+        }
+
+        Settings.GROUP_ORDER.save(GroupOrder.NEW_POSTS);
+        String file = SettingsBackup.create();
+        Map<String, ?> before = store();
+        for (Object refused : new Object[]{"NEW_POSTS", "New posts", "newest", "", 1, true,
+                JSONObject.NULL, new JSONObject(), new org.json.JSONArray()}) {
+            JSONObject hostile = new JSONObject(file);
+            hostile.getJSONObject("settings").put(SettingsBackup.GROUP_ORDER.key, refused);
+            try {
+                SettingsBackup.parse(hostile.toString());
+                fail("a file with the group order " + printable(String.valueOf(refused)) + " was read");
+            } catch (SettingsBackup.Rejected rejected) {
+                assertEquals(printable(String.valueOf(refused)), SettingsBackup.Reason.VALUE, rejected.reason);
+            }
+        }
+        assertEquals("a refused file wrote something", before, store());
+
+        SettingsBackup.Snapshot older = SettingsBackup.parse(fileWith(Settings.HIDE_SUGGESTED_POSTS, false));
+        assertNull(older.groupOrder);
+        assertNull(older.groupOrderChange());
+        SettingsBackup.apply(older);
+        assertEquals(GroupOrder.NEW_POSTS, Settings.GROUP_ORDER.savedValue());
+
+        // A preview kept across a rebuild keeps its order, and only one this build offers comes back.
+        Bundle state = SettingsBackup.parse(file).toBundle();
+        assertEquals(GroupOrder.NEW_POSTS, SettingsBackup.Snapshot.fromBundle(state).groupOrder);
+        state.putString("group_order", "NEW_POSTS");
+        assertNull(SettingsBackup.Snapshot.fromBundle(state).groupOrder);
+
+        assertEquals(L10n.f("Group order will be set to %1$s.", L10n.t("New posts")),
+                SettingsBackupPreference.groupOrderSentence(GroupOrder.NEW_POSTS));
     }
 
     /**

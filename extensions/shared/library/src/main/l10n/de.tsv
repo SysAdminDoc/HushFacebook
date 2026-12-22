@@ -2366,6 +2366,22 @@ Most liked	Meiste Reaktionen
 Of the reels Facebook has loaded, the ones with the most reactions play first.	Von den Reels, die Facebook geladen hat, laufen die mit den meisten Reaktionen zuerst.
 Of the reels Facebook has loaded, the newest posted play first.	Von den Reels, die Facebook geladen hat, laufen die zuletzt geposteten zuerst.
 Reels order will be set to %1$s.	Die Reihenfolge der Reels wird auf %1$s gesetzt.
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	Standard-Reihenfolge in Gruppen
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	Gruppen öffnen sich in der Reihenfolge unten. Eine Gruppe, in der du eine andere gewählt hast, behält deine.
+# context: title of the list below that switch
+Group order	Reihenfolge in Gruppen
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	Neueste Aktivitäten
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	Neue Beiträge
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	Gruppen öffnen sich in der Reihenfolge, die Facebook wählt.
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	Gruppen öffnen sich sortiert nach %1$s, wenn die Gruppe das anbietet.
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	Die Reihenfolge in Gruppen wird auf %1$s gesetzt.
 Cast button on feed videos	Cast-Taste bei Feed-Videos
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	Fügt Feed-Videos eine Cast-Taste hinzu. Sie übergibt das Video an eine Cast-App, die du hast, etwa Web Video Caster, die es an deinen Fernseher sendet. Facebook selbst kann nicht mehr casten.
 Cast this video	Dieses Video casten

@@ -64,6 +64,7 @@ import app.morphe.extension.facebook.feed.PostSources;
 import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.feed.FeedTypeNames;
 import app.morphe.extension.facebook.feed.FoldLines;
+import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.menu.MenuTiles;
 import app.morphe.extension.facebook.media.BufferSize;
 import app.morphe.extension.facebook.media.PlaybackQuality;
@@ -522,6 +523,7 @@ public class SettingsBackupPreference extends Preference {
             if (snapshot.tabOrderChange() != null) parts.add(tabOrderSentence(snapshot.tabOrderChange()));
             if (snapshot.homeFeedChange() != null) parts.add(homeFeedSentence(snapshot.homeFeedChange()));
             if (snapshot.reelsOrderChange() != null) parts.add(reelsOrderSentence(snapshot.reelsOrderChange()));
+            if (snapshot.groupOrderChange() != null) parts.add(groupOrderSentence(snapshot.groupOrderChange()));
             if (snapshot.burnInChange() != null) parts.add(burnInSentence(snapshot.burnInChange()));
             if (snapshot.burnInWaitChange() != null) parts.add(burnInWaitSentence(snapshot.burnInWaitChange()));
             if (snapshot.cleanReturnChange() != null) parts.add(cleanReturnSentence(snapshot.cleanReturnChange()));
@@ -731,6 +733,11 @@ public class SettingsBackupPreference extends Preference {
     /** The sentence that says what Sort loaded reels sorts by after an import. */
     static String reelsOrderSentence(ReelsOrder order) {
         return L10n.f("Reels order will be set to %1$s.", HushfacebookPreferenceFragment.reelsOrderLabel(order));
+    }
+
+    /** The sentence that says what order groups open in after an import (D#763). */
+    static String groupOrderSentence(GroupOrder order) {
+        return L10n.f("Group order will be set to %1$s.", HushfacebookPreferenceFragment.groupOrderLabel(order));
     }
 
     /** The sentence that says what Burn-in guard does after an import (#288). */
@@ -1373,6 +1380,7 @@ public class SettingsBackupPreference extends Preference {
                     + (snapshot.tabOrderChange() == null ? "" : " " + tabOrderSentence(snapshot.tabOrderChange()))
                     + (snapshot.homeFeedChange() == null ? "" : " " + homeFeedSentence(snapshot.homeFeedChange()))
                     + (snapshot.reelsOrderChange() == null ? "" : " " + reelsOrderSentence(snapshot.reelsOrderChange()))
+                    + (snapshot.groupOrderChange() == null ? "" : " " + groupOrderSentence(snapshot.groupOrderChange()))
                     + (snapshot.burnInChange() == null ? "" : " " + burnInSentence(snapshot.burnInChange()))
                     + (snapshot.burnInWaitChange() == null ? "" : " " + burnInWaitSentence(snapshot.burnInWaitChange()))
                     + (snapshot.cleanReturnChange() == null ? "" : " " + cleanReturnSentence(snapshot.cleanReturnChange()))

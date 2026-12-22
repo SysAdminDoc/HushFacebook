@@ -972,6 +972,53 @@
       "options": []
     },
     {
+      "name": "Default group order",
+      "description": "Opens groups in the order you choose, Most relevant, Recent activity or New posts, instead of the one Facebook picks. A group where you pick another order keeps it. Starts off. Turn it on and pick an order in Hushfacebook settings > News feed.",
+      "category": "Navigation",
+      "use": true,
+      "dependencies": [
+        "Hushfacebook settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.katana": [
+          "590.1.0.55.111",
+          "589.0.0.103.55"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook",
+          "packageName": "com.facebook.katana",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "590.1.0.55.111",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708024990,
+                "ARMEABI_V7A": 708024989
+              }
+            },
+            {
+              "version": "589.0.0.103.55",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 707827137,
+                "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Default playback quality",
       "description": "Plays videos, reels and video stories at the quality you choose, such as Data saver or up to 720p, instead of what Facebook picks. Lower saves data, higher looks sharper. Starts off. Turn it on and pick a quality in Hushfacebook settings > Video and audio.",
       "category": "Playback",

@@ -2370,6 +2370,22 @@ Most liked	最多心情
 Of the reels Facebook has loaded, the ones with the most reactions play first.	在 Facebook 已載入的 Reels 中，心情最多的會優先播放。
 Of the reels Facebook has loaded, the newest posted play first.	在 Facebook 已載入的 Reels 中，發布時間最新的會優先播放。
 Reels order will be set to %1$s.	Reels 排序方式將設為 %1$s。
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	預設社團排序
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	社團會依下方的排序開啟。你選過其他排序的社團會保留你的選擇。
+# context: title of the list below that switch
+Group order	社團排序方式
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	近期動態
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	新貼文
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	社團依 Facebook 選擇的排序開啟。
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	若社團提供此選項，開啟時會依 %1$s 排序。
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	社團排序方式將設為 %1$s。
 Cast button on feed videos	動態影片上的投放按鈕
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	為動態中的影片加入投放按鈕。它會把影片交給你已安裝的投放應用程式（例如 Web Video Caster），由它傳送到電視。Facebook 已不再內建投放功能。
 Cast this video	投放這部影片

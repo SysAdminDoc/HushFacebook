@@ -17,6 +17,7 @@ import app.morphe.extension.facebook.download.SaveFolder;
 import app.morphe.extension.facebook.download.SaveTo;
 import app.morphe.extension.facebook.download.SendLink;
 import app.morphe.extension.facebook.feed.FoldLines;
+import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.media.BufferSize;
 import app.morphe.extension.facebook.menu.MenuBloks;
@@ -1676,6 +1677,22 @@ public class Settings extends BaseSettings {
      */
     public static final EnumSetting<ReelsOrder> REELS_ORDER =
             new EnumSetting<>("hushfacebook_reels_order", ReelsOrder.NEWEST);
+
+    /**
+     * Groups open in the order {@link #GROUP_ORDER} picks, for a group where Facebook remembers no
+     * order picked in its own sort menu ({@link app.morphe.extension.facebook.feed.DefaultGroupOrder},
+     * D#763). Starts off.
+     */
+    public static final BooleanSetting DEFAULT_GROUP_ORDER =
+            new BooleanSetting("hushfacebook_default_group_order", FALSE);
+
+    /**
+     * The order {@link #DEFAULT_GROUP_ORDER} opens groups in: Facebook's own until someone picks
+     * one, so the switch alone changes nothing. It isn't a switch, and a paused Facebook keeps its
+     * own order.
+     */
+    public static final EnumSetting<GroupOrder> GROUP_ORDER =
+            new EnumSetting<>("hushfacebook_group_order", GroupOrder.FACEBOOK);
 
     /**
      * A profile's Reels tab lists its most viewed reels first

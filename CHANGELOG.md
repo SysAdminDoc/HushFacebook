@@ -56,6 +56,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Speed button on feed videos` puts its button in Facebook's full screen player too, in the top right corner beside the cast button, so changing the speed there doesn't take a trip through the player's gear menu. Live videos still play at their own pace. (#749)
 * `Times together on the seek bar` under Video and audio shows a feed video's time so far and its length side by side at the left end of its seek bar, like 0:03 / 2:27, the way Facebook's own player writes them, in place of one time at each end. It needs `Times on the seek bar` on and starts off. (#730)
 * Turn on `Slide along the tab bar` to open each tab as your finger reaches it. If you swipe across the page instead, the highlight follows the page until it settles. This works on the glass bar too. (#744)
+* `Default group order` under News feed opens your groups sorted the way you like: `Most relevant`, `Recent activity` or `New posts`. If you've picked an order inside a group, that group keeps it. It starts off. (Discussion #763)
 
 ### Changed
 

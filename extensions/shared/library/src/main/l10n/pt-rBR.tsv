@@ -2252,6 +2252,22 @@ Most liked	Mais reações
 Of the reels Facebook has loaded, the ones with the most reactions play first.	Dos reels que o Facebook já carregou, os com mais reações aparecem primeiro.
 Of the reels Facebook has loaded, the newest posted play first.	Dos reels que o Facebook já carregou, os mais recentes aparecem primeiro.
 Reels order will be set to %1$s.	A ordem dos reels será %1$s.
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	Ordem padrão dos grupos
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	Os grupos são abertos na ordem abaixo. Um grupo em que você escolheu outra ordem mantém a sua.
+# context: title of the list below that switch
+Group order	Ordem dos grupos
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	Atividade recente
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	Novas publicações
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	Os grupos são abertos na ordem que o Facebook escolhe.
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	Os grupos são abertos ordenados por %1$s, quando o grupo oferece essa opção.
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	A ordem dos grupos será %1$s.
 Cast button on feed videos	Botão de transmitir nos vídeos do feed
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	Adiciona um botão de transmitir aos vídeos do feed. Ele entrega o vídeo a um app de transmissão que você tenha, como o Web Video Caster, que o envia para sua TV. O Facebook não tem mais transmissão própria.
 Cast this video	Transmitir este vídeo

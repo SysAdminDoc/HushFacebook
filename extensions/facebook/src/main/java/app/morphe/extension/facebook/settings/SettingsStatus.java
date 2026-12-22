@@ -546,6 +546,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean defaultGroupOrder() {
+        return false;
+    }
+
     public static boolean groupSearchOrder() {
         return false;
     }

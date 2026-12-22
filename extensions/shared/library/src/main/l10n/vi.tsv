@@ -2366,6 +2366,22 @@ Most liked	Nhiều cảm xúc nhất
 Of the reels Facebook has loaded, the ones with the most reactions play first.	Trong số reel Facebook đã tải, những reel có nhiều cảm xúc nhất được phát trước.
 Of the reels Facebook has loaded, the newest posted play first.	Trong số reel Facebook đã tải, những reel đăng gần đây nhất được phát trước.
 Reels order will be set to %1$s.	Thứ tự reel sẽ được đặt thành %1$s.
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	Thứ tự nhóm mặc định
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	Nhóm mở theo thứ tự bên dưới. Nhóm mà bạn đã chọn thứ tự khác vẫn giữ lựa chọn của bạn.
+# context: title of the list below that switch
+Group order	Thứ tự nhóm
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	Hoạt động gần đây
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	Bài viết mới
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	Nhóm mở theo thứ tự Facebook chọn.
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	Nhóm mở được sắp xếp theo %1$s, nếu nhóm có lựa chọn đó.
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	Thứ tự nhóm sẽ được đặt thành %1$s.
 Cast button on feed videos	Nút truyền trên video bảng tin
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	Thêm nút truyền vào video trên bảng tin. Nút này chuyển video sang ứng dụng truyền bạn có, như Web Video Caster, để phát lên TV. Facebook không còn tính năng truyền riêng nữa.
 Cast this video	Truyền video này

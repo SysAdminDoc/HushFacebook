@@ -2408,6 +2408,22 @@ Most liked	Сначала самые популярные
 Of the reels Facebook has loaded, the ones with the most reactions play first.	Сначала воспроизводятся ролики с наибольшим количеством реакций среди загруженных Facebook Reels.
 Of the reels Facebook has loaded, the newest posted play first.	Сначала воспроизводятся самые новые ролики из загруженных Facebook Reels.
 Reels order will be set to %1$s.	Порядок Reels будет изменен на %1$s.
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	Порядок в группах по умолчанию
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	Группы открываются в порядке, выбранном ниже. Группа, где вы выбрали другой порядок, сохраняет ваш.
+# context: title of the list below that switch
+Group order	Порядок в группах
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	Недавние действия
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	Новые публикации
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	Группы открываются в порядке, который выбирает Facebook.
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	Группы открываются с сортировкой «%1$s», если она доступна в группе.
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	Порядок в группах будет изменен на %1$s.
 Cast button on feed videos	Кнопка трансляции для видео в Ленте
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	Добавляет кнопку трансляции к видео в Ленте. Она передает видео в установленное приложение для трансляции, например Web Video Caster, которое отправляет его на телевизор. В Facebook больше нет собственной функции трансляции.
 Cast this video	Транслировать это видео

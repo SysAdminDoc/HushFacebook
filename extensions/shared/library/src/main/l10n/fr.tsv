@@ -2366,6 +2366,22 @@ Most liked	Les plus aimés
 Of the reels Facebook has loaded, the ones with the most reactions play first.	Parmi les reels que Facebook a chargés, ceux qui ont le plus de réactions sont lus en premier.
 Of the reels Facebook has loaded, the newest posted play first.	Parmi les reels que Facebook a chargés, les plus récemment publiés sont lus en premier.
 Reels order will be set to %1$s.	L'ordre des reels sera réglé sur %1$s.
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	Ordre des groupes par défaut
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	Les groupes s'ouvrent dans l'ordre ci-dessous. Un groupe où tu as choisi un autre ordre garde le tien.
+# context: title of the list below that switch
+Group order	Ordre des groupes
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	Activité récente
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	Nouvelles publications
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	Les groupes s'ouvrent dans l'ordre choisi par Facebook.
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	Les groupes s'ouvrent triés par %1$s, quand le groupe le propose.
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	L'ordre des groupes sera réglé sur %1$s.
 Cast button on feed videos	Bouton Caster sur les vidéos du fil
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	Ajoute un bouton Caster aux vidéos du fil. Il transmet la vidéo à une appli de cast que vous avez, comme Web Video Caster, qui l'envoie à votre télé. Facebook n'a plus de fonction de cast intégrée.
 Cast this video	Caster cette vidéo

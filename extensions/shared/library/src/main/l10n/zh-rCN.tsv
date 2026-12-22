@@ -2361,6 +2361,22 @@ Most liked	最多心情
 Of the reels Facebook has loaded, the ones with the most reactions play first.	在 Facebook 已加载的 Reels 中，心情最多的优先播放。
 Of the reels Facebook has loaded, the newest posted play first.	在 Facebook 已加载的 Reels 中，最新发布的优先播放。
 Reels order will be set to %1$s.	Reels 排序将设为 %1$s。
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	默认小组排序
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	小组会按下面的排序打开。你选过其他排序的小组会保留你的选择。
+# context: title of the list below that switch
+Group order	小组排序
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	最近动态
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	新帖子
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	小组按 Facebook 选择的排序打开。
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	在小组提供该选项时，小组会按“%1$s”排序打开。
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	小组排序将设为 %1$s。
 Cast button on feed videos	动态视频上的投屏按钮
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	为动态中的视频添加投屏按钮。它会把视频交给你已安装的投屏应用（如 Web Video Caster），由它发送到电视。Facebook 已不再自带投屏功能。
 Cast this video	投屏此视频

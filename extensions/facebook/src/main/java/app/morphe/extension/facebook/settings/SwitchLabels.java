@@ -196,6 +196,7 @@ final class SwitchLabels {
         if (setting == Settings.DOWNLOAD_STORIES) return L10n.t("Save any story");
         if (setting == Settings.SAVE_STORY_PHOTOS) return L10n.t("Save photo on more stories");
         if (setting == Settings.DEFAULT_COMMENT_ORDER) return L10n.t("Default comment order");
+        if (setting == Settings.DEFAULT_GROUP_ORDER) return L10n.t("Default group order");
         if (setting == Settings.HIDE_META_AI_SUMMARIES) return L10n.t("Hide Meta AI comment summaries");
         if (setting == Settings.LIKE_ONLY) return L10n.t("Like only");
         if (setting == Settings.VIEW_ONLY_COMMENTS) return L10n.t("View-only comments");

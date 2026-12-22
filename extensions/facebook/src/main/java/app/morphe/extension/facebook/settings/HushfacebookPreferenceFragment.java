@@ -113,6 +113,7 @@ import app.morphe.extension.facebook.settings.SettingsRows.SaveRow;
 import app.morphe.extension.facebook.settings.SettingsRows.Subheading;
 import app.morphe.extension.facebook.settings.SettingsRows.Toggle;
 import app.morphe.extension.facebook.settings.ValueRows.CommentOrderRow;
+import app.morphe.extension.facebook.settings.ValueRows.GroupOrderRow;
 import app.morphe.extension.facebook.settings.ValueRows.ReelsOrderRow;
 import app.morphe.extension.facebook.settings.ValueRows.LockAfterRow;
 import app.morphe.extension.facebook.settings.ValueRows.SeenKeepRow;
@@ -137,6 +138,7 @@ import app.morphe.extension.facebook.settings.ValueRows.HeaderTextRow;
 import app.morphe.extension.facebook.settings.ValueRows.MarkColorRow;
 import app.morphe.extension.facebook.settings.ValueRows.ChatColorRow;
 import app.morphe.extension.facebook.chats.ChatBackground;
+import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.settings.ValueRows.PostAgeRow;
 import app.morphe.extension.facebook.settings.ValueRows.ReactionCeilingRow;
 import app.morphe.extension.facebook.settings.ValueRows.RefreshRateRow;
@@ -1610,6 +1612,53 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         }
         return L10n.f("A post's comments open with %1$s picked in their sort menu, where the post offers it.",
                 commentOrderLabel(order));
+    }
+
+    /**
+     * The order groups open in (D#763), built like the comment order row. Facebook's choice is the
+     * default, so any other pick turns the switch on.
+     */
+    static GroupOrderRow groupOrderRow(Context context) {
+        GroupOrderRow row = new GroupOrderRow(context);
+        row.setKey(Settings.GROUP_ORDER.key);
+        row.setTitle(L10n.t("Group order"));
+        row.setDialogTitle(L10n.t("Group order"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        GroupOrder[] orders = GroupOrder.values();
+        CharSequence[] entries = new CharSequence[orders.length];
+        CharSequence[] values = new CharSequence[orders.length];
+        for (int i = 0; i < orders.length; i++) {
+            entries[i] = groupOrderLabel(orders[i]);
+            values[i] = orders[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(Settings.GROUP_ORDER.savedValue().name());
+        pickTurnsOn(row, Settings.GROUP_ORDER, Settings.DEFAULT_GROUP_ORDER);
+        return row;
+    }
+
+    /** What the list and its summary call [order]: the name a group's own sort menu gives it. */
+    static String groupOrderLabel(GroupOrder order) {
+        switch (order) {
+            case MOST_RELEVANT:
+                return L10n.t("Most relevant");
+            case RECENT_ACTIVITY:
+                return L10n.t("Recent activity");
+            case NEW_POSTS:
+                return L10n.t("New posts");
+            default:
+                return L10n.t("Facebook's choice");
+        }
+    }
+
+    /**
+     * What a group does with [order], for the row's summary. Some groups' menus don't offer every
+     * order, and Facebook ignores one the group doesn't have, so the summary says so.
+     */
+    static String groupOrderSummary(GroupOrder order) {
+        if (order == GroupOrder.FACEBOOK) return L10n.t("Groups open in the order Facebook picks.");
+        return L10n.f("Groups open sorted by %1$s, where the group offers it.", groupOrderLabel(order));
     }
 
     /**
@@ -3806,6 +3855,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             ((CommentOrderRow) listPreference).showSummary();
         } else if (listPreference instanceof ReelsOrderRow) {
             ((ReelsOrderRow) listPreference).showSummary();
+        } else if (listPreference instanceof GroupOrderRow) {
+            ((GroupOrderRow) listPreference).showSummary();
         } else if (listPreference instanceof LockAfterRow) {
             ((LockAfterRow) listPreference).showSummary();
         } else if (listPreference instanceof SeenKeepRow) {

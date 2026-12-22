@@ -18,6 +18,7 @@ import android.content.pm.SigningInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.os.Process;
+import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.SwitchPreference;
@@ -2618,6 +2619,29 @@ public class SettingsNavigationTest {
         recreate();
         page.navigation.navigate("Search");
         assertNull("a build without the patch", page.findPreference(Settings.SORT_GROUP_SEARCH.key));
+    }
+
+    /** D#763: News feed has the switch and the order it works with, Facebook's until one is picked, only with the patch in. */
+    @Test
+    public void theNewsFeedPageHasTheGroupOrderAndItsSwitch() {
+        page.navigation.navigate("News feed");
+        Preference toggle = page.findPreference(Settings.DEFAULT_GROUP_ORDER.key);
+        assertNotNull("the group order switch", toggle);
+        assertEquals("Default group order", toggle.getTitle().toString());
+        assertFalse("off by default", ((SwitchPreference) toggle).isChecked());
+        ListPreference order = (ListPreference) page.findPreference(Settings.GROUP_ORDER.key);
+        assertNotNull("the order", order);
+        assertEquals(Arrays.asList("Facebook's choice", "Most relevant", "Recent activity", "New posts"),
+                Arrays.asList(order.getEntries()));
+        assertEquals("Groups open in the order Facebook picks.", order.getSummary().toString());
+        order.setValue("NEW_POSTS");
+        assertEquals("Groups open sorted by New posts, where the group offers it.", order.getSummary().toString());
+
+        PatchFamily.inBuildForTests.remove(PatchFamily.DEFAULT_GROUP_ORDER);
+        recreate();
+        page.navigation.navigate("News feed");
+        assertNull("a build without the patch", page.findPreference(Settings.DEFAULT_GROUP_ORDER.key));
+        assertNull("a build without the patch", page.findPreference(Settings.GROUP_ORDER.key));
     }
 
     private void recreate() {

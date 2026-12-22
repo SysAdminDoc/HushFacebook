@@ -2366,6 +2366,22 @@ Most liked	En çok tepki alan
 Of the reels Facebook has loaded, the ones with the most reactions play first.	Facebook'un yüklediği reels videoları arasından en çok tepki alanlar önce oynatılır.
 Of the reels Facebook has loaded, the newest posted play first.	Facebook'un yüklediği reels videoları arasından en son paylaşılanlar önce oynatılır.
 Reels order will be set to %1$s.	Reels sırası %1$s olarak ayarlanacak.
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	Varsayılan grup sırası
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	Gruplar aşağıdaki sırayla açılır. Başka bir sıra seçtiğin grup senin seçimini korur.
+# context: title of the list below that switch
+Group order	Grup sırası
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	Son etkinlikler
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	Yeni gönderiler
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	Gruplar Facebook'un seçtiği sırayla açılır.
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	Gruplar, grup bunu sunuyorsa %1$s sırasıyla açılır.
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	Grup sırası %1$s olarak ayarlanacak.
 Cast button on feed videos	Akış videolarında yayınla düğmesi
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	Akış videolarına bir yayınla düğmesi ekler. Videoyu, Web Video Caster gibi sende olan bir yayın uygulamasına verir, o da TV'ne gönderir. Facebook'un artık kendi yayınlama özelliği yok.
 Cast this video	Bu videoyu yayınla

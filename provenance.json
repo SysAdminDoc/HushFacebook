@@ -468,6 +468,17 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/feed/DefaultGroupOrder.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/feed/GroupOrder.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/feed/grouporder/DefaultGroupOrderPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook, for discussion #763: Default group order. Facebook remembers the order picked in a group's sort menu, and the group page asks for it before it asks for posts. The flag that lets it ask answers yes while an order is chosen, and a group with nothing remembered is given the chosen order through Facebook's own name for it."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetItems.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetGroups.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetPeople.java",

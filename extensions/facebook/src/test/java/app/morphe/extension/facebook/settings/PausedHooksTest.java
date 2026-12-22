@@ -91,6 +91,7 @@ import app.morphe.extension.facebook.download.StoryPhoto;
 import app.morphe.extension.facebook.download.VideoMenuItemForTests;
 import app.morphe.extension.facebook.emoji.SystemEmoji;
 import app.morphe.extension.facebook.feed.AutoTranslationForTests;
+import app.morphe.extension.facebook.feed.DefaultGroupOrderForTests;
 import app.morphe.extension.facebook.feed.FeedFilter;
 import app.morphe.extension.facebook.feed.FindFriendsCard;
 import app.morphe.extension.facebook.feed.ReturnRefreshForTests;
@@ -1452,6 +1453,9 @@ public class PausedHooksTest {
         // A profile's search button searches inside that profile.
         probes.put(PatchFamily.SEARCH_INSIDE_PROFILES,
                 Collections.singletonList(ProfileSearchTest::aProfileSearchStaysInside));
+        // A group with no order of its own remembered is given the chosen one.
+        probes.put(PatchFamily.DEFAULT_GROUP_ORDER,
+                Collections.singletonList(DefaultGroupOrderForTests::opensAGroupInTheChosenOrder));
         // A page of search results gets its groups in member order.
         probes.put(PatchFamily.GROUP_SEARCH_ORDER,
                 Collections.singletonList(app.morphe.extension.facebook.search.GroupSearchOrderForTests::sortsAPage));

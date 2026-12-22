@@ -77,6 +77,7 @@ import app.morphe.extension.facebook.navigation.FeedsSubtab;
 import app.morphe.extension.facebook.navigation.StartTab;
 import app.morphe.extension.facebook.navigation.TabOrder;
 import app.morphe.extension.facebook.feed.FoldLines;
+import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.notifications.QuietHour;
 import app.morphe.extension.shared.settings.BooleanSetting;
@@ -398,6 +399,7 @@ public final class SettingsBackup {
             Settings.UNCROPPED_FEED_REELS,
             Settings.DONT_SEND_REEL_WATCH_HISTORY,
             Settings.NEWEST_REELS_FIRST,
+            Settings.DEFAULT_GROUP_ORDER,
             Settings.PROFILE_REELS_MOST_VIEWED,
             Settings.PROFILE_REELS_SORT_BUTTONS,
             Settings.HOLD_ANALYTICS_UPLOADS,
@@ -893,6 +895,12 @@ public final class SettingsBackup {
     static final EnumSetting<ReelsOrder> REELS_ORDER = Settings.REELS_ORDER;
 
     /**
+     * The order groups open in (D#763), held in a file as its {@link GroupOrder#fileValue}. Anything
+     * else refuses the whole file, as a comment order does.
+     */
+    static final EnumSetting<GroupOrder> GROUP_ORDER = Settings.GROUP_ORDER;
+
+    /**
      * Burn-in guard and its Dim after wait (#288), held in a file as their {@link BurnInMode#fileValue}
      * and {@link BurnInWait#fileValue}. Anything else refuses the whole file, as a reels order does.
      */
@@ -1166,7 +1174,7 @@ public final class SettingsBackup {
 
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
-            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
+            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, GROUP_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));
@@ -1299,6 +1307,7 @@ public final class SettingsBackup {
         private static final String LOGO_EMOJI_NAME = "logo_emoji";
         private static final String ACCENT_CUSTOM_NAME = "accent_custom";
         private static final String REELS_ORDER_NAME = "reels_order";
+        private static final String GROUP_ORDER_NAME = "group_order";
         private static final String BURN_IN_NAME = "burn_in_guard";
         private static final String BURN_IN_WAIT_NAME = "burn_in_wait";
         private static final String CLEAN_RETURN_NAME = "reel_clean_return";
@@ -1470,6 +1479,9 @@ public final class SettingsBackup {
         /** What the file says Sort loaded reels sorts by, or null when it names none. Set once, as it's read. */
         @Nullable
         ReelsOrder reelsOrder;
+        /** The order the file says groups open in, or null when it names none. Set once, as it's read. */
+        @Nullable
+        GroupOrder groupOrder;
         /** What the file says Burn-in guard does, or null when it names none. Set once, as it's read. */
         @Nullable
         BurnInMode burnIn;
@@ -1769,6 +1781,8 @@ public final class SettingsBackup {
             if (accentCustomChange != null) changes.put(ACCENT_CUSTOM, accentCustomChange);
             ReelsOrder reelsOrderChange = reelsOrderChange();
             if (reelsOrderChange != null) changes.put(REELS_ORDER, reelsOrderChange);
+            GroupOrder groupOrderChange = groupOrderChange();
+            if (groupOrderChange != null) changes.put(GROUP_ORDER, groupOrderChange);
             BurnInMode burnInChange = burnInChange();
             if (burnInChange != null) changes.put(BURN_IN, burnInChange);
             BurnInWait burnInWaitChange = burnInWaitChange();
@@ -2139,6 +2153,12 @@ public final class SettingsBackup {
             return reelsOrder == null || reelsOrder == REELS_ORDER.savedValue() ? null : reelsOrder;
         }
 
+        /** The order groups open in after this file, or null when it names none or the one already set. */
+        @Nullable
+        GroupOrder groupOrderChange() {
+            return groupOrder == null || groupOrder == GROUP_ORDER.savedValue() ? null : groupOrder;
+        }
+
         /** What Burn-in guard does after this file, or null when it names none or the one already set. */
         @Nullable
         BurnInMode burnInChange() {
@@ -2289,6 +2309,7 @@ public final class SettingsBackup {
             for (Map.Entry<StringSetting, String> colour : topBarColors.entrySet()) state.putString(colour.getKey().key, colour.getValue());
             if (accentCustom != null) state.putString(ACCENT_CUSTOM_NAME, accentCustom);
             if (reelsOrder != null) state.putString(REELS_ORDER_NAME, reelsOrder.fileValue);
+            if (groupOrder != null) state.putString(GROUP_ORDER_NAME, groupOrder.fileValue);
             if (burnIn != null) state.putString(BURN_IN_NAME, burnIn.fileValue);
             if (burnInWait != null) state.putString(BURN_IN_WAIT_NAME, burnInWait.fileValue);
             if (cleanReturn != null) state.putString(CLEAN_RETURN_NAME, cleanReturn.fileValue);
@@ -2385,6 +2406,7 @@ public final class SettingsBackup {
                     ? (String) tabOrder : null;
             read.homeFeed = FeedsSubtab.fromFile(state.get(HOME_FEED_NAME));
             read.reelsOrder = ReelsOrder.fromFile(state.get(REELS_ORDER_NAME));
+            read.groupOrder = GroupOrder.fromFile(state.get(GROUP_ORDER_NAME));
             read.burnIn = BurnInMode.fromFile(state.get(BURN_IN_NAME));
             read.burnInWait = BurnInWait.fromFile(state.get(BURN_IN_WAIT_NAME));
             read.cleanReturn = CleanReturn.fromFile(state.get(CLEAN_RETURN_NAME));
@@ -2483,6 +2505,7 @@ public final class SettingsBackup {
             switches.put(REELS_QUALITY.key, of(REELS_QUALITY).fileValue);
             switches.put(STORIES_QUALITY.key, of(STORIES_QUALITY).fileValue);
             switches.put(REELS_ORDER.key, of(REELS_ORDER).fileValue);
+            switches.put(GROUP_ORDER.key, of(GROUP_ORDER).fileValue);
             switches.put(BURN_IN.key, of(BURN_IN).fileValue);
             switches.put(BURN_IN_WAIT.key, of(BURN_IN_WAIT).fileValue);
             switches.put(CLEAN_RETURN.key, of(CLEAN_RETURN).fileValue);
@@ -2703,6 +2726,7 @@ public final class SettingsBackup {
         Map<StringSetting, String> topBarColors = new LinkedHashMap<>();
         String accentCustom = null;
         ReelsOrder reelsOrder = null;
+        GroupOrder groupOrder = null;
         BurnInMode burnIn = null;
         BurnInWait burnInWait = null;
         CleanReturn cleanReturn = null;
@@ -2890,6 +2914,11 @@ public final class SettingsBackup {
             if (REELS_ORDER.key.equals(name)) {
                 reelsOrder = ReelsOrder.fromFile(values.opt(name));
                 if (reelsOrder == null) throw new Rejected(Reason.VALUE, "Not a reels order: " + name);
+                continue;
+            }
+            if (GROUP_ORDER.key.equals(name)) {
+                groupOrder = GroupOrder.fromFile(values.opt(name));
+                if (groupOrder == null) throw new Rejected(Reason.VALUE, "Not a group order: " + name);
                 continue;
             }
             if (BURN_IN.key.equals(name)) {
@@ -3196,6 +3225,7 @@ public final class SettingsBackup {
         read.topBarColors.putAll(topBarColors);
         read.accentCustom = accentCustom;
         read.reelsOrder = reelsOrder;
+        read.groupOrder = groupOrder;
         read.burnIn = burnIn;
         read.burnInWait = burnInWait;
         read.cleanReturn = cleanReturn;

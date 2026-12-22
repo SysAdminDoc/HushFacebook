@@ -2366,6 +2366,22 @@ Most liked	좋아요 많은 순
 Of the reels Facebook has loaded, the ones with the most reactions play first.	Facebook이 불러온 릴스 중 감정 표현이 가장 많은 릴스가 먼저 재생돼요.
 Of the reels Facebook has loaded, the newest posted play first.	Facebook이 불러온 릴스 중 가장 최근에 게시된 릴스가 먼저 재생돼요.
 Reels order will be set to %1$s.	릴스 순서가 %1$s(으)로 설정돼요.
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	기본 그룹 순서
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	그룹이 아래 순서로 열려요. 다른 순서를 직접 고른 그룹은 고른 순서를 유지해요.
+# context: title of the list below that switch
+Group order	그룹 순서
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	최근 활동
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	새 게시물
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	그룹이 Facebook에서 정한 순서로 열려요.
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	그룹에서 지원하면 %1$s 순서로 열려요.
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	그룹 순서가 %1$s(으)로 설정돼요.
 Cast button on feed videos	피드 동영상 캐스트 버튼
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	피드 동영상에 캐스트 버튼을 추가해요. Web Video Caster 같은 캐스팅 앱으로 동영상을 넘겨 TV로 보내요. Facebook에는 이제 자체 캐스팅 기능이 없어요.
 Cast this video	이 동영상 캐스트

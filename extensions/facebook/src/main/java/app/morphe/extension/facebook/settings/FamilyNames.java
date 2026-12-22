@@ -78,6 +78,7 @@ public final class FamilyNames {
     public static final String KEEP_REEL_SPEED = "Keep the reel speed";
     public static final String HOLD_REEL_FOR_2X = "Hold a reel for 2x";
     public static final String DEFAULT_COMMENT_ORDER = "Default comment order";
+    public static final String DEFAULT_GROUP_ORDER = "Default group order";
     public static final String META_AI_SUMMARIES = "Hide Meta AI comment summaries";
     public static final String COMMENT_SHEET_OPTIONS = "Comment sheet options";
     public static final String FULL_HEIGHT_COMMENTS = "Open comments at full height";

@@ -2366,6 +2366,22 @@ Most liked	Най-харесвани
 Of the reels Facebook has loaded, the ones with the most reactions play first.	От клиповете, които Facebook е заредил, първи се пускат тези с най-много реакции.
 Of the reels Facebook has loaded, the newest posted play first.	От заредените клипове първо се пускат най-новите.
 Reels order will be set to %1$s.	Редът на клиповете ще бъде „%1$s“.
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	Ред в групите по подразбиране
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	Групите се отварят в реда по-долу. Група, в която си избрал друг ред, запазва твоя.
+# context: title of the list below that switch
+Group order	Ред в групите
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	Скорошна активност
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	Нови публикации
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	Групите се отварят в реда, който Facebook избере.
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	Групите се отварят, подредени по „%1$s“, ако групата го предлага.
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	Редът в групите ще бъде „%1$s“.
 Cast button on feed videos	Бутон за предаване на видеата в новините
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	Добавя бутон за предаване към видеата в новините. Той подава видеото на приложение за предаване, което имаш, например Web Video Caster, а то го праща към телевизора ти. Facebook вече няма собствено предаване.
 Cast this video	Предай това видео

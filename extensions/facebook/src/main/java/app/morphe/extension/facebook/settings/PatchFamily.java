@@ -387,6 +387,8 @@ public enum PatchFamily {
             Settings.SEARCH_SAVED_BUTTON),
     SEARCH_INSIDE_PROFILES(FamilyNames.SEARCH_INSIDE_PROFILES, "searchInsideProfiles", null,
             Settings.SEARCH_INSIDE_PROFILES),
+    DEFAULT_GROUP_ORDER(FamilyNames.DEFAULT_GROUP_ORDER, "defaultGroupOrder", null,
+            Settings.DEFAULT_GROUP_ORDER),
     GROUP_SEARCH_ORDER(FamilyNames.GROUP_SEARCH_ORDER, "groupSearchOrder", null,
             Settings.SORT_GROUP_SEARCH),
     ANALYTICS_UPLOADS(FamilyNames.ANALYTICS_UPLOADS, "analyticsUploads", null,

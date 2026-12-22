@@ -15,6 +15,7 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.feedsSubtabRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.foldCommentsRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.foldPostsRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.groupOrderRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.holdReactionRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.homeFeedRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.postAgeRow;
@@ -213,7 +214,8 @@ final class FeedPages {
                 || build.contains(PatchFamily.REEL_GESTURES)
                 || build.contains(PatchFamily.WHO_SHARED)
                 || build.contains(PatchFamily.PHOTO_CAROUSEL)
-                || build.contains(PatchFamily.POST_MENU_ITEMS)) {
+                || build.contains(PatchFamily.POST_MENU_ITEMS)
+                || build.contains(PatchFamily.DEFAULT_GROUP_ORDER)) {
             PreferenceCategory feed = category(screen, L10n.t("News feed"));
             // The families whose rules run in the feed guard, which keeps the tally.
             if (build.contains(PatchFamily.SPONSORED_POSTS) || build.contains(PatchFamily.SUGGESTED_POSTS)
@@ -298,6 +300,12 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.HIDE_FIND_FRIENDS_CARD,
                         L10n.t("Hides the \"Want to see more posts from friends?\" card with its Find friends button where "
                                 + "your friends' posts run out.")));
+            }
+            if (build.contains(PatchFamily.DEFAULT_GROUP_ORDER)) {
+                // Facebook asks for a group's order each time it opens one, so a change shows on the next group.
+                feed.addPreference(toggle(context, Settings.DEFAULT_GROUP_ORDER,
+                        L10n.t("Groups open in the order below. A group where you've picked another order keeps yours.")));
+                feed.addPreference(groupOrderRow(context));
             }
             subheading(feed, L10n.t("Feed layout"));
             if (build.contains(PatchFamily.STORIES_TRAY)) {

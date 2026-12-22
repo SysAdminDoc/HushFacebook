@@ -24,6 +24,7 @@ Each row says what the patch does, how its switch starts and which settings sect
 | `Clone install under another package name` | Installs a second copy of Facebook beside the first under its own package name and app name, for a phone where Facebook came preinstalled and a patched one won't install over it. Hushfacebook settings open in the copy the same way. It isn't selected by default because push notifications may not reach the copy, and you only need it for a second Facebook. Turn on Expert mode in Manager to pick it. Works as soon as you patch it in, with no switch. |
 | `Default playback quality` | Plays videos, reels and video stories at the quality you choose, such as Data saver or up to 720p, instead of what Facebook picks. Lower saves data, higher looks sharper. Starts off. Turn it on and pick a quality in Hushfacebook settings > Video and audio. |
 | `Default comment order` | Opens comments in the order you choose, Most relevant, Newest, All comments or Oldest, instead of the one Facebook picks. Handy if you always want the newest first. Starts off. Turn it on and pick an order in Hushfacebook settings > Comments and writing. |
+| `Default group order` | Opens groups in the order you choose, Most relevant, Recent activity or New posts, instead of the one Facebook picks. A group where you pick another order keeps it. Starts off. Turn it on and pick an order in Hushfacebook settings > News feed. |
 | `Disable Audience Network` | Stops Facebook serving its ads inside other apps on your phone. Those apps show their own ads or none, and their rewarded ads may fail. Works as soon as you patch it in, with no switch. |
 | `Disable Play Store updates` | Stops Google Play offering Facebook updates, which a patched app can't take anyway. It isn't selected by default because once it's installed, a build without it can't install over it. It doesn't work on a Root Mount install. Turn on Expert mode in Manager to pick it. |
 | `Don't send reel watch history` | Stops sending Facebook the reels and videos you've watched, where you stopped in a video and how long you watched it, so they stay out of Videos you've watched in your activity log and Facebook learns less about what you watch. Videos you've already seen may come back. Starts off. Turn it on in Hushfacebook settings > Reels and Watch. |
@@ -156,8 +157,10 @@ Under Opening Facebook, **Opening pause** makes you wait a few seconds before Fa
 
 ## Facebook Lite
 
-One patch so far is for Facebook Lite (`com.facebook.lite`), on Lite 543.0.0.6.108 for arm64-v8a and armeabi-v7a phones. Lite keeps most of its code in a compressed archive the patcher can't read, so take Lite's APK from APKMirror, run it through Hush Unpacker and patch the APK it makes. Manager lists the patch under Facebook Lite.
+Three patches are for Facebook Lite (`com.facebook.lite`), on Lite 543.0.0.6.108 for arm64-v8a and armeabi-v7a phones. Lite keeps most of its code in a compressed archive the patcher can't read, so take Lite's APK from APKMirror, run it through Hush Unpacker and patch the APK it makes. Manager lists them under Facebook Lite.
 
 | Patch | What it does |
 |---|---|
+| `Download videos in Lite` | Hold the left third of a video in Facebook Lite, then tap Download video to save it in Downloads. Works on videos with a direct MP4 link. Hold elsewhere for Lite's usual action. |
 | `Hide sponsored posts in Lite` | Removes sponsored posts from Facebook Lite's news feed, with no gap left behind. On by default, with no switch, since Lite has no Hushfacebook settings. Unpack Lite with Hush Unpacker before you patch it. |
+| `Video controls in Lite` | Double tap the left or right side of a video in Facebook Lite to skip back or ahead. Reels also get Lite's seek bar. Leave this patch out to keep the usual gestures. |
