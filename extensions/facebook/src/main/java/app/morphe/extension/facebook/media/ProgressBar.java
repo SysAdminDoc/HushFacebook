@@ -598,6 +598,30 @@ public final class ProgressBar {
     @Nullable
     private static Runnable currentAsk;
 
+    /** The call {@link #asksHandOver} was just handed, until {@link #handsOver} says which reel it's for. */
+    @Nullable
+    private static Asked askNow;
+
+    /**
+     * How long a hand-over Facebook asked for is kept for {@link #handsTo}: as long as the viewer may
+     * take to line up after the window closed, and the looks at the bar after that. No longer, as it
+     * keeps the Activity's context.
+     */
+    static final long ASKED_KEPT_MS = WindowNextReel.LINE_UP_MS + 2000;
+
+    /** The hand-overs asked for lately, by their reel's id, for the reel back from the window (#750). */
+    private static final Map<String, Asked> asked = new HashMap<>();
+
+    private static final class Asked {
+        final WeakReference<Object> registry;
+        final Runnable run;
+
+        Asked(@Nullable Object registry, Runnable run) {
+            this.registry = new WeakReference<>(registry);
+            this.run = run;
+        }
+    }
+
     /** The unit requested by the registry. Only consulted on its missing-ID branch. */
     @Nullable private static WeakReference<Object> requestedReel;
 
@@ -697,6 +721,8 @@ public final class ProgressBar {
         barLengthMs = 0;
         missedHandOver = null;
         currentAsk = null;
+        askNow = null;
+        asked.clear();
         noPlayerAsk = null;
         noPlayerTries = 0;
         askingAgain = false;
@@ -985,6 +1011,7 @@ public final class ProgressBar {
                                     @Nullable Object origin, @Nullable Integer key, int index) {
         try {
             currentAsk = null;
+            askNow = null;
             askingRegistry = new WeakReference<>(registry);
             requestedReel = reel == null ? null : new WeakReference<>(reel);
             if (handingHeld) return;
@@ -992,8 +1019,11 @@ public final class ProgressBar {
                 noPlayerAsk = null;
                 noPlayerTries = 0;
             }
-            if (!Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()) return;
-            currentAsk = () -> {
+            if (!Utils.settingsReady()) return;
+            boolean kept = Settings.KEEP_PROGRESS_BAR.get();
+            boolean window = WindowNextReel.on();
+            if (!kept && !window) return;
+            Runnable ask = () -> {
                 HandOverAgain forced = handOverAgainForTests;
                 if (forced != null) {
                     forced.handOver(registry, context, session, reel, host, surface, origin, key, index);
@@ -1001,6 +1031,8 @@ public final class ProgressBar {
                     handOverAgain(registry, context, session, reel, host, surface, origin, key, index);
                 }
             };
+            if (kept) currentAsk = ask;
+            if (window) askNow = new Asked(registry, ask);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel registry", failure);
         }
@@ -1037,6 +1069,30 @@ public final class ProgressBar {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel registry", failure);
         }
+    }
+
+    /** Keeps the call running now for {@link #handsTo}, as the one for [shown], for {@link #ASKED_KEPT_MS}. */
+    private static void keepsAsk(@Nullable String shown) {
+        Asked ask = askNow;
+        askNow = null;
+        if (ask == null || shown == null || shown.isEmpty()) return;
+        asked.put(shown, ask);
+        Utils.runOnMainThreadDelayed(() -> asked.remove(shown, ask), ASKED_KEPT_MS);
+    }
+
+    /**
+     * Has Facebook's registry hand the bar to the reel with [id] again, true once it was asked, when it
+     * asked for that lately and picked the bar for another reel since. Main thread only.
+     */
+    static boolean handsTo(String id) {
+        Asked ask = asked.get(id);
+        if (ask == null) return false;
+        Pick pick = lastPicks.get(ask.registry.get());
+        if (pick == null || id.equals(pick.shown)) return false;
+        Logger.printDebug(() -> "Reel bar: the reel on screen is " + reelName(id) + " and the bar went to " + reelName(pick.shown)
+                + ", so its hand-over runs again");
+        ask.run.run();
+        return true;
     }
 
     /** Runs [ask], the hand-over {@link #registryNoPlayer} kept, unless Facebook asked the registry anything since. */
@@ -1223,6 +1279,7 @@ public final class ProgressBar {
             // Facebook's registry saw the reel on screen and picked this scrubber for it (#738).
             ReelBarFollow.taken(label);
             lastPicks.put(askingRegistry.get(), new Pick(label, bar, shown));
+            keepsAsk(shown);
             if (shown != null && !shown.isEmpty() && shown.equals(held)) {
                 HandOver over = handOvers.remove(label);
                 if (over != null && showBarAgain(over)) {

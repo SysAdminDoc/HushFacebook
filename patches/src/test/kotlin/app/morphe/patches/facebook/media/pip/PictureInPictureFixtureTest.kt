@@ -21,6 +21,7 @@ import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.reels.VIDEO_COMPLETE_ANCHOR
 import app.morphe.patches.facebook.reels.playerRead
 import app.morphe.patches.facebook.reels.videoCompletes
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -32,6 +33,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
@@ -294,7 +296,12 @@ class PictureInPictureFixtureTest {
 
                 val managers = FixtureDex.classesHolding(bundle, STORY_INTERRUPTS)
                     .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                // #750: the class sizing a reel's video, and the ones the player's own sizing steps through to reach it.
+                val sizers = FixtureDex.classesHolding(bundle, VIDEO_SIZER).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                val resizers = owner.methods.filter { it.returnType == "V" && it.shape() == List(2) { "Ljava/lang/Integer;" } }
+                    .flatMap { sizing -> sizing.code().mapNotNull { it.call }.filter { it.parameterTypes.size == 4 }.map { it.definingClass } }.toSet()
                 val context = PatchContexts.of((listOf(util, holder, owner, runnable, topic, homeClass, paramsClass, listener) + viewers + managers +
+                    sizers + FixtureDex.classes(bundle, resizers).values +
                     flagHelpers.values.filterNotNull() + listOf(
                     ExtensionDex.classDef(PICTURE_IN_PICTURE), ExtensionDex.classDef(SETTINGS_STATUS),
                     ExtensionDex.classDef(WINDOW_NEXT_REEL))).distinctBy { it.type })
@@ -620,6 +627,42 @@ class PictureInPictureFixtureTest {
                     handStub[0].call?.let { "${it.definingClass}->${it.name}" })
                 assertEquals("$name: $VIEWER_PLAYER_STUB answers the helper's answer",
                     listOf(Opcode.MOVE_RESULT, Opcode.RETURN), handStub.drop(1).take(2).map { it.opcode })
+
+                // #750: the player sizes its video again once the window closed, height first as the stub hands them.
+                val sizeStub = stubs.single { it.name == RESIZE_VIDEO_STUB }.code()
+                assertEquals("$name: $RESIZE_VIDEO_STUB's shape",
+                    listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.CONST_4, Opcode.RETURN), sizeStub.take(4).map { it.opcode })
+                assertEquals("$name: $RESIZE_VIDEO_STUB casts to the player", play.definingClass,
+                    (sizeStub[0] as ReferenceInstruction).reference.toString())
+                assertEquals("$name: $RESIZE_VIDEO_STUB answers true", 1, (sizeStub[2] as NarrowLiteralInstruction).narrowLiteral)
+                fun MethodReference.found() = context.mutableClassDefBy(definingClass).methods.single {
+                    it.name == this.name && it.shape() == parameterTypes.map(CharSequence::toString) && it.returnType == returnType
+                }
+                val resize = sizeStub[1].call!!.found()
+                val resizing = resize.code()
+                val stepAt = resizing.indices.single { resizing[it].call?.parameterTypes?.size == 4 }
+                val step = resizing[stepAt].call!!.found()
+                // The parameter whose intValue() the step gets in [register].
+                fun unboxed(register: Int) = (resizing[resize.writersReaching(stepAt, register).single() - 1] as FiveRegisterInstruction).registerC
+                val handed = resizing[stepAt] as FiveRegisterInstruction
+                assertEquals("$name: the step gets the first Integer, then the second",
+                    listOf(resize.localRegisterCount() + 1, resize.localRegisterCount() + 2), listOf(unboxed(handed.registerE), unboxed(handed.registerF)))
+                // The step holds its third argument against the screen's height and its fourth against the width.
+                val stepping = step.code()
+                fun heldAgainst(pixels: String): Int {
+                    val read = stepping.indices.single {
+                        (stepping[it] as? ReferenceInstruction)?.reference.toString() == "Landroid/util/DisplayMetrics;->$pixels:I"
+                    }
+                    val screen = (stepping[read] as TwoRegisterInstruction).registerA
+                    val test = (read + 1 until stepping.size).first { stepping[it].opcode == Opcode.IF_LE && (stepping[it] as TwoRegisterInstruction).registerB == screen }
+                    val argument = (stepping[test] as TwoRegisterInstruction).registerA
+                    val from = step.writersReaching(test, argument).single()
+                    return if (from == -1) argument else (stepping[from] as TwoRegisterInstruction).registerB
+                }
+                val registers = step.implementation!!.registerCount
+                assertEquals("$name: height, then width", listOf(registers - 2, registers - 1), listOf(heldAgainst("heightPixels"), heldAgainst("widthPixels")))
+                assertTrue("$name: the step doesn't reach \"$VIDEO_SIZER\"", stepping.mapNotNull { it.call }.filter { it.parameterTypes.size == 9 }
+                    .any { sizer -> sizer.found().code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == VIDEO_SIZER } })
 
                 val resumed = patchedOf(resume).code()
                 val swapped = resumed[resumeAt + 1] as RegisterRangeInstruction

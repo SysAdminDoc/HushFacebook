@@ -77,7 +77,11 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * comes down over the reels before when they don't fill the screen any more. The pages then get the
  * screen's height back where they stand, so two reels shared the screen until a swipe (#750). As the
  * page with the window's reel fills the screen again, the viewer is scrolled to its top, once
- * ({@link LinesUp}).
+ * ({@link LinesUp}). Facebook also sizes a reel's video once, as its page binds, so one bound behind
+ * the window kept the size and place of a page 436 high at the top of the full one, and the pages
+ * showing together for a moment left the progress bar with whichever asked for it last. The videos
+ * that were in the window are sized again for their page then ({@link #sizesAgain}), and the bar goes
+ * to the reel on screen ({@link #barLook}).
  *
  * <p>On or off, a reel left at its end in the window that isn't playing {@link #REPLAY_MS} later is
  * started again from its start, the way reels loop on the Reels tab: Facebook took it back to its
@@ -147,12 +151,22 @@ public final class WindowNextReel {
     static final long GUESS_MS = 1500;
     /** Counted each time the viewer was scrolled to the window's reel after the window closed. */
     static final String LINED_UP = "viewer lined up on the window's reel after it closed";
+    /** Counted each time a video that was in the window was sized again for its full page (#750). */
+    static final String SIZED_AGAIN = "window's reel sized for its full page after it closed";
+    /** How long after the viewer is lined up, and between looks, the progress bar is looked at (#750). */
+    static final long BAR_LOOK_MS = 400;
+    /** How many times the progress bar is looked at: Facebook hands it on for a moment after the pages grow. */
+    static final int BAR_LOOKS = 3;
+    /** Counted each time the progress bar was handed to the window's reel from another one. */
+    static final String BAR_BACK = "progress bar handed to the window's reel after it closed";
 
     private static final String FAMILY = FamilyNames.PICTURE_IN_PICTURE;
     private static final String HOOK = "next reel in the window";
     private static final String REPLAY_HOOK = "reel replay in the window";
     private static final String LINE_UP_HOOK = "viewer after the window";
     private static final String FIT_HOOK = "next reel's fit in the window";
+    private static final String SIZE_HOOK = "window's reel sized for its page";
+    private static final String BAR_HOOK = "progress bar after the window";
 
     /** What a move on does to Facebook, apart from reading its views. Tests stand in for it. */
     interface Window {
@@ -179,6 +193,13 @@ public final class WindowNextReel {
 
         /** Puts [player] back at its start and starts it. */
         void replay(Object player) throws Exception;
+
+        /** Has Facebook size [player]'s video for a page [height] by [width]. False when it can't. */
+        boolean resize(Object player, int height, int width) throws Exception;
+
+        /** The id of the video [player] plays, or null. */
+        @Nullable
+        String videoId(Object player) throws Exception;
 
         /**
          * Whether the loop check of the video end at [endedAt] said the video plays again, as Play
@@ -258,9 +279,18 @@ public final class WindowNextReel {
         return false;
     }
 
+    /**
+     * Filled in by the patch: has [player] size its video for a page [height] by [width] and move it
+     * to the middle of it, as Facebook does when the page binds (591 `LX/05Eq;->A21`). Facebook
+     * changes nothing on a video that has that size already. False until the patch fills it in.
+     */
+    public static boolean resizeVideo(Object player, Integer height, Integer width) {
+        return false;
+    }
+
     // Hooks, through Picture-in-picture's.
 
-    private static boolean on() {
+    static boolean on() {
         return Utils.settingsReady() && Settings.NEXT_REEL_IN_WINDOW.get();
     }
 
@@ -517,6 +547,8 @@ public final class WindowNextReel {
                 if (page == null || !fills(page, pager)) return;
                 int off = page.getTop() - pager.getPaddingTop();
                 stop();
+                sizesAgain(pager);
+                barLater(pager, reel, BAR_LOOKS);
                 // Another page from its very top is where a swipe went meanwhile.
                 if (off == 0 || showsAPageFromItsTop(pager)) return;
                 String before = NextReel.pages(pager);
@@ -528,6 +560,81 @@ public final class WindowNextReel {
                 stop();
                 HookStatus.threw(FAMILY, LINE_UP_HOOK, failure);
             }
+        }
+    }
+
+    /**
+     * Has Facebook size the videos that were in the window for their pages in [pager] again, now that
+     * those fill the screen. It sizes one once, as its page binds, and behind the window a page is 436
+     * or 716 high: a 9:16 reel's video stood 742 px up, black below it, and a wide one at the top of
+     * the screen at its small size, until a swipe away and back bound the page again (S22, 591, #750).
+     */
+    private static void sizesAgain(ViewGroup pager) {
+        List<WeakReference<Object>> were = new ArrayList<>(fitted);
+        fitted.clear();
+        for (WeakReference<Object> each : were) {
+            try {
+                Object player = each.get();
+                View video = player == null ? null : PictureInPicture.videoViews.of(player);
+                View page = video == null ? null : pageOf(player, pager);
+                if (page == null || !fills(page, pager) || !(video.getParent() instanceof ViewGroup)) continue;
+                // Whatever the fit still has to give back is the small page's, so it goes back first.
+                Fit kept = fit;
+                if (kept != null && kept.video.get() == video) kept.stop();
+                ViewGroup room = (ViewGroup) video.getParent();
+                int height = room.getHeight() - room.getPaddingTop() - room.getPaddingBottom();
+                int width = room.getWidth() - room.getPaddingLeft() - room.getPaddingRight();
+                if (height <= 0 || width <= 0) continue;
+                String before = placeOf(video);
+                HookStatus.bound(FAMILY, SIZE_HOOK);
+                if (!window.resize(player, height, width)) continue;
+                String after = placeOf(video);
+                if (!after.equals(before)) HookStatus.counted(FAMILY, SIZED_AGAIN);
+                Logger.printDebug(() -> "Picture-in-picture: after the window closed, player " + System.identityHashCode(player)
+                        + "'s video was sized for its page of " + width + "x" + height + ", from " + before + " to " + after);
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, SIZE_HOOK, failure);
+            }
+        }
+    }
+
+    /** The size [video] is given and how far it's moved, for the log. */
+    private static String placeOf(View video) {
+        ViewGroup.LayoutParams params = video.getLayoutParams();
+        return (params == null ? "no size" : params.width + "x" + params.height)
+                + " moved " + video.getTranslationX() + "," + video.getTranslationY();
+    }
+
+    private static void barLater(ViewGroup pager, @Nullable Object reel, int looks) {
+        if (reel == null || looks <= 0) return;
+        WeakReference<ViewGroup> viewer = new WeakReference<>(pager);
+        WeakReference<Object> player = new WeakReference<>(reel);
+        Utils.runOnMainThreadDelayed(() -> barLook(viewer.get(), player.get(), looks), BAR_LOOK_MS);
+    }
+
+    /**
+     * Has the progress bar go to [reel], the one that was in the window, while its page is still the
+     * one on screen. Behind the window the pages are its height, so five of them fit the screen for a
+     * moment as it closes and each asks for the bar. The last one to ask kept it: the reel after the
+     * window's, which wasn't playing, so the bar stood at 0:00 of that one's length while the window's
+     * reel played on (S22, 591, #750).
+     */
+    private static void barLook(@Nullable ViewGroup pager, @Nullable Object reel, int looks) {
+        try {
+            if (pager == null || reel == null || !pager.isAttachedToWindow() || !on() || !fillsTheScreen(pager)) return;
+            View page = pageOf(reel, pager);
+            if (page == null || page.getTop() != pager.getPaddingTop()) return;
+            String id = window.videoId(reel);
+            if (id == null) return;
+            HookStatus.bound(FAMILY, BAR_HOOK);
+            if (ProgressBar.handsTo(id)) {
+                HookStatus.counted(FAMILY, BAR_BACK);
+                Logger.printDebug(() -> "Picture-in-picture: after the window closed, another reel had the progress bar, so it was handed to player "
+                        + System.identityHashCode(reel));
+            }
+            barLater(pager, reel, looks - 1);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, BAR_HOOK, failure);
         }
     }
 
@@ -715,6 +822,19 @@ public final class WindowNextReel {
     @Nullable
     private static Fit fit;
 
+    /** The players whose video was fitted to the window lately, the last one last (#750). Main thread only. */
+    private static final ArrayDeque<WeakReference<Object>> fitted = new ArrayDeque<>();
+
+    /** Keeps [player] for {@link #sizesAgain}, once. */
+    private static void keepsFitted(Object player) {
+        for (Iterator<WeakReference<Object>> each = fitted.iterator(); each.hasNext(); ) {
+            Object held = each.next().get();
+            if (held == null || held == player) each.remove();
+        }
+        fitted.addLast(new WeakReference<>(player));
+        while (fitted.size() > RECENT) fitted.removeFirst();
+    }
+
     /**
      * Keeps [player]'s video, just moved into the window's viewer, the size of the viewer's frame at
      * the reel's [shape]. Facebook's own move in sizes the video to the window, but a video handed to
@@ -738,6 +858,7 @@ public final class WindowNextReel {
         }
         Fit made = new Fit(look, floating, video, shape, pager);
         fit = made;
+        keepsFitted(player);
         video.addOnLayoutChangeListener(made);
         made.later(video);
     }
@@ -1436,6 +1557,17 @@ public final class WindowNextReel {
             BackgroundPlay.PlayerReader reader = BackgroundPlay.reader;
             reader.seek(player, 0);
             reader.play(player);
+        }
+
+        @Override
+        public boolean resize(Object player, int height, int width) {
+            return resizeVideo(player, height, width);
+        }
+
+        @Nullable
+        @Override
+        public String videoId(Object player) throws Exception {
+            return BackgroundPlay.reader.videoId(player);
         }
 
         @Nullable

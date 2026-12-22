@@ -20,6 +20,8 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
 
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -265,6 +267,25 @@ public class WindowNextReelTest {
         public Boolean loops(long endedAt) {
             return loops;
         }
+
+        final List<String> resizes = new ArrayList<>();
+        final Map<Object, String> ids = new IdentityHashMap<>();
+
+        /** As Facebook's: the video gets the page's size and stands in its middle. */
+        @Override
+        public boolean resize(Object player, int height, int width) {
+            resizes.add(name(player) + " " + width + "x" + height);
+            View video = running.videos.get(player);
+            video.setLayoutParams(new FrameLayout.LayoutParams(width, height));
+            video.setTranslationX(0f);
+            video.setTranslationY(0f);
+            return true;
+        }
+
+        @Override
+        public String videoId(Object player) {
+            return ids.get(player);
+        }
     }
 
     private final Map<Object, View> videos = new IdentityHashMap<>();
@@ -354,6 +375,8 @@ public class WindowNextReelTest {
         Settings.PICTURE_IN_PICTURE.resetToDefault();
         PictureInPicture.forget();
         NextReel.forget();
+        ProgressBar.handOverAgainForTests = null;
+        ProgressBar.forgetHandOversForTests();
         HookStatus.clear();
         running = null;
     }
@@ -1201,6 +1224,7 @@ public class WindowNextReelTest {
         assertEquals("the window's reel isn't at the top", 0, pages.get(1).getTop());
         assertEquals(List.of(page - page * 6 / 10), pager.scrolls);
         assertTrue(statusLine(), counted(WindowNextReel.LINED_UP));
+        assertEquals("a video the window never fitted was sized", List.of(), facebook.resizes);
 
         // From then on the viewer is the user's.
         pager.scrollBy(0, page / 3);
@@ -1208,6 +1232,181 @@ public class WindowNextReelTest {
         idle(WindowNextReel.LINE_UP_MS);
         frame();
         assertEquals("the viewer was pulled back from a swipe", 2, pager.scrolls.size());
+    }
+
+    /** [player]'s reel goes on to one named [name] on page [to], fitted, and its page then binds as one [small] high. */
+    private Object goesOnTo(Object player, String name, int to, int small) {
+        PictureInPicture.playerEnded(player);
+        idle(0);
+        Object next = player(name, to);
+        NextReel.bound(next, REELS, null);
+        idle(0);
+        View video = videos.get(next);
+        assertSame("the window didn't go on to " + name, windowViewer, video.getParent());
+        layOut();
+        idle(0);
+        layOut();
+        // Facebook sizes the video for the page as it stands behind the window.
+        video.setLayoutParams(new FrameLayout.LayoutParams(WIDTH, small));
+        video.setTranslationY(-small);
+        layOut();
+        idle(0);
+        layOut();
+        assertEquals("the video isn't fitted to the window", 334, video.getWidth());
+        PictureInPicture.armed(screen, next, null);
+        idle(0);
+        return next;
+    }
+
+    /** The window opening back up into the app, the pages still the window's height. */
+    private void opensBackUp() {
+        pager.pagesOf(page / 5);
+        screen.inWindow = false;
+        PictureInPicture.shownAgain((View) pager.getParent(), View.VISIBLE);
+        facebook.close(screen);
+        ((View) pager.getParent()).setVisibility(View.VISIBLE);
+        idle(50);
+        layOut();
+        idle(0);
+        frame();
+    }
+
+    /**
+     * #750, S22 591 2026-12-22: the reel after next came up on a page 436 high behind the window, so
+     * Facebook gave its video 1080x1920 and moved it 742 px up. Back in the app the page grew to 2241
+     * and the video stayed there, the lower half of the screen black, until a swipe away and back.
+     * Facebook sizes it for the full page once that fills the screen, and the reel before it too,
+     * which a swipe back shows without binding its page again.
+     */
+    @Test
+    public void theReelsThatWereInTheWindowAreSizedForTheirFullPagesOnceItCloses() {
+        facebook.shapeRead = 0.5625;
+        windowViewer.setLayoutParams(new FrameLayout.LayoutParams(334, 593));
+        layOut();
+        Object second = goesOnTo(first, "second", 1, page / 5);
+        Object third = goesOnTo(second, "third", 2, page / 5);
+        opensBackUp();
+        assertSame(homes.get(videos.get(third)), videos.get(third).getParent());
+        assertEquals("a video was sized before its page filled the screen", List.of(), facebook.resizes);
+
+        pager.pagesOf(page);
+        frame();
+        assertEquals("the reels weren't sized for their full pages",
+                List.of("second " + WIDTH + "x" + page, "third " + WIDTH + "x" + page), facebook.resizes);
+        layOut();
+        idle(0);
+        layOut();
+        for (Object reel : List.of(second, third)) {
+            View video = videos.get(reel);
+            assertEquals("the video kept the small page's height", page, video.getHeight());
+            assertEquals("the video kept the small page's place", 0f, video.getTranslationY(), 0f);
+        }
+
+        // Once: from then on the page is Facebook's.
+        frame();
+        idle(WindowNextReel.LINE_UP_MS);
+        frame();
+        assertEquals(2, facebook.resizes.size());
+    }
+
+    /** Facebook's registry for the bar at the bottom of the viewer: which reel each call handed it to. */
+    private static final class Bar implements ProgressBar.HandOverAgain {
+        final Object registry = new Object();
+        final LinearLayout label;
+        final SeekBar bar;
+        final List<Object> again = new ArrayList<>();
+        String held;
+
+        Bar(Context context) {
+            label = new LinearLayout(context);
+            bar = new SeekBar(context);
+            FrameLayout both = new FrameLayout(context);
+            both.addView(label);
+            both.addView(bar);
+        }
+
+        /** Facebook asking for the bar for the reel with [id], as its page shows. */
+        void asks(String id) {
+            ProgressBar.asksHandOver(registry, this, this, id, this, this, this, 1, 0);
+            ProgressBar.handsOver(label, bar, held, id);
+            if (!id.equals(held)) ProgressBar.mounts(label, null);
+            held = id;
+            ProgressBar.leftOnLastReel();
+        }
+
+        @Override
+        public Object swapBarInfo(Object scrubber, Object info) {
+            return null;
+        }
+
+        @Override
+        public void handOver(Object registry, Object context, Object session, Object reel, Object host, Object surface,
+                             Object origin, Integer key, int index) {
+            again.add(reel);
+            asks((String) reel);
+        }
+    }
+
+    /**
+     * #750, S22 591 2026-12-22: as the window closed, three pages its height showed at once and each
+     * asked for the progress bar. The reel after the window's asked last and kept it: 0:00 of 0:31,
+     * standing still, over a reel of 3:46 that played on.
+     */
+    @Test
+    public void theProgressBarGoesToTheWindowsReelOnceItsPageFillsTheScreen() {
+        Bar bar = new Bar(screen);
+        ProgressBar.handOverAgainForTests = bar;
+        facebook.ids.put(first, "windows");
+        closesOverTwoReels(true);
+        bar.asks("windows");
+        bar.asks("before");
+        bar.asks("after");
+        pager.pagesOf(page);
+        frame();
+        assertEquals("the bar moved while Facebook was still handing it on", List.of(), bar.again);
+        idle(WindowNextReel.BAR_LOOK_MS);
+        assertEquals("the bar stayed with another reel", "windows", bar.held);
+        assertEquals(List.of("windows"), bar.again);
+        assertTrue(statusLine(), counted(WindowNextReel.BAR_BACK));
+
+        // Facebook hands it on once more, late.
+        bar.asks("after");
+        idle(WindowNextReel.BAR_LOOK_MS);
+        assertEquals("windows", bar.held);
+        idle(WindowNextReel.LINE_UP_MS);
+        assertEquals("the bar was handed over with the right reel holding it", 2, bar.again.size());
+    }
+
+    @Test
+    public void theProgressBarIsLeftWithTheReelSwipedToAfterTheWindowClosed() {
+        Bar bar = new Bar(screen);
+        ProgressBar.handOverAgainForTests = bar;
+        facebook.ids.put(first, "windows");
+        closesOverTwoReels(true);
+        bar.asks("windows");
+        pager.pagesOf(page);
+        frame();
+        pager.scrollBy(0, page);
+        bar.asks("after");
+        idle(WindowNextReel.LINE_UP_MS);
+        assertEquals("the bar was taken from the reel swiped to", "after", bar.held);
+        assertEquals(List.of(), bar.again);
+    }
+
+    @Test
+    public void aHandOverIsKeptOnlyForAMomentAndOnlyWithTheSwitchOn() {
+        Bar bar = new Bar(screen);
+        ProgressBar.handOverAgainForTests = bar;
+        bar.asks("one");
+        bar.asks("two");
+        idle(ProgressBar.ASKED_KEPT_MS);
+        assertFalse("a hand-over was kept for good, its screen with it", ProgressBar.handsTo("one"));
+
+        Settings.NEXT_REEL_IN_WINDOW.save(false);
+        bar.asks("one");
+        bar.asks("two");
+        assertFalse("a hand-over was kept with the switch off", ProgressBar.handsTo("one"));
+        assertEquals(List.of(), bar.again);
     }
 
     @Test

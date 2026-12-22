@@ -165,6 +165,11 @@ internal const val OPEN_VIEWER_HELPER = "hushOpenViewer"
 /** The extension's stub the patch fills with a write of ReelsPipUtil's armed player, through [VIEWER_PLAYER_HELPER] (#626). */
 internal const val VIEWER_PLAYER_STUB = "viewerPlayer"
 internal const val VIEWER_PLAYER_HELPER = "hushViewerPlayer"
+/** The extension's stub the patch fills with the player's own sizing of its video (#750). */
+internal const val RESIZE_VIDEO_STUB = "resizeVideo"
+
+/** The trace name of the one method that sizes a player's video and moves it to its page's middle, a kept literal. */
+internal const val VIDEO_SIZER = "VideoResizeUtils.updateSizeAndTranslation"
 
 internal const val VIEWER_ID = "$PICTURE_IN_PICTURE->viewerId(${ACTIVITY}I)I"
 
@@ -392,6 +397,12 @@ val pictureInPicturePatch = patch(
             fillViewerPlayer(findArmedPlayerField(arming, player.play.definingClass))
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so a reel in the window can't go on to the next one.")
+        }
+        // The window's reels sized for their full page once it closes (#750); without it one keeps the size of a page behind the window till a swipe.
+        try {
+            fillVideoResize(findVideoResize(player.play.definingClass))
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a reel back from the window may show at the top of the screen until you swipe.")
         }
         // A page started while a reel floats gets a task of its own (#126); the window works without it.
         try {
@@ -1724,8 +1735,58 @@ internal fun fillViewerPlayer(field: FieldReference) {
     )
 }
 
+/**
+ * The ways [player] has its video sized for a page of a given height and width (589 `LX/05n2;->A1p`,
+ * 591 `LX/05Eq;->A21`): its public methods of two Integers handing the player, its video's holder and
+ * both as ints to a static step that calls one of [sizers]. [resolve] finds the step. Changes nothing.
+ */
+internal fun videoResizes(player: ClassDef, sizers: Set<String>, resolve: (MethodReference) -> Method?): List<Method> =
+    player.methods.filter { method ->
+        AccessFlags.PUBLIC.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.returnType == "V" && method.shape() == listOf(INTEGER_TYPE, INTEGER_TYPE) &&
+            method.calls().any { step ->
+                val takes = step.parameterList()
+                step.returnType == "V" && takes.size == 4 && takes[0] == player.type && takes.drop(2) == listOf("I", "I") &&
+                    resolve(step)?.calls().orEmpty().any { it.toString() in sizers }
+            }
+    }
+
+/** The [player]'s one sizing of its video, as [videoResizes] finds it. Changes nothing. */
+internal fun findVideoResize(player: String): Method {
+    val sizers = classDefByStrings(VIDEO_SIZER, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+        .flatMap { it.methods }.filter { holdsString(it, VIDEO_SIZER) }.map { it.toString() }.toSet()
+    val owner = classDefBy(player)
+    if (!AccessFlags.PUBLIC.isSet(owner.accessFlags)) refuse("$player isn't public, so the extension can't have it size its video")
+    val resizes = videoResizes(owner, sizers, ::flagHelper)
+    return resizes.singleOrNull()
+        ?: refuse("expected $player to have one sizing of its video through \"$VIDEO_SIZER\", found ${resizes.map { it.name }}")
+}
+
+/**
+ * Fills the extension's [RESIZE_VIDEO_STUB] with a call of [resize] on the player it's handed, true
+ * once it ran. Facebook sizes a reel's video as its page binds and never again, and a page bound
+ * behind the window is the window's height (#750).
+ */
+internal fun fillVideoResize(resize: Method) {
+    val stub = mutableClassDefBy(WINDOW_NEXT_REEL).methods.singleOrNull {
+        it.name == RESIZE_VIDEO_STUB && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
+            it.shape() == listOf(OBJECT_TYPE, INTEGER_TYPE, INTEGER_TYPE)
+    } ?: refuse("$WINDOW_NEXT_REEL has no static boolean $RESIZE_VIDEO_STUB(Object, Integer, Integer)")
+    // The answer goes back in p0, which the stub has handed over by then.
+    stub.addInstructions(
+        0,
+        """
+            check-cast p0, ${resize.definingClass}
+            invoke-virtual { p0, p1, p2 }, ${resize.definingClass}->${resize.name}($INTEGER_TYPE$INTEGER_TYPE)V
+            const/4 p0, 0x1
+            return p0
+        """,
+    )
+}
+
 private const val STRING_TYPE = "Ljava/lang/String;"
 private const val OBJECT_TYPE = "Ljava/lang/Object;"
+private const val INTEGER_TYPE = "Ljava/lang/Integer;"
 
 private const val ANDROID_CONTEXT = "Landroid/content/Context;"
 private const val ANDROID_INTENT = "Landroid/content/Intent;"
