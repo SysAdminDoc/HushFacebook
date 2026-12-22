@@ -650,12 +650,12 @@ val materialYouThemePatch = patch(
  * read 2026-11-18 by eight renders (arm64 `LX/08oV;->render`, `LX/0R9e;->render`, `LX/0RKt;->A1B`
  * and five more) and the footer's `LX/082r;->A00` (v7's is `LX/082u;->A00`), each through a static
  * helper (`LX/01BP;->A0z`) that casts the config and asks it. It's the one config whose string seven
- * `Color.parseColor` calls parse. 590, the declared target, has it at the id below, the same on both
- * ABIs, read 2026-12-12 by nine methods that each parse its string: eight renders (arm64
- * `LX/08qL;->render`, `LX/0LpM;->render`, `LX/0Lt3;->A16` and five more) and the footer's
- * `LX/08Sn;->A00(FbUserSession, LX/01dS, Z)I`.
+ * `Color.parseColor` calls parse. 590 had it at `0x1030706000203a1`, read by nine methods. 591, the
+ * declared target, has it at the id below, the same on both ABIs, read 2026-12-21: the renders that parse its
+ * string (arm64 `LX/0Oqq;->render`, `LX/0PHQ;->render`, `LX/0UzI;->A17` and more) and the footer's
+ * `LX/08Rm;->A00(FbUserSession, LX/01To, Z)I`.
  */
-internal const val LINK_BOX_COLOUR_CONFIG = 0x1030706000203a1L
+internal const val LINK_BOX_COLOUR_CONFIG = 0x1030701000203a0L
 
 /**
  * 589's id for [LINK_BOX_COLOUR_CONFIG], read 2026-12-02 by nine methods again on arm64: eight
