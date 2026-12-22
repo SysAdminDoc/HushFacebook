@@ -45,7 +45,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  *
  * The Meta AI modules among the results. Every page of results is one object built by a
  * constructor that takes a header, the page's modules, two more lists, four strings and two flags
- * (one flag on 590).
+ * (one flag on 590, five strings and one flag on 591).
  * A module is built from a result edge, and it reads its role, a constant of Facebook's
  * GraphQLGraphSearchResultRole enum, from the edge's result_role field (key "result_role".hashCode())
  * or from its node's module_role. The enum is the class loaded where Facebook logs "Failed to parse
@@ -233,7 +233,7 @@ internal fun roleEnumType(parser: Method): String? =
 
 /**
  * Whether [classDef] is an enum whose static initializer builds every one of [HIDDEN_ROLES]: the
- * result role enum on a build that logs [ROLE_PARSE_FAILURE] nowhere. 590.1.0.55.111 (arm64
+ * result role enum on a build that logs [ROLE_PARSE_FAILURE] nowhere. 590 (arm64
  * `LX/0GRR;`, read 2026-12-12) dropped the log, and its role enum is the one enum naming them.
  */
 internal fun isResultRoleEnum(classDef: ClassDef): Boolean =
@@ -258,17 +258,20 @@ internal fun roleAccessors(module: ClassDef, role: String): List<Method> = modul
 
 /**
  * The page constructor's arguments after the header: the modules, two more lists, four strings and
- * two flags. 590.1.0.55.111 (arm64 `LX/0E0A;`, read 2026-12-12) keeps one flag, so [PAGE_TAIL]
- * without its last flag is the page's shape too. The modules and the name stay where they were.
+ * two flags. 590 (arm64 `LX/0E0A;`, read 2026-12-12) keeps one flag, and 591 (arm64 `LX/0EXU;`,
+ * read 2026-12-21) takes a fifth string in front of its one flag. The modules and the name stay
+ * where they were in all three.
  */
-private val PAGE_TAIL = listOf(IMMUTABLE_LIST, IMMUTABLE_LIST, IMMUTABLE_LIST, STRING, STRING, STRING, STRING, "Z", "Z")
+private val PAGE_TAILS = listOf(4 to 2, 4 to 1, 5 to 1).map { (strings, flags) ->
+    List(3) { IMMUTABLE_LIST } + List(strings) { STRING } + List(flags) { "Z" }
+}
 
-/** Whether [constructor] is a results page's constructor: a header object, then [PAGE_TAIL] with one flag or two. */
+/** Whether [constructor] is a results page's constructor: a header object, then one of [PAGE_TAILS]. */
 internal fun isPageConstructor(constructor: MethodReference): Boolean {
     val parameters = constructor.parameters()
     val tail = parameters.drop(1)
     return constructor.name == "<init>" && constructor.returnType == "V" && parameters.firstOrNull()?.startsWith("L") == true &&
-        (tail == PAGE_TAIL || tail == PAGE_TAIL.dropLast(1))
+        tail in PAGE_TAILS
 }
 
 /**

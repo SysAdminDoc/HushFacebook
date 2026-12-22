@@ -34,8 +34,9 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * logging on, had no line from any of those rows.
  *
  * The read is found by its shape, not its id, which moves between builds: a static (Object, long)
- * boolean whose result is tested at once, and whose untaken side reaches ImmutableList.of(Object)
- * before any branch. The constructor's two other reads store their answer first. The hook hands
+ * boolean, or 591's own (long) call on the settings (LX/0Bjt), whose result is tested at once, and
+ * whose untaken side reaches ImmutableList.of(Object) before any branch. The constructor's two
+ * other reads store their answer first. The hook hands
  * the answer to the extension right after it's read, before the test, in the same register.
  */
 
@@ -51,6 +52,19 @@ internal const val ONE_ITEM_LIST = "Lcom/google/common/collect/ImmutableList;->o
 internal const val PRE_SEARCH_PAGE = "$EXTENSION_PACKAGE/search/PreSearchSections;->serverPage(Z)Z"
 
 private val ENDS = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT, Opcode.THROW)
+
+private const val MOBILE_CONFIG = "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;"
+
+/** Whether [instruction] asks a MobileConfig boolean: a static (Object, long) read, or the settings' own (long) one. */
+private fun readsFlag(instruction: Instruction): Boolean {
+    val call = instruction.method()?.takeIf { it.returnType == "Z" } ?: return false
+    val parameters = call.parameterTypes.map { it.toString() }
+    return when (instruction.opcode) {
+        Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE -> parameters == listOf("Ljava/lang/Object;", "J")
+        Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE -> call.definingClass == MOBILE_CONFIG && parameters == listOf("J")
+        else -> false
+    }
+}
 
 private fun MethodReference.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
@@ -77,11 +91,7 @@ internal fun preSearchPageSite(supplier: ClassDef): PreSearchPageSite? {
     } ?: return null
     val code = init.implementation?.instructions?.toList() ?: return null
     return code.indices.mapNotNull { at ->
-        if (code[at].opcode != Opcode.INVOKE_STATIC && code[at].opcode != Opcode.INVOKE_STATIC_RANGE) return@mapNotNull null
-        val call = code[at].method() ?: return@mapNotNull null
-        if (call.returnType != "Z" || call.parameterTypes.map { it.toString() } != listOf("Ljava/lang/Object;", "J")) {
-            return@mapNotNull null
-        }
+        if (!readsFlag(code[at])) return@mapNotNull null
         val result = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction
             ?: return@mapNotNull null
         val test = code.getOrNull(at + 2)?.takeIf { it.opcode == Opcode.IF_EQZ } as? OneRegisterInstruction
