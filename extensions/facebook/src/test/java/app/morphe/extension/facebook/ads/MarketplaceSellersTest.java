@@ -18,8 +18,10 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.List;
 
 import app.morphe.extension.facebook.settings.Settings;
@@ -106,6 +108,17 @@ public class MarketplaceSellersTest {
         return "{\"node\":{\"__typename\":\"MarketplaceFeedListingStoryObject\",\"story_key\":\"" + id + "\",\"listing\":{"
                 + "\"__typename\":\"GroupCommerceProductItem\",\"id\":\"" + id
                 + "\",\"marketplace_listing_seller\":{\"__typename\":\"User\",\"id\":\"" + seller + "\"}}},\"cursor\":\"c" + id + "\"}";
+    }
+
+    /** A search result that names its seller only inside what it's reported by. */
+    private static String reported(int id, String reportable) {
+        return "{\"node\":{\"__typename\":\"MarketplaceFeedListingStoryObject\",\"story_key\":\"" + id
+                + "\",\"reportable_id\":\"" + reportable + "\",\"listing\":{\"__typename\":\"GroupCommerceProductItem\",\"id\":\""
+                + id + "\"}},\"cursor\":\"c" + id + "\"}";
+    }
+
+    private static String coded(String id) {
+        return Base64.getEncoder().encodeToString(id.getBytes(StandardCharsets.ISO_8859_1));
     }
 
     private static String search(String... edges) {
@@ -202,6 +215,25 @@ public class MarketplaceSellersTest {
 
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         assertSame(answer, MarketplaceAdFilterForTests.responseWhole(HEAD, answer));
+    }
+
+    /** Some search answers name a seller only in the coded id a result is reported by. */
+    @Test
+    public void aPickedSellerIsFoundInTheIdAResultIsReportedBy() {
+        MarketplaceAdFilterForTests.responseWhole(PAGE, page(seller("555", "Pat Lee")));
+        assertEquals(MarketplaceSellers.Saved.SAVED, MarketplaceSellers.hide(Arrays.asList(pick(0))));
+        String kept = reported(1, coded("S:_I666:VK:9"));
+        for (String theirs : new String[]{coded("S:_I555:VK:9"), coded("S:_I555:VK:9").replace("=", ""), coded("555"),
+                coded("S:_I9:VK:555"), coded("" + (char) 0xFB + (char) 0xFF + ":555:").replace('+', '-').replace('/', '_'),
+                coded("" + (char) 0xFB + (char) 0xFF + ":555:").replace("/", "\\/")}) {
+            assertEquals(theirs, search(kept), MarketplaceAdFilterForTests.responseWhole(HEAD,
+                    search(kept, reported(2, theirs))));
+        }
+        // A longer number that holds theirs, their number uncoded, and what isn't base64 at all.
+        for (String other : new String[]{coded("S:_I5551:VK:9"), coded("S:_I1555:VK:9"), "555", "S:_I555:VK:9", ""}) {
+            String answer = search(kept, reported(2, other));
+            assertSame(other, answer, MarketplaceAdFilterForTests.responseWhole(HEAD, answer));
+        }
     }
 
     /** Neither the log nor a report says who sells or who was picked. */

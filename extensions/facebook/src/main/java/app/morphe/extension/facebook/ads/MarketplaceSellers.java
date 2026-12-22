@@ -6,7 +6,9 @@ package app.morphe.extension.facebook.ads;
 
 import androidx.annotation.Nullable;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -30,6 +32,8 @@ public final class MarketplaceSellers {
     static final String SIGNALS = "csr_signals";
     static final String SELLER_ID = "seller_id";
     static final String NAME = "name";
+    /** What a search result is reported by, in base64, with its seller's number in it. */
+    static final String REPORTABLE_ID = "reportable_id";
 
     /** The most sellers remembered from opened listings, the oldest leaving first. */
     static final int MAX_SEEN = 20;
@@ -177,8 +181,9 @@ public final class MarketplaceSellers {
 
     /**
      * Whether [result], an edge, its node or a bare listing, is by one of [sellers]. A tile of the
-     * home feed names its seller in {@link #SIGNALS}, a search result in {@link #SELLER}. Found
-     * through objects only, so an edge that holds other listings is never judged by theirs.
+     * home feed names its seller in {@link #SIGNALS}, a search result in {@link #SELLER}, or on
+     * some answers only inside {@link #REPORTABLE_ID}. Found through objects only, so an edge that
+     * holds other listings is never judged by theirs.
      */
     static boolean by(Set<String> sellers, String s, MarketplaceSearchAds.Value result) {
         return by(sellers, s, result, 0);
@@ -190,8 +195,29 @@ public final class MarketplaceSellers {
         if (signalled != null && sellers.contains(signalled)) return true;
         String named = string(s, value.member(s, SELLER), MarketplaceListingAge.ID);
         if (named != null && sellers.contains(named)) return true;
+        if (reports(sellers, string(s, value, REPORTABLE_ID))) return true;
         for (MarketplaceSearchAds.Value child : value.items) {
             if (by(sellers, s, child, depth + 1)) return true;
+        }
+        return false;
+    }
+
+    /** Whether one of [sellers] is a whole number inside [reportable], a base64 id as JSON writes it. */
+    private static boolean reports(Set<String> sellers, @Nullable String reportable) {
+        if (reportable == null) return false;
+        byte[] bytes;
+        try {
+            bytes = Base64.getDecoder().decode(MarketplaceSearchSyntax.Json.unescape(reportable, 0, reportable.length())
+                    .replace('-', '+').replace('_', '/'));
+        } catch (IllegalArgumentException notBase64) {
+            return false;
+        }
+        String id = new String(bytes, StandardCharsets.ISO_8859_1);
+        for (int from = 0; from < id.length(); from++) {
+            int to = from;
+            while (to < id.length() && id.charAt(to) >= '0' && id.charAt(to) <= '9') to++;
+            if (to > from && sellers.contains(id.substring(from, to))) return true;
+            from = to;
         }
         return false;
     }
