@@ -83,7 +83,9 @@ internal class ReactorRowState(
  * The reaction row's state store among [methods]: right after a read of [FRIENDING_CHANNEL] off a
  * field of the row props (a class [classOf] shows holding a ViewPermalinkParams), the one static
  * call that takes the friending location, or a value made from it, and whose result goes straight
- * into a field of its own type. Refuses unless there's exactly one.
+ * into a field of its own type. 591 (LX/0Rpe;->A1E) has that call inlined: the button's own init
+ * takes the location, and the next instruction stores the button. Refuses unless there's exactly
+ * one.
  */
 internal fun reactorRowState(methods: List<Method>, classOf: (String) -> ClassDef?): ReactorRowState {
     val found = mutableListOf<ReactorRowState>()
@@ -97,24 +99,39 @@ internal fun reactorRowState(methods: List<Method>, classOf: (String) -> ClassDe
             val props = classOf(location.definingClass) ?: continue
             if (props.fields.none { it.type == PERMALINK_PARAMS }) continue
             val takers = callsTaking(code, at)
-            val stores = (at + 1 until code.size - 2).filter { call ->
-                val target = code[call].callTarget() ?: return@filter false
-                if (call !in takers || !target.returnType.startsWith("L")) return@filter false
-                val result = code[call + 1]
-                val store = code[call + 2]
-                result.opcode == Opcode.MOVE_RESULT_OBJECT && store.opcode == Opcode.IPUT_OBJECT &&
-                    (store as TwoRegisterInstruction).registerA == (result as OneRegisterInstruction).registerA &&
-                    ((store as ReferenceInstruction).reference as FieldReference).type == target.returnType
-            }
-            val call = stores.singleOrNull() ?: continue
-            val register = (code[call + 1] as OneRegisterInstruction).registerA
+            val store = (at + 1 until code.size).filter { it in takers }.mapNotNull { buttonStore(code, it) }.singleOrNull() ?: continue
+            val register = (code[store] as TwoRegisterInstruction).registerA
             if (register > 255) refuse("the friending button sits in v$register")
-            found += ReactorRowState(method, call + 2, register, code[call].callTarget()!!.returnType, location.definingClass)
+            val button = ((code[store] as ReferenceInstruction).reference as FieldReference).type
+            found += ReactorRowState(method, store, register, button, location.definingClass)
         }
     }
     // Two reads of the location in one method can lead to the same store.
     val stores = found.distinctBy { it.method.descriptor() to it.storeAt }
     return stores.singleOrNull() ?: refuse("expected one reaction row state, found ${stores.size}")
+}
+
+/**
+ * The index of the field write storing what the call at [call] made: a static call's result, moved
+ * out and stored, or the object an init just built, stored right behind it. Null when the call
+ * makes nothing that goes straight into a field of its own type.
+ */
+private fun buttonStore(code: List<Instruction>, call: Int): Int? {
+    val target = (code[call] as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    val (made, register, at) = when (code[call].opcode) {
+        Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE -> {
+            val result = code.getOrNull(call + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
+            Triple(target.returnType, (result as OneRegisterInstruction).registerA, call + 2)
+        }
+        Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE -> {
+            if (target.name != "<init>") return null
+            Triple(target.definingClass, invokeRegisters(code[call]).first(), call + 1)
+        }
+        else -> return null
+    }
+    val store = code.getOrNull(at)?.takeIf { it.opcode == Opcode.IPUT_OBJECT } ?: return null
+    val field = (store as ReferenceInstruction).reference as FieldReference
+    return at.takeIf { made.startsWith("L") && field.type == made && (store as TwoRegisterInstruction).registerA == register }
 }
 
 /**
@@ -153,13 +170,6 @@ private fun callsTaking(code: List<Instruction>, read: Int): Set<Int> {
 
 private fun Instruction.fieldRead(): FieldReference? =
     if (opcode == Opcode.IGET_OBJECT) (this as ReferenceInstruction).reference as? FieldReference else null
-
-private fun Instruction.callTarget(): MethodReference? =
-    if (opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE) {
-        (this as ReferenceInstruction).reference as? MethodReference
-    } else {
-        null
-    }
 
 /**
  * The reaction row's own button bind among [candidates]: the mounted component holding the row

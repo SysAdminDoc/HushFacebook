@@ -56,12 +56,14 @@ internal fun flyoutContextField(params: ClassDef): Field? =
 
 /**
  * The launcher: an instance method taking a Context, the sheet's host and [POPOVER_PARAMS],
- * returning a [POPOVER_FRAGMENT] it gets from one of the fragment's own static methods.
+ * returning a [POPOVER_FRAGMENT] it gets from one of the fragment's own static methods. 591's
+ * (arm64 `LX/0Cys;->A00`) takes one more object behind the params.
  */
 internal fun isPopoverLauncher(method: Method): Boolean {
     if (AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != POPOVER_FRAGMENT) return false
     val types = parameterTypeNames(method)
-    if (types.size != 3 || types[0] != CONTEXT || types[2] != POPOVER_PARAMS) return false
+    if (types.size !in 3..4 || types[0] != CONTEXT || types[2] != POPOVER_PARAMS) return false
+    if (types.size == 4 && !types[3].startsWith("L")) return false
     return method.implementation?.instructions?.any { instruction ->
         (instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) &&
             ((instruction as ReferenceInstruction).reference as MethodReference).let {

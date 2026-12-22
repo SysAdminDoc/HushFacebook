@@ -73,7 +73,7 @@ internal const val HELD_LEFT_EMPTY = "$EXTENSION_PACKAGE/comments/HeldComment;->
 
 private const val LINKED_HASH_MAP = "Ljava/util/LinkedHashMap;"
 private const val GRAPHQL_FEEDBACK = "Lcom/facebook/graphql/model/GraphQLFeedback;"
-private const val WRAPPER_INIT = "(Ljava/util/List;Lkotlin/jvm/functions/Function1;)V"
+private val WRAPPED = listOf("Ljava/util/List;", "Lkotlin/jvm/functions/Function1;")
 
 /** The option kinds' enum: an enum among [holders] that also loads [OPTION_FIND_SUPPORT]. */
 internal fun optionKinds(holders: List<ClassDef>): Set<String> =
@@ -155,8 +155,9 @@ internal fun emptyGlimpse(handler: Method): EmptyGlimpse? {
 
 /**
  * The reactions' wrapper in [handler]: the one type newed there with a `(List, Function1)` init
- * that a static call in the handler also takes. [init] is the index of its init, and [register]
- * where the wrapper sits.
+ * that a static call in the handler also takes. 591's init (LX/0VM4) takes one object in front of
+ * the two, looked up by the post's reaction set and null without one. [init] is the index of its
+ * init, and [register] where the wrapper sits.
  */
 internal class ReactionWrapper(val type: String, val init: Int, val register: Int)
 
@@ -166,7 +167,8 @@ internal fun reactionWrapper(handler: Method): ReactionWrapper? {
     val found = code.indices.mapNotNull { at ->
         val init = code[at].methodCall() ?: return@mapNotNull null
         if (code[at].opcode != Opcode.INVOKE_DIRECT || init.name != "<init>" || init.definingClass !in taken) return@mapNotNull null
-        if ("(${init.parameterTypes.joinToString("")})${init.returnType}" != WRAPPER_INIT) return@mapNotNull null
+        val takes = init.parameterTypes.map(CharSequence::toString)
+        if (takes.takeLast(2) != WRAPPED || takes.size > 3 || !takes.first().startsWith("L")) return@mapNotNull null
         val register = (code[at] as FiveRegisterInstruction).registerC
         val made = code.getOrNull(at - 1)
         if (made?.opcode != Opcode.NEW_INSTANCE || (made as OneRegisterInstruction).registerA != register ||
