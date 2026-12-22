@@ -23,6 +23,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.namedRegisters
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -30,7 +31,9 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.util.MethodUtil
 
 internal const val PATCH = "Default group order"
@@ -42,6 +45,7 @@ internal const val GROUP_ORDER_CLASS = "$EXTENSION_PACKAGE/feed/DefaultGroupOrde
 internal const val READS_THE_ORDER = "get_last_set_sort_option_pref_key_is_null"
 
 private const val STRING = "Ljava/lang/String;"
+private const val ENUM = "Ljava/lang/Enum;"
 
 /**
  * Default group order (D#763).
@@ -88,13 +92,36 @@ private fun parametersOf(method: MethodReference) = method.parameterTypes.map { 
 private fun smali(method: MethodReference) =
     "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
 
+/**
+ * How a name becomes the order: [call], which answers the enum itself, or, with a [fallback], the
+ * app's shared name lookup, which takes the constant to answer for a name it doesn't know and
+ * answers a plain Enum (589's Android 9 build: LX/04sE's A0T, handed LX/0EcC's A0C).
+ */
+internal class NameToOrder(val call: MethodReference, val fallback: FieldReference?)
+
 /** The call in [method] that turns a name into the type [method] answers, or null when it isn't one single call. */
-internal fun nameToOrder(method: Method): MethodReference? = method.code()
-    .filter { it.opcode in STATIC_CALLS }
-    .mapNotNull { it.call }
-    .filter { it.returnType == method.returnType && parametersOf(it) == listOf(STRING) }
-    .distinctBy(::smali)
-    .singleOrNull()
+internal fun nameToOrder(method: Method): NameToOrder? {
+    val code = method.code()
+    val calls = code.indices.filter { code[it].opcode in STATIC_CALLS }
+    val own = calls.mapNotNull { code[it].call }
+        .filter { it.returnType == method.returnType && parametersOf(it) == listOf(STRING) }.distinctBy(::smali)
+    if (own.isNotEmpty()) return own.singleOrNull()?.let { NameToOrder(it, null) }
+    return calls.mapNotNull { at ->
+        val call = code[at].call?.takeIf { it.returnType == ENUM && parametersOf(it) == listOf(STRING, ENUM) }
+            ?: return@mapNotNull null
+        // The constant goes in right before, and the answer is cast to the order right after.
+        val load = code.getOrNull(at - 1)?.takeIf { it.opcode == Opcode.SGET_OBJECT } ?: return@mapNotNull null
+        val constant = ((load as ReferenceInstruction).reference as FieldReference)
+            .takeIf { it.type == method.returnType && it.definingClass == method.returnType } ?: return@mapNotNull null
+        val cast = code.getOrNull(at + 2)?.takeIf { it.opcode == Opcode.CHECK_CAST } ?: return@mapNotNull null
+        val answer = code[at + 1].takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: return@mapNotNull null
+        NameToOrder(call, constant).takeIf {
+            code[at].namedRegisters().lastOrNull() == (load as OneRegisterInstruction).registerA &&
+                (cast as OneRegisterInstruction).registerA == (answer as OneRegisterInstruction).registerA &&
+                ((cast as ReferenceInstruction).reference as TypeReference).type == method.returnType
+        }
+    }.singleOrNull()
+}
 
 /** Whether [method] has the shape of the reader: a group's id in, the order's enum out, made from its saved name. */
 internal fun readsAnOrder(method: Method): Boolean =
@@ -166,7 +193,7 @@ private fun MutableMethod.askWhetherToRemember() {
 }
 
 /** Every answer goes past the extension. The name it gives back becomes the order through [toOrder]. */
-private fun MutableMethod.giveTheChosenOrder(toOrder: MethodReference) {
+private fun MutableMethod.giveTheChosenOrder(toOrder: NameToOrder) {
     val answers = implementation!!.instructions.withIndex()
         .filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }
     if (answers.isEmpty()) throw PatchException("$PATCH: $definingClass->$name answers nothing")
@@ -180,10 +207,23 @@ private fun MutableMethod.giveTheChosenOrder(toOrder: MethodReference) {
                 invoke-static/range { v$order .. v$order }, $GROUP_ORDER_CLASS->orderFor(Ljava/lang/Object;)$STRING
                 move-result-object v$name
                 if-eqz v$name, :kept
-                invoke-static { v$name }, ${smali(toOrder)}
-                move-result-object v$order
+                ${orderSmali(toOrder, returnType, name, order)}
             """,
             ExternalLabel("kept", getInstruction(at)),
         )
     }
+}
+
+/** Smali turning the name in [name] into an [orderType] in [order] the way the reader does. */
+private fun orderSmali(toOrder: NameToOrder, orderType: String, name: Int, order: Int): String {
+    val fallback = toOrder.fallback ?: return """
+        invoke-static { v$name }, ${smali(toOrder.call)}
+        move-result-object v$order
+    """
+    return """
+        sget-object v$order, ${fallback.definingClass}->${fallback.name}:${fallback.type}
+        invoke-static { v$name, v$order }, ${smali(toOrder.call)}
+        move-result-object v$order
+        check-cast v$order, $orderType
+    """
 }

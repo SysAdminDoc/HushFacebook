@@ -113,17 +113,26 @@ class DefaultGroupOrderFixtureTest {
         val code = after.body()
         val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
         assertEquals("$name: the reader's answers", answers, returns.size)
-        val toOrder = nameToOrder(reader).toString()
+        val toOrder = nameToOrder(reader)!!
+        // The shared lookup takes the constant for an unknown name first and has its answer cast.
+        val cast = if (toOrder.fallback == null) 0 else 1
         val jumps = jumps(after)
         for (at in returns) {
-            assertEquals("$name: the extension is asked", "$GROUP_ORDER_CLASS->orderFor(Ljava/lang/Object;)Ljava/lang/String;", code[at - 5].called())
-            assertEquals("$name: null keeps Facebook's answer", Opcode.IF_EQZ, code[at - 3].opcode)
-            assertEquals("$name: null keeps Facebook's answer", at, jumps[at - 3])
-            assertEquals("$name: a name becomes the order", toOrder, code[at - 2].called())
+            val asked = at - 5 - 2 * cast
+            assertEquals("$name: the extension is asked", "$GROUP_ORDER_CLASS->orderFor(Ljava/lang/Object;)Ljava/lang/String;", code[asked].called())
+            assertEquals("$name: null keeps Facebook's answer", Opcode.IF_EQZ, code[asked + 2].opcode)
+            assertEquals("$name: null keeps Facebook's answer", at, jumps[asked + 2])
+            assertEquals("$name: a name becomes the order", toOrder.call.toString(), code[at - 2 - cast].called())
             val answered = (code[at] as OneRegisterInstruction).registerA
-            assertEquals("$name: in the register answered", answered, (code[at - 1] as OneRegisterInstruction).registerA)
-            assertTrue("$name: the name doesn't overwrite the answer", (code[at - 4] as OneRegisterInstruction).registerA != answered)
-            assertEquals("$name: jumps past the extension to an answer", listOf(at - 3), jumps.filterValues { it == at }.keys.toList())
+            assertEquals("$name: in the register answered", answered, (code[at - 1 - cast] as OneRegisterInstruction).registerA)
+            if (cast == 1) {
+                assertEquals("$name: an unknown name gets the constant the reader hands over", toOrder.fallback.toString(),
+                    (code[at - 4] as ReferenceInstruction).reference.toString())
+                assertEquals("$name: the lookup's answer is cast to the order", listOf(Opcode.CHECK_CAST, answered, reader.returnType),
+                    code[at - 1].let { listOf(it.opcode, (it as OneRegisterInstruction).registerA, (it as ReferenceInstruction).reference.toString()) })
+            }
+            assertTrue("$name: the name doesn't overwrite the answer", (code[asked + 1] as OneRegisterInstruction).registerA != answered)
+            assertEquals("$name: jumps past the extension to an answer", listOf(asked + 2), jumps.filterValues { it == at }.keys.toList())
         }
     }
 }
