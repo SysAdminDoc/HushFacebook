@@ -205,7 +205,7 @@ Test-Broken { param($c) (Get-Entry $c $adoptedId).adopted.commit = ('f' * 40) } 
 Test-Broken { param($c) (Get-Entry $c $adoptedId).adopted.fixtures.builds = @('1.0.0 (1)', '1.0.1 (2)') } '*lacks fixture evidence*' `
     'An adopted source proved on two builds the catalog doesn''t declare'
 # A catalog that pins a second build needs a second fixture, whatever the ledger proved before.
-Test-Broken { param($c) $e = Get-Entry $c $adoptedId; $e.adopted.fixtures.builds = @($e.adopted.fixtures.builds[0]) } '*lacks fixture evidence*a second fixture*' `
+Test-Broken { param($c) $e = Get-Entry $c $adoptedId; $e.adopted.fixtures.builds = @($e.adopted.fixtures.builds[0]) } '*lacks fixture evidence: it names 1 build(s) and is missing *' `
     'An adopted source proved on one fixture of a two-build declaration' {
     $path = Join-Path $rulesRoot 'patches-list.json'
     $text = [IO.File]::ReadAllText($path)
