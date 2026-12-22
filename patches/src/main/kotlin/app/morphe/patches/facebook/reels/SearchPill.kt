@@ -106,33 +106,36 @@ internal fun isPillComponent(classDef: ClassDef, resolve: (MethodReference) -> M
     classDef.methods.any { it.name == "<clinit>" && namesString(it, ELEVATED_CTA, resolve) } &&
         classDef.methods.any { it.name == "render" && namesString(it, PIVOT_VIEW_TAG, resolve) }
 
+/** Facebook's empty answer: the no-argument [call] that gives it, and the type it's a constructor on ([made]), or null for a static. */
+internal class EmptyComponent(val call: MethodReference, val made: String?)
+
 /**
  * Facebook's empty answer in [builder]: the no-argument call that ends it, as its last three
  * instructions. 588 calls a static (call, move-result-object, return-object); 589 inlines that static
  * to the empty component's constructor (new-instance, invoke-direct of `<init>()V`, return-object),
- * and the constructor is the answer then. Null when the method ends neither way.
+ * and the constructor is the answer then. 591 inlines that constructor too, down to the one of the
+ * component class every builder answers with (arm64 LX/0UH8;->A01 makes a LX/0259; with LX/01IM;'s
+ * `<init>`). Null when the method ends none of those ways.
  */
-internal fun emptyComponentCall(builder: Method): MethodReference? {
+internal fun emptyComponentCall(builder: Method): EmptyComponent? {
     val code = builder.implementation?.instructions?.toList() ?: return null
     if (code.size < 3) return null
     val (first, second, ret) = code.takeLast(3)
     if (ret.opcode != Opcode.RETURN_OBJECT) return null
     if (first.opcode == Opcode.INVOKE_STATIC && second.opcode == Opcode.MOVE_RESULT_OBJECT) {
         val reference = (first as? ReferenceInstruction)?.reference as? MethodReference ?: return null
-        return reference.takeIf { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") }
+        return reference.takeIf { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") }?.let { EmptyComponent(it, null) }
     }
     if (first.opcode != Opcode.NEW_INSTANCE || second.opcode != Opcode.INVOKE_DIRECT) return null
     val made = (first as OneRegisterInstruction).registerA
     val type = ((first as ReferenceInstruction).reference as TypeReference).type
     val init = (second as ReferenceInstruction).reference as? MethodReference ?: return null
     val handed = second as FiveRegisterInstruction
-    if (init.definingClass != type || init.name != "<init>" || init.parameterTypes.isNotEmpty()) return null
+    if (init.definingClass != type && init.definingClass != builder.returnType) return null
+    if (init.name != "<init>" || init.parameterTypes.isNotEmpty()) return null
     if (handed.registerCount != 1 || handed.registerC != made || (ret as OneRegisterInstruction).registerA != made) return null
-    return init
+    return EmptyComponent(init, type)
 }
-
-/** Whether [this] empty answer is a constructor, made with new-instance, rather than a static call. */
-internal val MethodReference.constructsEmpty: Boolean get() = name == "<init>"
 
 /** Whether [method] is a static builder that does new-instance of [component] and ends in the empty answer. */
 internal fun isPillBuilder(method: Method, component: String): Boolean =
@@ -141,19 +144,19 @@ internal fun isPillBuilder(method: Method, component: String): Boolean =
             it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as? TypeReference)?.type == component
         } == true && emptyComponentCall(method) != null
 
-/** The invoke-static operand the hook writes for [this] call. */
+/** The operand the hook writes for [this] no-argument call. */
 internal fun MethodReference.asCall(): String = "$definingClass->$name()$returnType"
 
 /**
  * Asks the extension first thing and answers Facebook's own empty component when it says so. At
  * the first instruction no local holds anything yet, so v0 is free there.
  */
-internal fun MutableMethod.hidePillWhen(hook: String, empty: MethodReference) {
+internal fun MutableMethod.hidePillWhen(hook: String, empty: EmptyComponent) {
     requireLocals(PATCH, 1)
-    val answer = if (empty.constructsEmpty) {
-        "new-instance v0, ${empty.definingClass}\ninvoke-direct { v0 }, ${empty.definingClass}-><init>()V"
+    val answer = if (empty.made != null) {
+        "new-instance v0, ${empty.made}\ninvoke-direct { v0 }, ${empty.call.asCall()}"
     } else {
-        "invoke-static { }, ${empty.asCall()}\nmove-result-object v0"
+        "invoke-static { }, ${empty.call.asCall()}\nmove-result-object v0"
     }
     addInstructions(
         0,
