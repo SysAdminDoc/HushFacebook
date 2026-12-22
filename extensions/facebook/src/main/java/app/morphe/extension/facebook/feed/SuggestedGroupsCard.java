@@ -6,15 +6,20 @@ package app.morphe.extension.facebook.feed;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.BooleanSetting;
 
@@ -32,6 +37,12 @@ import app.morphe.extension.shared.settings.BooleanSetting;
  * "Suggested for you" row with another component, which never reaches the first one. The patch asks
  * {@link #hideDiscoverRow()} first thing there. Each answer counts under its own name, so a
  * diagnostic shows which of the two a card came through.
+ *
+ * <p>A joined group's own feed is a third place. It never asks the edge filter either, and besides
+ * the card above it can hold the same groups row Home gets as a server-drawn promotion, a
+ * {@code CustomizedStory} that no component of Facebook's names. The patch asks
+ * {@link #hideInGroupFeed} where that feed picks what draws each unit, and a yes picks nothing, which
+ * every caller there already skips.
  *
  * <p>The Groups tab's Discover page is groups to join and nothing else, a page the server lays out
  * whole. With Hide suggested groups in Discover on, {@link #discoverPage} hands the page's section
@@ -90,6 +101,105 @@ public final class SuggestedGroupsCard {
      */
     public static boolean hideDiscoverRow() {
         return decide(Settings.HIDE_SUGGESTED_GROUPS, DISCOVER_ROW_HOOK, DISCOVER_ROW_HIDDEN, "Groups tab suggested groups");
+    }
+
+    /** The group feed's route in the feed counters: what kinds of unit it was asked to draw. */
+    static final String GROUP_FEED_ROUTE = "Group feed";
+
+    /** Counted each time a joined group's feed draws nothing for a row of suggested groups. */
+    static final String GROUP_FEED_HIDDEN = "Group feed suggested groups left out";
+
+    private static final String GROUP_FEED_HOOK = "Group feed suggested groups";
+
+    /** The units a server-drawn card arrives in. Someone's post is a {@code Story}, never one of these. */
+    private static final String SERVER_CARD = "CustomizedStory";
+    private static final String PROMOTION_CARD = "QuickPromotionNativeTemplateFeedUnit";
+
+    /**
+     * What a server-drawn row of groups to join holds in any language: Facebook's own short name for
+     * the feature in its tracking, or the address "Discover more groups" opens.
+     */
+    private static final String[] GROUPS_TO_JOIN = {
+            "gysj", "groups_you_should_join", "groupsyoushouldjoin", "groups/discover", "groups_discover",
+    };
+
+    /** How many server-drawn cards keep their answer, since the feed asks again on every redraw. */
+    private static final int KEPT_ANSWERS = 16;
+
+    private static final ArrayDeque<Answer> ANSWERS = new ArrayDeque<>(KEPT_ANSWERS);
+
+    private static final class Answer {
+        final WeakReference<Object> unit;
+        final boolean groupsToJoin;
+
+        Answer(Object unit, boolean groupsToJoin) {
+            this.unit = new WeakReference<>(unit);
+            this.groupsToJoin = groupsToJoin;
+        }
+    }
+
+    /**
+     * Injection point, first thing where a joined group's feed picks what draws [unit] (#347). Never
+     * throws.
+     *
+     * @return true to draw nothing for it, false to let Facebook pick.
+     */
+    public static boolean hideInGroupFeed(@Nullable Object unit) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (unit == null || !Utils.settingsReady() || !Settings.HIDE_SUGGESTED_GROUPS.get()) return false;
+            String type = FeedFilter.typeName(unit);
+            FeedFilterCounters.sawList(GROUP_FEED_ROUTE, 1);
+            FeedFilterCounters.sawKind(GROUP_FEED_ROUTE, type == null ? "no type" : type);
+            boolean serverCard = SERVER_CARD.equals(type) || PROMOTION_CARD.equals(type);
+            if (!FeedFilter.GROUPS_YOU_SHOULD_JOIN_TYPE.equals(type) && !(serverCard && groupsToJoin(unit))) {
+                if (serverCard) {
+                    // Which card stayed shows in a report, so one this misses can be named.
+                    Logger.printDebug(() -> "Group feed: kept a " + type + " qp=" + FeedFilter.promotionId(unit));
+                }
+                return false;
+            }
+            HookStatus.bound(FAMILY, GROUP_FEED_HOOK);
+            HookStatus.counted(FAMILY, GROUP_FEED_HIDDEN);
+            FeedFilterCounters.removed(GROUP_FEED_ROUTE, 1, type);
+            Logger.printDebug(() -> "Group feed: left out a " + type + " of suggested groups");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, GROUP_FEED_HOOK, failure);
+            Logger.printException(() -> "Group feed: could not check a unit for suggested groups", failure);
+            return false;
+        }
+    }
+
+    /** Whether server-drawn card [unit] is a row of groups to join, read once and then remembered. */
+    private static boolean groupsToJoin(Object unit) throws ReflectiveOperationException {
+        synchronized (ANSWERS) {
+            for (Answer answer : ANSWERS) {
+                if (answer.unit.get() == unit) return answer.groupsToJoin;
+            }
+        }
+        boolean found = FeedFilter.GROUPS_PROMOTION_ID.equals(FeedFilter.promotionId(unit)) || namesGroupsToJoin(unit);
+        synchronized (ANSWERS) {
+            if (ANSWERS.size() >= KEPT_ANSWERS) ANSWERS.removeFirst();
+            ANSWERS.addLast(new Answer(unit, found));
+        }
+        return found;
+    }
+
+    /**
+     * Whether [unit]'s tree, as it spells itself out, names groups to join. That reader goes to native
+     * code, where a released tree crashes past any try block, so one that's gone is never asked.
+     */
+    private static boolean namesGroupsToJoin(Object unit) throws ReflectiveOperationException {
+        Method debugString = PostText.members().debugString;
+        if (debugString == null || FeedFilter.released(unit) || !debugString.getDeclaringClass().isInstance(unit)) return false;
+        Object debug = debugString.invoke(unit);
+        if (!(debug instanceof String)) return false;
+        String text = ((String) debug).toLowerCase(Locale.ROOT);
+        for (String name : GROUPS_TO_JOIN) {
+            if (text.contains(name)) return true;
+        }
+        return false;
     }
 
     /**

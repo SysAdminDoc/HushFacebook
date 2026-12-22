@@ -220,6 +220,11 @@ public final class FeedGuardForTests {
                 readers);
     }
 
+    /** Whether a joined group's feed draws nothing for a unit of groups to join. */
+    public static boolean leavesGroupsRowOutOfAGroup() {
+        return SuggestedGroupsCard.hideInGroupFeed(new BaseModelWithTree("GroupsYouShouldJoinFeedUnit") { });
+    }
+
     /** A story's message, of the type Facebook's posts carry, holding [text]. */
     public static BaseModelWithTree postText(String text) {
         return new BaseModelWithTree(PostText.TEXT_TYPE_TAG).with(PostText.TEXT_FIELD, text);

@@ -236,6 +236,12 @@ val hideSuggestedPostsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so the end of the Groups tab keeps its suggested groups.")
         }
+        // A joined group's own feed can hold that row too, as a card the server draws (#347).
+        try {
+            hookGroupFeedSuggestions()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a joined group's feed keeps its server-drawn suggested groups.")
+        }
         // The Groups tab's Discover page is groups to join, laid out whole from one server template (#625).
         try {
             hookGroupsDiscoverPage()

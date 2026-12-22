@@ -542,6 +542,8 @@ public class PausedHooksTest {
                 SuggestedGroupsCard::hide,
                 // So does the row of groups the Groups tab closes its feed with.
                 SuggestedGroupsCard::hideDiscoverRow,
+                // A joined group's feed draws nothing for a row of groups to join.
+                FeedGuardForTests::leavesGroupsRowOutOfAGroup,
                 // The search screen draws its For you section as an empty row.
                 PreSearchSectionsForTests::drawsForYouEmpty,
                 // So does the grid of reels it suggests there.

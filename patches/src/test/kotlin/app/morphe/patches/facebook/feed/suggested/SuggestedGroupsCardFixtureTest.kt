@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -162,6 +163,73 @@ class SuggestedGroupsCardFixtureTest {
                         (patched[4] as OneRegisterInstruction).registerA)
                     assertEquals("$where: the rest is Facebook's", code.map { it.opcode }, patched.drop(5).map { it.opcode })
                 }
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
+    fun `each declared build asks the extension before a joined group's feed picks a drawing`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val promotion = "Lcom/facebook/graphql/model/GraphQLQuickPromotionNativeTemplateFeedUnit;"
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val pickers = FixtureDex.methodsWhere(bundle, { dex -> promotion in dex.typeSection }, ::picksGroupFeedRow)
+                assertEquals("$name: pickers", 1, pickers.size)
+                val picker = pickers.single()
+                // Positive control: a group's own section, the one naming itself GroupsFeedCsrSectionSpec, hands
+                // its rows to a helper class that asks this picker.
+                fun Instruction.asksPicker() = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                    it.definingClass == picker.definingClass && it.name == picker.name
+                } == true
+                val callers = FixtureDex.methodsWhere(bundle, { dex -> picker.definingClass in dex.typeSection }) { method ->
+                    method.implementation?.instructions?.any { it.asksPicker() } == true
+                }
+                val askers = callers.map { it.definingClass }.toSet()
+                val sections = FixtureDex.classesHolding(bundle, "GroupsFeedCsrSectionSpec")
+                assertTrue("$name: the group feed's section never reaches the picker", sections.any { section ->
+                    section.methods.any { method ->
+                        method.implementation?.instructions?.any { instruction ->
+                            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)
+                                ?.let { it.definingClass != section.type && it.definingClass in askers } == true
+                        } == true
+                    }
+                })
+                // Every caller tests the answer for null right away, so a yes leaves a gap and nothing else.
+                for (caller in callers) {
+                    val code = caller.code()
+                    for (index in code.indices.filter { code[it].asksPicker() }) {
+                        val answer = code[index + 1]
+                        assertEquals("$name: ${caller.definingClass} takes the answer", Opcode.MOVE_RESULT_OBJECT, answer.opcode)
+                        assertEquals("$name: ${caller.definingClass} tests the answer", Opcode.IF_EQZ, code[index + 2].opcode)
+                        assertEquals("$name: ${caller.definingClass} tests that register", (answer as OneRegisterInstruction).registerA,
+                            (code[index + 2] as OneRegisterInstruction).registerA)
+                    }
+                }
+
+                val context = PatchContexts.of(FixtureDex.classes(bundle, setOf(picker.definingClass)).values.toList())
+                val code = picker.code()
+                hookGroupFeedSuggestions()
+                val patched = context.mutableClassDefBy(picker.definingClass).methods
+                    .single { patchedMethod ->
+                        patchedMethod.name == picker.name &&
+                            patchedMethod.parameterTypes.map(CharSequence::toString) == picker.parameterTypes.map(CharSequence::toString)
+                    }.code()
+                assertEquals("$name: five instructions added", code.size + 5, patched.size)
+                assertEquals("$name: the extension asked first", HIDES_IN_GROUP_FEED,
+                    ((patched[0] as ReferenceInstruction).reference as MethodReference).toString())
+                assertEquals("$name: it's handed the unit", picker.implementation!!.registerCount - 2,
+                    (patched[0] as RegisterRangeInstruction).startRegister)
+                assertEquals("$name: the guard",
+                    listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN_OBJECT),
+                    patched.subList(0, 5).map { it.opcode })
+                assertEquals("$name: null returned on a yes", (patched[3] as OneRegisterInstruction).registerA,
+                    (patched[4] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the rest is Facebook's", code.map { it.opcode }, patched.drop(5).map { it.opcode })
                 checked += version
             }
         }

@@ -21,6 +21,8 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import com.facebook.graphql.modelutil.BaseModelWithTree;
+
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -99,6 +101,64 @@ public class SuggestedGroupsCardTest {
         PauseForTests.resume();
         assertFalse(statusLine().contains(SuggestedGroupsCard.DISCOVER_ROW_HIDDEN));
         SettingsContextRule.withoutContext(() -> assertFalse(SuggestedGroupsCard.hideDiscoverRow()));
+    }
+
+    /** A server-drawn card in the shape a joined group's feed gets it, naming its quick promotion. */
+    private static BaseModelWithTree serverCard(String type, String promotion, String spelledOut) {
+        BaseModelWithTree card = new BaseModelWithTree(type) { }
+                .with("tracking", "{\"quick_promotion_id\":\"" + promotion + "\",\"qp_log\":{}}");
+        card.debugString(spelledOut);
+        return card;
+    }
+
+    /**
+     * A joined group's feed (#347) loses the suggested groups row in each form it can come in, and
+     * nothing else: the known unit, Home's promotion by its number, and a card whose own tree names
+     * the feature or the page "Discover more groups" opens.
+     */
+    @Test
+    public void aJoinedGroupsFeedLosesSuggestedGroupsAndKeepsPosts() {
+        assertTrue(SuggestedGroupsCard.hideInGroupFeed(new BaseModelWithTree("GroupsYouShouldJoinFeedUnit") { }));
+        assertTrue(SuggestedGroupsCard.hideInGroupFeed(serverCard("CustomizedStory", FeedFilter.GROUPS_PROMOTION_ID, "")));
+        assertTrue(SuggestedGroupsCard.hideInGroupFeed(serverCard("CustomizedStory", "1", "{surface: \"mall_GYSJ\"}")));
+        assertTrue(SuggestedGroupsCard.hideInGroupFeed(serverCard("QuickPromotionNativeTemplateFeedUnit", "2",
+                "{url: \"https://www.facebook.com/groups/discover/\"}")));
+        String line = statusLine();
+        assertTrue(line, line.contains(SuggestedGroupsCard.GROUP_FEED_HIDDEN + " 4"));
+
+        // A post that talks about finding groups is somebody's post, and other cards say nothing of groups.
+        assertFalse(SuggestedGroupsCard.hideInGroupFeed(serverCard("Story", FeedFilter.GROUPS_PROMOTION_ID, "groups/discover")));
+        assertFalse(SuggestedGroupsCard.hideInGroupFeed(serverCard("CustomizedStory", "3", "{title: \"Set up your group\"}")));
+        assertFalse(SuggestedGroupsCard.hideInGroupFeed(new BaseModelWithTree("GroupsSectionHeaderUnit") { }));
+        assertFalse(SuggestedGroupsCard.hideInGroupFeed(null));
+        assertFalse(SuggestedGroupsCard.hideInGroupFeed(new Object()));
+        assertTrue(statusLine().contains(SuggestedGroupsCard.GROUP_FEED_HIDDEN + " 4"));
+    }
+
+    @Test
+    public void aJoinedGroupsFeedKeepsTheRowWhenOffPausedOrNotReady() {
+        Object card = serverCard("CustomizedStory", FeedFilter.GROUPS_PROMOTION_ID, "gysj");
+        Settings.HIDE_SUGGESTED_GROUPS.save(false);
+        assertFalse(SuggestedGroupsCard.hideInGroupFeed(card));
+        Settings.HIDE_SUGGESTED_GROUPS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(SuggestedGroupsCard.hideInGroupFeed(card));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertFalse(SuggestedGroupsCard.hideInGroupFeed(card)));
+        assertTrue(SuggestedGroupsCard.hideInGroupFeed(card));
+    }
+
+    /** The debug string goes to native code: a released tree is never asked, and an answer is kept for redraws. */
+    @Test
+    public void aReleasedCardIsKeptAndACheckedOneIsReadOnce() {
+        BaseModelWithTree gone = serverCard("CustomizedStory", "4", "gysj").released();
+        assertFalse(SuggestedGroupsCard.hideInGroupFeed(gone));
+        assertFalse(gone.readAfterRelease);
+
+        BaseModelWithTree card = serverCard("CustomizedStory", "5", "{see_all: \"groups/discover\"}");
+        assertTrue(SuggestedGroupsCard.hideInGroupFeed(card));
+        assertTrue(SuggestedGroupsCard.hideInGroupFeed(card));
+        assertEquals(1, card.debugReads);
     }
 
     /** The Discover page starts as Facebook's, since people open it to look for groups (#625). */

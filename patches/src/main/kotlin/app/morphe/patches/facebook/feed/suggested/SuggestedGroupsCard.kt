@@ -17,7 +17,9 @@ import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.requireLocals
+import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -53,6 +55,14 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * show, so each gets the same guard, asking hideDiscoverRow so a diagnostic tells the two paths apart.
  * The block's scroll section only ever picks the row on that surface, so the list variant
  * (GroupsTabDiscoverSuggestionListSection) is left alone.
+ *
+ * A joined group's feed (GroupsFeedCsrSection, LX/0FBj; on 591, read 2026-12-21) turns each edge into
+ * a feed unit and asks one picker what draws it (LX/0F5W;->A00(FeedUnit, Z), 589 LX/0EWA;->A00). The
+ * picker knows a GroupsYouShouldJoinFeedUnit, which ends in the component above, a post, and the
+ * server-drawn CustomizedStory and GraphQLQuickPromotionNativeTemplateFeedUnit, the form Home's groups
+ * row has come in since 580, which nothing here judged. It answers null for a unit it has no drawing
+ * for and all of its callers skip a null, so the hook hands the unit to the extension first and gives
+ * that same null on a yes.
  *
  * The Groups tab's Discover page (#625, read from 588 on 2026-11-28) is one server-built native
  * template under GroupsTabDiscoverLandingSection (LX/0RPQ; in smali13). Its children method (A0l)
@@ -208,6 +218,62 @@ private fun answerNullOnYes(layout: Method, hook: String) {
                 return-object v0
             """,
             ExternalLabel("lay_out", getInstruction(0)),
+        )
+    }
+}
+
+private const val STORY = "Lcom/facebook/graphql/model/GraphQLStory;"
+private const val SERVER_CARD = "Lcom/facebook/graphql/model/GraphQLCustomizedStory;"
+private const val PROMOTION_CARD = "Lcom/facebook/graphql/model/GraphQLQuickPromotionNativeTemplateFeedUnit;"
+
+internal const val HIDES_IN_GROUP_FEED =
+    "$EXTENSION_PACKAGE/feed/SuggestedGroupsCard;->hideInGroupFeed(Ljava/lang/Object;)Z"
+
+/**
+ * Where a joined group's feed picks what draws a unit: an instance method taking the unit and a
+ * boolean and answering an object, that tests its unit for a post, a server-drawn card and a
+ * server-drawn promotion, and answers null of its own for a unit it doesn't know.
+ */
+internal fun picksGroupFeedRow(method: Method): Boolean {
+    if (AccessFlags.STATIC.isSet(method.accessFlags) || !method.returnType.startsWith("L")) return false
+    val parameters = method.parameterTypes.map(CharSequence::toString)
+    if (parameters.size != 2 || !parameters[0].startsWith("L") || parameters[1] != "Z") return false
+    val code = method.implementation?.instructions?.toList() ?: return false
+    val tested = code.filter { it.opcode == Opcode.INSTANCE_OF }
+        .mapNotNull { ((it as ReferenceInstruction).reference as? TypeReference)?.type }.toSet()
+    return tested.containsAll(listOf(STORY, SERVER_CARD, PROMOTION_CARD)) && nullAnswerRegister(method) != null
+}
+
+/** Every method outside the extension [picksGroupFeedRow] knows. */
+internal fun groupFeedRowPickers(): List<Method> {
+    val pickers = mutableListOf<Method>()
+    classDefForEachReferencing(types = listOf(PROMOTION_CARD)) { classDef ->
+        if (!classDef.type.startsWith(EXTENSION_CLASSES)) pickers += classDef.methods.filter(::picksGroupFeedRow)
+    }
+    return pickers
+}
+
+/**
+ * First thing where a joined group's feed picks what draws a unit: a yes from [HIDES_IN_GROUP_FEED]
+ * answers null, the picker's own answer for a unit nothing draws. Refuses unless one picker fits.
+ */
+internal fun hookGroupFeedSuggestions() {
+    val pickers = groupFeedRowPickers()
+    val picker = pickers.singleOrNull()
+        ?: throw PatchException("expected one method picking what draws a group feed's unit, found ${pickers.size}")
+    mutableClassDefBy(picker.definingClass).findMutableMethodOf(picker).apply {
+        // The picker has no local of its own and writes over `this` before it reads anything else.
+        val free = freeLocalsAt(PATCH, 0, 1, parameters = true).single()
+        addInstructions(
+            0,
+            """
+                invoke-static/range { p1 .. p1 }, $HIDES_IN_GROUP_FEED
+                move-result v$free
+                if-eqz v$free, :pick
+                const/4 v$free, 0x0
+                return-object v$free
+            """,
+            ExternalLabel("pick", getInstruction(0)),
         )
     }
 }
