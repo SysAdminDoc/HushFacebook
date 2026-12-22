@@ -20,10 +20,12 @@ import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.namedRegisters
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -72,8 +74,10 @@ internal class ReplaySpeedSite(
     val engaged: Int,
     /** A register nothing reads after the test, the flag's through 589: the hook takes the extension's answer in it. */
     val scratch: Int,
-    /** The register the if-nez in front of the test reads: the MobileConfig flag, or 590's live check. */
-    val flag: Int = scratch,
+    /** The register the if-nez in front of the test reads: the MobileConfig flag, or 591's live check. */
+    val flag: Int,
+    /** The row's own if-nez on [sponsored]. */
+    val sponsoredTest: Int,
 )
 
 private val ROW_GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
@@ -92,10 +96,10 @@ private fun sameField(read: FieldReference, field: FieldReference) =
  * value the isSponsored register can hold there must be read from [sponsoredField], straight or
  * through one move. Throws, naming what differs, otherwise.
  *
- * 590 (arm64 `LX/10Fq;->A00`, read 2026-12-13) asks one getter for the flag or the engagement
- * state (`LX/066U;->A2V`) and lays the row straight after the test: an if-nez on the video being
- * live and the if-eqz on that answer both jump past the row, which the if-eqz falls into. The live
- * check is read again later, so the hook takes its answer in a register nothing reads there.
+ * 591 (arm64 `LX/10po;->A00`, read 2026-12-22) lays the row straight after the test: an if-nez on
+ * the video being live and the if-eqz on the engagement state both jump past the row, which the
+ * if-eqz falls into. Its row null-checks the call's result before the cast. The live check can be
+ * read again later, so the hook takes its answer in a register nothing reads there.
  */
 internal fun replaySpeedSite(method: Method, rowType: String, sponsoredField: FieldReference): ReplaySpeedSite {
     val flow = try {
@@ -106,11 +110,18 @@ internal fun replaySpeedSite(method: Method, rowType: String, sponsoredField: Fi
     val code = flow.instructions
     fun target(index: Int) = flow.normal[index].first()
     fun register(index: Int) = (code[index] as OneRegisterInstruction).registerA
-    fun isRow(row: Int) = row + 3 < code.size &&
-        code[row + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
-        code[row + 2].opcode == Opcode.CHECK_CAST && register(row + 2) == register(row + 1) &&
-        ((code[row + 2] as ReferenceInstruction).reference as TypeReference).type == rowType &&
-        code[row + 3].opcode == Opcode.IF_NEZ
+    // The row's if-nez on isSponsored, or null where [row] doesn't start the speed row.
+    fun sponsoredTest(row: Int): Int? {
+        if (code.getOrNull(row + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return null
+        val made = register(row + 1)
+        val cast = if (code.getOrNull(row + 2)?.isNullCheckOf(made) == true) row + 3 else row + 2
+        return (cast + 1).takeIf {
+            it < code.size && code[it].opcode == Opcode.IF_NEZ &&
+                code[cast].opcode == Opcode.CHECK_CAST && register(cast) == made &&
+                ((code[cast] as ReferenceInstruction).reference as TypeReference).type == rowType
+        }
+    }
+    fun isRow(row: Int) = sponsoredTest(row) != null
 
     val tests = (0 until code.size - 2).filter { at ->
         code[at].opcode == Opcode.IF_NEZ && code[at + 1].opcode == Opcode.IF_EQZ && code[at + 2].opcode in ROW_GOTOS &&
@@ -133,7 +144,8 @@ internal fun replaySpeedSite(method: Method, rowType: String, sponsoredField: Fi
 
     val engaged = register(test)
     val flag = register(at)
-    val sponsored = register(speedRow + 3)
+    val sponsoredTest = sponsoredTest(speedRow)!!
+    val sponsored = register(sponsoredTest)
     val live = RegisterLiveness.of(method).liveInto(test)
     fun free(register: Int) = register != engaged && register != sponsored && register !in live
     val scratch = if (speedRow != test + 1 || free(flag)) flag else {
@@ -161,7 +173,14 @@ internal fun replaySpeedSite(method: Method, rowType: String, sponsoredField: Fi
     }
     if (!fed) refuseReplay("${method.label()}'s v$sponsored at $test isn't always $sponsoredField, written at $writers")
 
-    return ReplaySpeedSite(test, speedRow, sponsored, engaged, scratch, flag)
+    return ReplaySpeedSite(test, speedRow, sponsored, engaged, scratch, flag, sponsoredTest)
+}
+
+/** Whether this is a static call taking only [register] and answering nothing: Kotlin's null check. */
+private fun Instruction.isNullCheckOf(register: Int): Boolean {
+    val call = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return (opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE) && call.returnType == "V" &&
+        call.parameterTypes.map { it.toString() } == listOf("Ljava/lang/Object;") && namedRegisters() == listOf(register)
 }
 
 /** The speed row's click handler types the gear menu's builder casts to in [method]. */

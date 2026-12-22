@@ -162,10 +162,11 @@ class ReplaySpeedShapesTest {
     }
 
     /**
-     * 590's shape, cut down: the live check's if-nez and the engagement test both jump past the speed
-     * row, which the test falls into. With [liveReadAgain] the live check is read past the row too.
+     * 591's shape, cut down: the live check's if-nez and the engagement test both jump past the speed
+     * row, which the test falls into. With [liveReadAgain] the live check is read past the row too, and
+     * [check] sits between the call's result and its cast, where 591 null-checks it.
      */
-    private fun fallingIntoRow(liveReadAgain: Boolean = true) = method(
+    private fun fallingIntoRow(liveReadAgain: Boolean = true, check: String = "") = method(
         """
             const/4 v0, 0x0
             iget-boolean v1, p0, $params->A1w:Z
@@ -179,6 +180,7 @@ class ReplaySpeedShapesTest {
             if-eqz v4, :none
             invoke-interface { p1 }, Lfixture/Supplier;->get()Ljava/lang/Object;
             move-result-object v0
+            $check
             check-cast v0, $rowType
             if-nez v2, :done
             const/4 v1, 0x0
@@ -219,6 +221,21 @@ class ReplaySpeedShapesTest {
         assertEquals("Facebook's test still falls into the row", setOf(19, row), flow.normal[13].toSet())
         assertEquals("a live video still skips the row", setOf(19, 9), flow.normal[8].toSet())
         assertEquals(before.map { it.opcode }, after.filterIndexed { index, _ -> index !in 9..12 }.map { it.opcode })
+    }
+
+    @Test
+    fun `the row may null-check its click handler before the cast, and nothing else may sit there`() {
+        assertEquals("the row's isSponsored test", 13, replaySpeedSite(fallingIntoRow(), rowType, sponsored).sponsoredTest)
+        val checked = replaySpeedSite(
+            fallingIntoRow(check = "invoke-static/range { v0 .. v0 }, Lfixture/Checks;->A09(Ljava/lang/Object;)V"), rowType, sponsored)
+        assertEquals("the speed row", 10, checked.speedRow)
+        assertEquals("the row's isSponsored test after the null check", 14, checked.sponsoredTest)
+        assertEquals("isSponsored", 2, checked.sponsored)
+        for (other in listOf(
+            "invoke-static { v2 }, Lfixture/Checks;->A09(Ljava/lang/Object;)V",
+            "invoke-static { v0 }, Lfixture/Checks;->A09(Ljava/lang/Object;)Z",
+            "const/4 v3, 0x0",
+        )) assertThrows(other, PatchException::class.java) { replaySpeedSite(fallingIntoRow(check = other), rowType, sponsored) }
     }
 
     private val tableType = "Lfixture/Strings;"
