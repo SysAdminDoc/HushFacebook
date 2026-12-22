@@ -35,7 +35,7 @@ internal fun barHeightUpdate(holders: List<ClassDef>): Method {
  */
 internal fun hookBarAfterWindow(holders: List<ClassDef>) {
     val update = barHeightUpdate(holders)
-    val again = mutableClassDefBy(BAR_AFTER_WINDOW).methods.single { it.name == "fit" }
+    val again = mutableClassDefBy(BAR_AFTER_WINDOW).methods.single { it.name == "sizeAgain" }
     mutableClassDefBy(update.definingClass).findMutableMethodOf(update)
         .addInstructions(0, "invoke-static/range { p0 .. p0 }, $BAR_SIZED")
     again.addInstructions(

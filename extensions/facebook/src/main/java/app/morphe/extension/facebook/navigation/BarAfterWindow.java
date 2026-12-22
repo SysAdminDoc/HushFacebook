@@ -40,7 +40,7 @@ public final class BarAfterWindow {
     static final long WAIT_MS = 3000;
 
     /** Runs Facebook's own height update again. Tests stand in for it. */
-    static Consumer<Object> fits = BarAfterWindow::fit;
+    static Consumer<Object> fits = BarAfterWindow::sizeAgain;
     /** The main screen's frames, from the first height update in the window until a while after it closed. */
     private static Watch watch;
 
@@ -48,7 +48,7 @@ public final class BarAfterWindow {
     }
 
     /** The patch fills this in with Facebook's tab bar height update on [controller]. */
-    public static void fit(Object controller) {
+    public static void sizeAgain(Object controller) {
     }
 
     /** The hook at the top of Facebook's tab bar height update, [controller] the bar's. Never throws. */
