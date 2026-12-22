@@ -20,9 +20,11 @@ import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
+import android.os.Looper;
 import android.view.View;
 import android.widget.FrameLayout;
 
+import java.time.Duration;
 import java.util.Collections;
 
 import org.junit.After;
@@ -34,6 +36,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowSystemClock;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.PatchFamily;
@@ -437,6 +440,87 @@ public class CommentSheetOptionsTest {
         assertFalse("loading whole threads opened every thread", CommentSheetOptions.openReplyThreads(false));
         assertEquals(FamilyNames.COMMENT_SHEET_OPTIONS + ": invoked 6, 2 found, 0 missing. Counted: "
                 + CommentSheetOptions.THREAD_LOADS_IN_FULL + " 2", statusLine());
+    }
+
+    @Test
+    public void aPageThatNeverCameIsAskedForAgainAFewTimesAndNoMore() {
+        Settings.LOAD_WHOLE_REPLY_THREADS.save(true);
+        Object page = new Object();
+        assertEquals("a reply pager laid out left its page waiting for a tap", 1, new FakeReplyPager(page, 1).layOut());
+        ShadowSystemClock.advanceBy(Duration.ofMillis(CommentSheetOptions.PAGE_RETRY_MS - 1));
+        assertEquals("a page still on its way was asked for again", 0, new FakeReplyPager(page, 1).layOut());
+        for (int ask = 2; ask <= CommentSheetOptions.PAGE_TRIES; ask++) {
+            ShadowSystemClock.advanceBy(Duration.ofMillis(CommentSheetOptions.PAGE_RETRY_MS));
+            assertEquals("a page that never came waited for a tap, ask " + ask, 1, new FakeReplyPager(page, 1).layOut());
+        }
+        ShadowSystemClock.advanceBy(Duration.ofMillis(CommentSheetOptions.PAGE_RETRY_MS));
+        assertEquals("a page that never comes was asked for without end", 0, new FakeReplyPager(page, 1).layOut());
+    }
+
+    /** Stands in for the listener an open thread gives its View more replies row (589 {@code LX/0DQK}). */
+    public static final class PreviewListener {
+        int taps;
+
+        public void Jck() {
+            taps++;
+        }
+    }
+
+    /** Stands in for the listener a closed thread gives the same row (589 {@code LX/0Ceu}). */
+    public static final class ClosedListener {
+        int taps;
+
+        public void Jck() {
+            taps++;
+        }
+    }
+
+    /** Stands in for the View more replies row (589 {@code LX/0Cev}), which keeps its listener in a field. */
+    public static final class ReplyRow {
+        public final int count = 3;
+        public final String words = "View more replies";
+        public final Object listener;
+
+        ReplyRow(Object listener) {
+            this.listener = listener;
+        }
+    }
+
+    private static int previewTaps(PreviewListener listener) {
+        CommentSheetOptions.loadRestOfPreview(new ReplyRow(listener), PreviewListener.class);
+        shadowOf(Looper.getMainLooper()).idle();
+        return listener.taps;
+    }
+
+    @Test
+    public void onTheRowUnderRepliesSentAlongIsPressedOnceAndCounted() {
+        Settings.LOAD_WHOLE_REPLY_THREADS.save(true);
+        PreviewListener listener = new PreviewListener();
+        CommentSheetOptions.loadRestOfPreview(new ReplyRow(listener), PreviewListener.class);
+        assertEquals("the row was pressed off the main thread, where Facebook draws it", 0, listener.taps);
+        assertEquals("the rest of a thread Facebook opened itself waited for a tap", 1, previewTaps(listener));
+        assertEquals("the row drawn again was pressed again", 1, previewTaps(listener));
+        ClosedListener closed = new ClosedListener();
+        CommentSheetOptions.loadRestOfPreview(new ReplyRow(closed), PreviewListener.class);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("View N replies on a closed thread was pressed", 0, closed.taps);
+        CommentSheetOptions.loadRestOfPreview(null, PreviewListener.class);
+        CommentSheetOptions.loadRestOfPreview(new ReplyRow(null), null);
+        assertEquals(FamilyNames.COMMENT_SHEET_OPTIONS + ": invoked 6, 1 found, 0 missing. Counted: "
+                + CommentSheetOptions.PREVIEW_LOADED + " 1", statusLine());
+    }
+
+    @Test
+    public void offPausedOrColdTheRowUnderRepliesSentAlongWaitsForATap() {
+        Settings.OPEN_REPLY_THREADS.save(true);
+        assertEquals("Open every reply thread pressed the row", 0, previewTaps(new PreviewListener()));
+        Settings.LOAD_WHOLE_REPLY_THREADS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("paused, the row was pressed", 0, previewTaps(new PreviewListener()));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() ->
+                assertEquals("the row was pressed before the settings were ready", 0, previewTaps(new PreviewListener())));
+        assertEquals("on again, the row waited for a tap", 1, previewTaps(new PreviewListener()));
     }
 
     @Test

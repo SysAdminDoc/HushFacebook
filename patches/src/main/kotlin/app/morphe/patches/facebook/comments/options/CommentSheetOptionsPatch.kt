@@ -356,6 +356,9 @@ internal const val GRAPHQL_COMMENT = "Lcom/facebook/graphql/model/GraphQLComment
  * pager first thing in its render, which Facebook runs as the pager is laid out near the screen.
  * While the switch is on it runs the pager's loader once per page, the way a tap would, so the rest
  * of a thread follows as it's scrolled, a page at a time and only as far as the reader goes.
+ * Replies the server sends along with their comment are drawn as an open thread with no pager, only
+ * the View more replies row, and sponsored posts have a comment section of their own. Both are in
+ * [adsReplyThreads]'s file (#740).
  *
  * Show hidden comments (#678) adds no bytecode: the View hidden comments row, and View more hidden
  * comments after it, are the same pager with its loader's `$isFoldedPager` capture true (588
@@ -522,6 +525,15 @@ val commentSheetOptionsPatch = patch(
         mutableClassDefBy(threads.initialState.definingClass).methods
             .single { it.descriptor() == threads.initialState.descriptor() }
             .openReplyThreads(threads)
+        // #740: a sponsored post's comments are drawn by a section of their own; a build without it warns and keeps the rest.
+        val adsThreads = adsReplyThreads(holders(ADS_COMMENT_SECTION)) { types ->
+            types.mapNotNull { classDefByOrNull(it) }.associateBy { it.type }
+        }
+        adsThreads?.let { ads ->
+            mutableClassDefBy(ads.initialState.definingClass).methods
+                .single { it.descriptor() == ads.initialState.descriptor() }
+                .openReplyThreads(ads)
+        }
         mutableClassDefBy(drawn.render.definingClass).methods.single { it.descriptor() == drawn.render.descriptor() }
             .hideComments(drawn)
         mutableClassDefBy(replyRow.render.definingClass).methods.single { it.descriptor() == replyRow.render.descriptor() }
@@ -579,6 +591,8 @@ val commentSheetOptionsPatch = patch(
             mutable(part.method).insertAll(part.insertions)
         }
         filter?.let { filterComments(it) }
+        // #740: the same row under replies sent along with their comment; a build without it warns and keeps the rest.
+        previewListener(holders(LOAD_MORE_REPLIES))?.let { mutable(replyRow.render).loadRestOfPreview(it) }
         // #537: the live video's bar, on its own; a build without it warns and keeps the rest.
         hideLiveCommentBar(PATCH)
         // #594: the params comments open with, on their own; a build without them warns and keeps the rest.
@@ -1273,15 +1287,23 @@ internal fun replyThreads(
     updates: List<Method>,
     classes: (Set<String>) -> Map<String, ClassDef>,
 ): ReplyThreads {
-    val named = sections.filter { section ->
-        section.methods.any { it.name == "<init>" && holdsString(it, COMMENT_SECTION) }
-    }.distinctBy { it.type }
-    val section = named.singleOrNull()
-        ?: refuse("expected one class naming itself \"$COMMENT_SECTION\", found ${named.size}")
+    val section = sectionNamed(sections, COMMENT_SECTION)
     val sent = updates.distinctBy { it.descriptor() }
     val update = sent.singleOrNull() ?: refuse("expected one method sending \"$EXPAND_REPLIES\", found ${sent.size}")
     val (type, number) = expandUpdate(update, classes)
+    return threadStart(section, openFlag(sectionState(section, classes), type, number))
+}
 
+/** The one class of [sections] whose constructor names itself [name]. */
+internal fun sectionNamed(sections: List<ClassDef>, name: String): ClassDef {
+    val named = sections.filter { section ->
+        section.methods.any { it.name == "<init>" && holdsString(it, name) }
+    }.distinctBy { it.type }
+    return named.singleOrNull() ?: refuse("expected one class naming itself \"$name\", found ${named.size}")
+}
+
+/** The state of [section]: the one class its no-argument methods make. [classes] reads it. */
+internal fun sectionState(section: ClassDef, classes: (Set<String>) -> Map<String, ClassDef>): ClassDef {
     val made = section.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType.startsWith("L")
     }.flatMap { method ->
@@ -1289,9 +1311,15 @@ internal fun replyThreads(
             .map { ((it as ReferenceInstruction).reference as TypeReference).type }
     }.toSet()
     val stateType = made.singleOrNull() ?: refuse("expected one state class made by ${section.type}, found ${made.size}")
-    val state = classes(setOf(stateType))[stateType] ?: refuse("$stateType isn't in this APK")
-    val flag = openFlag(state, type, number)
+    return classes(setOf(stateType))[stateType] ?: refuse("$stateType isn't in this APK")
+}
 
+/**
+ * The initial-state method of [section], its one instance (x)V method that writes [flag], a boolean
+ * of its state, without reading it. It must write it once, from a literal false, then run straight
+ * to its one return-void with nothing jumping in and the state's register kept.
+ */
+internal fun threadStart(section: ClassDef, flag: FieldReference): ReplyThreads {
     fun touching(method: Method, opcode: Opcode) = method.implementation?.instructions?.toList().orEmpty()
         .withIndex().filter { (_, instruction) -> instruction.opcode == opcode && instruction.field()?.sameAs(flag) == true }
         .map { it.index }
@@ -1674,7 +1702,7 @@ private fun Instruction.targetRegister() = (this as OneRegisterInstruction).regi
  * Whether only the instruction before [at] runs into it, or for the first instruction nothing jumps
  * back to it, so nothing jumps past code put there. 587's reply sender switches first thing.
  */
-private fun ranIntoOnlyFromBefore(method: Method, at: Int): Boolean {
+internal fun ranIntoOnlyFromBefore(method: Method, at: Int): Boolean {
     val flow = ControlFlow.of(method)
     if (at == 0) return flow.instructions.indices.none { index -> 0 in flow.normal[index] || 0 in flow.exceptional[index] }
     return at > 0 && at in flow.normal[at - 1] && flow.instructions.indices.none { index ->

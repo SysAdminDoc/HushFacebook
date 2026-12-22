@@ -19,6 +19,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -196,6 +197,9 @@ public final class CommentSheetOptions {
 
     /** Counted each time a reply thread's next page is loaded without a tap on View more replies. */
     static final String THREAD_LOADS_IN_FULL = "Reply page loaded without a tap";
+
+    /** Counted each time a View more replies row under replies sent along with a comment is opened without a tap. */
+    static final String PREVIEW_LOADED = "Reply preview loaded without a tap";
 
     /** Counted each time comments behind View hidden comments are loaded without a tap on it. */
     static final String HIDDEN_LOADED = "Hidden comments loaded without a tap";
@@ -479,6 +483,9 @@ public final class CommentSheetOptions {
 
     /** The member the report names once a View more replies pager under an open thread has been laid out. */
     static final String REPLY_PAGERS = "reply pagers";
+
+    /** The View more replies row under replies Facebook sent along with their comment. */
+    static final String REPLY_PREVIEWS = "reply previews";
 
     /** The member the report names once a View more replies row has been drawn through the hook. */
     static final String REPLY_ROWS = "View more replies rows";
@@ -1739,7 +1746,10 @@ public final class CommentSheetOptions {
      * tap would, so the thread's next page comes in with no tap, and the next pager does the same
      * as the reader scrolls on (#140). It runs once per page, however often the pager is laid out
      * again before the page arrives, and never for a pager under a post's own comments, which
-     * stays a tap away. Off, paused or cold, the pager is left to Facebook.
+     * stays a tap away. A page that still hasn't come {@link #PAGE_RETRY_MS} later is asked for
+     * again when its pager is laid out, {@link #PAGE_TRIES} times in all: a loader that runs before
+     * Facebook has the list on screen does nothing and says nothing, which left the row waiting for
+     * a tap for good (#740). Off, paused or cold, the pager is left to Facebook.
      *
      * <p>Facebook draws its View hidden comments row with the same pager, its loader marked folded
      * (588 {@code LX/0VmA}'s {@code $isFoldedPager}), and a tap on it loads the hidden comments
@@ -1767,8 +1777,30 @@ public final class CommentSheetOptions {
         }
     }
 
-    /** The pages whose loader already ran, each by the list it loads on from. */
-    private static final Set<Object> pagesAsked = Collections.newSetFromMap(new WeakHashMap<>());
+    /** How long a page that was asked for gets to arrive before its pager may ask again. */
+    static final long PAGE_RETRY_MS = 3_000;
+
+    /** The most times one page is asked for without a tap. */
+    static final int PAGE_TRIES = 3;
+
+    /** The pages whose loader already ran, each by the list it loads on from: when last, and how often. */
+    private static final Map<Object, long[]> pagesAsked = new WeakHashMap<>();
+
+    /** Whether the page after {@code list} may be asked for now, noting that it was. */
+    private static boolean asksFor(Object list) {
+        long now = SystemClock.elapsedRealtime();
+        synchronized (pagesAsked) {
+            long[] asked = pagesAsked.get(list);
+            if (asked == null) {
+                pagesAsked.put(list, new long[] {now, 1});
+                return true;
+            }
+            if (asked[1] >= PAGE_TRIES || now - asked[0] < PAGE_RETRY_MS) return false;
+            asked[0] = now;
+            asked[1]++;
+            return true;
+        }
+    }
 
     /**
      * The run of {@code pager}'s loader for a thread's next page, or null. The loader is the value
@@ -1779,8 +1811,9 @@ public final class CommentSheetOptions {
      * too but loads nothing, so it has no model adapter. Depth 0 is a post's own comments, which are left to
      * the pager unless it's folded ({@code $isFoldedPager}, View hidden comments) and
      * {@code hiddenComments} is on; a reply thread's pager runs while {@code wholeThreads} or,
-     * folded, {@code hiddenComments} is on. Null too once that list's page was asked for, so a
-     * pager laid out again before its page arrives asks nothing more. A page it answers is counted.
+     * folded, {@code hiddenComments} is on. Null too while that list's page is on its way
+     * ({@link #asksFor}), so a pager laid out again before it arrives asks nothing more. A page it
+     * answers is counted.
      */
     @Nullable
     static Runnable nextPage(Object pager, boolean wholeThreads, boolean hiddenComments) throws ReflectiveOperationException {
@@ -1801,9 +1834,7 @@ public final class CommentSheetOptions {
                 boolean hidden = hiddenComments && folded;
                 if (!hidden && !(wholeThreads && depth.getInt(loader) >= 1)) return null;
                 Object page = list.get(loader);
-                synchronized (pagesAsked) {
-                    if (!pagesAsked.add(page == null ? loader : page)) return null;
-                }
+                if (!asksFor(page == null ? loader : page)) return null;
                 HookStatus.counted(FAMILY, hidden ? HIDDEN_LOADED : THREAD_LOADS_IN_FULL);
                 return () -> {
                     try {
@@ -1815,6 +1846,65 @@ public final class CommentSheetOptions {
             }
         }
         return null;
+    }
+
+    /** The View more replies rows whose tap already ran, each by the listener it runs. */
+    private static final Set<Object> previewsOpened = Collections.newSetFromMap(new WeakHashMap<>());
+
+    /**
+     * The hook, first thing as a View more replies row is drawn, handed the row and the class of
+     * the listener an open thread gives it. Facebook sends a reply or two along with some comments
+     * and draws those as an open thread already, with this row under them instead of the pager
+     * {@link #loadRestOfThread} runs. Its tap tells the thread to load the rest, so while Load whole
+     * reply threads is on that listener runs on the main thread, once, as a tap would (#740). The
+     * same row closed over a comment's replies, View N replies, carries another listener and is
+     * left alone: that one is Open every reply thread's.
+     */
+    public static void loadRestOfPreview(Object row, Class<?> listener) {
+        try {
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, REPLY_PREVIEWS);
+            if (row == null || listener == null || !Utils.settingsReady() || !Settings.LOAD_WHOLE_REPLY_THREADS.get()) return;
+            for (java.lang.reflect.Field field : row.getClass().getDeclaredFields()) {
+                if (field.getType().isPrimitive() || java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
+                field.setAccessible(true);
+                Object pressed = field.get(row);
+                if (!listener.isInstance(pressed)) continue;
+                java.lang.reflect.Method press = press(listener);
+                if (press == null) {
+                    HookStatus.missingMember(FAMILY, "method", listener.getName(), "tap()");
+                    return;
+                }
+                synchronized (previewsOpened) {
+                    if (!previewsOpened.add(pressed)) return;
+                }
+                HookStatus.counted(FAMILY, PREVIEW_LOADED);
+                Utils.runOnMainThread(() -> {
+                    try {
+                        press.invoke(pressed);
+                    } catch (Throwable failure) {
+                        HookStatus.threw(FAMILY, "reply preview", failure);
+                    }
+                });
+                return;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reply preview", failure);
+        }
+    }
+
+    /** The one method {@code listener} declares that takes nothing and answers nothing, or null. */
+    @Nullable
+    private static java.lang.reflect.Method press(Class<?> listener) {
+        java.lang.reflect.Method found = null;
+        for (java.lang.reflect.Method method : listener.getDeclaredMethods()) {
+            if (method.getParameterTypes().length != 0 || method.getReturnType() != void.class
+                    || java.lang.reflect.Modifier.isStatic(method.getModifiers())) continue;
+            if (found != null) return null;
+            found = method;
+        }
+        if (found != null) found.setAccessible(true);
+        return found;
     }
 
     /** The field {@code name} that {@code type} declares, opened for reading, or null. */
