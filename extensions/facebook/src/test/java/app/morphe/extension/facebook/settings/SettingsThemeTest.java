@@ -128,6 +128,43 @@ public class SettingsThemeTest {
         assertEquals("the logo doesn't line up with the cards' text", dp(32), logoAt.left - root().getPaddingLeft());
     }
 
+    /**
+     * Its two links share a line while they fit and stack when they don't. On a narrow screen or with
+     * large text Turn them all off used to wrap beside Show them and lose its last line.
+     */
+    @Test public void theNoticesLinksStackWhenTheyDontFitSideBySide() {
+        layout();
+        View notice = root().findViewWithTag(NOTICE);
+        TextView show = notice.findViewWithTag("hushfacebook_risk_notice_show_them");
+        TextView turnOff = notice.findViewWithTag("hushfacebook_risk_notice_turn_off");
+        for (int width : new int[] {354, 238, 354, 180, 300}) {
+            // Twice: a second pass has to come to the same answer.
+            for (int pass = 0; pass < 2; pass++) {
+                notice.measure(View.MeasureSpec.makeMeasureSpec(dp(width), View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                notice.layout(0, 0, notice.getMeasuredWidth(), notice.getMeasuredHeight());
+            }
+            String at = " at " + width + " dp";
+            Rect showAt = inRoot(show);
+            Rect turnOffAt = inRoot(turnOff);
+            for (TextView link : new TextView[] {show, turnOff}) {
+                assertTrue(link.getText() + " loses a line" + at, link.getBottom() <= ((View) link.getParent()).getHeight()
+                        && link.getLayout().getHeight() <= link.getHeight());
+                assertTrue(link.getText() + " is under 48 dp" + at, link.getHeight() >= dp(48));
+            }
+            if (width >= 300) {
+                assertEquals("they don't share a line" + at, showAt.top, turnOffAt.top);
+                assertTrue(turnOffAt.left >= showAt.right);
+            } else {
+                assertTrue("they don't stack" + at, turnOffAt.top >= showAt.bottom);
+                assertEquals("their words don't line up" + at, showAt.left + show.getPaddingLeft(),
+                        turnOffAt.left + turnOff.getPaddingLeft());
+                // At 180 dp the words are wider than the card on their own.
+                if (width >= 238) assertEquals("Turn them all off wraps" + at, 1, turnOff.getLineCount());
+            }
+        }
+    }
+
     @Test public void theNoticeSaysWhatWeKnowAndGotItTakesItAwayForGood() {
         layout();
         View notice = root().findViewWithTag(NOTICE);

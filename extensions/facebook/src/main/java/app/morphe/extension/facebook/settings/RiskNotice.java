@@ -133,14 +133,13 @@ final class RiskNotice {
         }
 
         // Act on the red ! switches from here, so nobody has to scroll to the end of the page first.
-        LinearLayout actions = new LinearLayout(context);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout actions = new Links(context);
         TextView showThem = PageHero.link(context, L10n.t("Show them"), SHOW_THEM);
         TextView turnThemOff = PageHero.link(context, L10n.t("Turn them all off"), TURN_OFF);
         for (TextView action : new TextView[] {showThem, turnThemOff}) {
             PageHero.paintLink(action, colors);
             // Lined up with the words above: the first one's text starts where the summary does.
-            action.setPaddingRelative(action == showThem ? 0 : dp(context, 12), 0, dp(context, 12), 0);
+            action.setPaddingRelative(action == showThem ? 0 : dp(context, Links.GAP_DP), 0, dp(context, 12), 0);
             actions.addView(action, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
         }
@@ -178,6 +177,44 @@ final class RiskNotice {
         int side = dp(context, ScreenColors.CARD_SIDE_DP);
         space.setMargins(side, dp(context, 4), side, dp(context, 12));
         return space;
+    }
+
+    /**
+     * The card's two links: side by side while both fit on one line, one under the other when they
+     * don't (large text, a narrow screen, a longer language). Side by side at any width squeezed the
+     * second into three lines and cut the last one off.
+     */
+    private static final class Links extends LinearLayout {
+        /** The second link's start padding beside the first. Under it, both start on the words' line. */
+        static final int GAP_DP = 12;
+
+        Links(Context context) {
+            super(context);
+            setOrientation(HORIZONTAL);
+        }
+
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            int room = MeasureSpec.getMode(widthSpec) == MeasureSpec.UNSPECIFIED ? Integer.MAX_VALUE
+                    : MeasureSpec.getSize(widthSpec);
+            int free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            // The gap is counted the same whichever way they sit now, so a second pass can't flip them back.
+            int wanted = dp(getContext(), GAP_DP);
+            for (int i = 0; i < getChildCount(); i++) {
+                View link = getChildAt(i);
+                link.measure(free, free);
+                wanted += link.getMeasuredWidth() - (i == 0 ? 0 : link.getPaddingStart());
+            }
+            int way = wanted > room ? VERTICAL : HORIZONTAL;
+            if (way != getOrientation()) {
+                setOrientation(way);
+                for (int i = 1; i < getChildCount(); i++) {
+                    View link = getChildAt(i);
+                    link.setPaddingRelative(way == VERTICAL ? 0 : dp(getContext(), GAP_DP), link.getPaddingTop(),
+                            link.getPaddingEnd(), link.getPaddingBottom());
+                }
+            }
+            super.onMeasure(widthSpec, heightSpec);
+        }
     }
 
     private static int dp(Context context, int value) {
