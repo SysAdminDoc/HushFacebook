@@ -14,6 +14,7 @@ import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.facebook.misc.extension.liveAcrossInjection
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.requireParameterIntact
@@ -380,7 +381,16 @@ internal fun sizeProfilePictures() {
     val (a, b, c) = temps
     val start = maxOf(c, r) + 1
     val last = start + post.ringFields.size
-    if (last >= locals || last > 15) refuse("the post header's photo builder has $locals locals, too few to make the ring again")
+    // Nothing but the photo is wanted once the builder's about to hand it back, so where the locals
+    // run out the ring's arguments go over parameters nothing reads again (591's builder has 7 of each).
+    val registers = postPhoto.implementation!!.registerCount
+    if (last >= registers || last > 15) {
+        refuse("the post header's photo builder has $registers registers with the photo in v$r, too few to make the ring again")
+    }
+    val wanted = postPhoto.liveAcrossInjection(post.at).intersect((temps + (start..last)).toSet())
+    if (wanted.isNotEmpty()) {
+        refuse("the post header's photo builder still reads ${wanted.sorted().joinToString { "v$it" }} after the hook, so the ring can't be made again there")
+    }
     val arguments = post.ringFields.mapIndexed { index, field ->
         val into = start + 1 + index
         if (field.same(post.ringSize)) "move-object v$into, v$c" else "iget-object v$into, v$a, ${field.smali()}"
