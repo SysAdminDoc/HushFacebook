@@ -21,11 +21,13 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
@@ -43,7 +45,9 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
  * one static method loading the "Use createMutationRequest() instead." string, 589 `LX/02Cm;->A00`),
  * a static call answering the session's executor (589 `LX/01lP;->A02`, 590 `LX/07aN;->A0F`), and
  * the static call running the request on it, answering a SettableFuture (589 `LX/07co;->A0r`, 590
- * `LX/02nI;->A00`, which also takes the Executor read from a static field right before it).
+ * `LX/02nI;->A00`, which also takes the Executor read from a static field right before it). 591
+ * asks the session's own injector for the executor by its number (`LX/01KN;->A0B(session, int)`)
+ * and casts the answer, and runs the request as 590 does (`LX/02mD;->A00`).
  */
 internal const val START_FETCH_REQUEST = "startFetchRequest"
 
@@ -79,11 +83,16 @@ internal data class AlbumPageRun(
     val request: MethodReference,
     /** The static call answering the session's executor. */
     val executor: MethodReference,
+    /** The number and the type 591 asks the session's injector for; null where the call takes the session alone. */
+    val injected: Injected?,
     /** The static call running a request on it, answering a SettableFuture. */
     val run: MethodReference,
     /** The static field 590's run reads its Executor from; null where the run takes two. */
     val callbacks: FieldReference?,
 )
+
+/** What a (session, int) injector call is asked for: the [number], and the [type] its answer is cast to. */
+internal data class Injected(val number: Int, val type: String)
 
 /** The connection controller's fetch: an instance method by the kept name taking a session first. */
 internal fun isStartFetchRequest(method: Method): Boolean =
@@ -104,9 +113,9 @@ internal fun isQueryRequest(method: Method): Boolean =
 /**
  * How [fetch] runs its request, with [factory] making one. Null unless the factory makes the
  * request type [fetch] takes fourth from [query], the type the paginated query's builder answers;
- * exactly one static call takes the session alone and its answer goes to exactly one static call
- * that takes it and the request (and, on 590, an Executor read from a static field right before)
- * and answers a SettableFuture.
+ * exactly one static call takes the session alone (or, on 591, with a constant, its answer cast
+ * right after) and its answer goes to exactly one static call that takes it and the request (and,
+ * from 590 on, an Executor read from a static field right before) and answers a SettableFuture.
  */
 internal fun albumPageRun(fetch: Method, factory: Method, query: String): AlbumPageRun? {
     val requestType = fetch.parameterTypes[3].toString()
@@ -118,8 +127,10 @@ internal fun albumPageRun(fetch: Method, factory: Method, query: String): AlbumP
     val session = first + 1
     val request = first + 4
 
-    val asked = code.indices.filter { isSessionCall(code[it], session) && code.getOrNull(it + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT }
-        .singleOrNull() ?: return null
+    val asked = code.indices.filter {
+        (isSessionCall(code[it], session) || injectedAt(code, it, session) != null) &&
+            code.getOrNull(it + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+    }.singleOrNull() ?: return null
     val executor = (code[asked + 1] as OneRegisterInstruction).registerA
     val ran = code.indices.filter { it > asked && isRunCall(code[it], executor, request) }.singleOrNull() ?: return null
     val run = code[ran].called()!!
@@ -132,7 +143,25 @@ internal fun albumPageRun(fetch: Method, factory: Method, query: String): AlbumP
     } else {
         null
     }
-    return AlbumPageRun(fetch.definingClass, factory.reference(), code[asked].called()!!, run, callbacks)
+    return AlbumPageRun(fetch.definingClass, factory.reference(), code[asked].called()!!, injectedAt(code, asked, session), run, callbacks)
+}
+
+/**
+ * What the static call at [at] asks the injector of [session] for: it takes the session and an int
+ * loaded right before it and answers an Object, moved out and cast right after. Null for anything else.
+ */
+private fun injectedAt(code: List<Instruction>, at: Int, session: Int): Injected? {
+    if (code[at].opcode != Opcode.INVOKE_STATIC) return null
+    val method = code[at].called() ?: return null
+    val types = method.parameterTypes.map { it.toString() }
+    val call = code[at] as FiveRegisterInstruction
+    if (types.size != 2 || !types[0].startsWith("L") || types[1] != "I" || method.returnType != ANY || call.registerC != session) return null
+    val number = code.getOrNull(at - 1) as? NarrowLiteralInstruction ?: return null
+    if ((number as OneRegisterInstruction).registerA != call.registerD) return null
+    val answer = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction ?: return null
+    val cast = code.getOrNull(at + 2)?.takeIf { it.opcode == Opcode.CHECK_CAST } ?: return null
+    if ((cast as OneRegisterInstruction).registerA != answer.registerA) return null
+    return Injected(number.narrowLiteral, ((cast as ReferenceInstruction).reference as TypeReference).type)
 }
 
 /** A static call of one object parameter, [session], answering an object. */
@@ -245,6 +274,10 @@ internal fun albumPageHelper(found: AlbumPageRun) = ImmutableMethod(
     MutableMethodImplementation(5),
 ).toMutable().apply {
     val callbacks = found.callbacks
+    val executor = found.injected?.let {
+        "const v1, ${it.number}\n            invoke-static { p1, v1 }, ${found.executor}\n" +
+            "            move-result-object v1\n            check-cast v1, ${it.type}"
+    } ?: "invoke-static { p1 }, ${found.executor}\n            move-result-object v1"
     val run = if (callbacks == null) {
         "invoke-static { v1, v0 }, ${found.run}"
     } else {
@@ -257,8 +290,7 @@ internal fun albumPageHelper(found: AlbumPageRun) = ImmutableMethod(
             invoke-static { p0 }, ${found.request}
             move-result-object v0
             check-cast p1, ${found.executor.parameterTypes[0]}
-            invoke-static { p1 }, ${found.executor}
-            move-result-object v1
+            $executor
             $run
             move-result-object v0
             return-object v0
