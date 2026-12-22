@@ -170,6 +170,17 @@ final class AppPages {
             return true;
         });
         menu.addPreference(likes);
+        SwitchPreference stories = toggle(context, Settings.STORIES_SHORTCUT, build.contains(PatchFamily.MENU_SETTINGS_ROW)
+                ? L10n.t("Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, "
+                        + "if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.")
+                : L10n.t("Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, "
+                        + "if there's room. Existing shortcuts stay."));
+        stories.setOnPreferenceChangeListener((preference, value) -> {
+            Settings.STORIES_SHORTCUT.save((Boolean) value);
+            StoriesShortcut.changed(context);
+            return true;
+        });
+        menu.addPreference(stories);
         // Beside the other Menu rows, though Resume long videos owns it, so a pause takes it too (#529).
         // The Menu asks for its rows each time it builds them, so no restart is needed.
         if (build.contains(PatchFamily.MENU_SETTINGS_ROW) && build.contains(PatchFamily.RESUME_LONG_VIDEOS)) {

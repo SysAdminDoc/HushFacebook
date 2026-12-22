@@ -1374,6 +1374,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
                 return L10n.t("Notifications");
             case MENU:
                 return L10n.t("Menu");
+            case STORIES:
+                return L10n.t("Stories");
             case EVENTS:
                 return L10n.t("Events");
             default:
@@ -1386,9 +1388,10 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
      * account's tab bar hasn't got, so the summary says so rather than promise the tab. A Reels tab
      * Hide the Reels tab keeps off the bar is asked for as Home, and the summary says that instead.
      * Feeds is the exception: off the bar, for either reason, its own page opens over Home
-     * (StartTabRoute's openFeedsPage).
+     * (StartTabRoute's openFeedsPage). Stories is no tab at all, so its page always does.
      */
     static String startTabSummary(StartTab tab) {
+        if (tab == StartTab.STORIES) return L10n.t("Facebook opens on a page with only stories. Back goes to Home.");
         if (tab == StartTab.FEEDS) {
             return L10n.t("Facebook opens on Feeds. If your tab bar doesn't have it, the Feeds page opens over Home.");
         }

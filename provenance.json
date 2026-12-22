@@ -1384,6 +1384,7 @@
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/CreateStoryTile.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/FeedStories.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/PassedStories.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/StoriesRowPlace.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/StoriesTrayPaging.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/StoryPriorities.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/SuggestedStories.java",

@@ -303,6 +303,12 @@ public final class SuggestedStoriesForTests {
         return CreateStoryTile.keptTiles(tiles, TILES);
     }
 
+    /** Whether Facebook's own trip back to the start of the stories row is held, with no refresh just before (#764). */
+    public static boolean keepsTheRowsPlace() {
+        StoriesRowPlace.forgetForTests();
+        return StoriesRowPlace.hold() != 0;
+    }
+
     /** A tray of the Create story tile and a friend's story tile. True when the Create story tile came out (#445). */
     public static boolean hidesCreateStory() {
         Tile story = new Tile(false);

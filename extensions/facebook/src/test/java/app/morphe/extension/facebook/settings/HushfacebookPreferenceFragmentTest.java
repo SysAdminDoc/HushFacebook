@@ -1479,7 +1479,7 @@ public class HushfacebookPreferenceFragmentTest {
 
             List<String> entries = new ArrayList<>();
             for (CharSequence entry : start.getEntries()) entries.add(String.valueOf(entry));
-            assertEquals(Arrays.asList("Home", "Feeds", "Video", "Friends", "Marketplace", "Notifications", "Menu"),
+            assertEquals(Arrays.asList("Home", "Feeds", "Video", "Friends", "Marketplace", "Notifications", "Menu", "Stories"),
                     entries);
             List<String> values = new ArrayList<>();
             for (CharSequence value : start.getEntryValues()) values.add(String.valueOf(value));
@@ -1497,6 +1497,15 @@ public class HushfacebookPreferenceFragmentTest {
             assertEquals(StartTab.FRIENDS, Settings.START_TAB.savedValue());
             assertEquals("Facebook opens on Friends. If your tab bar doesn't have it, Facebook opens on Home.",
                     String.valueOf(start.getSummary()));
+
+            // Stories is a page and no tab, so its line doesn't talk about the tab bar (#764).
+            start.setValue("STORIES");
+            ShadowLooper.idleMainLooper();
+            assertEquals(StartTab.STORIES, Settings.START_TAB.savedValue());
+            assertEquals("Facebook opens on a page with only stories. Back goes to Home.",
+                    String.valueOf(start.getSummary()));
+            start.setValue("FRIENDS");
+            ShadowLooper.idleMainLooper();
 
             // A value set behind the row, as an import does, shows once the page syncs.
             Settings.START_TAB.save(StartTab.MENU);

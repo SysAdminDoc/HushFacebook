@@ -113,7 +113,7 @@ public enum PatchFamily {
             Settings.HIDE_SUGGESTED_STORIES, Settings.HIDE_CONTACT_IMPORT_CARD, Settings.HIDE_STORY_PROMPTS,
             Settings.HIDE_CREATE_STORY, Settings.HIDE_PAGE_STORIES, Settings.HIDE_PEOPLE_STORIES,
             Settings.HIDE_SEEN_STORIES, Settings.SEEN_STORIES_LAST,
-            Settings.KEEP_STORY_ORDER,
+            Settings.KEEP_STORY_ORDER, Settings.KEEP_STORIES_PLACE,
             Settings.SHOW_ONLY_WATCHED_STORIES, Settings.HIDE_PASSED_STORIES, Settings.GRAY_WATCHED_STORIES),
     STORY_AUTO_ADVANCE(FamilyNames.STORY_AUTO_ADVANCE, "storyAutoAdvance", null,
             Settings.BLOCK_STORY_AUTO_ADVANCE, Settings.LOOP_STORIES),
@@ -483,8 +483,8 @@ public enum PatchFamily {
 
     /**
      * The switches of the settings entry itself, which no family owns: every build with this screen
-     * carries them. These are the release check, the Saved, Watch history, Likes and reactions, Free
-     * stuff and settings shortcuts, the logo press and Menu row that open the settings, Lock Facebook, the crash file,
+     * carries them. These are the release check, the Saved, Watch history, Likes and reactions, Stories,
+     * Free stuff and settings shortcuts, the logo press and Menu row that open the settings, Lock Facebook, the crash file,
      * Close Facebook when you leave it, the Opening pause, Take breaks and its snooze, the two looks of this
      * screen (tiles, descriptions behind an "i"). Pause turns them off like a family's switches, so
      * the screen draws them above the Pause row with the rest, but for Lock Facebook, the three ways
@@ -492,7 +492,8 @@ public enum PatchFamily {
      */
     static final List<BooleanSetting> ENTRY_SWITCHES = Collections.unmodifiableList(
             java.util.Arrays.asList(Settings.CHECK_FOR_RELEASES, Settings.SAVED_SHORTCUT,
-                    Settings.WATCH_HISTORY_SHORTCUT, Settings.LIKES_SHORTCUT, Settings.FREE_STUFF_SHORTCUT,
+                    Settings.WATCH_HISTORY_SHORTCUT, Settings.LIKES_SHORTCUT, Settings.STORIES_SHORTCUT,
+                    Settings.FREE_STUFF_SHORTCUT,
                     Settings.SETTINGS_SHORTCUT, Settings.SETTINGS_LOGO_PRESS,
                     Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.CATEGORY_OWN_PAGE, Settings.DESCRIPTIONS_BEHIND_INFO,
                     Settings.APP_LOCK,

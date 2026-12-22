@@ -32,7 +32,8 @@ import app.morphe.extension.shared.settings.BooleanSetting;
 
 /**
  * An optional launcher entry for one of Facebook's own routes, and whether its Menu row is wanted:
- * {@link SavedShortcut}, {@link WatchHistoryShortcut}, {@link LikesShortcut} and {@link FreeStuffShortcut}. Each publishes
+ * {@link SavedShortcut}, {@link WatchHistoryShortcut}, {@link LikesShortcut}, {@link StoriesShortcut}
+ * and {@link FreeStuffShortcut}. Each publishes
  * only while its switch is on and this build opens the route itself, and never evicts another
  * shortcut. The shortcuts hand in their text through calls of their own, so every string stays a
  * literal the translation check can see.
@@ -43,18 +44,26 @@ final class RouteShortcut {
 
     final String id;
     private final String name;
-    private final String uri;
+    private final Function<Context, Intent> route;
     private final BooleanSetting setting;
     private final Function<Context, String> label;
     private final Supplier<String> unavailable;
     private final int iconResource;
     private final AtomicBoolean queued = new AtomicBoolean();
 
+    /** A shortcut to the page Facebook opens for its own link [uri]. */
     RouteShortcut(String id, String name, String uri, BooleanSetting setting, Function<Context, String> label,
             Supplier<String> unavailable, int iconResource) {
+        this(id, name, context -> new Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(context.getPackageName()),
+                setting, label, unavailable, iconResource);
+    }
+
+    /** A shortcut to the page a request from [route] opens, which stays inside this package. */
+    RouteShortcut(String id, String name, Function<Context, Intent> route, BooleanSetting setting,
+            Function<Context, String> label, Supplier<String> unavailable, int iconResource) {
         this.id = id;
         this.name = name;
-        this.uri = uri;
+        this.route = route;
         this.setting = setting;
         this.label = label;
         this.unavailable = unavailable;
@@ -62,8 +71,7 @@ final class RouteShortcut {
     }
 
     Intent intent(Context context) {
-        return new Intent(Intent.ACTION_VIEW, Uri.parse(uri))
-                .setPackage(context.getPackageName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return route.apply(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
     /** Whether the row belongs in the Menu: the switch is on and this build opens the route itself. */
@@ -85,7 +93,7 @@ final class RouteShortcut {
             context.startActivity(route);
             return true;
         } catch (RuntimeException failure) {
-            Logger.printException(() -> name + " shortcut: could not open " + uri, failure);
+            Logger.printException(() -> name + " shortcut: could not open its page", failure);
             return false;
         }
     }

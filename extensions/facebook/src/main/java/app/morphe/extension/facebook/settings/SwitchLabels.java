@@ -160,6 +160,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_SEEN_STORIES) return L10n.t("Hide seen stories");
         if (setting == Settings.SEEN_STORIES_LAST) return L10n.t("Move seen stories to the end");
         if (setting == Settings.KEEP_STORY_ORDER) return L10n.t("Keep story order");
+        if (setting == Settings.KEEP_STORIES_PLACE) return L10n.t("Keep my place in the stories row");
         if (setting == Settings.SHOW_ONLY_WATCHED_STORIES) return L10n.t("Show only watched stories");
         if (setting == Settings.HIDE_PASSED_STORIES) return L10n.t("Hide stories you scrolled past");
         if (setting == Settings.GRAY_WATCHED_STORIES) return L10n.t("Gray out watched stories");
@@ -473,6 +474,7 @@ final class SwitchLabels {
         if (setting == Settings.SAVED_SHORTCUT) return L10n.t("Saved shortcut");
         if (setting == Settings.WATCH_HISTORY_SHORTCUT) return L10n.t("Watch history shortcut");
         if (setting == Settings.LIKES_SHORTCUT) return L10n.t("Likes and reactions shortcut");
+        if (setting == Settings.STORIES_SHORTCUT) return L10n.t("Stories shortcut");
         if (setting == Settings.FREE_STUFF_SHORTCUT) return L10n.t("Free stuff shortcut");
         if (setting == Settings.SETTINGS_SHORTCUT) return L10n.t("Settings shortcut on the app icon");
         if (setting == Settings.SETTINGS_LOGO_PRESS) return L10n.t("Open settings from the logo");

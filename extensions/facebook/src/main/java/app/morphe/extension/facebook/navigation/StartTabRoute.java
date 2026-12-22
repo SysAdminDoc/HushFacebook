@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicIntegerArray;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.settings.SettingsEntry;
+import app.morphe.extension.facebook.settings.StoriesShortcut;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.DiagnosticCategory;
@@ -65,6 +66,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * {@link FeedsSubtabRoute}. Facebook's own links for the page can't be used for it: on 582 its link
  * map hands both {@code fb://feeds} and {@code fb://recent_feed} Home's launch link, so Facebook
  * switches to Home instead of opening the page.
+ *
+ * <p>Stories isn't a tab either. A start that chose it asks for Home, and {@link #openStoriesPage}
+ * opens Facebook's page with only stories over it the same way (#764). That screen handles Back itself.
  *
  * <p>On a cold start Facebook's own start-up would still drop the request twice. It replaces the
  * intent of a start another app sent, a launcher included, with a copy that keeps no tab, and its
@@ -198,7 +202,8 @@ public final class StartTabRoute {
             // A Reels tab Hide the Reels tab keeps off the bar isn't there to open, nor one Hide tabs keeps off.
             String keptOff = chosen == StartTab.VIDEO && ReelsTab.offTheBar() ? FamilyNames.REELS_TAB
                     : HiddenTabs.offTheBar(chosen) ? FamilyNames.HIDDEN_TABS : null;
-            StartTab tab = keptOff != null ? StartTab.HOME : chosen;
+            // Stories is a page and no tab, so Facebook opens on Home and the page goes over it.
+            StartTab tab = keptOff != null || chosen == StartTab.STORIES ? StartTab.HOME : chosen;
             Intent intent = activity.getIntent();
             String leftAlone = whyLeftAlone(intent, savedState);
             if (leftAlone != null) {
@@ -206,7 +211,7 @@ public final class StartTabRoute {
                 return;
             }
             activity.setIntent(routed(intent, tab));
-            if (tab != chosen) {
+            if (keptOff != null) {
                 debug(() -> keptOff + " keeps " + chosen.fileValue + " off the tab bar, so asked for "
                         + tab.fileValue + " instead.");
             }
@@ -383,8 +388,8 @@ public final class StartTabRoute {
     /**
      * Reads which tab the main screen opened on, once, a moment after it first shows and Facebook
      * has built it, which ends the start being built; and ends it too when the screen goes away. What
-     * it reads goes to the log and Hook status. The one thing it changes on screen is the Feeds page
-     * a start that chose Feeds gets when the bar has no Feeds tab.
+     * it reads goes to the log and Hook status. All it changes on screen is the Feeds page a start
+     * that chose Feeds gets when the bar has no Feeds tab, and the stories page one that chose Stories gets.
      */
     static final class Landing implements Application.ActivityLifecycleCallbacks {
         /** The tab the start asked Facebook for. */
@@ -473,7 +478,8 @@ public final class StartTabRoute {
      * ends there either way. A screen with a tab to read has had its start decided. One still
      * without a tab after the last try is given up on, so a tab bar Facebook builds later, or builds
      * again when it reloads its tabs, gets Facebook's own answers rather than the asked tab. A built
-     * screen then gets the Feeds page when its start chose Feeds and the bar has none.
+     * screen then gets the Feeds page when its start chose Feeds and the bar has none, or the stories
+     * page when it chose Stories.
      */
     static void land(WeakReference<Activity> screen, Landing landing, int attempts) {
         Activity activity = screen.get();
@@ -490,7 +496,55 @@ public final class StartTabRoute {
         // Only this screen's start: a later main screen's is its own to end.
         if (activity != null) settled(activity);
         check(activity, landing.asked);
-        if (built) openFeedsPage(activity, landing.asked, landing.chosen, landing.inFront);
+        if (built) {
+            openFeedsPage(activity, landing.asked, landing.chosen, landing.inFront);
+            openStoriesPage(activity, landing.asked, landing.chosen, landing.inFront);
+        }
+    }
+
+    /**
+     * The class of the bar's first tab when it's one Facebook fell back to, because the bar lacks
+     * [asked] and starts with a tab other than Home. Null when it didn't, or the bar can't be read.
+     */
+    @Nullable
+    private static String fallbackTab(@Nullable List<Object> tabs, StartTab asked) {
+        if (tabs == null || tabs.isEmpty() || TabBar.has(tabs, asked)) return null;
+        String name = tabs.get(0).getClass().getName();
+        return StartTab.HOME.isTab(name) ? null : name;
+    }
+
+    /**
+     * For a start that chose Stories, once the main screen is built: opens Facebook's page with only
+     * stories over the tab Facebook opened, so Back comes back to it (#764). Left alone, like the
+     * Feeds page, when the screen has moved on from that tab, isn't in front or has the settings
+     * over it. Never throws.
+     */
+    static void openStoriesPage(@Nullable Activity activity, StartTab asked, StartTab chosen, boolean inFront) {
+        try {
+            if (chosen != StartTab.STORIES || activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+            Object current = TabBar.currentTab(activity);
+            if (current == null) return;
+            String shown = current.getClass().getName();
+            if (!inFront || !(StartTab.HOME.isTab(shown) || shown.equals(fallbackTab(TabBar.tabs(activity), asked)))) {
+                debug(() -> "the main screen had already moved on, so the stories page stays closed.");
+                return;
+            }
+            // The restart row lands back on the settings screen, which shows over this one.
+            if (SettingsEntry.upOrComing(activity)) {
+                debug(() -> "the settings screen is up, so the stories page stays closed.");
+                return;
+            }
+            if (!StoriesShortcut.open(activity)) {
+                HookStatus.missingMember(FamilyNames.START_TAB, "stories page", FacebookTabs.MAIN_TAB_ACTIVITY,
+                        chosen.fileValue);
+                debug(() -> "this build didn't open the stories page.");
+                return;
+            }
+            HookStatus.bound(FamilyNames.START_TAB, "stories page");
+            debug(() -> "opened the stories page over " + TabBar.name(current) + ".");
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.START_TAB, "stories page", failure);
+        }
     }
 
     /**
@@ -515,11 +569,7 @@ public final class StartTabRoute {
             // Tab order, makes a tab other than Home.
             List<Object> tabs = TabBar.tabs(activity);
             if (asked == StartTab.FEEDS && (tabs == null || TabBar.has(tabs, StartTab.FEEDS))) return;
-            String first = null;
-            if (tabs != null && !tabs.isEmpty() && !TabBar.has(tabs, asked)) {
-                String name = tabs.get(0).getClass().getName();
-                if (!StartTab.HOME.isTab(name)) first = name;
-            }
+            String first = fallbackTab(tabs, asked);
             if (!inFront || !(StartTab.HOME.isTab(shown) || shown.equals(first))) {
                 String left = first == null ? "Home" : "Home and the bar's first tab";
                 debug(() -> "the tab bar has no feeds tab, but the main screen had already left " + left

@@ -3889,3 +3889,12 @@ Keep story order	Mantieni l'ordine delle storie
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Le nuove storie vanno in fondo finché non trascini verso il basso per aggiornare la Home o riavvii Facebook. Le tue priorità restano valide.
 Local profile badge	Badge locale del profilo
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	La prossima volta che apri il tuo profilo vedrai una spunta blu accanto al tuo nome. La vedi solo tu su questo telefono. Non verifica il tuo account.
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	Scorciatoia Storie
+Stories isn't available in this build.	Storie non è disponibile in questa build.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	Aggiunge Storie, una pagina con solo storie, al menu che compare tenendo premuta l'icona di Facebook, se c'è spazio, e una riga Storie in Impostazioni e privacy. Le scorciatoie esistenti restano.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Aggiunge Storie, una pagina con solo storie, al menu che compare tenendo premuta l'icona di Facebook, se c'è spazio. Le scorciatoie esistenti restano.
+Facebook opens on a page with only stories. Back goes to Home.	Facebook si apre su una pagina con solo storie. Indietro porta alla Home.
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	Mantieni il mio posto nella riga delle storie
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	La riga delle storie nella Home resta dove l'hai lasciata quando chiudi una storia. Toccare Home o trascinare verso il basso per aggiornare riporta comunque all'inizio.

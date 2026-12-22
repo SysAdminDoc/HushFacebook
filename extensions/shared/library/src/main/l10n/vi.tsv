@@ -3889,3 +3889,12 @@ Keep story order	Giữ thứ tự tin
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Tin mới được thêm vào cuối cho đến khi bạn kéo xuống để làm mới Trang chủ hoặc khởi động lại Facebook. Thứ tự ưu tiên của bạn vẫn được áp dụng.
 Local profile badge	Huy hiệu hồ sơ trên máy
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	Lần tới khi mở trang cá nhân, bạn sẽ thấy dấu tích xanh cạnh tên mình. Chỉ bạn thấy dấu này trên điện thoại này. Dấu tích không xác minh tài khoản của bạn.
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	Lối tắt Tin
+Stories isn't available in this build.	Tin không có trong bản dựng này.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	Thêm Tin (một trang chỉ có tin) vào menu hiện ra khi nhấn giữ biểu tượng Facebook, nếu còn chỗ, và thêm dòng Tin trong Cài đặt & quyền riêng tư. Các lối tắt hiện có vẫn giữ nguyên.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Thêm Tin (một trang chỉ có tin) vào menu hiện ra khi nhấn giữ biểu tượng Facebook, nếu còn chỗ. Các lối tắt hiện có vẫn giữ nguyên.
+Facebook opens on a page with only stories. Back goes to Home.	Facebook mở ở một trang chỉ có tin. Nút Quay lại đưa bạn về Trang chủ.
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	Giữ vị trí của tôi trong hàng tin
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	Hàng tin trên Trang chủ giữ nguyên vị trí khi bạn đóng một tin. Nhấn Trang chủ hoặc kéo xuống để làm mới vẫn đưa bạn về đầu hàng.

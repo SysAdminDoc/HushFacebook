@@ -3889,3 +3889,12 @@ Keep story order	Pertahankan urutan cerita
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Cerita baru muncul di akhir hingga kamu menarik layar Beranda ke bawah untuk memuat ulang atau memulai ulang Facebook. Prioritas ceritamu tetap berlaku.
 Local profile badge	Lencana profil lokal
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	Saat kamu membuka profil lagi, tanda centang biru muncul di samping namamu. Hanya kamu yang bisa melihatnya di ponsel ini. Tanda ini tidak memverifikasi akunmu.
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	Pintasan Cerita
+Stories isn't available in this build.	Cerita tidak tersedia dalam versi ini.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	Menambahkan Cerita, yaitu halaman yang hanya berisi cerita, ke menu yang muncul saat ikon Facebook ditekan lama, jika ada ruang, dan baris Cerita di Pengaturan dan privasi. Pintasan yang ada tetap tersedia.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Menambahkan Cerita, yaitu halaman yang hanya berisi cerita, ke menu yang muncul saat ikon Facebook ditekan lama, jika ada ruang. Pintasan yang ada tetap tersedia.
+Facebook opens on a page with only stories. Back goes to Home.	Facebook terbuka di halaman yang hanya berisi cerita. Tombol Kembali membuka Beranda.
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	Pertahankan posisi saya di baris cerita
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	Baris cerita di Beranda tetap di posisi terakhir saat Anda menutup cerita. Mengetuk Beranda atau menarik ke bawah untuk memuat ulang tetap membawa Anda ke awal.

@@ -3889,3 +3889,12 @@ Keep story order	Mantener el orden de las historias
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Las historias nuevas van al final hasta que deslices hacia abajo para actualizar Inicio o reinicies Facebook. Se siguen respetando tus prioridades.
 Local profile badge	Insignia local del perfil
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	La próxima vez que abras tu perfil verás una marca azul junto a tu nombre. Solo la ves tú en este teléfono. No verifica tu cuenta.
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	Acceso directo a Historias
+Stories isn't available in this build.	Historias no está en esta versión.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	Añade Historias, una página solo con historias, al menú que aparece al mantener pulsado el icono de Facebook, si hay espacio, y una fila Historias en Configuración y privacidad. Los accesos directos existentes se conservan.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Añade Historias, una página solo con historias, al menú que aparece al mantener pulsado el icono de Facebook, si hay espacio. Los accesos directos existentes se conservan.
+Facebook opens on a page with only stories. Back goes to Home.	Facebook se abre en una página solo con historias. Atrás te lleva a Inicio.
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	Mantener mi lugar en la fila de historias
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	La fila de historias de Inicio se queda donde la dejaste al cerrar una historia. Tocar Inicio o deslizar hacia abajo para actualizar te sigue llevando al principio.

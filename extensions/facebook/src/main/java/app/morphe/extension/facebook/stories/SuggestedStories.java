@@ -887,6 +887,10 @@ public final class SuggestedStories {
             case "TAB_CLICK":
             case "BADGED_TAB_CLICK":
             case "BACK_BUTTON_MANUAL":
+                // The person asked for these, so the row goes back to its start with them (#764).
+                StoriesRowPlace.refreshAsked();
+                StoryPriorities.forgetOrder();
+                break;
             case "INITIALIZATION":
                 StoryPriorities.forgetOrder();
                 break;

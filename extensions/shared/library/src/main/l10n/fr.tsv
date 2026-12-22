@@ -3889,3 +3889,12 @@ Keep story order	Garder l'ordre des stories
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Les nouvelles stories s'ajoutent à la fin jusqu'à ce que tu tires vers le bas pour actualiser l'accueil ou que tu redémarres Facebook. Tes priorités restent en vigueur.
 Local profile badge	Badge de profil local
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	À la prochaine ouverture de ton profil, tu verras une coche bleue à côté de ton nom. Toi seul la vois sur ce téléphone. Ton compte ne sera pas vérifié pour autant.
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	Raccourci Stories
+Stories isn't available in this build.	Stories n'existe pas dans cette version.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	Ajoute Stories, une page avec uniquement des stories, au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place, et une ligne Stories dans Paramètres et confidentialité. Les raccourcis existants restent.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Ajoute Stories, une page avec uniquement des stories, au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place. Les raccourcis existants restent.
+Facebook opens on a page with only stories. Back goes to Home.	Facebook s'ouvre sur une page avec uniquement des stories. Retour mène à l'Accueil.
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	Garder ma place dans la rangée de stories
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	La rangée de stories de l'Accueil reste là où vous l'avez laissée quand vous fermez une story. Toucher Accueil ou tirer vers le bas pour actualiser ramène toujours au début.

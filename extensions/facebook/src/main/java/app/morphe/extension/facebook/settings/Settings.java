@@ -538,6 +538,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_keep_story_order", FALSE);
 
     /**
+     * Home's stories row stays where you left it when a story closes, where Facebook goes back to
+     * the row's start on its own (#764). A tap on Home and a pull to refresh still go there.
+     */
+    public static final BooleanSetting KEEP_STORIES_PLACE =
+            new BooleanSetting("hushfacebook_keep_stories_place", FALSE);
+
+    /**
      * The other way round from {@link #HIDE_SEEN_STORIES} (#340): the Stories tray keeps only the
      * buckets you've watched, and Hide seen stories waits while this is on. Off until you turn it on.
      */
@@ -3666,6 +3673,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_likes_shortcut", FALSE);
 
     /**
+     * A launcher shortcut and a Menu row to Facebook's own page with only stories, added only when
+     * the shortcut won't displace an existing entry (#764).
+     */
+    public static final BooleanSetting STORIES_SHORTCUT =
+            new BooleanSetting("hushfacebook_stories_shortcut", FALSE);
+
+    /**
      * A launcher shortcut and a Menu row to Marketplace's free listings (the web's Free Stuff
      * category, which Facebook's link handler opens in Marketplace), added only when the shortcut
      * won't displace an existing entry (Discussion #52).
@@ -5154,7 +5168,8 @@ public class Settings extends BaseSettings {
     /**
      * The tab a start from the launcher icon opens on while {@link #OPEN_ON_CHOSEN_TAB} is on:
      * Marketplace, the one people asked for, unless it's changed. A tab this account's tab bar
-     * hasn't got opens Home, which is what Facebook does with a notification about such a tab. It
+     * hasn't got opens Home, which is what Facebook does with a notification about such a tab.
+     * Stories isn't a tab: Facebook's page with only stories opens over Home (#764). It
      * isn't a switch, and a paused Facebook opens where it chooses.
      */
     public static final EnumSetting<StartTab> START_TAB =

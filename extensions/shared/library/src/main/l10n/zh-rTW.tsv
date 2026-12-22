@@ -3893,3 +3893,12 @@ Keep story order	保持限時動態順序
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	新限時動態會排在最後，直到你下拉重新整理首頁或重新啟動 Facebook。你設定的優先順序仍然有效。
 Local profile badge	本機個人檔案徽章
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	下次開啟自己的個人檔案時，姓名旁會顯示藍色勾勾。只有你能在這支手機上看到，帳號不會因此通過驗證。
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	限時動態捷徑
+Stories isn't available in this build.	此建置版本無法使用「限時動態」。
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	若有空間，在長按 Facebook 圖示的選單中新增「限時動態」，這個頁面只有限時動態，並在「設定和隱私」中新增「限時動態」項目。既有捷徑仍會保留。
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	若有空間，在長按 Facebook 圖示的選單中新增「限時動態」，這個頁面只有限時動態。既有捷徑仍會保留。
+Facebook opens on a page with only stories. Back goes to Home.	Facebook 會開啟只有限時動態的頁面。按返回鍵會回到首頁。
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	保留我在限時動態列的位置
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	關閉限時動態後，首頁的限時動態列會停在你離開的位置。點按首頁或下拉重新整理仍會回到開頭。

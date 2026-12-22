@@ -685,4 +685,76 @@ public class MenuSettingsRowTest {
         ShadowLooper.idleMainLooper();
         assertEquals("Likes and reactions isn't available in this build.", ShadowToast.getTextOfLatestToast());
     }
+
+    /** Facebook's page with only stories, which the request names by its class (#764). */
+    private static final String STORIES_PAGE = "com.facebook.audience.snacks.storysurface.activity.StoriesSurfaceActivity";
+
+    private static void addStoriesPage(Context context) {
+        ResolveInfo info = new ResolveInfo();
+        info.activityInfo = new ActivityInfo();
+        info.activityInfo.packageName = context.getPackageName();
+        info.activityInfo.name = STORIES_PAGE;
+        shadowOf(context.getPackageManager()).addResolveInfoForIntent(
+                new Intent(Intent.ACTION_VIEW).setClassName(context.getPackageName(), STORIES_PAGE), info);
+    }
+
+    @Test
+    public void theStoriesRowComesAfterLikesAndReactionsAndNeedsItsPage() {
+        addLikesRoute(RuntimeEnvironment.getApplication());
+        Settings.LIKES_SHORTCUT.save(true);
+        try {
+            assertEquals("it starts off", 4, MenuSettingsRow.withRow(Arrays.asList(settings, language)).size());
+            Settings.STORIES_SHORTCUT.save(true);
+            assertEquals("no page in this build", 4, MenuSettingsRow.withRow(Arrays.asList(settings, language)).size());
+            addStoriesPage(RuntimeEnvironment.getApplication());
+            List<?> rows = MenuSettingsRow.withRow(Arrays.asList(settings, language));
+            assertEquals(5, rows.size());
+            assertEquals(MenuSettingsRow.LIKES_ROW_ID, ((Row) rows.get(2)).id);
+            Row stories = (Row) rows.get(3);
+            assertEquals("Stories", stories.title.toString());
+            assertEquals(MenuSettingsRow.STORIES_ROW_ID, stories.id);
+            assertNull("the row has an address Facebook would open", stories.address);
+            assertEquals(MenuSettingsRow.ROW_ID, ((Row) rows.get(4)).id);
+            assertSame("a list holding our rows is handed back as it is", rows, MenuSettingsRow.withRow(rows));
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertEquals("paused, only the settings row stays", 3,
+                    MenuSettingsRow.withRow(Arrays.asList(settings, language)).size());
+        } finally {
+            Settings.LIKES_SHORTCUT.resetToDefault();
+            Settings.STORIES_SHORTCUT.resetToDefault();
+        }
+    }
+
+    @Test
+    public void theStoriesRowIsKnownByAnIdFacebookNeverUses() {
+        long id = MenuSettingsRow.STORIES_ROW_ID;
+        assertTrue(id < 0);
+        for (long other : new long[] {MenuSettingsRow.ROW_ID, MenuSettingsRow.SAVED_ROW_ID,
+                MenuSettingsRow.WATCH_HISTORY_ROW_ID, MenuSettingsRow.FREE_STUFF_ROW_ID,
+                MenuSettingsRow.RECENTLY_WATCHED_ROW_ID, MenuSettingsRow.LIKES_ROW_ID}) {
+            assertTrue(id != other);
+        }
+        assertTrue(MenuSettingsRow.isRow(id));
+    }
+
+    @Test
+    public void aTapOnTheStoriesRowOpensThePageInsideTheTaskAndOneWithNoPageSaysSo() {
+        assertTrue(MenuSettingsRow.onTap(null, MenuSettingsRow.STORIES_ROW_ID));
+        ShadowLooper.idleMainLooper();
+        assertEquals("Stories isn't available in this build.", ShadowToast.getTextOfLatestToast());
+        ShadowToast.reset();
+
+        addStoriesPage(RuntimeEnvironment.getApplication());
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            assertTrue(MenuSettingsRow.onTap(new View(activity), MenuSettingsRow.STORIES_ROW_ID));
+            Intent started = shadowOf(activity).getNextStartedActivity();
+            assertNotNull("the stories page didn't open", started);
+            assertEquals(STORIES_PAGE, started.getComponent().getClassName());
+            assertNotNull("Facebook's screen ends on a request without extras", started.getExtras());
+            assertEquals("the page opened in a new task", 0, started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK);
+            ShadowLooper.idleMainLooper();
+            assertNull("a toast said it couldn't open", ShadowToast.getTextOfLatestToast());
+        }
+    }
 }

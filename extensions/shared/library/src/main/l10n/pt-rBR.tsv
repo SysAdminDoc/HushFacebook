@@ -3775,3 +3775,12 @@ Keep story order	Manter a ordem dos stories
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Os novos stories vão para o fim até você puxar a tela inicial para baixo para atualizar ou reiniciar o Facebook. Suas prioridades continuam valendo.
 Local profile badge	Selo local do perfil
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	Na próxima vez que você abrir seu perfil, uma marca azul vai aparecer ao lado do seu nome. Só você a vê neste celular. Ela não verifica sua conta.
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	Atalho para Stories
+Stories isn't available in this build.	Stories não está disponível nesta versão.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	Adiciona Stories, uma página só com stories, ao menu que aparece ao segurar o ícone do Facebook, se houver espaço, e uma linha Stories em Configurações e privacidade. Os atalhos existentes ficam.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Adiciona Stories, uma página só com stories, ao menu que aparece ao segurar o ícone do Facebook, se houver espaço. Os atalhos existentes ficam.
+Facebook opens on a page with only stories. Back goes to Home.	O Facebook abre em uma página só com stories. Voltar leva à Página inicial.
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	Manter meu lugar na fila de stories
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	A fila de stories da Página inicial fica onde você a deixou ao fechar um story. Tocar em Página inicial ou puxar para baixo para atualizar ainda leva você ao começo.

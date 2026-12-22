@@ -27,6 +27,11 @@ public enum StartTab {
     MARKETPLACE(FacebookTabs.MARKETPLACE_ID, "marketplace", FacebookTabs.MARKETPLACE_CLASS),
     NOTIFICATIONS(FacebookTabs.NOTIFICATIONS_ID, "notifications", FacebookTabs.NOTIFICATIONS_CLASS),
     MENU(FacebookTabs.MENU_ID, "menu", FacebookTabs.MENU_CLASS),
+    /**
+     * Facebook's page with only stories, which is a screen of its own and no tab (#764). A start asks
+     * for Home and the page opens over it, so it has Home's id and no tab class.
+     */
+    STORIES(FacebookTabs.HOME_ID, "stories"),
     /** Where Events only opens Facebook. It is not a choice in the list, see {@link #choices}. */
     EVENTS(FacebookTabs.EVENTS_ID, "events", FacebookTabs.EVENTS_CLASS);
 

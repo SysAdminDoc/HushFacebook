@@ -421,6 +421,7 @@ public class PausedHooksTest {
         probes.put(Settings.SAVED_SHORTCUT, SavedShortcutTest::aStartPublishes);
         probes.put(Settings.WATCH_HISTORY_SHORTCUT, WatchHistoryShortcutTest::aStartPublishes);
         probes.put(Settings.LIKES_SHORTCUT, LikesShortcutTest::aStartPublishes);
+        probes.put(Settings.STORIES_SHORTCUT, StoriesShortcutTest::aStartPublishes);
         probes.put(Settings.FREE_STUFF_SHORTCUT, FreeStuffShortcutTest::aStartPublishes);
         // A start puts the Hushfacebook settings shortcut in the launcher icon's menu.
         probes.put(Settings.SETTINGS_SHORTCUT, SettingsEntryTest::aStartPublishes);
@@ -751,10 +752,12 @@ public class PausedHooksTest {
         // A friend's bucket leaves and yours stays (#616).
         // With Show only watched stories on, the tray keeps only what you've watched (#340).
         // The Create story tile leaves the tray's tile list (#445).
+        // Facebook's own trip back to the row's start is held (#764).
         probes.put(PatchFamily.SUGGESTED_STORIES, Arrays.asList(allStories(SuggestedStoriesForTests::hidesSuggestions),
                 allStories(SuggestedStoriesForTests::hidesPageStories), allStories(SuggestedStoriesForTests::hidesSeenStories),
                 allStories(SuggestedStoriesForTests::hidesPeopleStories),
-                SuggestedStoriesForTests::keepsOnlyWatchedStories, SuggestedStoriesForTests::hidesCreateStory));
+                SuggestedStoriesForTests::keepsOnlyWatchedStories, SuggestedStoriesForTests::hidesCreateStory,
+                SuggestedStoriesForTests::keepsTheRowsPlace));
         // A forward tap on a bucket's last card gets the completion's reason (#380).
         probes.put(PatchFamily.STORY_AUTO_ADVANCE, Arrays.asList(StoryAdvance::waitForTap, StoryAdvance::loop,
                 () -> StoryAdvance.lastCardTap(NavigationReason.TAP_FORWARD)));

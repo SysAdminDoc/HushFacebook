@@ -14,7 +14,10 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Looper;
@@ -37,6 +40,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
@@ -850,6 +854,116 @@ public class StartTabRouteTest {
         assertNull(startedAfterTheLandingCheck(off));
     }
 
+    /** Facebook's page with only stories, named by its class as the request names it (#764). */
+    private static final String STORIES_PAGE = "com.facebook.audience.snacks.storysurface.activity.StoriesSurfaceActivity";
+
+    private static void addStoriesPage() {
+        Context context = RuntimeEnvironment.getApplication();
+        ResolveInfo info = new ResolveInfo();
+        info.activityInfo = new ActivityInfo();
+        info.activityInfo.packageName = context.getPackageName();
+        info.activityInfo.name = STORIES_PAGE;
+        shadowOf(context.getPackageManager()).addResolveInfoForIntent(
+                new Intent(Intent.ACTION_VIEW).setClassName(context.getPackageName(), STORIES_PAGE), info);
+    }
+
+    /**
+     * Stories chosen (#764): the start asks for Home, and once the screen is built the page with only
+     * stories opens over it, once, inside the same task. Facebook's screen refuses a request without
+     * extras, so this one carries one.
+     */
+    @Test
+    public void storiesOpensThePageWithOnlyStoriesOverHome() {
+        addStoriesPage();
+        Settings.START_TAB.save(StartTab.STORIES);
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        ActivityController<FbMainTabActivity> controller =
+                startedOn(new FeedTab(), StartTabRouteForTests.tabs(new FeedTab(), new MarketplaceTab()));
+        FbMainTabActivity screen = controller.get();
+        assertEquals(FacebookTabs.HOME_ID, screen.getIntent().getLongExtra(FacebookTabs.TARGET_TAB_ID, -1));
+
+        controller.create().start().resume().visible();
+        assertNull("the page opened before the screen was built", shadowOf(screen).getNextStartedActivity());
+        Intent page = startedAfterTheLandingCheck(controller);
+
+        assertNotNull("no stories page", page);
+        assertEquals(STORIES_PAGE, page.getComponent().getClassName());
+        assertEquals("another app was asked", screen.getPackageName(), page.getComponent().getPackageName());
+        assertNotNull("Facebook's screen ends on a request without extras", page.getExtras());
+        assertEquals("the page opened in a new task", 0, page.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK);
+        String line = statusLine();
+        assertEquals(FamilyNames.START_TAB + ": invoked 1, 2 found, 0 missing", line);
+        String report = LogBufferManager.buildExportText();
+        assertTrue(report, report.contains("Start tab: opened the stories page over FeedTab "));
+
+        // Once: coming back to the screen opens nothing more.
+        controller.pause().resume();
+        assertNull(startedAfterTheLandingCheck(controller));
+    }
+
+    /** A bar without Home falls back to its first tab, and the page opens over that one. */
+    @Test
+    public void storiesOpensOverTheFirstTabOfABarWithoutHome() {
+        addStoriesPage();
+        Settings.START_TAB.save(StartTab.STORIES);
+        ActivityController<FbMainTabActivity> controller =
+                startedOn(new WatchTab(), StartTabRouteForTests.tabs(new WatchTab(), new MarketplaceTab()));
+        controller.create().start().resume().visible();
+        Intent page = startedAfterTheLandingCheck(controller);
+        assertNotNull("no stories page over the bar's first tab", page);
+        assertEquals(STORIES_PAGE, page.getComponent().getClassName());
+    }
+
+    /** Another tab, another screen on top, a link, the switch off and a pause: no stories page. */
+    @Test
+    public void noStoriesPageOnceThePersonHasMovedOnOrForAnotherStart() {
+        addStoriesPage();
+        Settings.START_TAB.save(StartTab.STORIES);
+        List<Object> bar = StartTabRouteForTests.tabs(new FeedTab(), new MarketplaceTab());
+
+        ActivityController<FbMainTabActivity> tapped = startedOn(new MarketplaceTab(), bar);
+        tapped.create().start().resume().visible();
+        assertNull("over another tab", startedAfterTheLandingCheck(tapped));
+
+        ActivityController<FbMainTabActivity> covered = startedOn(new FeedTab(), bar);
+        covered.create().start().resume().visible().pause();
+        assertNull("behind another screen", startedAfterTheLandingCheck(covered));
+
+        Settings.START_TAB.save(StartTab.HOME);
+        ActivityController<FbMainTabActivity> home = startedOn(new FeedTab(), bar);
+        home.create().start().resume().visible();
+        assertNull("for a start on Home", startedAfterTheLandingCheck(home));
+
+        Settings.START_TAB.save(StartTab.STORIES);
+        Intent link = StartTabRouteForTests.launcherStart().setData(Uri.parse("https://www.facebook.com/events/1/"));
+        assertSame("a link lost its own destination", link, created(link, null).getIntent());
+
+        Settings.OPEN_ON_CHOSEN_TAB.save(false);
+        ActivityController<FbMainTabActivity> off = startedOn(new FeedTab(), bar);
+        off.create().start().resume().visible();
+        assertNull("with the switch off", startedAfterTheLandingCheck(off));
+
+        Settings.OPEN_ON_CHOSEN_TAB.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        ActivityController<FbMainTabActivity> paused = startedOn(new FeedTab(), bar);
+        paused.create().start().resume().visible();
+        assertNull("paused", startedAfterTheLandingCheck(paused));
+    }
+
+    /** A build without that screen stays on Home, and the report names what's missing. */
+    @Test
+    public void aBuildWithoutTheStoriesPageStaysOnHomeAndSaysSo() {
+        Settings.START_TAB.save(StartTab.STORIES);
+        ActivityController<FbMainTabActivity> controller =
+                startedOn(new FeedTab(), StartTabRouteForTests.tabs(new FeedTab(), new MarketplaceTab()));
+        controller.create().start().resume().visible();
+        assertNull(startedAfterTheLandingCheck(controller));
+        String line = statusLine();
+        assertTrue(line, line.contains("stories page"));
+        assertTrue(line, line.contains("1 missing"));
+    }
+
     /** A main screen that can't start anything, for the failure below. */
     public static final class RefusingScreen extends FbMainTabActivity {
         @Override
@@ -957,7 +1071,7 @@ public class StartTabRouteTest {
         for (StartTab tab : StartTab.choices()) {
             assertSame(tab, StartTab.fromFile(tab.fileValue));
         }
-        assertEquals(Arrays.asList("home", "feeds", "video", "friends", "marketplace", "notifications", "menu"),
+        assertEquals(Arrays.asList("home", "feeds", "video", "friends", "marketplace", "notifications", "menu", "stories"),
                 fileValues());
         for (Object refused : new Object[]{"MARKETPLACE", "Marketplace", "market", "", null, 5, true}) {
             assertNull(String.valueOf(refused), StartTab.fromFile(refused));

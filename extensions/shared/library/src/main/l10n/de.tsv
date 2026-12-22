@@ -3889,3 +3889,12 @@ Keep story order	Reihenfolge der Storys beibehalten
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Neue Storys kommen ans Ende, bis du die Startseite zum Aktualisieren nach unten ziehst oder Facebook neu startest. Deine Story-Prioritäten gelten weiterhin.
 Local profile badge	Lokales Profilabzeichen
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	Beim nächsten Öffnen deines Profils siehst du einen blauen Haken neben deinem Namen. Nur du siehst ihn auf diesem Handy. Dein Konto wird dadurch nicht verifiziert.
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	Verknüpfung zu Stories
+Stories isn't available in this build.	Stories gibt es in dieser Version nicht.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	Fügt Stories, eine Seite nur mit Storys, zum Menü hinzu, das beim langen Drücken des Facebook-Symbols erscheint, wenn Platz ist, sowie eine Zeile Stories unter Einstellungen und Privatsphäre. Vorhandene Verknüpfungen bleiben.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Fügt Stories, eine Seite nur mit Storys, zum Menü hinzu, das beim langen Drücken des Facebook-Symbols erscheint, wenn Platz ist. Vorhandene Verknüpfungen bleiben.
+Facebook opens on a page with only stories. Back goes to Home.	Facebook startet mit einer Seite nur mit Storys. Zurück führt zur Startseite.
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	Meine Stelle in der Story-Leiste behalten
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	Die Story-Leiste auf der Startseite bleibt beim Schließen einer Story dort, wo du warst. Ein Tipp auf Startseite oder Herunterziehen zum Aktualisieren führt weiterhin an den Anfang.

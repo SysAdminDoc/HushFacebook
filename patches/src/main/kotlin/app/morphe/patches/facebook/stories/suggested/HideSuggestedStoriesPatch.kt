@@ -101,6 +101,9 @@ internal class TrayBuckets(
  *
  * The Create story tile isn't a bucket. It goes into the tray's tile list with the story tiles, and
  * Hide Create story takes it out there (CreateStoryTiles.kt, issue #445).
+ *
+ * Facebook scrolls Home's tray back to its start on its own when a story closes. Keep my place in the
+ * stories row has it ask first (StoriesRowPlace.kt, issue #764).
  */
 @Suppress("unused")
 val hideSuggestedStoriesPatch = patch(
@@ -133,6 +136,7 @@ val hideSuggestedStoriesPatch = patch(
         endRowsWithoutStuckPlaceholders()
         hookPromptCardSkips()
         watchFeedRefresh()
+        holdStoriesRow()
         hideCreateStoryTile()
         enableStatus("suggestedStories")
     }

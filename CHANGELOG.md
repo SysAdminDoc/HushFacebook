@@ -17,6 +17,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With debug logging on, reports count group feed and grid requests handed to Facebook's network service. The count doesn't tell you who saw a post.
 * In Facebook Lite, double tap either side of a video to skip back or ahead. Short videos get a seek bar too. (#92, #451, D#619)
 * Lite can save a video with a direct MP4 link. Hold the left third of the video and tap Download video. (#92, #451, D#619)
+* Turn on `Keep my place in the stories row` under Stories, and Home's stories row stays where you left it when you close a story. Tap Home or pull down to refresh to go back to the start. (#764)
+* Want just the stories? Turn on `Stories shortcut` under Menu for a page with nothing else on it, from Facebook's Menu or by holding Facebook's icon on your home screen. You can also pick Stories in `Tab to open on`. (#764)
 * Turn on Keep story order under Stories to stop new arrivals from pushing the stories you were about to open off to the right. Pull to refresh Home for a fresh order. (#715)
 * To find an older collection when saving a post or reel, turn on Sort saved collections A to Z in Reels and Watch. Facebook can still put a suggestion first. (#715)
 * Under Reels and Watch, `Reel buttons in a row` moves the side buttons above the caption. `Reel buttons in the accent color` colors the icons and counts in either layout. Both start off. (#735)

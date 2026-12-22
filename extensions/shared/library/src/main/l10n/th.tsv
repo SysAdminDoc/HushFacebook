@@ -3889,3 +3889,12 @@ Keep story order	คงลำดับสตอรี่
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	สตอรี่ใหม่จะอยู่ท้ายแถวจนกว่าคุณจะดึงหน้าหลักลงเพื่อรีเฟรชหรือเปิด Facebook ใหม่ ลำดับความสำคัญของสตอรี่ที่ตั้งไว้ยังคงใช้ได้
 Local profile badge	เครื่องหมายโปรไฟล์เฉพาะเครื่อง
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	เมื่อเปิดโปรไฟล์ของคุณครั้งถัดไป จะมีเครื่องหมายถูกสีฟ้าข้างชื่อคุณ มีแค่คุณที่เห็นบนโทรศัพท์เครื่องนี้ เครื่องหมายนี้ไม่ได้ยืนยันบัญชีของคุณ
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	ทางลัดไปที่สตอรี่
+Stories isn't available in this build.	สตอรี่ไม่พร้อมใช้งานในบิลด์นี้
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	เพิ่มสตอรี่ (หน้าที่มีแต่สตอรี่) ในเมนูเมื่อแตะไอคอน Facebook ค้างไว้ หากยังมีพื้นที่ว่าง และเพิ่มแถวสตอรี่ในการตั้งค่าและความเป็นส่วนตัว ทางลัดเดิมจะยังคงอยู่
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	เพิ่มสตอรี่ (หน้าที่มีแต่สตอรี่) ในเมนูเมื่อแตะไอคอน Facebook ค้างไว้ หากยังมีพื้นที่ว่าง ทางลัดเดิมจะยังคงอยู่
+Facebook opens on a page with only stories. Back goes to Home.	Facebook จะเปิดที่หน้าที่มีแต่สตอรี่ กดย้อนกลับเพื่อไปที่หน้าหลัก
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	คงตำแหน่งของฉันในแถวสตอรี่
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	แถวสตอรี่ในหน้าหลักจะอยู่ตำแหน่งเดิมเมื่อคุณปิดสตอรี่ การแตะหน้าหลักหรือดึงลงเพื่อรีเฟรชยังคงพาคุณกลับไปที่จุดเริ่มต้น

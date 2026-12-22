@@ -3889,3 +3889,12 @@ Keep story order	Запази реда на историите
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Новите истории се добавят накрая, докато не дръпнеш надолу за обновяване на началната страница или не рестартираш Facebook. Приоритетите ти за истории продължават да важат.
 Local profile badge	Локална значка в профила
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	Следващия път, когато отвориш профила си, ще видиш синя отметка до името си. Само ти я виждаш на този телефон. Тя не потвърждава профила ти.
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	Пряк път към историите
+Stories isn't available in this build.	Историите липсват в тази версия.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	Добавя „Истории“, страница само с истории, в менюто, което се отваря при задържане на иконата на Facebook, ако има място, и ред „Истории“ в „Настройки и поверителност“. Съществуващите преки пътища остават.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Добавя „Истории“, страница само с истории, в менюто, което се отваря при задържане на иконата на Facebook, ако има място. Съществуващите преки пътища остават.
+Facebook opens on a page with only stories. Back goes to Home.	Facebook се отваря на страница само с истории. Бутонът за назад води към „Начало“.
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	Запази мястото ми в реда с истории
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	Редът с истории в „Начало“ остава там, където си го оставил, когато затвориш история. Докосването на „Начало“ или дърпането надолу за обновяване пак те връща в началото му.

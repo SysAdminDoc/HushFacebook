@@ -300,6 +300,7 @@ public final class SettingsEntry {
             SavedShortcut.refreshNow(app);
             WatchHistoryShortcut.refreshNow(app);
             LikesShortcut.refreshNow(app);
+            StoriesShortcut.refreshNow(app);
             FreeStuffShortcut.refreshNow(app);
         });
     }
@@ -573,6 +574,7 @@ public final class SettingsEntry {
                 SavedShortcut.refreshNow(app);
                 WatchHistoryShortcut.refreshNow(app);
                 LikesShortcut.refreshNow(app);
+                StoriesShortcut.refreshNow(app);
                 FreeStuffShortcut.refreshNow(app);
             });
             if (!queued) keepFirstQueued.set(false);
@@ -942,6 +944,7 @@ public final class SettingsEntry {
             SavedShortcut.refresh(activity);
             WatchHistoryShortcut.refresh(activity);
             LikesShortcut.refresh(activity);
+            StoriesShortcut.refresh(activity);
             FreeStuffShortcut.refresh(activity);
             if (SettingsStatus.sponsoredMarketplace()) MarketplaceFilterButton.activityResumed(activity);
             if (SettingsStatus.bottomTabBar()) ReelsTabBarHidden.activityShown(activity);

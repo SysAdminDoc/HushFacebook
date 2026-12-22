@@ -1082,6 +1082,10 @@ final class FeedPages {
                 stories.addPreference(storyPrioritiesRow(page, context));
                 stories.addPreference(toggle(context, Settings.KEEP_STORY_ORDER,
                         L10n.t("New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.")));
+                // Facebook goes back to the row's start on its own when a story closes (#764).
+                stories.addPreference(toggle(context, Settings.KEEP_STORIES_PLACE,
+                        L10n.t("The stories row on Home stays where you left it when you close a story. Tapping Home or "
+                                + "pulling down to refresh still takes you back to the start.")));
                 // Kept, but after the ones you haven't watched (#489).
                 stories.addPreference(toggle(context, Settings.SEEN_STORIES_LAST,
                         L10n.t("Stories you've already watched move to the end of the Stories tray, after the ones you "

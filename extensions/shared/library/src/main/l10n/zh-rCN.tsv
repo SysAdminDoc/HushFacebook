@@ -3884,3 +3884,12 @@ Keep story order	保持快拍顺序
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	新快拍会排在末尾，直到你下拉刷新首页或重启 Facebook。你设置的快拍优先级仍然有效。
 Local profile badge	本机个人主页徽章
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	下次打开自己的个人主页时，姓名旁边会显示一个蓝色对勾。只有你能在这部手机上看到它。它不会让你的账号获得认证。
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	“快拍”快捷方式
+Stories isn't available in this build.	此版本中没有“快拍”。
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	如果有空位，把“快拍”（只有快拍的页面）添加到长按 Facebook 图标时出现的菜单中，并在“设置和隐私”中添加一行“快拍”。现有的快捷方式保留。
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	如果有空位，把“快拍”（只有快拍的页面）添加到长按 Facebook 图标时出现的菜单中。现有的快捷方式保留。
+Facebook opens on a page with only stories. Back goes to Home.	Facebook 会打开只有快拍的页面。按返回键会回到主页。
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	保持我在快拍栏中的位置
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	关闭快拍后，主页的快拍栏会停在你离开时的位置。点按主页或下拉刷新仍会回到开头。
