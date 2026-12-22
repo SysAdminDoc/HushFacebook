@@ -380,7 +380,7 @@ public final class FeedVideoAlone {
     }
 
     /** Whether [origin], a player origin as text, names a feed's surface. */
-    static boolean fromFeed(String origin) {
+    public static boolean fromFeed(String origin) {
         int cut = origin.indexOf("::");
         return FEED_SURFACES.contains(cut < 0 ? origin : origin.substring(0, cut));
     }

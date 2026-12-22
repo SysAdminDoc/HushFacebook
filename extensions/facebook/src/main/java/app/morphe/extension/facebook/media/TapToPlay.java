@@ -27,6 +27,7 @@ import java.util.function.Supplier;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.reels.FeedVideoAlone;
 import app.morphe.extension.facebook.reels.FeedVideoControls;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -39,7 +40,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>Nearly every Facebook surface starts its media through FbGrootPlayer's play, and the older
  * Rich Video Player through its playback controller's. The patch asks {@link #allowStart} first
  * thing in the one and {@link #allowLegacyStart} in the other, and a no makes the player return
- * before it does anything. Each start carries Facebook's EventTriggerType, an enum whose constant
+ * before it does anything. Facebook's autoplay asks {@link #allowStart} too before it puts a start off
+ * until the video's refreshed link is in, since that start never goes through the play (#715). Each start carries Facebook's EventTriggerType, an enum whose constant
  * names Facebook keeps. The name alone can't tell a tap from an automatic start: Marketplace's React
  * Native screens start with BY_USER whenever their script decides to, and a Story opened with a tap
  * or a paused note's song start with BY_AUTOPLAY. So a start goes ahead when one of these holds:
@@ -54,7 +56,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *   <li>A tap ended no more than {@link #TAP_WINDOW_MS} ago ({@link TapClock}) and the trigger isn't
  *       one Facebook sends because something came into view or came back ({@link #visibilityDriven}).
  *       BY_AUTOPLAY is let through here, since the Story you tap starts with it, unless a reel's
- *       player sends it: 581's Reels tab starts the reel it lands on with BY_AUTOPLAY.</li>
+ *       player sends it: 581's Reels tab starts the reel it lands on with BY_AUTOPLAY. From a player
+ *       in a feed ({@link #inFeed}) it doesn't count either: a tap on the video says BY_USER, so the
+ *       feed started this one by itself, and the tap was the one that stopped the scroll or opened
+ *       the group (#715).</li>
  *   <li>A link another app handed Facebook opened a screen no more than {@link #LINK_WINDOW_MS}
  *       ago, the trigger is BY_USER, and nothing else has let a start through or moved on since
  *       ({@link #activityCreated}). Facebook's video player opens a shared video from a browser
@@ -199,6 +204,15 @@ public final class TapToPlay {
     private static int reelPausesLogged;
 
     private static final ArmedPlayers ARMED = new ArmedPlayers();
+    /**
+     * What a PlayerOrigin says after "::" for a video that plays where it sits in a feed, from 591's
+     * table of them. A video a tap opened names the viewer it opened in instead (fb_shorts_viewer,
+     * fullscreen, media_gallery).
+     */
+    private static final Set<String> IN_FEED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "", "unknown", "feed_story", "shared_video_feed_story", "multimedia_post", "carousel_video")));
+    /** How the rest of them end: fb_shorts_reshare_feed_unit, fb_shorts_native_in_feed_unit and so on. */
+    private static final String FEED_UNIT = "_feed_unit";
     /** When a link from another app last opened a Facebook screen, on the uptime clock. */
     private static final AtomicLong LINK_OPENED_AT = new AtomicLong(NO_LINK);
     /** The Facebook screen last brought to the front. */
@@ -784,8 +798,9 @@ public final class TapToPlay {
             String name = trigger instanceof Enum ? ((Enum<?>) trigger).name() : null;
             boolean reel = groot && playsReel(player);
             boolean armedBefore = player != null && ARMED.armed(player);
-            boolean allowed = decide(player, name, reel && BY_AUTOPLAY.equals(name), SystemClock.uptimeMillis(), path,
-                    groot && player != null ? screenOf(player) : null);
+            boolean autoplayed = BY_AUTOPLAY.equals(name);
+            boolean allowed = decide(player, name, reel && autoplayed, SystemClock.uptimeMillis(), path,
+                    groot && player != null ? screenOf(player) : null, groot && autoplayed && playsInFeed(player));
             if (reel) {
                 int at = position(player);
                 notePosition(at, name, allowed);
@@ -829,6 +844,25 @@ public final class TapToPlay {
         int split = origin.indexOf("::");
         String main = split < 0 ? origin : origin.substring(0, split);
         return main.toLowerCase(java.util.Locale.US).startsWith("search");
+    }
+
+    /** Whether [player] shows its video where it sits in a feed, not in a viewer a tap opened. */
+    private static boolean playsInFeed(@Nullable Object player) {
+        Object origin = player == null ? null : origins.of(player);
+        return origin != null && inFeed(origin.toString());
+    }
+
+    /**
+     * Whether a PlayerOrigin's text, "origin::subOrigin" or just "origin", is a player in a feed (home,
+     * a group, a profile, a page or a single post), as "group::feed_story" and "group::multimedia_post"
+     * are. A viewer opened from one keeps the feed's origin and names itself after "::", so a name this
+     * doesn't know leaves the start to the tap rule.
+     */
+    static boolean inFeed(@Nullable String origin) {
+        if (origin == null || !FeedVideoAlone.fromFeed(origin)) return false;
+        int split = origin.indexOf("::");
+        String sub = split < 0 ? "" : origin.substring(split + 2);
+        return IN_FEED.contains(sub) || sub.endsWith(FEED_UNIT);
     }
 
     /** Whether video stories wait for a tap of their own, with Tap to play on or off (#261). */
@@ -932,25 +966,27 @@ public final class TapToPlay {
      * on a video you started, or its notification's play ({@link BackgroundPlay#allowsStart}).
      */
     static boolean decide(Object player, @Nullable String trigger, boolean autoplayedReel, long now, String path) {
-        return decide(player, trigger, autoplayedReel, now, path, null);
+        return decide(player, trigger, autoplayedReel, now, path, null, false);
     }
 
     /**
      * The rule, with [screen], the Facebook screen [player]'s video shows on, when it's known.
      * That screen being in the picture-in-picture window is what makes a start the window's
-     * ({@link #inPictureInPicture(Activity)}).
+     * ({@link #inPictureInPicture(Activity)}). [feedStart] says the start is BY_AUTOPLAY on a player in
+     * a feed ({@link #inFeed}), which no tap ever asked for.
      */
     static boolean decide(Object player, @Nullable String trigger, boolean autoplayedReel, long now, String path,
-            @Nullable Activity screen) {
+            @Nullable Activity screen, boolean feedStart) {
         boolean armed = ARMED.armed(player);
         long sinceTap = TapClock.msSinceTap(now);
         boolean control = trigger != null && CONTROLS.contains(trigger) || BackgroundPlay.allowsStart(trigger);
         boolean recentTap = sinceTap >= 0 && sinceTap <= TAP_WINDOW_MS;
-        boolean tapped = recentTap && !visibilityDriven(trigger) && !autoplayedReel;
+        boolean afterTap = recentTap && !visibilityDriven(trigger) && !autoplayedReel;
+        boolean tapped = afterTap && !feedStart;
         // A tap or a control is the person at work, so a link waiting is no longer what started
         // this. An armed player's own restart leaves it for the player the link opened. A tapped
         // screen stays: the tap that opened it can start a player behind it on its way out.
-        if (tapped || control) dropLink();
+        if (afterTap || control) dropLink();
         boolean inWindow = inPictureInPicture(screen);
         boolean window = !armed && !control && !tapped && inWindow;
         boolean back = !armed && !control && !tapped && !inWindow && backFromWindow(player, now);
@@ -989,7 +1025,8 @@ public final class TapToPlay {
                 : opened ? path + " (a reel a tap opened)"
                 : feedVideo ? path + " (a feed video a tap opened)"
                 : run ? path + " (a reel after one you played)"
-                : autoplayedReel ? path + " (a reel)" : path);
+                : autoplayedReel ? path + " (a reel)"
+                : !allowed && afterTap ? path + " (the feed started it)" : path);
         return allowed;
     }
 

@@ -73,6 +73,12 @@ val tapToPlayPatch = patch(
     execute {
         val play = hookGrootPlayer()
         hookLegacyPlayer(play.parameterTypes.single().toString())
+        try {
+            hookPutOffStart(play)
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. The patch goes on, and a feed video whose link Facebook is refreshing " +
+                "can start without a tap.")
+        }
         // A build where the params moved keeps the rest of the patch.
         try {
             fillReelCheck(classDefBy(play.definingClass))

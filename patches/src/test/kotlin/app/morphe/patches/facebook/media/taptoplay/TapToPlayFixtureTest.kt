@@ -52,7 +52,8 @@ import org.junit.Test
  * inner pause and its bind, each there once; the older player's play and pause, once each; the
  * trigger enum naming every trigger the extension's rule reads; the one Autoplay settings checker
  * and its one reader of the ON, OFF, WIFI_ONLY and DEFAULT enum; the one autoplay-off check the Reels
- * controls call, which asks that checker; and FbFragmentActivity's touch dispatch. Then the patch itself, run on those classes, with each call first where it belongs and
+ * controls call, which asks that checker; the one autoplay Facebook puts off while a video's link is
+ * refreshed; and FbFragmentActivity's touch dispatch. Then the patch itself, run on those classes, with each call first where it belongs and
  * reading the registers the method keeps its arguments in. Reads the fixture bundles from
  * HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
@@ -78,7 +79,7 @@ class TapToPlayFixtureTest {
                 // One pass over the build for the classes holding the anchors' strings.
                 val holders = mutableMapOf<String, MutableList<ClassDef>>()
                 val anchors = listOf(GROOT_PLAY, LEGACY_PLAY, AUTOPLAY_SETTINGS_CHECKER, REELS_CONTROLS, REELS_PLAYBACK_STARTED,
-                    REELS_AUTOPLAY_DISABLED)
+                    REELS_AUTOPLAY_DISABLED, DEFERRED_ATTEMPT)
                 FixtureDex.forEach(fixture) { dex ->
                     val strings = anchors.filter { anchor -> dex.stringSection.any { it == anchor } }
                     if (strings.isEmpty()) return@forEach
@@ -124,6 +125,14 @@ class TapToPlayFixtureTest {
                 assertEquals("$name: Reels autoplay-off checks", 1, reelChecks.size)
                 val reelCheckSignature = reelChecks.single()
                 val controlsType = reelCheckSignature.substringBefore("->")
+
+                // The feed controller's autoplay puts one start off without asking the play (#715).
+                val putOffs = holders[DEFERRED_ATTEMPT].orEmpty().flatMap { owner ->
+                    owner.methods.mapNotNull { method -> putOffStart(method, play)?.let { method to it } }
+                }
+                assertEquals("$name: autoplays that put a start off", 1, putOffs.size)
+                val (attempt, putOff) = putOffs.single()
+                val controller = holders.getValue(DEFERRED_ATTEMPT).single { it.type == attempt.definingClass }
 
                 val kept = setOf(trigger, FRAGMENT_ACTIVITY, controlsType, VIDEO_PLAYER_PARAMS) + enumCandidates
                 val classes = FixtureDex.classes(fixture, kept)
@@ -179,7 +188,7 @@ class TapToPlayFixtureTest {
                 val context = PatchContexts.of(
                     listOf(groot, legacy, checker, classes.getValue(trigger), setting, classes.getValue(FRAGMENT_ACTIVITY),
                         classes.getValue(controlsType), classes.getValue(VIDEO_PLAYER_PARAMS), ExtensionDex.classDef(TAP_TO_PLAY),
-                        ExtensionDex.classDef(FEED_CONTROLS),
+                        ExtensionDex.classDef(FEED_CONTROLS), controller,
                         ExtensionDex.classDef(SETTINGS_STATUS)) + components + playbackClasses.values +
                         grootInterfaces.values.filter { it.type != groot.type },
                 )
@@ -290,6 +299,37 @@ class TapToPlayFixtureTest {
                     assertEquals("$name: ${original.name} grew by the gate",
                         original.implementation!!.instructions.count() + 6, code.size)
                 }
+
+                // The put-off start asks the same gate with the player and the controller's own trigger
+                // before anything is marked, and a no returns with the player left alone (#715).
+                val stockAttempt = attempt.implementation!!.instructions.toList()
+                val asked = patched(attempt)
+                val askedCode = asked.implementation!!.instructions.toList()
+                val ask715 = askedCode.indices.single { askedCode[it].call?.toString() == ALLOW_START }
+                assertEquals("$name: the put-off start's ask", putOff.at + 3, ask715)
+                assertEquals("$name: the put-off start's gate",
+                    listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC,
+                        Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.RETURN_VOID),
+                    askedCode.subList(putOff.at, putOff.at + 7).map { it.opcode })
+                val markCall = "Ljava/util/concurrent/atomic/AtomicBoolean;->set(Z)V"
+                assertTrue("$name: the player is marked to play before the ask",
+                    askedCode.subList(0, ask715).none { it.call?.toString() == markCall })
+                assertTrue("$name: the mark no longer follows",
+                    askedCode.subList(ask715, ask715 + 8).any { it.call?.toString() == markCall })
+                val attemptParameters = attempt.parameterTypes.map(CharSequence::toString)
+                assertEquals("$name: the player handed over", asked.parameterRegisterNumber(attemptParameters.indexOf(groot.type)),
+                    (askedCode[ask715 - 1] as TwoRegisterInstruction).registerB)
+                assertEquals("$name: the controller read", asked.parameterRegisterNumber(attemptParameters.indexOf(controller.type)),
+                    (askedCode[ask715 - 3] as TwoRegisterInstruction).registerB)
+                val playCall = stockAttempt.indexOfFirst { it.call?.name == play.name && it.call?.definingClass == groot.type }
+                assertEquals("$name: the trigger is the one the play gets", (stockAttempt[playCall - 1] as ReferenceInstruction).reference.toString(),
+                    (askedCode[ask715 - 2] as ReferenceInstruction).reference.toString())
+                assertEquals("$name: the ask's arguments", listOf((askedCode[ask715 - 1] as TwoRegisterInstruction).registerA,
+                    (askedCode[ask715 - 2] as TwoRegisterInstruction).registerA), askedCode[ask715].registers())
+                assertSame("$name: a yes goes on to the mark", askedCode[putOff.at + 7],
+                    (askedCode[ask715 + 2] as BuilderOffsetInstruction).target.location.instruction)
+                assertEquals("$name: the attempt keeps its own code", stockAttempt.map { it.opcode },
+                    askedCode.take(putOff.at).map { it.opcode } + askedCode.drop(putOff.at + 7).map { it.opcode })
 
                 // The inner pause asks first whether to go ahead, with the player and its trigger, and a
                 // yes goes on to the tell, so a pause turned down leaves the player armed (#475).

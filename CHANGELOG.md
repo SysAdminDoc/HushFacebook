@@ -90,6 +90,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With `Tap to play` on, a video in a group or your feed no longer starts on its own right after you touch the screen, say to stop the scroll or open the group. A video whose link Facebook was still refreshing could start without asking too, and now it waits like the rest. Tap the video and it plays. (#715)
 * `Hide suggested groups` now works inside a group you've joined too. Facebook can put the "Suggested for you" row with Discover more groups between that group's posts, and it comes in a form the switch never looked at there. The group's own posts stay. (#347)
 * Show About your account now brings the card and its buttons into view without an extra scroll.
 * If you switch reels quickly, the previous reel's time no longer appears on the new one.

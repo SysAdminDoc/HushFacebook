@@ -1409,6 +1409,69 @@ public class TapToPlayTest {
         assertTrue("a start right after a tap", TapToPlay.allowStart(new Object(), Trigger.BY_AUTOPLAY));
     }
 
+    private static boolean startsFrom(String origin, Object player, Trigger trigger) {
+        TapToPlay.origins = asked -> asked == player ? origin : null;
+        return TapToPlay.allowStart(player, trigger);
+    }
+
+    /**
+     * A finger that stops the scroll, opens the group or taps Like counts as a tap for a second, and
+     * the post's video coming into view in that second started on it (#715). A feed starts its videos
+     * with BY_AUTOPLAY and a tap on one says BY_USER, so what a feed starts by itself always waits.
+     */
+    @Test
+    public void aFeedsOwnStartWaitsEvenRightAfterATap() {
+        for (String feed : new String[]{"group", "group::unknown", "group::feed_story", "group::multimedia_post",
+                "group::fb_shorts_reshare_feed_unit", "newsfeed::feed_story", "user_timeline::feed_story",
+                "page_timeline::feed_story", "permalink::shared_video_feed_story"}) {
+            TapToPlayForTests.tapEnded(300);
+            Object video = new Object();
+            assertFalse(feed + " starting its video by itself", startsFrom(feed, video, Trigger.BY_AUTOPLAY));
+            assertTrue(feed + " with a tap on the video", startsFrom(feed, video, Trigger.BY_USER));
+            assertTrue(feed + " going on with a video you played", startsFrom(feed, video, Trigger.BY_AUTOPLAY));
+        }
+    }
+
+    @Test
+    public void whatATapOpensFromAFeedStillPlays() {
+        for (String opened : new String[]{"group::fb_shorts_viewer", "newsfeed::fullscreen", "group::viewer_groot",
+                "newsfeed::media_gallery", "external_deeplink", "messaging::thread_video_message_view"}) {
+            TapToPlayForTests.tapEnded(300);
+            assertTrue(opened, startsFrom(opened, new Object(), Trigger.BY_AUTOPLAY));
+        }
+        TapToPlayForTests.tapEnded(300);
+        assertTrue("a player that names no origin", startsFrom(null, new Object(), Trigger.BY_AUTOPLAY));
+    }
+
+    @Test
+    public void aTappedFeedVideosPlayerThatKeepsTheFeedsOriginStillPlays() {
+        TapToPlayForTests.tapEnded(300);
+        TapToPlay.feedVideoOpened(SystemClock.uptimeMillis());
+        assertTrue("the player the tap opened", startsFrom("group::feed_story", new Object(), Trigger.BY_AUTOPLAY));
+        assertFalse("the next video in the feed", startsFrom("group::feed_story", new Object(), Trigger.BY_AUTOPLAY));
+    }
+
+    @Test
+    public void aFeedsOwnStartPlaysWithTapToPlayOffOrPaused() {
+        TapToPlayForTests.tapEnded(300);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertTrue("paused", startsFrom("group::feed_story", new Object(), Trigger.BY_AUTOPLAY));
+        PauseForTests.resume();
+        assertFalse("back on", startsFrom("group::feed_story", new Object(), Trigger.BY_AUTOPLAY));
+        Settings.TAP_TO_PLAY.save(false);
+        assertTrue("off", startsFrom("group::feed_story", new Object(), Trigger.BY_AUTOPLAY));
+    }
+
+    /** A held start in a feed isn't the tap at work, but the tap still means a waiting link is over. */
+    @Test
+    public void aFeedsOwnStartAfterATapStillDropsAWaitingLink() {
+        TapToPlay.linkOpened(SystemClock.uptimeMillis());
+        TapToPlayForTests.tapEnded(300);
+        assertFalse(startsFrom("newsfeed", new Object(), Trigger.BY_AUTOPLAY));
+        TapClock.forget();
+        assertFalse("the link's start is gone", startsFrom("video_home", new Object(), Trigger.BY_USER));
+    }
+
     @Test
     public void debugLoggingSaysWhenAHeldStartWasAReels() {
         BaseSettings.DEBUG.save(true);
