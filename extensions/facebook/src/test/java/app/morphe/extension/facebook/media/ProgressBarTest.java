@@ -84,6 +84,7 @@ public class ProgressBarTest {
         ProgressBar.forgetHandOversForTests();
         ProgressBar.forgetLiveSeeksForTests();
         ProgressBar.forgetSheetsForTests();
+        ReelBarRedraw.forgetForTests();
         OpenSheets.reset();
         HookStatus.clear();
     }

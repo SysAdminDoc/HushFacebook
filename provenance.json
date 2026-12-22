@@ -2213,7 +2213,9 @@
     {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/media/ProgressBar.java",
-        "patches/src/main/kotlin/app/morphe/patches/facebook/media/progressbar/KeepProgressBarPatch.kt"
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/media/ReelBarRedraw.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/media/progressbar/KeepProgressBarPatch.kt",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/media/progressbar/ReelBarRedraw.kt"
       ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",

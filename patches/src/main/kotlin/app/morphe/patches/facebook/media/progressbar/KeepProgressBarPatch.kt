@@ -639,7 +639,9 @@ val keepProgressBarPatch = patch(
             updateKeptBar(progress, scrubber)
         }
         mutableClassDefBy(progress.base.type).methods.single { it.sameAs(delay) }.smoothWhileKept()
-        borrowsReelVideo(video, reelBarReturn(video) { classDefByOrNull(it) })
+        val redraw = scrubberRedraw(video) { classDefByOrNull(it) }
+        if (redraw == null) patchLog.warning("$PATCH: the Reels scrubber's redraw count wasn't found, so a scrubber Facebook leaves out stays out until the next reel")
+        borrowsReelVideo(video, reelBarReturn(video) { classDefByOrNull(it) }, redraw)
         // The skip's index is the unpatched selector's, so its hook goes in before the one at the top.
         mutableClassDefBy(progress.base.type).methods.single { it.sameAs(selector) }.apply {
             replacesParkedLook(skip)
@@ -4066,9 +4068,10 @@ private fun fillUploadVideoId(read: ReelVideoRead) {
  * render draws the bar with another player's data for the same reel. Nothing jumps between the read
  * and its test. Before the render returns the bar it made ([reelBarReturn]), hands the bar to the
  * second, so a bar drawn on lent data is keyed apart from the one the viewer's own data makes next.
- * The return is changed first, as it comes after the read.
+ * With [redraw], the render also tells the extension whether it had data to draw ([reportsScrubberDraw]).
+ * The last change in the render is made first, so each lands where the stock code was read.
  */
-internal fun borrowsReelVideo(read: ReelVideoRead, bar: ReelBarReturn) {
+internal fun borrowsReelVideo(read: ReelVideoRead, bar: ReelBarReturn, redraw: ScrubberRedraw?) {
     fillUploadVideoId(read)
     restoreScrubberHost(read.method.definingClass)
     val owner = mutableClassDefBy(read.method.definingClass)
@@ -4078,17 +4081,28 @@ internal fun borrowsReelVideo(read: ReelVideoRead, bar: ReelBarReturn) {
     if (defer != null && (defer.at <= read.at + 1 || defer.at >= bar.at)) {
         refuse("${read.method.definingClass}->${read.method.name} stores \"$REELS_VIEW_STATE_POSITION\" outside read..return")
     }
+    if (redraw != null && (redraw.at <= read.at + 1 || redraw.at >= bar.at || redraw.at == defer?.at)) {
+        refuse("${read.method.definingClass}->${read.method.name} makes its redraw count outside read..return")
+    }
     val render = owner.methods.single { it.sameAs(read.method) }
     render.addInstructions(bar.at, "invoke-static/range { v${bar.register} .. v${bar.register} }, ${bar.helper(read)}")
-    if (defer != null) {
-        render.addInstructions(
-            defer.at,
-            """
-                invoke-static { v${defer.register} }, $DEFER_FIRST_REEL_BAR
-                move-result v${defer.register}
-            """,
-        )
-    }
+    val reports = redraw?.takeIf { fillDrawCount(it) }
+    if (redraw != null && reports == null) patchLog.warning("$PATCH: $REEL_BAR_REDRAW has no $DRAW_COUNT_STUB and $SET_DRAW_COUNT_STUB")
+    val between = listOfNotNull(
+        defer?.let {
+            it.at to {
+                render.addInstructions(
+                    it.at,
+                    """
+                        invoke-static { v${it.register} }, $DEFER_FIRST_REEL_BAR
+                        move-result v${it.register}
+                    """,
+                )
+            }
+        },
+        reports?.let { it.at to { render.reportsScrubberDraw(it) } },
+    )
+    between.sortedByDescending { it.first }.forEach { (_, change) -> change() }
     // 590: the registry's register holds a number by the read, so the registry is got again first.
     val registry = read.registryGetter?.let { getter ->
         """

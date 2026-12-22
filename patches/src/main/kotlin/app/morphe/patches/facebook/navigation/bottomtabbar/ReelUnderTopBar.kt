@@ -173,6 +173,7 @@ internal const val ROW_HEIGHT_LOG = " recyclerPadTop="
 private const val ROW_HEIGHT_LABEL = " computed="
 private const val TAB_PAD_LABEL = " tabPad="
 internal const val REEL_ROW = "$TAB_BAR_SCROLL_AWAY->reelRow(ILjava/lang/Object;)I"
+internal const val REEL_LIST_FOR = "$TAB_BAR_SCROLL_AWAY->reelListFor(Landroid/content/Context;)V"
 internal const val TAB_PADDING_STUB = "tabPadding"
 internal const val REELS_LIST_ID_STUB = "reelsListId"
 
@@ -408,6 +409,27 @@ internal fun firstViewId(helper: Method): Int? {
     return null
 }
 
+/**
+ * Where the maker first reads the Android context it makes the list for, on the way every run of it
+ * takes: the index of that field read and its register. Null when a branch can pass it by or lands
+ * right after it.
+ */
+internal fun makerContext(maker: Method): Pair<Int, Int>? {
+    val code = maker.implementation?.instructions?.toList() ?: return null
+    val at = code.indexOfFirst {
+        it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).type == "Landroid/content/Context;"
+    }
+    if (at < 0 || code.take(at).any { it.opcode in EXITS } || at + 1 in branchTargets(code)) return null
+    val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+    if (code.take(at).withIndex().any { (i, it) -> it is OffsetInstruction && addresses[i] + it.codeOffset > addresses[at] }) return null
+    return at to (code[at] as TwoRegisterInstruction).registerA
+}
+
+private val EXITS = setOf(
+    Opcode.RETURN, Opcode.RETURN_OBJECT, Opcode.RETURN_VOID, Opcode.RETURN_WIDE, Opcode.THROW,
+    Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH,
+)
+
 /** Fills the extension's list id stub with [id]. False, with nothing changed, when the stub isn't there. */
 internal fun fillReelsListId(id: Int): Boolean {
     val stub = mutableClassDefBy(TAB_BAR_SCROLL_AWAY).methods.singleOrNull {
@@ -422,7 +444,7 @@ internal fun fillReelsListId(id: Int): Boolean {
  * it, and fills the extension's stubs with the maker's padding field and the list's id. Warns and
  * does nothing unless there's one maker, one such store, a low register holding the maker and
  * nothing jumping to the store. A padding field or list id that can't be found or read only costs
- * its stub, with a warning.
+ * its stub, and a context only the rows made behind another screen, each with a warning.
  */
 internal fun hookReelRow(warn: (String) -> Unit) {
     val holders = classDefByStrings(ROW_HEIGHT_LOG, StringComparisonType.EQUALS)
@@ -468,5 +490,13 @@ internal fun hookReelRow(warn: (String) -> Unit) {
             move-result v$register
         """,
     )
+    // Tells the Reels tab's own list, made again behind another screen, from that screen's (#575, #715).
+    // Before the store, so its index above still held.
+    val context = makerContext(maker)?.takeIf { (at, _) -> at < store }
+    if (context == null) {
+        warn("${owner.type}->${maker.name} reads no context on every run, Reels rows made behind another screen keep Facebook's height")
+    } else {
+        maker.addInstructions(context.first + 1, "invoke-static/range { v${context.second} .. v${context.second} }, $REEL_LIST_FOR")
+    }
     hookReelPageResize((code[store] as ReferenceInstruction).reference as FieldReference, warn)
 }

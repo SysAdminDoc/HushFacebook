@@ -1096,8 +1096,20 @@ class KeepProgressBarReelsFixtureTest {
             FixtureDex.classes(bundle, setOf(type)).values.toList()
         } else emptyList()
         val extension = ExtensionDex.classDef(PROGRESS_BAR)
-        val context = PatchContexts.of((holders.filter { it.type == render.definingClass } + parents + pip + getter + extension).distinctBy { it.type })
-        borrowsReelVideo(read, bar)
+        // The redraw count is the first state made past the read, before the render gives up without data.
+        val redraw = scrubberRedraw(read) { type -> FixtureDex.classes(bundle, setOf(type))[type] }
+        assertNotNull("$where: no redraw count in the scrubber's render", redraw)
+        val givesUp = (redraw!!.at until original.size).first {
+            original[it].opcode in setOf(Opcode.IF_NEZ, Opcode.IF_EQZ) && (original[it] as OneRegisterInstruction).registerA == read.own
+        }
+        val empty = if (original[givesUp].opcode == Opcode.IF_NEZ) givesUp + 1 else {
+            ControlFlow.of(render).normal[givesUp].single { it != givesUp + 1 }
+        }
+        assertEquals("$where: the render doesn't return without video data", Opcode.RETURN_OBJECT, original[empty].opcode)
+        val redraws = ExtensionDex.classDef(REEL_BAR_REDRAW)
+        val context = PatchContexts.of(
+            (holders.filter { it.type == render.definingClass } + parents + pip + getter + extension + redraws).distinctBy { it.type })
+        borrowsReelVideo(read, bar, redraw)
         assertUploadVideoId(where, context, render, media)
         assertWindowGate(where, context, parents, pip, render)
         val defer = firstReelDefer(read)
@@ -1106,7 +1118,8 @@ class KeepProgressBarReelsFixtureTest {
         val owner = context.mutableClassDefBy(render.definingClass)
         val patched = owner.methods.single { it.sameAs(render) }.code()
         val reread = if (read.registryGetter == null) 0 else 2
-        assertEquals("$where gains five instructions", original.size + 3 + reread + deferAdded, patched.size)
+        val reportAdded = 5
+        assertEquals("$where gains ten instructions", original.size + 3 + reread + deferAdded + reportAdded, patched.size)
         if (reread > 0) {
             assertEquals("$where: the registry isn't got again", read.registryGetter, patched[read.at + 1].reference())
             assertEquals("$where: from a static getter", Opcode.INVOKE_STATIC, patched[read.at + 1].opcode)
@@ -1114,14 +1127,36 @@ class KeepProgressBarReelsFixtureTest {
             assertEquals("$where: into the register the helper is handed", read.registry,
                 (patched[read.at + 2] as OneRegisterInstruction).registerA)
         }
-        val deferred = defer!!.at + 2 + reread
+        val deferred = defer!!.at + 2 + reread + if (redraw.at < defer.at) reportAdded else 0
         assertEquals("$where: first-reel defer isn't handed to the extension", DEFER_FIRST_REEL_BAR, patched[deferred].reference())
         assertEquals("$where: with the equals result register", defer.register, (patched[deferred] as FiveRegisterInstruction).registerC)
         assertEquals("$where: and its answer kept in the same register", Opcode.MOVE_RESULT, patched[deferred + 1].opcode)
         assertEquals("$where: in the same register", defer.register, (patched[deferred + 1] as OneRegisterInstruction).registerA)
         assertEquals("$where: right ahead of the flag store", Opcode.IPUT_BOOLEAN, patched[deferred + 2].opcode)
         extensionHas(where, DEFER_FIRST_REEL_BAR)
-        val keyed = bar.at + 2 + reread + deferAdded
+        val reported = redraw.at + 2 + reread + if (defer.at < redraw.at) deferAdded else 0
+        assertEquals("$where: the state isn't reported right after it's made", Opcode.MOVE_RESULT_OBJECT, patched[reported - 1].opcode)
+        assertEquals("$where: in the register it's made in", redraw.state, (patched[reported - 1] as OneRegisterInstruction).registerA)
+        assertEquals("$where: by whether there's data", Opcode.IF_EQZ, patched[reported].opcode)
+        assertEquals("$where: in the read's register", read.own, (patched[reported] as OneRegisterInstruction).registerA)
+        assertEquals("$where: with a bar to draw", DRAWS_BAR, patched[reported + 1].reference())
+        assertEquals("$where: or in which scope there's none", EMPTY_DRAW_IN, patched[reported + 3].reference())
+        assertEquals("$where: not the scope the count is made in", redraw.scope, (patched[reported + 3] as RegisterRangeInstruction).startRegister)
+        assertEquals("$where: and that there's none", DRAWS_NOTHING, patched[reported + 4].reference())
+        for (told in listOf(reported + 1, reported + 4)) {
+            assertEquals("$where: handed the state", redraw.state, (patched[told] as RegisterRangeInstruction).startRegister)
+        }
+        extensionHas(where, DRAWS_BAR)
+        extensionHas(where, EMPTY_DRAW_IN)
+        extensionHas(where, DRAWS_NOTHING)
+        val stubs = context.mutableClassDefBy(REEL_BAR_REDRAW).methods
+        assertEquals("$where: the screen isn't read from the scope", "${redraw.scopeClass}->${redraw.context}()Landroid/content/Context;",
+            stubs.single { it.name == DRAWN_IN_STUB }.code()[1].reference())
+        assertEquals("$where: the count isn't read from the state", "${redraw.stateClass}->getValue()Ljava/lang/Object;",
+            stubs.single { it.name == DRAW_COUNT_STUB }.code()[1].reference())
+        assertEquals("$where: or written to it", "${redraw.stateClass}->${redraw.write}(Ljava/lang/Object;)V",
+            stubs.single { it.name == SET_DRAW_COUNT_STUB }.code()[1].reference())
+        val keyed = bar.at + 2 + reread + deferAdded + reportAdded
         assertEquals("$where: the bar isn't handed to the key helper", bar.helper(read), patched[keyed].reference())
         assertEquals("$where: as the register it's returned in", bar.register, (patched[keyed] as RegisterRangeInstruction).startRegister)
         assertEquals("$where: the bar's return moved", Opcode.RETURN_OBJECT, patched[keyed + 1].opcode)
@@ -1134,9 +1169,12 @@ class KeepProgressBarReelsFixtureTest {
         assertEquals("$where: in the read's register", read.own, (patched[asked + 1] as OneRegisterInstruction).registerA)
         assertEquals("$where: the render's own test moved", Opcode.IF_NEZ, patched[asked + 2].opcode)
         assertEquals("$where: Facebook's code stays", original.map { it.opcode },
-            patched.filterIndexed { at, _ -> at !in read.at + 1..asked + 1 && at !in deferred..deferred + 1 && at != keyed }.map { it.opcode })
+            patched.filterIndexed { at, _ -> at !in read.at + 1..asked + 1 && at !in deferred..deferred + 1 && at !in reported..reported + 4 && at != keyed }.map { it.opcode })
         // Only the built bar reaches the key helper. 588 also returns null through this return, by a jump that has to skip it.
         val patchedFlow = ControlFlow.of(owner.methods.single { it.sameAs(render) })
+        assertEquals("$where: with no data the extension isn't told so", setOf(reported + 1, reported + 3), patchedFlow.normal[reported].toSet())
+        assertEquals("$where: and Facebook's code goes on after either", listOf(reported + 5, reported + 5),
+            listOf(reported + 2, reported + 4).map { patchedFlow.normal[it].single() })
         assertEquals("$where: something other than the bar's constructor reaches the key helper", setOf(keyed - 1),
             patched.indices.filter { keyed in patchedFlow.normal[it] }.toSet())
         val originalFlow = ControlFlow.of(render)
@@ -1251,7 +1289,7 @@ class KeepProgressBarReelsFixtureTest {
     }
 
     private fun extensionHas(where: String, descriptor: String) {
-        val method = ExtensionDex.classDef(PROGRESS_BAR).methods.singleOrNull {
+        val method = ExtensionDex.classDef(descriptor.substringBefore("->")).methods.singleOrNull {
             "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == descriptor
         }
         assertTrue("$where: the extension has no $descriptor", method != null && AccessFlags.STATIC.isSet(method.accessFlags))

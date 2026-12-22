@@ -19,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -222,8 +223,21 @@ class ReelUnderTopBarFixtureTest {
                 checkReelUpdate(name, field, root, children, state)
                 val after = mutableClassDefBy(owner.type).methods.single { it.name == maker.name &&
                     it.parameterTypes.map(Any::toString) == maker.parameterTypes.map(Any::toString) }
-                    .implementation!!.instructions.toList()
-                assertEquals("$name: ${maker.name} gained two instructions", before.opcodes().size + 2, after.opcodes().size)
+                    .implementation!!.instructions.toList().toMutableList()
+                // The list's context goes to the extension as the maker starts. Positive control: Facebook
+                // asks the same register for its resources or its activity further on.
+                val (read, context) = makerContext(maker) ?: throw AssertionError("$name: ${maker.name} reads no context on every run")
+                assertTrue("$name: the context is read before the row is stored", read < store)
+                assertTrue("$name: v$context is a context Facebook works from", before.drop(read + 1).any {
+                    val ref = it.ref() as? MethodReference
+                    it is FiveRegisterInstruction && it.registerC == context && ref != null &&
+                        (ref.name == "getResources" || ref.returnType == "Landroid/app/Activity;")
+                })
+                val told = after.removeAt(read + 1)
+                assertEquals("$name: the list's context goes to the extension",
+                    listOf(Opcode.INVOKE_STATIC_RANGE, REEL_LIST_FOR, 1, context),
+                    listOf(told.opcode, told.ref().toString(), (told as RegisterRangeInstruction).registerCount, told.startRegister))
+                assertEquals("$name: ${maker.name} gained two more instructions", before.opcodes().size + 2, after.opcodes().size)
                 val hand = after[store] as FiveRegisterInstruction
                 assertEquals("$name: the row height and the maker go to the extension right before the store",
                     listOf(Opcode.INVOKE_STATIC, REEL_ROW, 2, register, self),
@@ -353,6 +367,10 @@ class ReelUnderTopBarFixtureTest {
         assertNotNull("the extension has no TabBarScrollAway.reelRow", hook)
         assertEquals(REEL_ROW, "${hook!!.definingClass}->${hook.name}(${hook.parameterTypes.joinToString("")})${hook.returnType}")
         assertTrue("reelRow isn't static", AccessFlags.STATIC.isSet(hook.accessFlags))
+        val told = ExtensionDex.classDef(type).methods.singleOrNull { it.name == "reelListFor" }
+        assertNotNull("the extension has no TabBarScrollAway.reelListFor", told)
+        assertEquals(REEL_LIST_FOR, "${told!!.definingClass}->${told.name}(${told.parameterTypes.joinToString("")})${told.returnType}")
+        assertTrue("reelListFor isn't static", AccessFlags.STATIC.isSet(told.accessFlags))
         val stub = ExtensionDex.classDef(type).methods.singleOrNull {
             it.name == TAB_PADDING_STUB && it.returnType == "I" && AccessFlags.STATIC.isSet(it.accessFlags) &&
                 it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")

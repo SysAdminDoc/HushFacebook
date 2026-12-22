@@ -909,7 +909,8 @@ public final class ProgressBar {
      * neither the reel's own nor the one it falls back on, just before it returns without handing
      * one over. The scrubber on screen then still holds the last reel, its bar and time stopped
      * where that reel was (#120). While the bar is kept, this hides the bar and time of the scrubber
-     * this registry last picked, as {@link #leftOnLastReel} does, until a reel takes it.
+     * this registry last picked, as {@link #leftOnLastReel} does, until a reel takes it, and has a
+     * scrubber Facebook drew nothing for drawn again ({@link ReelBarRedraw}).
      */
     public static void noScrubber() {
         try {
@@ -917,6 +918,7 @@ public final class ProgressBar {
             HookStatus.invoked(FAMILY);
             if (!Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()) return;
             HookStatus.bound(FAMILY, "reel registry");
+            ReelBarRedraw.noScrubber();
             Pick pick = lastPicks.get(askingRegistry.get());
             View label = pick == null ? null : pick.label.get();
             if (label == null) {
@@ -1347,6 +1349,7 @@ public final class ProgressBar {
      */
     public static void loads(@Nullable ViewGroup label, @Nullable Object scrubber, @Nullable String reel) {
         try {
+            ReelBarRedraw.loaded();
             takesReel(label, scrubber);
             if (label == null) {
                 noLabel(scrubber, "loaded " + reelName(reel));

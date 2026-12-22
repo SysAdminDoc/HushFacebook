@@ -11,9 +11,11 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.content.ContextWrapper;
 import android.content.pm.ActivityInfo;
 import android.graphics.Insets;
 import android.os.Looper;
+import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -1887,6 +1889,39 @@ public class TabBarScrollAwayTest {
         main.resume();
         viewer.stop().destroy();
         assertEquals("back on the main screen", 2231, TabBarScrollAway.rowFor(2105, -1, 0));
+    }
+
+    /**
+     * #575 and #715, S22 590: a Page opened from a link covered the main screen, Facebook made the Reels
+     * tab's list again behind it, and those rows were taken for the Page's and left at 2041 in a list
+     * of 2241. Back on the tab, the reel stopped short of the screen's bottom.
+     */
+    @Test
+    public void theReelsTabsOwnRowMadeBehindAnotherScreenStillFillsTheTab() {
+        Settings.TOP_TAB_BAR.save(true);
+        TabBarScrollAway.topBarsLetGo();
+        ActivityController<FbMainTabActivity> main = Robolectric.buildActivity(FbMainTabActivity.class).setup();
+        screen = main.get();
+        screen.currentTab = new WatchTab();
+        TabBarScrollAway.mainScreenCreated(screen);
+        StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new FeedTab(), new WatchTab()), null);
+        assertEquals(0, TabBarScrollAway.pagesTop(126));
+        int shown = TabBarScrollAway.reelRow(2105, null);
+        assertEquals("on the Reels tab the row gets the dropped padding back", 2231, shown);
+
+        main.pause();
+        ActivityController<Activity> page = Robolectric.buildActivity(Activity.class).setup();
+        TabBarScrollAway.reelListFor(new ContextThemeWrapper(new ContextWrapper(screen), 0));
+        assertEquals("the tab's own row, made behind a Page", shown, TabBarScrollAway.reelRow(2105, null));
+        assertEquals("the screen a list was made for goes with its row", 2105, TabBarScrollAway.reelRow(2105, null));
+        TabBarScrollAway.reelListFor(page.get());
+        assertEquals("the covering screen's own row", 2105, TabBarScrollAway.reelRow(2105, null));
+        TabBarScrollAway.reelListFor(screen);
+        TabBarScrollAway.reelListFor(screen.getApplicationContext());
+        assertEquals("a list made for no screen", 2105, TabBarScrollAway.reelRow(2105, null));
+        TabBarScrollAway.reelListFor(null);
+        assertEquals("a list made with no context", 2105, TabBarScrollAway.reelRow(2105, null));
+        assertTrue(HookStatus.report().toString().contains(TabBarScrollAway.REEL_ROW_FILLED));
     }
 
     /**
