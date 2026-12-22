@@ -57,9 +57,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *       one Facebook sends because something came into view or came back ({@link #visibilityDriven}).
  *       BY_AUTOPLAY is let through here, since the Story you tap starts with it, unless a reel's
  *       player sends it: 581's Reels tab starts the reel it lands on with BY_AUTOPLAY. From a player
- *       in a feed ({@link #inFeed}) it doesn't count either: a tap on the video says BY_USER, so the
- *       feed started this one by itself, and the tap was the one that stopped the scroll or opened
- *       the group (#715).</li>
+ *       in a feed ({@link #inFeed}), or a post's song ({@link #isPostSong}), it doesn't count either:
+ *       a tap on the video or the song's sound button says BY_USER, so the feed started this one by
+ *       itself, and the tap was the one that stopped the scroll or opened the group (#715).</li>
  *   <li>A link another app handed Facebook opened a screen no more than {@link #LINK_WINDOW_MS}
  *       ago, the trigger is BY_USER, and nothing else has let a start through or moved on since
  *       ({@link #activityCreated}). Facebook's video player opens a shared video from a browser
@@ -213,6 +213,13 @@ public final class TapToPlay {
             "", "unknown", "feed_story", "shared_video_feed_story", "multimedia_post", "carousel_video")));
     /** How the rest of them end: fb_shorts_reshare_feed_unit, fb_shorts_native_in_feed_unit and so on. */
     private static final String FEED_UNIT = "_feed_unit";
+    /**
+     * How a post's song says where it plays, after "::" and on whatever surface shows the post:
+     * MAPLE_SINGLE_PHOTO_POST, MAPLE_MULTIMEDIA_POST, MAPLE_TEXT_POST, MAPLE_MEDIA_GALLERY and the
+     * rest of 591's table. The song has an FbGrootPlayer of its own beside the post's photos.
+     */
+    private static final String POST_SONG = "MAPLE_";
+    static final String SONG_HELD = "Song on a post held";
     /** When a link from another app last opened a Facebook screen, on the uptime clock. */
     private static final AtomicLong LINK_OPENED_AT = new AtomicLong(NO_LINK);
     /** The Facebook screen last brought to the front. */
@@ -799,8 +806,11 @@ public final class TapToPlay {
             boolean reel = groot && playsReel(player);
             boolean armedBefore = player != null && ARMED.armed(player);
             boolean autoplayed = BY_AUTOPLAY.equals(name);
+            String origin = groot && player != null ? originText(player) : null;
+            boolean song = isPostSong(origin);
             boolean allowed = decide(player, name, reel && autoplayed, SystemClock.uptimeMillis(), path,
-                    groot && player != null ? screenOf(player) : null, groot && autoplayed && playsInFeed(player));
+                    groot && player != null ? screenOf(player) : null, autoplayed && (song || inFeed(origin)));
+            if (song && !allowed) HookStatus.counted(FamilyNames.TAP_TO_PLAY, SONG_HELD);
             if (reel) {
                 int at = position(player);
                 notePosition(at, name, allowed);
@@ -846,10 +856,20 @@ public final class TapToPlay {
         return main.toLowerCase(java.util.Locale.US).startsWith("search");
     }
 
-    /** Whether [player] shows its video where it sits in a feed, not in a viewer a tap opened. */
-    private static boolean playsInFeed(@Nullable Object player) {
-        Object origin = player == null ? null : origins.of(player);
-        return origin != null && inFeed(origin.toString());
+    /** [player]'s PlayerOrigin as text, or null when it has none or the patch couldn't fill the reader. */
+    @Nullable
+    private static String originText(Object player) {
+        Object origin = origins.of(player);
+        return origin == null ? null : origin.toString();
+    }
+
+    /**
+     * Whether a PlayerOrigin's text is a post's song. Facebook starts one with BY_AUTOPLAY as its post
+     * comes into view or its photo opens, and the post's sound button plays it with BY_USER.
+     */
+    static boolean isPostSong(@Nullable String origin) {
+        int split = origin == null ? -1 : origin.indexOf("::");
+        return split >= 0 && origin.startsWith(POST_SONG, split + 2);
     }
 
     /**
@@ -973,7 +993,7 @@ public final class TapToPlay {
      * The rule, with [screen], the Facebook screen [player]'s video shows on, when it's known.
      * That screen being in the picture-in-picture window is what makes a start the window's
      * ({@link #inPictureInPicture(Activity)}). [feedStart] says the start is BY_AUTOPLAY on a player in
-     * a feed ({@link #inFeed}), which no tap ever asked for.
+     * a feed ({@link #inFeed}) or on a post's song ({@link #isPostSong}), which no tap ever asked for.
      */
     static boolean decide(Object player, @Nullable String trigger, boolean autoplayedReel, long now, String path,
             @Nullable Activity screen, boolean feedStart) {

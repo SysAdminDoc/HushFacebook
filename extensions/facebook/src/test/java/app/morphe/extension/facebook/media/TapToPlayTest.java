@@ -1462,6 +1462,41 @@ public class TapToPlayTest {
         assertTrue("off", startsFrom("group::feed_story", new Object(), Trigger.BY_AUTOPLAY));
     }
 
+    /**
+     * A photo post's song starts with BY_AUTOPLAY as the post scrolls in or its photo opens, and its
+     * sound button plays it with BY_USER. It waits for that button, and the report counts the holds.
+     */
+    @Test
+    public void aPostsSongWaitsForItsSoundButton() {
+        String[] posts = {"newsfeed::MAPLE_SINGLE_PHOTO_POST", "group::MAPLE_MULTIMEDIA_POST",
+                "user_timeline::MAPLE_TEXT_POST", "photo_viewer::MAPLE_MEDIA_GALLERY"};
+        for (String post : posts) {
+            Object song = new Object();
+            TapClock.forget();
+            assertFalse(post + " with no tap", startsFrom(post, song, Trigger.BY_AUTOPLAY));
+            TapToPlayForTests.tapEnded(300);
+            assertFalse(post + " right after a tap somewhere else", startsFrom(post, song, Trigger.BY_AUTOPLAY));
+            assertTrue(post + " with a tap on its sound button", startsFrom(post, song, Trigger.BY_USER));
+        }
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(TapToPlay.SONG_HELD + " " + 2 * posts.length));
+
+        HookStatus.clear();
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertTrue("paused", startsFrom(posts[0], new Object(), Trigger.BY_AUTOPLAY));
+        PauseForTests.resume();
+        Settings.TAP_TO_PLAY.save(false);
+        assertTrue("off", startsFrom(posts[0], new Object(), Trigger.BY_AUTOPLAY));
+        assertFalse(String.join("\n", HookStatus.report()).contains(TapToPlay.SONG_HELD));
+    }
+
+    @Test
+    public void aVideoHeldInAFeedIsntCountedAsASong() {
+        assertFalse(startsFrom("newsfeed::feed_story", new Object(), Trigger.BY_AUTOPLAY));
+        assertFalse(startsFrom("newsfeed", new Object(), Trigger.BY_AUTOPLAY));
+        assertFalse(String.join("\n", HookStatus.report()).contains(TapToPlay.SONG_HELD));
+    }
+
     /** A held start in a feed isn't the tap at work, but the tap still means a waiting link is over. */
     @Test
     public void aFeedsOwnStartAfterATapStillDropsAWaitingLink() {
