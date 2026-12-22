@@ -56,6 +56,17 @@ public final class ShareSheetPeople {
         if (next != null) children.add(next);
     }
 
+    /**
+     * The hook on a people row where the sheet collects its children through an add that leaves a
+     * null one out. Answers null when the switch is on, so the row never joins them, and the row
+     * itself otherwise.
+     */
+    @Nullable
+    public static Object row(@Nullable Object row) {
+        HookStatus.invoked(FAMILY);
+        return hidden() ? null : row;
+    }
+
     private static boolean hidden() {
         // Settings mustn't load before the extension has its context.
         if (!Utils.settingsReady()) return false;

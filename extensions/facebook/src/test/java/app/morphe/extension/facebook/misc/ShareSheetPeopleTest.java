@@ -6,6 +6,8 @@ package app.morphe.extension.facebook.misc;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
@@ -109,6 +111,21 @@ public class ShareSheetPeopleTest {
         assertEquals(Arrays.asList(next), new ArrayList<>(children));
         String line = statusLine();
         assertTrue(line, line.contains(ShareSheetPeople.ROW_KEPT_OUT + " 2"));
+    }
+
+    @Test
+    public void whereANullChildIsLeftOutTheRowIsAnsweredWithNull() {
+        assertSame(row, ShareSheetPeople.row(row));
+        assertNull(ShareSheetPeople.row(null));
+        assertFalse(statusLine(), statusLine().contains(ShareSheetPeople.ROW_KEPT_OUT));
+
+        Settings.HIDE_SHARE_PEOPLE_ROW.save(true);
+        assertNull(ShareSheetPeople.row(row));
+        String line = statusLine();
+        assertTrue(line, line.contains(ShareSheetPeople.ROW_KEPT_OUT + " 1"));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame(row, ShareSheetPeople.row(row));
     }
 
     @Test

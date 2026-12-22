@@ -53,7 +53,8 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * "messenger_suggested_recipients_hscroll"), and a button beside the search box (581
  * LX/cOR;->render, the one loading "search_bar_and_create_group_row"). Each GROUP_PLUS read sits
  * after an if-eqz on one boolean, a MobileConfig answer or the search row's own field, and the
- * branch skips the icon when it's false, which is the path Facebook takes with the flag off.
+ * branch skips the icon when it's false, which is the path Facebook takes with the flag off. 591's
+ * body (arm64 LX/0PKb;->render) only has the row: the header's icon and its flag are gone.
  *
  * The people picker's own Send to group, in the broadcast flow (581 LX/bNA), isn't touched here: its
  * footer slots are shared with group creation and message forwarding.
@@ -95,7 +96,8 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * The share sheet's group buttons answer through the extension's ShareSheetGroups: the footer's
  * Send to group button, and the new-group row, header icon and search button. Nameless, so Share
  * sheet items carries it and its fixture tests run it on its own. Everything is found before
- * anything changes, and it refuses unless each place is found once.
+ * anything changes, and it refuses unless each place is found once, the header icon aside, which
+ * 591 no longer draws.
  */
 internal val shareSheetGroupsPatch = patch {
     dependsOn(facebookExtensionPatch)
@@ -123,7 +125,9 @@ internal fun hookShareSheetGroups() {
     val button = sendToGroupButton(footer) ?: refuse("the share sheet footer builds no Send to group button it keeps")
     val body = singleRender(SHARE_BODY_ANCHOR) { true }
     val bodyGuards = newGroupGuards(body, groupPlus)
-    if (bodyGuards.size != 2) refuse("expected the share sheet body's new-group row and header icon, found ${bodyGuards.size}")
+    if (bodyGuards.size !in 1..2) {
+        refuse("expected the share sheet body's new-group row, with or without the header icon, found ${bodyGuards.size}")
+    }
     val search = singleRender(SHARE_SEARCH_ROW_ANCHOR) { true }
     val searchGuards = newGroupGuards(search, groupPlus)
     if (searchGuards.size != 1) refuse("expected the share sheet search row's new-group button, found ${searchGuards.size}")
