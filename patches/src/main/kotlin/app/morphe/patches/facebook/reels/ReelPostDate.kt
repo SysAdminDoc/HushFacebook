@@ -539,12 +539,17 @@ internal const val GROUP_POSTER_TEXT =
 private const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
 private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
-/** Whether [instruction] builds a text span: a constructor of (something, CharSequence, Integer). */
-private fun buildsNameSpan(instruction: Instruction): Boolean {
+/**
+ * Whether [instruction] builds a text span: a constructor of (one of Facebook's own, CharSequence,
+ * Integer), with a flag after them on 591. 591's plain text, which this row builds too, has a
+ * constructor starting with two CharSequences.
+ */
+internal fun buildsNameSpan(instruction: Instruction): Boolean {
     val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
     val params = reference.params()
-    return instruction.opcode == Opcode.INVOKE_DIRECT && reference.name == "<init>" && params.size == 3 &&
-        params[0].startsWith("L") && params[1] == CHAR_SEQUENCE && params[2] == "Ljava/lang/Integer;"
+    return instruction.opcode == Opcode.INVOKE_DIRECT && reference.name == "<init>" && params.size in 3..4 &&
+        params[0].startsWith("L") && !params[0].startsWith("Ljava/") && params[1] == CHAR_SEQUENCE && params[2] == "Ljava/lang/Integer;" &&
+        (params.size == 3 || params[3] == "Z")
 }
 
 /**
@@ -836,15 +841,15 @@ internal fun soundTickerHelpers(methods: Iterable<Method>, helper: MethodReferen
 
 /**
  * The soundtrack's own ticker label (#496): in [helper]'s class up to 589 (arm64 LX/09E7;->A09), or,
- * where 590 moved it out (arm64 LX/0Brb;->A00), among the classes that load [SOUNDTRACK_CHIP], the
- * type name it looks for.
+ * where 590 moved it out (arm64 LX/0Brb;->A00), among the methods that name [SOUNDTRACK_CHIP], the
+ * type it looks for. 591 asks a string table for that name (arm64 LX/0Dnp;->A00).
  */
 internal fun soundtrackTickers(helper: MethodReference, storyType: String): List<Method> =
     soundTickerHelpers(classDefByOrNull(helper.definingClass)?.methods ?: emptyList(), helper, storyType).ifEmpty {
-        classDefByStrings(SOUNDTRACK_CHIP, StringComparisonType.EQUALS)
-            .filterNot { it.type.startsWith(EXTENSION_PACKAGE) || it.type == helper.definingClass }
-            .distinctBy { it.type }
-            .flatMap { soundTickerHelpers(it.methods, helper, storyType) }
+        val naming = methodsNaming(SOUNDTRACK_CHIP) {
+            it.definingClass != helper.definingClass && it.implementation != null && parameterRegister(it, storyType) != null
+        }
+        soundTickerHelpers(naming, helper, storyType)
     }
 
 /**
