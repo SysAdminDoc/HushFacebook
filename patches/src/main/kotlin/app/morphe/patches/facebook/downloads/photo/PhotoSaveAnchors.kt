@@ -8,6 +8,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.facebook.misc.extension.requireParameterIntact
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -138,6 +139,7 @@ internal fun MutableMethod.wrapSaveAction() {
     val back = returns.singleOrNull()
         ?: throw PatchException("$PHOTO_PATCH: $definingClass->$name has ${returns.size} return-object, expected one")
     val listener = (back.value as OneRegisterInstruction).registerA
+    requireParameterIntact(PHOTO_PATCH, 0, listOf(back.index))
     addInstructions(
         back.index,
         """

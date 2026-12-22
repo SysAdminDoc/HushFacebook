@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.patches.facebook.shared.redexOriginalName
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -292,6 +293,7 @@ internal fun quietPhotoZoom(open: Method) {
     if (locals < 4) throw PatchException("$PATCH: $where has $locals locals, expected four or more")
     // p0 is v<locals>, and iget-object names its object in four bits.
     if (locals > 15) throw PatchException("$PATCH: $where keeps the zoom in v$locals, past v15")
+    start.requireThisIntact(PATCH, listOf(at + 1))
     start.addInstructions(
         at + 1,
         """

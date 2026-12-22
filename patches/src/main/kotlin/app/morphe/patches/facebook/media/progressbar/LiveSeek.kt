@@ -13,6 +13,8 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.media.reelspeed.REEL_PARAM_STUBS
 import app.morphe.patches.facebook.media.resume.reportedValues
+import app.morphe.patches.facebook.misc.extension.requireParameterIntact
+import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -328,6 +330,8 @@ internal fun MutableMethod.rewindsForTheBar(gate: LiveGate) {
         refuseLiveSeek("$definingClass->$name changed at its rewound check")
     }
     if (ask.location.labels.isNotEmpty()) refuseLiveSeek("$definingClass->$name has a jump onto its rewound check")
+    requireThisIntact("Keep the progress bar", listOf(gate.at))
+    requireParameterIntact("Keep the progress bar", 0, listOf(gate.at))
     addInstructions(gate.at, "invoke-static { p1, p0 }, $LIVE_BAR_SEEK")
 }
 

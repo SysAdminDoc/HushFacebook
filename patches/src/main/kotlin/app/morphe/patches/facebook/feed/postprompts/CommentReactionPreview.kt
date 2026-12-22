@@ -13,6 +13,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutab
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.facebook.misc.extension.holdsThis
 import app.morphe.util.ControlFlow
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.writersReaching
@@ -328,32 +329,9 @@ internal fun tagCommentFaces(component: ClassDef, facepile: ClassDef, factory: M
 internal const val COMMENT_COUNT = "hushCommentCount"
 internal const val COMMENT_REACTION_COUNT = "$POST_PROMPTS->commentReactionCount(IZ)I"
 private const val STRING_TYPE = "Ljava/lang/String;"
-private val objectMoves = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
 /** The count text's length check in the render: the if-lez to hook, the length's register and the component's. */
 internal data class CountCheck(val gate: Int, val length: Int, val self: Int)
-
-/** The register an instance method gets `this` in. */
-private fun thisRegister(method: Method): Int =
-    method.implementation!!.registerCount - 1 - method.parameterTypes.size -
-        method.parameterTypes.count { it.toString() == "J" || it.toString() == "D" }
-
-/**
- * Whether [register] holds [method]'s `this` as the instruction at [index] starts, on every way in:
- * it is the parameter register itself, never written, or every write reaching there copies it from
- * that parameter register while that is still unwritten.
- */
-private fun holdsThis(method: Method, index: Int, register: Int): Boolean {
-    val self = thisRegister(method)
-    val code = method.implementation!!.instructions.toList()
-    val writers = method.writersReaching(index, register)
-    return writers.isNotEmpty() && writers.all { writer ->
-        if (writer == -1) return@all register == self
-        val write = code[writer]
-        write.opcode in objectMoves && (write as TwoRegisterInstruction).registerB == self &&
-            method.writersReaching(writer, self) == listOf(-1)
-    }
-}
 
 /**
  * [method]'s one `String.length()` whose result an if-lez tests right after, on text that a read of a
@@ -382,7 +360,7 @@ internal fun commentCountCheck(method: Method, component: String): CountCheck? {
             } == true
         } ?: return@mapNotNull null
         val self = (read as TwoRegisterInstruction).registerB
-        if (length > 15 || self > 15 || !holdsThis(method, at + 2, self)) return@mapNotNull null
+        if (length > 15 || self > 15 || !method.holdsThis(at + 2, self)) return@mapNotNull null
         CountCheck(at + 2, length, self)
     }
     return found.singleOrNull()

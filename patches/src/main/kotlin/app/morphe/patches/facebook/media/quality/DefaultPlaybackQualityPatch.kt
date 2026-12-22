@@ -16,6 +16,7 @@ import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.enableStatus
+import app.morphe.patches.facebook.misc.extension.registerHoldingThis
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -196,10 +197,18 @@ private fun findOriginAnchors(evaluator: ClassDef, constructor: Method): List<Fi
  * evaluator it read it from and the label, and the answer takes the label's place. The hook is at
  * the read's own successor, so a branch that went there runs it too. The constructor tells the
  * extension about its evaluator before each return, at the return's own label, so a branch that
- * went straight to the return runs the hook too.
+ * went straight to the return runs the hook too. The evaluator comes from the register that still
+ * holds it there ([registerHoldingThis]), as 591 has given its first one to something else by then.
  */
 internal fun applyQualityAnchors(anchors: QualityAnchors) {
     val owner = mutableClassDefBy(anchors.evaluator.type)
+    val constructor = owner.findMutableMethodOf(anchors.constructor)
+    val returns = constructor.implementation!!.instructions.withIndex()
+        .filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
+    if (returns.isEmpty()) refuse("${anchors.evaluator.type}'s constructor never returns")
+    val evaluators = returns.associateWith {
+        constructor.registerHoldingThis(it) ?: refuse("${anchors.evaluator.type}'s constructor no longer holds the evaluator as it returns")
+    }
     val choice = owner.findMutableMethodOf(anchors.firstChoice.method)
     val read = choice.implementation!!.instructions.elementAt(anchors.firstChoice.index) as TwoRegisterInstruction
     choice.addInstructionsAtControlFlowLabel(
@@ -209,12 +218,9 @@ internal fun applyQualityAnchors(anchors: QualityAnchors) {
             move-result-object v${read.registerA}
         """,
     )
-    val constructor = owner.findMutableMethodOf(anchors.constructor)
-    val returns = constructor.implementation!!.instructions.withIndex()
-        .filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
-    if (returns.isEmpty()) refuse("${anchors.evaluator.type}'s constructor never returns")
     returns.asReversed().forEach { index ->
-        constructor.addInstructionsAtControlFlowLabel(index, "invoke-static/range { p0 .. p0 }, $EVALUATOR_BUILT")
+        val evaluator = evaluators.getValue(index)
+        constructor.addInstructionsAtControlFlowLabel(index, "invoke-static/range { v$evaluator .. v$evaluator }, $EVALUATOR_BUILT")
     }
     fillStubs(anchors)
 }

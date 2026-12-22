@@ -14,6 +14,7 @@ import app.morphe.patches.facebook.feed.isStringTableCall
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -43,7 +44,8 @@ import java.io.File
  * build writes; and the setter's only callers, that first choice and the Hero player's. Then the
  * patch itself, run on those classes: the extension asked first in the setter with its own two
  * arguments, told before every return of the constructor, where the constructor's own branches now
- * land, and each stub reading the member it stands for. The origin stubs reach the player origin
+ * land, from a register that still holds the evaluator there (591 reuses the one it came in), and
+ * each stub reading the member it stands for. The origin stubs reach the player origin
  * and sub-origin through the evaluator's one AbrContextAwareConfiguration, which its constructor
  * fills in, and that configuration's playbackPreferences, reading the two fields the configuration
  * compares with "fb_stories" and "fb_shorts_viewer". Reads the fixture bundles from
@@ -63,6 +65,8 @@ class DefaultPlaybackQualityFixtureTest {
     }
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
+
+    private val OBJECT_COPIES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
     /** The builds whose method holding the custom-quality trace calls the evaluator's setter instead of inlining it. */
     private val callsSetter = setOf("586.0.0.52.53", "589.0.0.103.55", "591.1.0.61.56")
@@ -195,15 +199,23 @@ class DefaultPlaybackQualityFixtureTest {
                     val target = addresses.indexOf(addresses[index] + branch.codeOffset)
                     original.getOrNull(target)?.opcode == Opcode.RETURN_VOID
                 }
+                val self = constructor.localRegisterCount()
+                val originalReturns = original.indices.filter { original[it].opcode == Opcode.RETURN_VOID }
                 val built = patched(constructor)
                 val returns = built.indices.filter { built[it].opcode == Opcode.RETURN_VOID }
                 assertEquals("$name: the constructor's returns", original.count { it.opcode == Opcode.RETURN_VOID }, returns.size)
                 val branches = built.filterIsInstance<BuilderOffsetInstruction>()
                 var branchesToHooks = 0
-                for (index in returns) {
+                for ((nth, index) in returns.withIndex()) {
                     val hook = built[index - 1]
                     assertEquals("$name: the call before the constructor's return", EVALUATOR_BUILT, hook.call.toString())
-                    assertEquals("$name: the register the constructor hands over", listOf(constructor.localRegisterCount()), hook.registers())
+                    // The evaluator itself: its own register as long as nothing wrote it, or a copy made before anything did.
+                    val handed = hook.registers().single()
+                    val wrote = constructor.writersReaching(originalReturns[nth], handed)
+                    assertTrue("$name: v$handed no longer holds the evaluator as the constructor returns, written at $wrote", wrote.all { at ->
+                        if (at == -1) handed == self else original[at].opcode in OBJECT_COPIES &&
+                            (original[at] as TwoRegisterInstruction).registerB == self && constructor.writersReaching(at, self) == listOf(-1)
+                    })
                     assertTrue("$name: a branch of the constructor skips the hook", branches.none { it.target.location.instruction === built[index] })
                     branchesToHooks += branches.count { it.target.location.instruction === hook }
                 }

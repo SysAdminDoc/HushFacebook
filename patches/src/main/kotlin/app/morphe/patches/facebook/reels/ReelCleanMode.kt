@@ -21,6 +21,7 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.patchLog
+import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.cloneMutable
@@ -571,6 +572,7 @@ private fun switchFromSidebar(switch: StoreSwitch) {
     val store = mutableClassDefBy(switch.store)
     store.methods.single { it.name == "<init>" }.let { init ->
         val end = init.implementation!!.instructions.indexOfFirst { it.opcode == Opcode.RETURN_VOID }
+        init.requireThisIntact(PATCH, listOf(end))
         init.addInstructions(end, "invoke-static { p0 }, $KEEP_STORE")
     }
     val copy = switch.setter.cloneMutable(name = STORE_SWITCH, accessFlags = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value)

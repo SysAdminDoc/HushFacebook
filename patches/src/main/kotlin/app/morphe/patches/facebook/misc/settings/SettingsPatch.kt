@@ -37,6 +37,7 @@ import app.morphe.patches.facebook.misc.appicons.notificationIconPatch
 import app.morphe.patches.facebook.misc.extension.FACEBOOK_APPLICATION
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.patches.facebook.misc.resignedtrust.fbnsSignersPatch
 import app.morphe.patches.facebook.misc.resignedtrust.ownSignersPatch
 import app.morphe.patches.facebook.notifications.pushDiagnosticsPatch
@@ -113,6 +114,7 @@ internal fun hookApplicationCreateReturns(onCreate: MutableMethod) {
         .filter { it.value.opcode == Opcode.RETURN_VOID }
         .map { it.index }
     if (returns.isEmpty()) throw PatchException("${onCreate.definingClass}.onCreate never returns")
+    onCreate.requireThisIntact("Hushfacebook settings", returns)
     returns.asReversed().forEach { index ->
         onCreate.addInstructionsAtControlFlowLabel(
             index,

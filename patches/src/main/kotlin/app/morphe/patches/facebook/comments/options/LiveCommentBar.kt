@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.patchLog
+import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
@@ -84,6 +85,7 @@ internal fun hideLiveCommentBar(patch: String) {
     // From the end, so the indexes still to come stay where they were read.
     val returns = method.implementation!!.instructions.withIndex()
         .filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }.sortedDescending()
+    method.requireThisIntact(patch, returns)
     for (index in returns) {
         method.addInstructionsAtControlFlowLabel(index, "invoke-static { p0 }, $LIVE_BAR_BUILT")
     }

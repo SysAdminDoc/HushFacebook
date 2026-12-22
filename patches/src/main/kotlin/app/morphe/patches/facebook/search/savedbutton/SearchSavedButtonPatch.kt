@@ -13,6 +13,7 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
+import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
@@ -76,6 +77,7 @@ val searchSavedButtonPatch = patch(
                 "$PATCH: expected ${bar.type}'s constructor ${constructor.parameterTypes} to hand its field one " +
                     "TextWatcher, found ${watchers.size}",
             )
+            constructor.requireThisIntact(PATCH, listOf(at + 1))
             constructor.addInstruction(at + 1, "invoke-static { p0 }, $ATTACH")
         }
         enableStatus("searchSavedButton")

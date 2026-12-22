@@ -31,7 +31,8 @@ import org.junit.Test
 /**
  * Which registers a hook put in the middle of a method may borrow ([freeLocalsAt], [requireFreeAt])
  * and whether a parameter it reads there is still the parameter ([requireParameterIntact]). Having
- * locals, which is all [requireLocals] asks, only makes a register free at index 0.
+ * locals, which is all [requireLocals] asks, only makes a register free at index 0. And which
+ * register a hook can still read `this` from ([registerHoldingThis]).
  */
 class InjectionRegistersTest {
     private fun smali(registers: Int, params: List<String>, body: String) = MutableMethod(
@@ -238,6 +239,43 @@ class InjectionRegistersTest {
             params = listOf("I", "Ljava/lang/Object;"),
         )
         assertThrows(PatchException::class.java) { method.requireParameterIntact("Fixture", 1, listOf(5)) }
+    }
+
+    private fun constructor(body: String) = MutableMethod(
+        ImmutableMethod(
+            "Lcom/example/Host;", "<init>", listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)), "V",
+            AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value, null, null,
+            ImmutableMethodImplementation(5, emptyList(), null, null),
+        ),
+    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+
+    @Test
+    fun `this is read from its own register, or from the copy made before that one was reused`() {
+        val kept = constructor("move-object v1, v3\nconst/4 v0, 0x0\nreturn-void")
+        assertEquals("nothing wrote it", 3, kept.registerHoldingThis(2))
+
+        val reused = constructor("move-object v1, v3\nconst/4 v3, 0x0\nreturn-void")
+        assertEquals("the copy", 1, reused.registerHoldingThis(2))
+        assertEquals("before the write", 3, reused.registerHoldingThis(1))
+        assertThrows(PatchException::class.java) { reused.requireThisIntact("Fixture", listOf(2)) }
+
+        val copiedLate = constructor("const/4 v3, 0x0\nmove-object v1, v3\nreturn-void")
+        assertEquals("a copy of what replaced it", null, copiedLate.registerHoldingThis(2))
+
+        val copyReused = constructor("move-object v1, v3\nconst/4 v3, 0x0\nconst/4 v1, 0x0\nreturn-void")
+        assertEquals("the copy is gone too", null, copyReused.registerHoldingThis(3))
+
+        val oneWay = constructor(
+            """
+                move-object v1, v3
+                if-eqz v4, :done
+                const/4 v1, 0x0
+                const/4 v3, 0x0
+                :done
+                return-void
+            """,
+        )
+        assertEquals("only one way in keeps it", null, oneWay.registerHoldingThis(4))
     }
 
     @Test
