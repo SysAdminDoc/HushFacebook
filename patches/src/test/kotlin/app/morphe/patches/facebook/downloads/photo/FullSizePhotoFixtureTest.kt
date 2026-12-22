@@ -19,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -31,12 +32,13 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Open photos at full size on every declared build (#725): the photo page loads its photo in one
- * method, that method asks the extension for both addresses before anything else, and the image
- * options get their decode size right before they're built. Reads the fixture bundles from
- * HUSHFACEBOOK_FIXTURE_DIR and skips without it.
+ * Open photos at full size on every declared build (#725): the photo page is handed its photo in one
+ * method, which tells the extension first, it loads that photo in one other, which asks the extension
+ * for both addresses before anything else, and the image options get their decode size right before
+ * they're built. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  *
- * Read 2026-12-22: the page is 589 `LX/0CDc;` and 591 `LX/0D5P;`, its loader `A04` on both.
+ * Read 2026-12-22: the page is 589 `LX/0CDc;` and 591 `LX/0D5P;`, its loader `A04` on both, its bind
+ * 589 `K5g` and 591 `KNM`.
  */
 class FullSizePhotoFixtureTest {
     private val versions = Fixtures.versions()
@@ -98,6 +100,19 @@ class FullSizePhotoFixtureTest {
                 val jumps = landings(code)
                 assertFalse("$name: a branch lands on a hook in $stock", 0 in jumps || load.at in jumps)
 
+                val bound = photoPageBind(page, stock)
+                assertNotNull("$name: ${page.type} isn't handed its photo in one method that loads it", bound)
+                val bind = bound!!.bind.code()
+                val loads = bind.indexOfFirst { it.called()?.toString() == stock.toString() }
+                val checks = bind.indices.filter {
+                    it < loads - 2 && bind[it].opcode == Opcode.IGET_OBJECT && bind[it + 1].opcode == Opcode.IF_EQZ &&
+                        (bind[it] as ReferenceInstruction).reference.toString() == bound.loaded.toString()
+                }
+                val offsets = bind.runningFold(0) { at, instruction -> at + instruction.codeUnits }
+                assertEquals("$name: an empty note of the last address doesn't send the bind to the load", listOf(loads - 2),
+                    checks.map { offsets.indexOf(offsets[it + 1] + (bind[it + 1] as OffsetInstruction).codeOffset) })
+                assertFalse("$name: a branch lands on the bind's hook", 0 in landings(bind))
+
                 val context = PatchContexts.of(builders.values + held.values + page + ExtensionDex.classDef(FULL_SIZE_PHOTOS))
                 openPhotosAtFullSize()
 
@@ -105,6 +120,21 @@ class FullSizePhotoFixtureTest {
                 val loader = patched.methods.single { MethodUtil.methodSignaturesMatch(it, stock) }.code()
                 assertEquals("$name: the loader doesn't ask for both addresses first",
                     listOf(FULL_SIZE_FIRST, FULL_SIZE_SHOWN), loader.take(6).mapNotNull { it.called()?.toString() })
+                val told = patched.methods.single { MethodUtil.methodSignaturesMatch(it, bound.bind) }.code()
+                val photo = bound.bind.parameterTypes.single().toString()
+                assertEquals("$name: the bind doesn't tell the extension its photo first",
+                    "${page.type}->$FULL_SIZE_BIND_HELPER(${page.type}$photo)V", told.first().called().toString())
+                assertEquals("$name: the bind hands over something other than the page and its photo",
+                    listOf(bound.bind.implementation!!.registerCount - 2, 2),
+                    (told.first() as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
+                assertEquals("$name: the bind's own code changed", bind.map { it.opcode }, told.drop(1).map { it.opcode })
+                val note = patched.methods.single { it.name == FULL_SIZE_BIND_HELPER }.code()
+                assertEquals("$name: the bind's helper asks something else", FULL_SIZE_PHOTO, note.first().called().toString())
+                assertEquals("$name: the bind's helper empties another field", bound.loaded.toString(),
+                    (note.single { it.opcode == Opcode.IPUT_OBJECT } as ReferenceInstruction).reference.toString())
+                assertEquals("$name: the loader hands over other arguments than its addresses and page",
+                    listOf(stock.implementation!!.registerCount - 3 to 3, stock.implementation!!.registerCount - 2 to 2),
+                    listOf(0, 2).map { (loader[it] as RegisterRangeInstruction).run { startRegister to registerCount } })
                 val registers = stock.implementation!!.registerCount
                 assertEquals("$name: the loader's addresses aren't replaced with the answers", listOf(registers - 3, registers - 2),
                     loader.subList(4, 6).map { (it as OneRegisterInstruction).registerA })

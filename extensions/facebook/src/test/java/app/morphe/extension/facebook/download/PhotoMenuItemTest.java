@@ -97,7 +97,7 @@ public class PhotoMenuItemTest {
 
     @Test
     public void menuAndAlbumSavesUseTheSamePortraitAsTheViewer() {
-        String base = PhotoMenuItemForTests.image(1) + "&cstp=mx1530x2048&ctp=s";
+        String base = PhotoMenuItemForTests.image(1) + "&cstp=mx1530x2048&ctp=d2_q65_s";
         GraphQLMedia portrait = PhotoMenuItemForTests.photo(1);
         portrait.with("imageHigh", new TreeJNI().with("uri", base + "1080x1446").number("width", 1080).number("height", 1446));
         GraphQLStoryAttachment attachment = new GraphQLStoryAttachment(portrait);

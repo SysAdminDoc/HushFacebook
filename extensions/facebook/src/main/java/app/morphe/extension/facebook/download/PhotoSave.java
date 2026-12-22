@@ -38,9 +38,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>The biggest copy is often bigger than any the model holds. Facebook's own save hands the
  * imageHigh address to the app's image address modifier, which asks Meta's CDN for a bigger size
  * than the address names, up to the most the CDN serves that image at. The patch fills
- * {@link #cdnResized} with that same call, and {@link #saveAddress} asks it for the most. The CDN
- * sends that copy as AVIF, which {@link PhotoFormat} turns into a JPEG before it's saved; on
- * Android 11, which can't read AVIF, the largest copy goes instead.
+ * {@link #cdnResized} with that same call. The other images can lead to a bigger copy still, so
+ * {@link #saveAddress} takes the furthest any of them goes ({@link WholeCopy}). The CDN sends some of
+ * those as AVIF, which {@link PhotoFormat} turns into a JPEG before it's saved; on Android 11, which
+ * can't read AVIF, only a copy that comes as a JPEG counts.
  */
 public final class PhotoSave {
 
@@ -196,28 +197,24 @@ public final class PhotoSave {
     }
 
     /**
-     * The address a save of [photo] takes: the CDN's copy of its imageHigh image at the most the
-     * CDN serves it, when the modifier gives one that asks for more pixels than the photo's largest
-     * copy holds, and the largest copy otherwise. Null when the photo has no image address at all.
+     * The address a save of [photo] takes: the biggest copy the CDN has behind any of its images,
+     * when that's more pixels than the photo's largest copy holds, and the largest copy otherwise.
+     * Null when the photo has no image address at all.
      */
     @Nullable
     static String saveAddress(Object photo) {
         Object largest = largestImage(photo);
         String fallback = largest == null ? null : PostDetails.string(largest, URI);
         if (!PostDetails.isLiveTree(photo)) return fallback;
-        if (!PhotoFormat.readsAvif()) {
+        boolean avif = PhotoFormat.readsAvif();
+        WholeCopy whole = WholeCopy.of(photo, avif);
+        if (whole == null) {
             Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE,
-                () -> "Save photo: the CDN sends its bigger copies as AVIF, which this Android can't read, so the largest copy goes");
-            return fallback;
-        }
-        String resized = resized(PostDetails.string(PostDetails.tree(photo, IMAGES[0]), URI));
-        if (resized == null) {
-            Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE,
-                () -> "Save photo: the CDN offered no bigger copy, so the largest copy goes");
+                () -> "Save photo: the CDN offered no bigger copy" + (avif ? "" : " this Android can read") + ", so the largest copy goes");
             return fallback;
         }
         long held = largest == null ? 0 : area(largest);
-        if (fallback != null && askedArea(resized) <= held) {
+        if (fallback != null && whole.area() <= held) {
             Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE,
                 () -> "Save photo: the CDN's copy asks for no more than the largest copy, which goes");
             return fallback;
@@ -225,8 +222,8 @@ public final class PhotoSave {
         HookStatus.counted(FamilyNames.PHOTO_DOWNLOAD, FULL_SIZE);
         String largestSize = largest == null ? "none" : number(largest, WIDTH) + "x" + number(largest, HEIGHT);
         Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE,
-            () -> "Save photo: the CDN's copy at " + askedSize(resized) + " goes, over the largest copy's " + largestSize);
-        return resized;
+            () -> "Save photo: the CDN's copy at " + whole.width + "x" + whole.height + " goes, over the largest copy's " + largestSize);
+        return whole.address.toString();
     }
 
     /**
@@ -304,14 +301,22 @@ public final class PhotoSave {
         return asked == null ? "an unstated size" : asked[0] + "x" + asked[1];
     }
 
+    /** The width and height [address]'s {@code ctp} asks for, or null when it names none. */
     @Nullable
-    private static int[] askedDimensions(String address) {
+    static int[] askedDimensions(String address) {
         try {
             Uri uri = Uri.parse(address);
             return uri.isHierarchical() ? size(uri.getQueryParameter(ASKED), ASKED_SIZE) : null;
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** The most the CDN serves [address] at, its {@code cstp}, or null when it doesn't say. */
+    @Nullable
+    private static int[] most(String address) {
+        Uri uri = Uri.parse(address);
+        return uri.isHierarchical() ? size(uri.getQueryParameter(MOST), MOST_SIZE) : null;
     }
 
     /** The width and height [pattern] finds in [value], or null when it finds none above 0. */
@@ -358,8 +363,9 @@ public final class PhotoSave {
     }
 
     /**
-     * Each of [photo]'s images by field name and size ("imageHigh 1536x2048, image unsized,
-     * imageMedium none, ..."), for the Debug log. Only those words and numbers, never an address.
+     * Each of [photo]'s images by field name, size and how far the CDN goes on it ("imageHigh
+     * 720x1280 up to 1152x2048, image unsized, imageMedium none, ..."), for the Debug log. Only those
+     * words and numbers, never an address.
      */
     static String sizes(Object photo) {
         StringBuilder line = new StringBuilder();
@@ -372,6 +378,8 @@ public final class PhotoSave {
                 line.append("none");
             } else {
                 line.append(area(image) > 0 ? number(image, WIDTH) + "x" + number(image, HEIGHT) : "unsized");
+                int[] most = most(uri);
+                if (most != null) line.append(" up to ").append(most[0]).append('x').append(most[1]);
             }
         }
         return line.toString();

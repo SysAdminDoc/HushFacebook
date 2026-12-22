@@ -50,14 +50,19 @@ public class PhotoSaveTest {
             + "475148478_1134540631592283_1316146539584337463_n.jpg?stp=dst-jpg_s960x960_tt6&_nc_cat=1&oh=00_AYB&oe=66F0A1B2";
     private static final String SMALL = "https://scontent-iad3-1.xx.fbcdn.net/v/t39.30808-6/"
             + "475148478_1134540631592283_1316146539584337463_n.jpg?stp=dst-jpg_s320x320_tt6&_nc_cat=1&oh=00_AYC&oe=66F0A1B2";
-    /** An imageHigh address that names the most the CDN serves (cstp) and the size it asks for (ctp). */
-    private static final String HIGH = "https://scontent-iad3-1.xx.fbcdn.net/v/t39.30808-6/"
-            + "475148478_1134540631592283_1316146539584337463_n.jpg?stp=dst-jpg_s1080x2048_tt6&_nc_cat=1"
-            + "&cstp=mx1536x2048&ctp=s1080x1440&oh=00_AYD&oe=66F0A1B2";
+    /** An imageHigh address of the newer kind: the most the CDN serves (cstp) and the size it asks for (ctp). */
+    private static final String HIGH = "https://scontent-iad3-1.xx.fbcdn.net/o1/v/t0/f2/m611/"
+            + "AQOGy5LdNws.avif?strext=1&stp=d2_e48_tt6&_nc_cat=1"
+            + "&cstp=mx1536x2048&ctp=d2_q65_s1080x1440&oh=00_AYD&oe=66F0A1B2";
+    /** The older kind the same photo's smaller images still carry, which leads to the original. */
+    private static final String LOW = "https://scontent-iad3-1.xx.fbcdn.net/v/t39.30808-6/"
+            + "475148478_1134540631592283_1316146539584337463_n.jpg?stp=cp0_dst-jpg_e48_fr_q65_tt6&_nc_cat=1"
+            + "&cstp=mx2580x5592&ctp=p240x240&oh=00_AYE&oe=66F0A1B2";
+    private static final String ORIGINAL = LOW.replace("&ctp=p240x240", "");
 
     /** The modifier's answer for [address] asked to fit [width] x [height]: its ctp rewritten to that. */
     private static Uri asking(Uri address, int width, int height) {
-        return Uri.parse(address.toString().replace("ctp=s1080x1440", "ctp=s" + width + "x" + height));
+        return Uri.parse(address.toString().replace("ctp=d2_q65_s1080x1440", "ctp=d2_q65_s" + width + "x" + height));
     }
 
     private final List<PostDetails> saved = new ArrayList<>();
@@ -194,16 +199,32 @@ public class PhotoSaveTest {
             return asking(address, width, height);
         };
         TreeJNI photo = photo().with("imageHigh", image(HIGH, 1080, 1440)).with("image", image(MEDIUM, 960, 720));
-        assertEquals(HIGH.replace("ctp=s1080x1440", "ctp=s1536x2048"), PhotoSave.saveAddress(photo));
+        assertEquals(HIGH.replace("ctp=d2_q65_s1080x1440", "ctp=d2_q65_s1536x2048"), PhotoSave.saveAddress(photo));
         assertArrayEquals("asked for the cstp's most", new int[] {1536, 2048}, asked);
         assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(PhotoSave.FULL_SIZE + " 1"));
 
         TreeJNI unsized = photo().with("imageHigh", new TreeJNI().with("uri", HIGH));
         assertEquals("with no sizes to compare, the CDN's copy goes",
-                HIGH.replace("ctp=s1080x1440", "ctp=s1536x2048"), PhotoSave.saveAddress(unsized));
+                HIGH.replace("ctp=d2_q65_s1080x1440", "ctp=d2_q65_s1536x2048"), PhotoSave.saveAddress(unsized));
     }
 
-    /** The CDN sends its bigger copies as AVIF, and Android 11 reads none, so the largest copy goes. */
+    /** The emulator's photo of 2026-12-22: imageHigh went up to 1152x2048, imageMedium and imageLow to 2160x3840. */
+    @Test
+    public void theSaveTakesTheImageThatLeadsFurthest() {
+        PhotoSave.resizerForTests = (address, width, height) -> asking(address, width, height);
+        TreeJNI photo = photo().with("imageHigh", image(HIGH, 720, 1280)).with("image", image(HIGH, 720, 1280))
+                .with("imageMedium", image(LOW.replace("p240x240", "s810x810"), 374, 810)).with("imageLow", image(LOW, 240, 520));
+        assertEquals("the original was left behind", LOW.replace("p240x240", "s810x810").replace("&ctp=s810x810", ""), PhotoSave.saveAddress(photo));
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(PhotoSave.FULL_SIZE + " 1"));
+        assertEquals("imageHigh 720x1280 up to 1536x2048, image 720x1280 up to 1536x2048, imageMedium 374x810 up to 2580x5592, "
+                + "imageLow 240x520 up to 2580x5592", PhotoSave.sizes(photo));
+
+        // Android 11 reads no AVIF, and the older kind comes as a JPEG.
+        PhotoFormat.readsAvifForTests = false;
+        assertEquals(ORIGINAL, PhotoSave.saveAddress(photo().with("imageHigh", image(HIGH, 720, 1280)).with("imageLow", image(LOW, 240, 520))));
+    }
+
+    /** The CDN sends the newer kind's copies as AVIF, and Android 11 reads none, so the largest copy goes. */
     @Test
     public void anAndroidThatReadsNoAvifKeepsTheLargestCopy() {
         int[] calls = new int[1];
@@ -258,9 +279,9 @@ public class PhotoSaveTest {
     @Test
     public void theSizeAnAddressAsksForIsReadFromItsCtp() {
         assertEquals(1080L * 1440, PhotoSave.askedArea(HIGH));
-        assertEquals(1536L * 2048, PhotoSave.askedArea(HIGH.replace("ctp=s1080x1440", "ctp=p1536x2048_q75")));
+        assertEquals(1536L * 2048, PhotoSave.askedArea(HIGH.replace("ctp=d2_q65_s1080x1440", "ctp=p1536x2048_q75")));
         assertEquals("no ctp", 0, PhotoSave.askedArea(FULL));
-        assertEquals(0, PhotoSave.askedArea(HIGH.replace("ctp=s1080x1440", "ctp=q75")));
+        assertEquals(0, PhotoSave.askedArea(HIGH.replace("ctp=d2_q65_s1080x1440", "ctp=q75")));
         assertEquals(0, PhotoSave.askedArea("mailto:someone@example.com"));
         assertEquals("not a CDN address", null, PhotoSave.resized("https://example.com/a.jpg"));
         assertNull(PhotoSave.resized(null));

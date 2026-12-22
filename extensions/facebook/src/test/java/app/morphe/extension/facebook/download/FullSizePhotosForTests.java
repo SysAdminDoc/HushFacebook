@@ -14,6 +14,6 @@ public final class FullSizePhotosForTests {
     /** Whether a photo you open loads the CDN's own copy now. */
     public static boolean opensAtFullSize() {
         Uri facebooks = Uri.parse("https://scontent.xx.fbcdn.net/v/p.jpg?stp=dst-jpg_tt6&cstp=mx1290x2796&ctp=s590x590&oh=1");
-        return !facebooks.equals(FullSizePhotos.shown(facebooks));
+        return !facebooks.equals(FullSizePhotos.shown(facebooks, null));
     }
 }

@@ -119,6 +119,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * Stop link history now covers page opens and Link history screen activity that Facebook reported separately.
 * Hiding the video comment box no longer leaves space for a reply bar from another Reels viewer (#375).
 * Save photo in a post’s menu and Save all photos now use the largest copy Facebook offers in the photo viewer. On the same portrait, the menu saved 1530 × 2048 instead of 1080 × 1446 (#725).
+* Some photos still saved at about half the size Facebook has. Facebook gives the app four links to a photo, and only the first was tried, while a smaller-looking one can lead to the original. Save photo tries all four now, so a photo that saved at 1152 × 2048 comes out at 2160 × 3840. Android 11 gets the bigger copy of those photos too. (#725)
 * Hidden words now match headlines on link cards where Facebook leaves the title blank (#255).
 * Copy text with Google Lens could disappear from an eligible Story when Facebook opened it in a separate window (#713).
 * `Following feed on Home` now asks for the feed you picked on Facebook 591. Refreshing Home could send a request for ranked posts instead.

@@ -2103,12 +2103,13 @@
     {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/FullSizePhotos.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/WholeCopy.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/downloads/photo/FullSizePhotoAnchors.kt"
       ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook for issue #725: Open photos at full size. The photo page (MediaGalleryPageFragment, a name Redex keeps) loads its photo in one static method of a small and a large address in Facebook 589 to 591. The patch hands both to the extension there, which answers with the address of the CDN's own copy and shows Facebook's until it's in, and writes a decode size into the request's options so the app's decoder doesn't halve it."
+      "changes": "Written for Hushfacebook for issue #725: Open photos at full size. The photo page (MediaGalleryPageFragment, a name Redex keeps) loads its photo in one static method of a small and a large address in Facebook 589 to 591. The patch hands the page's photo to the extension as the page gets it, and both addresses as it loads. The extension answers with the address of the biggest copy any of the photo's images leads to and shows Facebook's until it's in, and writes a decode size into the request's options so the app's decoder doesn't halve it."
     },
     {
       "paths": [
