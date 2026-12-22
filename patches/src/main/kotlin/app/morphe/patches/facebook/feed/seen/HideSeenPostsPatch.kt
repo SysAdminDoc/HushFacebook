@@ -12,16 +12,20 @@ import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patches.facebook.ads.affiliate.writesRegister
+import app.morphe.patches.facebook.comments.options.reachableFrom
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.confirm.methodsHolding
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.hook.feedFilterHookPatch
 import app.morphe.patches.facebook.media.resume.videoStartsPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.navigation.bottomtabbar.REELS_SHELF_TRACE
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -66,7 +70,8 @@ internal const val SEEN = "$SEEN_POSTS->seen(Ljava/lang/Object;)V"
  * surface check, and hands the extension the unit persistSeenState would get. The extension
  * remembers the unit's cache id. The feed guard drops a remembered post before Facebook adds it, so
  * the rule lives with the other feed rules. Reels in a group are checked individually when the
- * row builds its display list, since the guard only sees the whole row. This patch brings the guard
+ * row builds its display list, since the guard only sees the whole row. A build that moved that row
+ * keeps the rest of the patch. This patch brings the guard
  * ([feedFilterHookPatch]) itself, so picked alone it hides as well as remembers.
  */
 @Suppress("unused")
@@ -83,7 +88,11 @@ val hideSeenPostsPatch = patch(
 
     execute {
         val gate = findDwellGate(findSeenMethod())
-        hookReelShelf()
+        try {
+            findReelShelf().hook()
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. Reels you've watched stay in Home's Reels row, and the rest of the patch goes on.")
+        }
         mutableClassDefBy(gate.runner.definingClass).findMutableMethodOf(gate.runner).addInstructions(
             gate.index,
             // A range call takes any register, where a plain one only reaches v0 to v15.
@@ -98,11 +107,42 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 private const val ARRAY_LIST = "Ljava/util/ArrayList;"
 
 /**
- * Home counts the reels against a minimum before it copies the cards for display. Filter that
- * copy, so one watched reel doesn't take its remaining neighbors below the minimum, and a later
- * render after Pause can still see the original row. The same list feeds the cells and their taps.
+ * Whether the list [copy] makes goes straight into an immutable one. 591's Android 9 build adds a card to a
+ * copy of its own that way, ahead of the display copy; the phone builds do it in a method the renderer calls.
  */
-private fun hookReelShelf() {
+private fun madeImmutable(code: List<Instruction>, copy: Int): Boolean {
+    val list = (code[copy + 1] as OneRegisterInstruction).registerA
+    for (instruction in code.drop(copy + 2)) {
+        val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        if (call?.definingClass == "Lcom/google/common/collect/ImmutableList;" && call.name == "copyOf" &&
+            list in instruction.namedRegisters()) return true
+        if (instruction is OffsetInstruction || !instruction.opcode.canContinue() || writesRegister(instruction, list)) return false
+    }
+    return false
+}
+
+/**
+ * The Home Reels row: its [render] copies the cards for display into [cards] at [copy]. A card of
+ * type [card] holds its video's ID behind [model], [story], [video] and [id], in that order.
+ */
+private class ReelShelf(
+    val render: Method,
+    val copy: Int,
+    val cards: Int,
+    val card: String,
+    val model: FieldReference,
+    val story: MethodReference,
+    val video: MethodReference,
+    val id: MethodReference,
+)
+
+/**
+ * Home counts the reels against a minimum before it copies the cards for display. That copy is the
+ * one to filter, so one watched reel doesn't take its remaining neighbors below the minimum, and a
+ * later render after Pause can still see the original row. The same list feeds the cells and their
+ * taps. Changes nothing.
+ */
+private fun findReelShelf(): ReelShelf {
     val owner = methodsHolding(REELS_SHELF_TRACE).singleOrNull()?.definingClass
         ?: refuse("expected one Home Reels shelf")
     val render = classDefBy(owner).methods.singleOrNull { it.name == "render" }
@@ -113,7 +153,7 @@ private fun hookReelShelf() {
         val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
         (instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) &&
             call?.returnType == ARRAY_LIST && call.parameterTypes.singleOrNull()?.toString() == "Ljava/util/Collection;" &&
-            code.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+            code.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT && !madeImmutable(code, index)
     } ?: refuse("expected one display copy of the Home Reels cards")
     val cards = (code[copy + 1] as OneRegisterInstruction).registerA
 
@@ -133,12 +173,19 @@ private fun hookReelShelf() {
     val video = (path[4] as ReferenceInstruction).reference as MethodReference
     val id = (path[7] as ReferenceInstruction).reference as MethodReference
     val card = model.definingClass
-    if (code.take(copy).none { it.opcode == Opcode.INSTANCE_OF &&
-            ((it as ReferenceInstruction).reference as TypeReference).type == card } ||
-        model.type != story.definingClass || story.parameterTypes.isNotEmpty() ||
+    // The count runs before the copy, wherever the build wrote it down (589's Android 9 build puts its loop
+    // at the method's end).
+    val counted = code.indices.any { index ->
+        code[index].opcode == Opcode.INSTANCE_OF &&
+            ((code[index] as ReferenceInstruction).reference as TypeReference).type == card && copy in reachableFrom(render, index)
+    }
+    if (!counted || model.type != story.definingClass || story.parameterTypes.isNotEmpty() ||
         video.parameterTypes.singleOrNull()?.toString() != story.returnType || video.returnType != id.definingClass
     ) refuse("the tapped reel doesn't match the cards counted in the Home row")
+    return ReelShelf(render, copy, cards, card, model, story, video, id)
+}
 
+private fun ReelShelf.hook() {
     val extension = mutableClassDefBy(SEEN_POSTS)
     val stub = extension.methods.single { it.name == "reelVideoId" }
     val reader = ImmutableMethod(
@@ -169,7 +216,7 @@ private fun hookReelShelf() {
     )
     if (!extension.methods.remove(stub)) refuse("couldn't replace the reel ID stub")
     extension.methods.add(reader)
-    mutableClassDefBy(owner).findMutableMethodOf(render).addInstructions(
+    mutableClassDefBy(render.definingClass).findMutableMethodOf(render).addInstructions(
         copy + 2,
         """
             invoke-static/range { v$cards .. v$cards }, $SEEN_POSTS->reelCards($ARRAY_LIST)$ARRAY_LIST
