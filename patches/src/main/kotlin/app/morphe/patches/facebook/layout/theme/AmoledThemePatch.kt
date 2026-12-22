@@ -1201,7 +1201,8 @@ internal fun MutableMethod.hookColorDataAnswers(tokenType: String, target: Strin
  * [tokenType] argument of the call that answered it (590's traced lambda). When that register still
  * holds the same value at [next], it's used as it is. The lambda keeps the colour in the token's
  * register, so there the token is read again from the field of this it was cast from, into a local
- * nothing reads afterwards.
+ * nothing reads afterwards. 591's lambda has more registers than an iget reaches, so it copies this
+ * down first and reads its fields off the copy ([copiedThis]).
  */
 private fun Method.colourToken(code: List<Instruction>, at: Int, next: Int, tokenType: String): Pair<Int, String> {
     val where = "$definingClass->$name"
@@ -1235,15 +1236,25 @@ private fun Method.colourToken(code: List<Instruction>, at: Int, next: Int, toke
     // The register was reused: read the token again from the field of this it came from.
     val source = before.singleOrNull()?.let { if (it >= 0 && code[it].opcode == Opcode.CHECK_CAST) writersReaching(it, register).singleOrNull() else it }
     val load = source?.takeIf { it >= 0 && code[it].opcode == Opcode.IGET_OBJECT }
-    val self = localRegisterCount()
     val read = load?.let { code[it] as TwoRegisterInstruction }
-    if (read == null || AccessFlags.STATIC.isSet(accessFlags) || read.registerB != self) {
+    val self = read?.registerB
+    if (self == null || AccessFlags.STATIC.isSet(accessFlags) || self != localRegisterCount() && !copiedThis(code, load, next, self)) {
         throw PatchException("$where reuses the register of the token it reads a ColorData by at $at, and the token is no field of this to read again")
     }
     if (self > 15) throw PatchException("$where keeps this in v$self, past iget-object's v15")
-    requireThisIntact(COLOUR_TOKEN_HOOK, listOf(next))
+    if (self == localRegisterCount()) requireThisIntact(COLOUR_TOKEN_HOOK, listOf(next))
     val scratch = freeLocalsAt(COLOUR_TOKEN_HOOK, next, 1).single()
+    if (scratch > 15) throw PatchException("$where has no local up to v15 free at $next")
     return scratch to "iget-object v$scratch, v$self, ${(read as ReferenceInstruction).reference}\n"
+}
+
+/** Whether [register] holds a copy of this at both [read] and [next]: one move of this, before anything wrote over it. */
+private fun Method.copiedThis(code: List<Instruction>, read: Int, next: Int, register: Int): Boolean {
+    val self = localRegisterCount()
+    val copy = writersReaching(read, register).singleOrNull()?.takeIf { it >= 0 } ?: return false
+    val moves = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+    return code[copy].opcode in moves && (code[copy] as TwoRegisterInstruction).registerB == self &&
+        writersReaching(copy, self) == listOf(-1) && writersReaching(next, register) == listOf(copy)
 }
 
 /**
