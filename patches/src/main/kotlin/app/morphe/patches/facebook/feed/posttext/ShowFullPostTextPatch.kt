@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.ads.sponsoredsearch.enumConstantFields
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -453,17 +454,62 @@ internal const val IMMERSIVE_POST = "FDSImmersivePostSATP"
 internal const val PLAIN_BACKGROUND_SIZE = "$FULL_POST_TEXT->plainBackgroundSize(Ljava/lang/Float;)Ljava/lang/Float;"
 private const val FLOAT_OF = "Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;"
 
-/** Where a colored background post's size goes onto its text: [method] hands it over from [register] at [index]. */
-internal class BackgroundSize(val method: Method, val index: Int, val register: Int)
+/**
+ * Where a colored background post's size goes onto its text: [method] hands it over from [register] at
+ * [index]. With [outlined] set, [index] is the call of it and [register] holds the text style it sizes by.
+ */
+internal class BackgroundSize(val method: Method, val index: Int, val register: Int, val outlined: OutlinedSizer? = null)
+
+/**
+ * The static 589's and 591's Android 9 builds size a text by a style through (589 `LX/0XSf;->A1T`), where
+ * the phone builds write the steps out: [size] answers the style's size, and [set] hands it to the text.
+ */
+internal class OutlinedSizer(val size: MethodReference, val set: MethodReference)
+
+/**
+ * [method] as an [OutlinedSizer]: it takes what knows the sizes, a text style and a text builder, asks
+ * the first for the style's size, boxes it with Float.valueOf, hands it to the builder and does nothing
+ * else. Null for any other method.
+ */
+internal fun outlinedSizer(method: Method): OutlinedSizer? {
+    val body = method.implementation ?: return null
+    val code = body.instructions.toList()
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V" || method.parameterTypes.size != 3 ||
+        code.map { it.opcode } != listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.INVOKE_STATIC,
+            Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID)
+    ) return null
+    val (sizes, style, builder) = method.parameterTypes.map(CharSequence::toString)
+    val first = body.registerCount - 3
+    val size = (code[0] as ReferenceInstruction).reference as MethodReference
+    val set = (code[4] as ReferenceInstruction).reference as MethodReference
+    val plain = (code[1] as OneRegisterInstruction).registerA
+    val boxed = (code[3] as OneRegisterInstruction).registerA
+    return OutlinedSizer(size, set).takeIf {
+        size.definingClass == sizes && size.returnType == "F" && size.parameterTypes.map(CharSequence::toString) == listOf(style) &&
+            passedRegisters(code[0]) == listOf(first, first + 1) &&
+            (code[2] as ReferenceInstruction).reference.toString() == FLOAT_OF && passedRegisters(code[2]) == listOf(plain) &&
+            set.returnType == "V" && set.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Float;") &&
+            builder == set.definingClass && passedRegisters(code[4]) == listOf(first + 2, boxed)
+    }
+}
+
+/** The [OutlinedSizer] [call] names, or null. */
+private fun outlinedSizer(call: MethodReference): OutlinedSizer? =
+    classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) }?.let(::outlinedSizer)
 
 /**
  * Where [method] sets the size of the text [text] holds, when [text] is the one text field of the
  * component a short post on a colored background is drawn with (589 `LX/0UZa;`, 590 arm64
  * `LX/0XFs;`). Its render (589 `LX/14hb;`, 590 arm64 `LX/17II;`, a lambda) reads the field and hands
  * it to a text builder's (CharSequence)V, then boxes the background style's size with Float.valueOf
- * and hands that to the same builder's (Float)V right away. Null for any other method.
+ * and hands that to the same builder's (Float)V right away. An Android 9 build hands the style and the
+ * builder to a static [outlined] knows, right after the text. Null for any other method.
  */
-internal fun backgroundSize(method: Method, text: FieldReference): BackgroundSize? {
+internal fun backgroundSize(
+    method: Method,
+    text: FieldReference,
+    outlined: (MethodReference) -> OutlinedSizer? = ::outlinedSizer,
+): BackgroundSize? {
     val code = method.implementation?.instructions?.toList() ?: return null
     val reads = code.indices.filter { at ->
         code[at].opcode == Opcode.IGET_OBJECT && ((code[at] as ReferenceInstruction).reference as FieldReference).let {
@@ -477,6 +523,14 @@ internal fun backgroundSize(method: Method, text: FieldReference): BackgroundSiz
         textCall.parameterTypes.map(CharSequence::toString) != listOf(CHAR_SEQUENCE) ||
         textSet.registerD != (code[read] as TwoRegisterInstruction).registerA
     ) return null
+    val next = code.getOrNull(read + 2) as? FiveRegisterInstruction
+    if (next?.opcode == Opcode.INVOKE_STATIC) {
+        outlined((next as ReferenceInstruction).reference as MethodReference)?.let { sizer ->
+            if (sizer.set.definingClass == textCall.definingClass && next.registerE == textSet.registerC) {
+                return BackgroundSize(method, read + 2, next.registerD, sizer)
+            }
+        }
+    }
     val boxed = (read + 2 until code.size).firstOrNull {
         (code[it] as? ReferenceInstruction)?.reference?.toString() == FLOAT_OF
     } ?: return null
@@ -525,11 +579,41 @@ internal fun addPlainBackgroundSize() {
         return
     }
     val method = mutableClassDefBy(size.method.definingClass).findMutableMethodOf(size.method)
+    if (size.outlined != null) {
+        method.writeOutPlainSize(size, size.outlined)
+        return
+    }
     method.addInstructionsAtControlFlowLabel(
         size.index,
         """
             invoke-static/range { v${size.register} .. v${size.register} }, $PLAIN_BACKGROUND_SIZE
             move-result-object v${size.register}
+        """,
+    )
+}
+
+/**
+ * Writes [sizer]'s steps out in place of the call at [site], with the boxed size going through the
+ * extension before it's handed over. Everything else sized by that static stays Facebook's. The style's
+ * register carries the size, so it has to be done with after the call.
+ */
+private fun MutableMethod.writeOutPlainSize(site: BackgroundSize, sizer: OutlinedSizer) {
+    val (sizes, style, builder) = passedRegisters(getInstruction(site.index))
+    if (style in RegisterLiveness.of(this).liveInto(site.index + 1) || style == sizes || style == builder) {
+        patchLog.warning("$PATCH: a colored background post's text style is read again after it's sized, " +
+            "so Plain post text leaves its size as it is")
+        return
+    }
+    replaceInstruction(site.index, "invoke-virtual { v$sizes, v$style }, ${sizer.size}")
+    addInstructions(
+        site.index + 1,
+        """
+            move-result v$style
+            invoke-static { v$style }, $FLOAT_OF
+            move-result-object v$style
+            invoke-static { v$style }, $PLAIN_BACKGROUND_SIZE
+            move-result-object v$style
+            invoke-virtual { v$builder, v$style }, ${sizer.set}
         """,
     )
 }
@@ -562,9 +646,14 @@ internal fun passedRegisters(instruction: Instruction): List<Int> = when (instru
  * float that takes that type and is handed the register. Facebook's immersive text post (589
  * `LX/0VF1;`, 590 arm64 `LX/0HZm;`) loads its headline style there for a post under 164 characters
  * and its body style for a longer one (590 hands both to its own static `A07`, 589 sizes the
- * headline inline with `LX/02Lk;->A05` and the body in its static `A07`).
+ * headline inline with `LX/02Lk;->A05` and the body in its static `A07`). An Android 9 build hands each
+ * to a static [outlined] knows, which sizes the text itself.
  */
-internal fun textPostStyles(method: Method, isEnum: (String) -> Boolean): List<TextPostStyle> {
+internal fun textPostStyles(
+    method: Method,
+    isEnum: (String) -> Boolean,
+    outlined: (MethodReference) -> OutlinedSizer? = ::outlinedSizer,
+): List<TextPostStyle> {
     val code = method.implementation?.instructions?.toList() ?: return emptyList()
     return code.indices.mapNotNull { at ->
         if (code[at].opcode != Opcode.SGET_OBJECT) return@mapNotNull null
@@ -573,8 +662,9 @@ internal fun textPostStyles(method: Method, isEnum: (String) -> Boolean): List<T
         val register = (code[at] as OneRegisterInstruction).registerA
         val call = code.getOrNull(at + 1) ?: return@mapNotNull null
         val sizer = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
-        if (sizer.returnType != "F" || sizer.parameterTypes.none { it.toString() == field.type }) return@mapNotNull null
+        if (sizer.parameterTypes.none { it.toString() == field.type }) return@mapNotNull null
         if (register !in passedRegisters(call)) return@mapNotNull null
+        if (sizer.returnType != "F" && (call.opcode != Opcode.INVOKE_STATIC || outlined(sizer) == null)) return@mapNotNull null
         TextPostStyle(at, register, field.type)
     }
 }

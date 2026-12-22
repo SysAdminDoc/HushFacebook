@@ -199,6 +199,7 @@ class ShowFullPostTextFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to Place("LX/03o9;", 4, 2, "LX/036x;", "LX/03mo;"),
             "armeabi-v7a" to Place("LX/03o9;", 4, 2, "LX/036x;", "LX/03mo;"),
+            "arm64-v8a-minapi28-storeless" to Place("LX/03q5;", 4, 2, "LX/037i;", "LX/03ok;"),
         ),
     )
 
@@ -213,7 +214,7 @@ class ShowFullPostTextFixtureTest {
             "armeabi-v7a" to "LX/09DQ;",
             "arm64-v8a-minapi28-storeless" to "LX/09Es;",
         ),
-        "591.1.0.61.56" to mapOf("arm64-v8a" to "LX/09X5;", "armeabi-v7a" to "LX/09X5;"),
+        "591.1.0.61.56" to mapOf("arm64-v8a" to "LX/09X5;", "armeabi-v7a" to "LX/09X5;", "arm64-v8a-minapi28-storeless" to "LX/09oh;"),
     )
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
@@ -285,24 +286,32 @@ class ShowFullPostTextFixtureTest {
                     ((instruction as ReferenceInstruction).reference as FieldReference).let {
                         it.definingClass == immersiveText.definingClass && it.name == immersiveText.name
                     }
+                // The Android 9 builds box the size inside a static right after the text instead (589 `LX/0XSf;->A1T`).
+                val outlined = abi.endsWith("-minapi28-storeless")
                 val backgroundSizers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == immersiveText.definingClass } }) {
                     !it.definingClass.startsWith(EXTENSION_CLASSES) && it.implementation?.instructions?.any(::readsImmersiveText) == true &&
-                        it.implementation!!.instructions.any { instruction -> instruction.names(floatOf) }
+                        (outlined || it.implementation!!.instructions.any { instruction -> instruction.names(floatOf) })
                 }
                 assertEquals("$name: renders sizing the colored background post's text", 1, backgroundSizers.size)
                 val backgroundSizer = backgroundSizers.single()
                 val sizerOriginal = backgroundSizer.code()
                 val textRead = sizerOriginal.indices.single { readsImmersiveText(sizerOriginal[it]) }
-                val boxed = (textRead until sizerOriginal.size).first { sizerOriginal[it].names(floatOf) }
-                assertEquals(Opcode.MOVE_RESULT_OBJECT, sizerOriginal[boxed + 1].opcode)
-                val boxedSize = (sizerOriginal[boxed + 1] as OneRegisterInstruction).registerA
+                val boxed = if (outlined) textRead else (textRead until sizerOriginal.size).first { sizerOriginal[it].names(floatOf) }
+                if (!outlined) assertEquals(Opcode.MOVE_RESULT_OBJECT, sizerOriginal[boxed + 1].opcode)
                 val sizeSet = (boxed + 2 until sizerOriginal.size).first { at ->
                     (sizerOriginal[at] as? ReferenceInstruction)?.reference.let { it is MethodReference && it.returnType == "V" }
                 }
                 val setter = (sizerOriginal[sizeSet] as ReferenceInstruction).reference as MethodReference
-                assertEquals("$name: the size goes onto the text right after it's boxed", listOf("Ljava/lang/Float;"),
-                    setter.parameterTypes.map(CharSequence::toString))
-                assertEquals(boxedSize, passed(sizerOriginal[sizeSet]).getOrNull(1))
+                // What the size's register holds before the hook: the boxed size, or the style a static sizes by.
+                val boxedSize = passed(sizerOriginal[sizeSet])[1]
+                if (outlined) {
+                    assertEquals("$name: a static sizes the text right after it's set", textRead + 2 to Opcode.INVOKE_STATIC,
+                        sizeSet to sizerOriginal[sizeSet].opcode)
+                } else {
+                    assertEquals("$name: the size goes onto the text right after it's boxed", listOf("Ljava/lang/Float;"),
+                        setter.parameterTypes.map(CharSequence::toString))
+                    assertEquals(boxedSize, (sizerOriginal[boxed + 1] as OneRegisterInstruction).registerA)
+                }
                 // A short text post in the immersive look (discussion #639, 2026-12-18): its component (589
                 // `LX/0VF1;`, 590 arm64 `LX/0HZm;`) sizes a post under 164 characters by a headline style and
                 // a longer one by BODY_3, each loaded right before the call that sizes by it. Read here off
@@ -316,13 +325,23 @@ class ShowFullPostTextFixtureTest {
                 val candidates = listOf(immersive.single(), textPost)
                 assertEquals(listOf(textPost), candidates.filter { isPostComponent(it, IMMERSIVE_TEXT_POST) })
                 assertEquals(immersive, candidates.filter { isPostComponent(it, "FDSImmersivePostSATP") })
+                val styleCalls = if (!outlined) emptySet() else textPost.methods.flatMap { it.implementation?.instructions?.toList().orEmpty() }
+                    .filter { it.opcode == Opcode.INVOKE_STATIC }
+                    .map { (it as ReferenceInstruction).reference as MethodReference }.filter { it.returnType == "V" }.toSet()
+                val styleStatics = FixtureDex.classes(bundle, styleCalls.map { it.definingClass }.toSet() + setter.definingClass)
+                val sizingStatics = styleCalls.filter { call ->
+                    styleStatics[call.definingClass]?.methods?.any { method ->
+                        method.name == call.name && method.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString) &&
+                            method.implementation?.instructions?.any { it.names(floatOf) } == true
+                    } == true
+                }.map { it.toString() }.toSet()
                 val selfTypedLoads = textPost.methods.associateWith { method ->
                     val code = method.implementation?.instructions?.toList().orEmpty()
                     code.indices.filter { at ->
                         val call = code.getOrNull(at + 1) as? ReferenceInstruction
                         code[at].opcode == Opcode.SGET_OBJECT &&
                             ((code[at] as ReferenceInstruction).reference as FieldReference).let { it.type == it.definingClass } &&
-                            (call?.reference as? MethodReference)?.returnType == "F" &&
+                            ((call?.reference as? MethodReference)?.returnType == "F" || call?.reference?.toString() in sizingStatics) &&
                             (code[at] as OneRegisterInstruction).registerA in passed(code[at + 1])
                     }
                 }.filterValues { it.isNotEmpty() }
@@ -363,7 +382,7 @@ class ShowFullPostTextFixtureTest {
                 val classes = FixtureDex.classes(bundle, setOf(rich.definingClass) +
                     foldTypes(found) + cut.method.definingClass + captionTypes(bundle, found) +
                     askers.map { it.definingClass } + listOfNotNull(wrapper?.definingClass) + styled.single().definingClass +
-                    immersiveText.definingClass + backgroundSizer.definingClass + textPost.type + styleEnum.type)
+                    immersiveText.definingClass + backgroundSizer.definingClass + textPost.type + styleEnum.type + styleStatics.keys)
 
                 // Negative control: without the state class that flips it, no caption state is taken.
                 val stateless = PatchContexts.of(classes.filterKeys { it !in states }.values.toList())
@@ -428,18 +447,36 @@ class ShowFullPostTextFixtureTest {
                 val sizerPatched = context.mutableClassDefBy(backgroundSizer.definingClass).methods.single {
                     it.name == backgroundSizer.name && it.parameterTypes == backgroundSizer.parameterTypes
                 }.code()
+                // Written out in place of the static, the hook sits past the size's four steps.
+                val hooked = if (outlined) sizeSet + 4 else sizeSet
                 assertTrue("$name: the size of a post on a colored background isn't made plain, so it keeps its big text",
-                    sizerPatched[sizeSet].names(plainBackgroundSize))
-                assertEquals(listOf(boxedSize), passed(sizerPatched[sizeSet]))
-                assertEquals(Opcode.MOVE_RESULT_OBJECT, sizerPatched[sizeSet + 1].opcode)
-                assertEquals(boxedSize, (sizerPatched[sizeSet + 1] as OneRegisterInstruction).registerA)
-                assertEquals("$name: the size is set right after", kind(sizerOriginal[sizeSet]), kind(sizerPatched[sizeSet + 2]))
-                assertEquals(setter.toString(), (sizerPatched[sizeSet + 2] as ReferenceInstruction).reference.toString())
-                assertEquals("$name: the rest of the colored background post's render is Facebook's", sizerOriginal.map(::kind),
-                    sizerPatched.filterIndexed { at, _ -> at != sizeSet && at != sizeSet + 1 }.map(::kind))
+                    sizerPatched[hooked].names(plainBackgroundSize))
+                assertEquals(listOf(boxedSize), passed(sizerPatched[hooked]))
+                assertEquals(Opcode.MOVE_RESULT_OBJECT, sizerPatched[hooked + 1].opcode)
+                assertEquals(boxedSize, (sizerPatched[hooked + 1] as OneRegisterInstruction).registerA)
+                if (outlined) {
+                    val static = styleStatics.getValue(setter.definingClass).methods.single {
+                        it.name == setter.name && it.parameterTypes.map(CharSequence::toString) == setter.parameterTypes.map(CharSequence::toString)
+                    }.code()
+                    fun called(code: List<Instruction>, at: Int) = code[at].opcode to (code[at] as ReferenceInstruction).reference.toString()
+                    val (sizes, style, builder) = passed(sizerOriginal[sizeSet])
+                    assertEquals("$name: the style's size is asked for the way the static asks", called(static, 0), called(sizerPatched, sizeSet))
+                    assertEquals(listOf(sizes, style), passed(sizerPatched[sizeSet]))
+                    assertTrue("$name: the size isn't boxed", sizerPatched[sizeSet + 2].names(floatOf))
+                    assertEquals("$name: the size is set the way the static sets it", called(static, 4), called(sizerPatched, sizeSet + 6))
+                    assertEquals(listOf(builder, style), passed(sizerPatched[sizeSet + 6]))
+                    assertEquals("$name: the rest of the colored background post's render is Facebook's",
+                        sizerOriginal.filterIndexed { at, _ -> at != sizeSet }.map(::kind),
+                        sizerPatched.filterIndexed { at, _ -> at !in sizeSet..sizeSet + 6 }.map(::kind))
+                } else {
+                    assertEquals("$name: the size is set right after", kind(sizerOriginal[sizeSet]), kind(sizerPatched[sizeSet + 2]))
+                    assertEquals(setter.toString(), (sizerPatched[sizeSet + 2] as ReferenceInstruction).reference.toString())
+                    assertEquals("$name: the rest of the colored background post's render is Facebook's", sizerOriginal.map(::kind),
+                        sizerPatched.filterIndexed { at, _ -> at != sizeSet && at != sizeSet + 1 }.map(::kind))
+                    assertEquals("$name: jumps past the colored background size's hook", 0, jumpsInto(sizerPatched, sizeSet + 2))
+                }
                 assertEquals("$name: jumps onto the colored background size's hook", jumpsInto(sizerOriginal, sizeSet),
                     jumpsInto(sizerPatched, sizeSet))
-                assertEquals("$name: jumps past the colored background size's hook", 0, jumpsInto(sizerPatched, sizeSet + 2))
 
                 // Each style the text post loads into a sizer goes through the extension before it's sized.
                 for ((method, loads) in styleLoads) {
