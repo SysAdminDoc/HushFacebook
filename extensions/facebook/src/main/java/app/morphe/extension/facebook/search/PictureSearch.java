@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.view.View;
 
+import app.morphe.extension.facebook.misc.OpenScreen;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.L10n;
@@ -97,7 +98,7 @@ public final class PictureSearch {
 
     private static boolean start(Context context, Intent intent) {
         try {
-            context.startActivity(intent);
+            OpenScreen.start(context, intent);
             return true;
         } catch (ActivityNotFoundException | SecurityException missing) {
             Logger.printDebug(() -> "Google Lens: nothing answered " + intent.getData());

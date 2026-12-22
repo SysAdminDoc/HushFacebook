@@ -22,12 +22,14 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowToast;
 
+import app.morphe.extension.facebook.misc.FacebooksScreen;
 import app.morphe.extension.facebook.navigation.TopBarButtons;
 import app.morphe.extension.facebook.settings.PatchFamily;
 import app.morphe.extension.facebook.settings.Settings;
@@ -129,6 +131,24 @@ public class PictureSearchTest {
         assertTrue(started.hasCategory(Intent.CATEGORY_BROWSABLE));
         assertTrue(reported(PictureSearch.OPENED_WEB));
         assertFalse(reported(PictureSearch.OPENED_APP));
+    }
+
+    /** The search button sits on Facebook's main screen, which keeps Android's "no such app" to itself (#743). */
+    @Test
+    public void onFacebooksScreenAMissingGoogleAppStillLeadsToTheWeb() {
+        Settings.SEARCH_WITH_PICTURE.save(true);
+        Shadows.shadowOf(context).checkActivities(true);
+        answers(PictureSearch.lensWeb(), "com.android.chrome");
+        FacebooksScreen main = Robolectric.buildActivity(FacebooksScreen.class).setup().get();
+        View search = new View(main);
+        PictureSearch.attach(search);
+
+        assertTrue(search.performLongClick());
+
+        Intent started = Shadows.shadowOf(main).getNextStartedActivity();
+        assertNotNull("the long press opened nothing", started);
+        assertEquals(PictureSearch.LENS_WEB_URL, started.getDataString());
+        assertTrue(reported(PictureSearch.OPENED_WEB));
     }
 
     @Test

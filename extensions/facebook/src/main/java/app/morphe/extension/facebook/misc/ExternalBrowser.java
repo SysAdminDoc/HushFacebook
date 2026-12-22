@@ -128,7 +128,7 @@ public final class ExternalBrowser {
             view.addCategory(Intent.CATEGORY_BROWSABLE);
             // The in-app browser closes, thus the link needs a task of its own to live in.
             view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            activity.startActivity(view);
+            OpenScreen.start(activity, view);
         } catch (Throwable t) {
             // ActivityNotFoundException: the device has no browser, or the browser is off.
             // SecurityException: the target that answered refused the launch. In both cases, leave

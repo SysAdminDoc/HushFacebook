@@ -20,6 +20,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import app.morphe.extension.facebook.coexist.FamilySignatureTrust;
+import app.morphe.extension.facebook.misc.OpenScreen;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -228,7 +229,7 @@ public final class MessengerIcon {
                 return false;
             }
             try {
-                context.startActivity(launch);
+                OpenScreen.start(context, launch);
             } catch (ActivityNotFoundException | SecurityException refused) {
                 // Messenger went away since the lookup, or the start was refused. Only the class is
                 // reported: the exception's own text quotes the intent.

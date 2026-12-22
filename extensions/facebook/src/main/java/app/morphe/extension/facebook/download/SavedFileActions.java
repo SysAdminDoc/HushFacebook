@@ -32,6 +32,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import app.morphe.extension.facebook.misc.AppIcons;
 import app.morphe.extension.facebook.misc.AppLock;
+import app.morphe.extension.facebook.misc.OpenScreen;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -294,7 +295,7 @@ public final class SavedFileActions {
         if (request.share) target.putExtra(Intent.EXTRA_STREAM, request.uri);
         else target.setDataAndType(request.uri, mime);
         try {
-            activity.startActivity(request.share ? Intent.createChooser(target, L10n.t(activity, "Share")) : target);
+            OpenScreen.start(activity, request.share ? Intent.createChooser(target, L10n.t(activity, "Share")) : target);
         } catch (ActivityNotFoundException missing) {
             Feedback.show(activity.getApplicationContext(),
                     L10n.t(activity, "No app here can open or share this file."), true);

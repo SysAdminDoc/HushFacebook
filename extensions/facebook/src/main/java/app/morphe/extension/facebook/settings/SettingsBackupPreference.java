@@ -50,6 +50,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import app.morphe.extension.facebook.comments.CommentOrder;
 import app.morphe.extension.facebook.comments.CommentsHeight;
+import app.morphe.extension.facebook.misc.OpenScreen;
 import app.morphe.extension.facebook.reels.BurnInMode;
 import app.morphe.extension.facebook.reels.BurnInWait;
 import app.morphe.extension.facebook.reels.CleanReturn;
@@ -250,7 +251,7 @@ public class SettingsBackupPreference extends Preference {
         Activity activity = page.getActivity();
         if (activity == null) return;
         try {
-            activity.startActivity(SettingsFileActivity.open(activity, action));
+            OpenScreen.start(activity, SettingsFileActivity.open(activity, action));
             return;
         } catch (ActivityNotFoundException undeclared) {
             Logger.printInfo(() -> "The settings file screen isn't in this install's manifest, so the page opens the picker");

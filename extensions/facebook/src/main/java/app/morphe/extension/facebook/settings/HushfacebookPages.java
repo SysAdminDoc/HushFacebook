@@ -36,6 +36,7 @@ import android.widget.TextView;
 
 import java.util.Set;
 
+import app.morphe.extension.facebook.misc.OpenScreen;
 import app.morphe.extension.facebook.navigation.HiddenTabs;
 import app.morphe.extension.facebook.navigation.TabBadges;
 import app.morphe.extension.facebook.coexist.MessengerLinkCheck;
@@ -624,7 +625,7 @@ final class HushfacebookPages {
     /** Opens the Ko-fi page, or says no app here can, as Source code and issues does. */
     static void openSupport(Context context) {
         try {
-            context.startActivity(supportIntent());
+            OpenScreen.start(context, supportIntent());
         } catch (ActivityNotFoundException | SecurityException missing) {
             // No browser, or none switched on. Uncaught, Android's exception closed Facebook.
             Logger.printInfo(() -> "No app opened the support link");

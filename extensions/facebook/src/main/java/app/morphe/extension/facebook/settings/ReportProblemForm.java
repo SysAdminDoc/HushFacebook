@@ -15,6 +15,7 @@ import android.preference.TwoStatePreference;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.morphe.extension.facebook.misc.OpenScreen;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.ReportProblem;
@@ -67,7 +68,7 @@ final class ReportProblemForm {
     /** Opens the report in a browser, in a task of its own, or says no app here can, as Source code and issues does. */
     static void open(Context context, PreferenceGroup screen) {
         try {
-            context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(issueUrl(screen)))
+            OpenScreen.start(context, new Intent(Intent.ACTION_VIEW, Uri.parse(issueUrl(screen)))
                     .addCategory(Intent.CATEGORY_BROWSABLE)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (ActivityNotFoundException | SecurityException missing) {

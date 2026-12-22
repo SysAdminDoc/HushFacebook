@@ -1915,6 +1915,15 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/OpenScreen.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #743: opens a screen that may not be on the phone from one of Facebook's own activities, by the start their base class leaves alone, so Android's refusal reaches the row or button that asked. Read from Facebook 589 to 591."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/OpeningPause.java"
       ],
       "origin": "original",

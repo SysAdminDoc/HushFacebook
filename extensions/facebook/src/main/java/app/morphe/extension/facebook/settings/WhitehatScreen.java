@@ -20,6 +20,7 @@ import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
+import app.morphe.extension.facebook.misc.OpenScreen;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
@@ -82,7 +83,8 @@ final class WhitehatScreen {
     static void open(Context context) {
         boolean screen = available(context);
         try {
-            context.startActivity(screen ? screenIntent(context) : webIntent());
+            if (screen) context.startActivity(screenIntent(context));
+            else OpenScreen.start(context, webIntent());
         } catch (ActivityNotFoundException | SecurityException missing) {
             // A build without the activity, or no browser. Uncaught, Android's exception closed Facebook.
             Logger.printInfo(() -> "Nothing opened Facebook's Whitehat settings: " + missing.getClass().getSimpleName());

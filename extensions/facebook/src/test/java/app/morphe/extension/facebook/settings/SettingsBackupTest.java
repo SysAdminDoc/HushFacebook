@@ -73,6 +73,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
 import app.morphe.extension.facebook.download.DownloadQuality;
+import app.morphe.extension.facebook.misc.FacebooksScreen;
 import app.morphe.extension.facebook.notifications.QuietHour;
 import app.morphe.extension.facebook.download.FileNameTemplate;
 import app.morphe.extension.facebook.download.SaveFolder;
@@ -4794,7 +4795,8 @@ public class SettingsBackupTest {
      * A Root Mount install keeps Meta's own manifest, so the screen the settings patch declares for
      * the picker isn't there and Android refuses to open it (#743). The rows then open the picker
      * from the settings page and take its answer there: an export is written and an import is
-     * previewed, with no "Couldn't open the file picker" toast.
+     * previewed, with no "Couldn't open the file picker" toast. The page sits on one of Facebook's
+     * activities, which keeps Android's refusal to itself: on a phone both rows did nothing at all.
      */
     @Test
     public void withNoSettingsFileScreenThePageOpensThePickerItself() throws Exception {
@@ -4810,7 +4812,7 @@ public class SettingsBackupTest {
         }
         shadowOf(context.getPackageManager()).removeActivity(
                 new android.content.ComponentName(context, SettingsFileActivity.class));
-        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+        try (ActivityController<FacebooksScreen> controller = Robolectric.buildActivity(FacebooksScreen.class).setup()) {
             Activity activity = controller.get();
             HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
             application.checkActivities(true);

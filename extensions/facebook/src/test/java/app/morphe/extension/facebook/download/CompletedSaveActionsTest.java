@@ -682,7 +682,7 @@ public class CompletedSaveActionsTest {
 
     public static class FailingActivity extends Activity {
         static boolean missing;
-        @Override public void startActivity(Intent intent) {
+        @Override public void startActivityFromChild(Activity child, Intent intent, int requestCode) {
             if (missing) throw new ActivityNotFoundException("private failure detail");
             throw new SecurityException("private failure detail");
         }

@@ -314,9 +314,9 @@ public class ExternalBrowserTest {
      * link with its scheme and, the way some Android versions print an intent, without one: the
      * redactor takes out the first, and only leaving the message out keeps the second out too.
      */
-    public static final class NoBrowserAround extends Activity {
+    public static final class NoBrowserAround extends FacebooksScreen {
         @Override
-        public void startActivity(Intent intent) {
+        public void startActivityFromChild(Activity child, Intent intent, int requestCode) {
             throw new ActivityNotFoundException("No Activity found to handle Intent { act=android.intent.action.VIEW "
                     + "dat=https://example.org/private/path host=example.org/private/path flg=0x10000000 }");
         }
@@ -333,7 +333,7 @@ public class ExternalBrowserTest {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/private/path"));
             Activity browser = Robolectric.buildActivity(NoBrowserAround.class, intent).create().get();
 
-            assertFalse(ExternalBrowser.redirect(browser, browser.getIntent()));
+            assertFalse("a link no browser took counts as opened", ExternalBrowser.redirect(browser, browser.getIntent()));
             assertFalse("the in-app browser closed with no link opened elsewhere", browser.isFinishing());
 
             String report = LogBufferManager.buildExportText();

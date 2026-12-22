@@ -27,6 +27,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
 
+import app.morphe.extension.facebook.misc.OpenScreen;
 import app.morphe.extension.facebook.notifications.NotificationKinds;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -469,7 +470,7 @@ public final class MessengerHandoff {
             String opened = open != null ? "its chat link" : "its home screen";
             if (open == null) open = home;
             if (!(context instanceof Activity)) open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(open);
+            OpenScreen.start(context, open);
             HookStatus.counted(FamilyNames.MESSENGER_ICON, counted);
             Logger.printDebug(() -> "Messenger launch (" + route + ") opened " + messenger + " at " + opened);
             return true;
