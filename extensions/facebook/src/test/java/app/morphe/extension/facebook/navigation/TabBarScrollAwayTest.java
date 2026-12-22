@@ -1521,6 +1521,73 @@ public class TabBarScrollAwayTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    public void aPhoneRebindsWindowSizedRowsAfterPictureInPictureExpands() throws Exception {
+        // #750, #758: Next reel in the window fetches new reels at the PiP window's height (436 portrait,
+        // 278 square on the S22). Keep Facebook's height during PiP (#495), then rebind those rows when
+        // the window expands back to full screen without disturbing normal phone bar moves.
+        WindowedMainTab windowed = Robolectric.buildActivity(WindowedMainTab.class).setup().get();
+        View list = new View(windowed);
+        windowed.setContentView(list);
+        windowed.currentTab = new WatchTab();
+        screen = windowed;
+        TabBarScrollAway.mainScreenCreated(windowed);
+        StartTabRouteForTests.tabBar(windowed,
+                StartTabRouteForTests.tabs(new FeedTab(), new WatchTab(), new NotificationsTab()), null);
+        layOut(windowed);
+        ShimmerTitleTest.appVisible(list, true);
+        TabBarScrollAway.reelsList = new WeakReference<>(list);
+
+        windowed.inWindow = true;
+        assertEquals("portrait row stays Facebook's in PiP", 436, TabBarScrollAway.rowFor(436, -1, 2241));
+        assertEquals("square row stays Facebook's in PiP", 278, TabBarScrollAway.rowFor(278, -1, 2241));
+        assertFalse("no rebind while still in PiP", TabBarScrollAway.refreshReels(436, 2241));
+        assertFalse("no rebind between PiP shapes", TabBarScrollAway.refreshReels(278, 436));
+
+        Object section = new Object();
+        java.util.function.BiPredicate<Object, Integer> previous = TabBarScrollAway.resizeRequest;
+        java.util.List<Integer> heights = new java.util.ArrayList<>();
+        try {
+            TabBarScrollAway.resizeRequest = (scope, height) -> {
+                heights.add(height);
+                return true;
+            };
+            TabBarScrollAway.bindReelSection(section, 436);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertTrue("no resize requested while in PiP", heights.isEmpty());
+
+            windowed.inWindow = false;
+            assertTrue("portrait PiP row rebinds on expand", TabBarScrollAway.refreshReels(436, 2241));
+            assertTrue("square PiP row rebinds on expand", TabBarScrollAway.refreshReels(278, 2241));
+            assertFalse("normal phone bar move still does not rebind", TabBarScrollAway.refreshReels(2075, 2199));
+
+            int full = list.getHeight();
+            list.getViewTreeObserver().dispatchOnGlobalLayout();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("expanding PiP requests full list height", Arrays.asList(full), heights);
+
+            // Once rebound to full height, later bar shifts do not trigger another rebind.
+            TabBarScrollAway.bindReelSection(section, full);
+            heights.clear();
+            list.setPadding(0, 40, 0, 0);
+            list.getViewTreeObserver().dispatchOnGlobalLayout();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertTrue("full-screen bar move requests nothing", heights.isEmpty());
+
+            // A window pinched to many sizes: the last one's rows rebind like the first one's.
+            windowed.inWindow = true;
+            for (int height = 300; height < 340; height++) TabBarScrollAway.rowFor(height, -1, 2241);
+            windowed.inWindow = false;
+            assertTrue("a row from the fortieth window size rebinds", TabBarScrollAway.refreshReels(339, 2241));
+
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertFalse("paused does not rebind", TabBarScrollAway.refreshReels(436, 2241));
+        } finally {
+            TabBarScrollAway.resizeRequest = previous;
+        }
+    }
+
+    @Test
     @Config(sdk = 35, qualifiers = "sw360dp-land")
     public void aWidePhoneLeavesWindowSizedRowsAlone() {
         Settings.BOTTOM_TAB_BAR.save(true);

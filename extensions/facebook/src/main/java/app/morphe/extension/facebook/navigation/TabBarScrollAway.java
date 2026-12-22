@@ -21,8 +21,11 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -161,6 +164,7 @@ public final class TabBarScrollAway {
         reelsTabList = new WeakReference<>(null);
         listIdForTests = 0;
         restingRow = 0;
+        windowRows.clear();
     }
 
     /**
@@ -378,6 +382,7 @@ public final class TabBarScrollAway {
      */
     static int rowFor(int height, int tabPad, int list, int window) {
         if (inWindow()) {
+            noteWindowRow(height);
             Logger.printDebug(() -> "Top bars: a Reels row of " + height
                     + " in a picture in picture window, left as Facebook made it");
             return height;
@@ -422,12 +427,27 @@ public final class TabBarScrollAway {
      */
     private static volatile int restingRow;
 
+    /**
+     * Row heights Facebook built while the main screen sat in a picture-in-picture window (#750, #758).
+     * Keeping Facebook's height inside the window preserves playback on unlock (#495); once the window
+     * expands back to full screen, any row built at one of these heights rebinds to the full-screen list.
+     * Someone can pinch the window to a new size any number of times, so the cap is well past that.
+     */
+    private static final Set<Integer> windowRows = Collections.synchronizedSet(new HashSet<>());
+
+    private static void noteWindowRow(int height) {
+        if (height > 0 && windowRows.size() < 512) windowRows.add(height);
+    }
+
     /** Called by the Reels root even when its children are prepared off the UI thread. */
     public static void bindReelSection(Object context, int height) {
         try {
             Activity screen = mainScreen.get();
-            if (context == null || height <= 0 || screen == null || !Utils.settingsReady() || Setting.isPaused()
-                    || screen.getResources().getConfiguration().smallestScreenWidthDp < 600) return;
+            if (context == null || height <= 0 || screen == null || !Utils.settingsReady() || Setting.isPaused()) return;
+            boolean tablet = screen.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+            boolean windowed = inWindow();
+            if (windowed) noteWindowRow(height);
+            if (!tablet && !windowed && !windowRows.contains(height) && sectionWatch == null) return;
             WeakReference<Object> scope = new WeakReference<>(context);
             screen.runOnUiThread(() -> {
                 if (screen != mainScreen.get() || screen.isDestroyed() || screen.isFinishing()) return;
@@ -521,11 +541,13 @@ public final class TabBarScrollAway {
                 && Utils.settingsReady() && !Setting.isPaused() && !turnedForFullScreen() && !inWindow();
     }
 
-    /** The same watch items still need new rows after a tablet turns. */
+    /** The same watch items still need new rows after a tablet turns or a floating window expands (#531, #750, #758). */
     public static boolean refreshReels(int oldHeight, int newHeight) {
         if (oldHeight <= 0 || newHeight <= 0 || oldHeight == newHeight) return false;
         try {
-            return tabletRows();
+            if (tabletRows()) return true;
+            return windowRows.contains(oldHeight) && newHeight > oldHeight
+                    && Utils.settingsReady() && !Setting.isPaused() && !turnedForFullScreen() && !inWindow();
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
             return false;
