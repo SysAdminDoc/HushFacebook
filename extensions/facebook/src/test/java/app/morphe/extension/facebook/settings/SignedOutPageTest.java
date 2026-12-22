@@ -186,6 +186,8 @@ public class SignedOutPageTest {
     @Test
     public void backClosesItFromTheCommentAndGoesBackFromAPageAfter() {
         WebView web = shown();
+        // The address asked for, then the one Facebook sends it on to: Back leaves out both.
+        shadowOf(web).pushEntryToHistory(ADDRESS);
         shadowOf(web).pushEntryToHistory("https://m.facebook.com/story.php?story_fbid=111&id=9&comment_id=222");
         web.getWebViewClient().doUpdateVisitedHistory(web, web.getUrl(), false);
         long now = SystemClock.uptimeMillis();
