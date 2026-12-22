@@ -259,6 +259,70 @@ public class ReelPhotosTest {
         assertEquals(Collections.emptyList(), new ArrayList<>(filter(Collections.singletonList(cached))));
     }
 
+    /** An attachment without media of its own, holding [media] in the list field [album]. */
+    private static GraphQLStoryAttachment album(String album, GraphQLMedia... media) {
+        List<TreeJNI> parts = new ArrayList<>();
+        for (GraphQLMedia one : media) parts.add(new GraphQLStoryAttachment(one).with("media", one));
+        GraphQLStoryAttachment attachment = new GraphQLStoryAttachment(null);
+        if (album.equals("all_subattachments")) {
+            attachment.with(album, new GraphQLStoryAttachment(null).with("nodes", parts));
+        } else {
+            attachment.with(album, parts);
+        }
+        return attachment;
+    }
+
+    /** An item whose story shows [attachment]. */
+    private static Reel holding(TreeJNI attachment) {
+        Reel reel = new Reel(FollowStatus.CAN_SUBSCRIBE);
+        reel.story.with("attachments", Collections.singletonList(attachment));
+        return reel;
+    }
+
+    /**
+     * A group's album keeps its photos on the attachment's own attachments, so it comes off as a photo
+     * post. One with a video among them stays, the first photo standing for the album or not.
+     */
+    @Test
+    public void anAlbumIsReadByThePhotosItHolds() {
+        Settings.HIDE_REEL_PHOTO_POSTS.save(true);
+        Reel shown = holding(album("subattachments", new GraphQLMedia("Photo"), new GraphQLMedia("Photo")));
+        Reel whole = holding(album("all_subattachments", new GraphQLMedia("Photo"), new GraphQLMedia("Photo")));
+        Reel mixed = holding(album("subattachments", new GraphQLMedia("Photo"), new GraphQLMedia("Video")));
+        Reel behindAPhoto = holding(album("all_subattachments", new GraphQLMedia("Photo"), new GraphQLMedia("Video"))
+                .with("media", new GraphQLMedia("Photo")));
+
+        assertEquals(Arrays.asList(mixed, behindAPhoto),
+                new ArrayList<>(filter(Arrays.asList(shown, mixed, whole, behindAPhoto))));
+        String photos = line(ReelPhotos.ROUTE);
+        assertNotNull(FeedFilterCounters.report().toString(), photos);
+        assertTrue(photos, photos.contains("Removed: " + ReelPhotos.PHOTO + " 2"));
+        assertTrue(photos, photos.contains(ReelPhotos.VIDEO + " 2"));
+    }
+
+    /** A shared post shows what it shares: a photo post comes off, a reel stays, and so does a share of text. */
+    @Test
+    public void aSharedPostIsReadByWhatItShares() {
+        Settings.HIDE_REEL_PHOTO_POSTS.save(true);
+        Reel photo = sharing(item(new GraphQLMedia("Photo")));
+        Reel photos = sharing(holding(album("subattachments", new GraphQLMedia("Photo"))));
+        Reel reel = sharing(item(new GraphQLMedia("Video")));
+        Reel text = sharing(item());
+        // Its own video is what plays, whatever the shared post shows.
+        Reel answer = item(new GraphQLMedia("Video"));
+        answer.story.with("attached_story", item(new GraphQLMedia("Photo")).story);
+
+        assertEquals(Arrays.asList(reel, text, answer),
+                new ArrayList<>(filter(Arrays.asList(photo, reel, photos, text, answer))));
+    }
+
+    /** An item sharing [shared]'s story, with nothing attached to its own. */
+    private static Reel sharing(Reel shared) {
+        Reel reel = item();
+        reel.story.with("attached_story", shared.story);
+        return reel;
+    }
+
     /** A media reader that throws leaves the item, counted as a failed read. */
     @Test
     public void aReaderThatThrowsLeavesTheItem() {

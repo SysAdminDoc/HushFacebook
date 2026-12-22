@@ -22,8 +22,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * videos. With the switch on, an item whose story's attachments show a photo and no video comes off
  * its page and its section, in Clean up Reels' page and section filters ({@link FollowedReels}). The
  * media are read off the story the way {@code StoryOverlayVideo} finds a story's video: each
- * attachment's {@code media}, by its GraphQL type name, the field cache first. A reel keeps its Video there, so a story with any video
- * stays, and so does one whose media can't be read or isn't a photo, counted on {@link #ROUTE}
+ * attachment's {@code media}, by its GraphQL type name, the field cache first. An album's attachment
+ * keeps its photos one level down, and a shared post keeps them on the post it shares, so those are
+ * read too. A reel keeps its Video there, so a story with any video stays, one inside an album
+ * included, and so does one whose media can't be read or isn't a photo, counted on {@link #ROUTE}
  * under what the read found, so a report shows what the cards between the videos were.
  */
 public final class ReelPhotos {
@@ -47,21 +49,41 @@ public final class ReelPhotos {
 
     private static final int ATTACHMENTS = "attachments".hashCode();
     private static final int MEDIA = "media".hashCode();
+    private static final int ATTACHED_STORY = "attached_story".hashCode();
+    /** An album's attachments: the ones it shows, and the whole list, whose {@code nodes} they are. */
+    private static final int SUBATTACHMENTS = "subattachments".hashCode();
+    private static final int ALL_SUBATTACHMENTS = "all_subattachments".hashCode();
+    private static final int NODES = "nodes".hashCode();
 
-    /** The story's own attachments, the path Facebook's post renderer reads. */
+    /**
+     * The story's own attachments, the path Facebook's post renderer reads, or the shared post's when
+     * the story itself shows no media.
+     */
     static final Media PATCHED = story -> {
         List<String> types = new ArrayList<>();
-        List<?> attachments = PostDetails.cachedTrees(story, ATTACHMENTS);
-        if (attachments == null) return types;
-        for (Object attachment : attachments) {
-            if (attachment == null) continue;
-            String type = typeName(PostDetails.cachedTree(attachment, MEDIA));
-            if (type != null) types.add(type);
+        addMediaOf(types, PostDetails.cachedTrees(story, ATTACHMENTS), true);
+        if (types.isEmpty()) {
+            Object shared = PostDetails.cachedTree(story, ATTACHED_STORY);
+            if (shared != null) addMediaOf(types, PostDetails.cachedTrees(shared, ATTACHMENTS), true);
         }
         return types;
     };
 
     private ReelPhotos() {
+    }
+
+    /** Adds the type of each attachment's media to [types], an album's own attachments too when [albums]. */
+    private static void addMediaOf(List<String> types, @Nullable List<?> attachments, boolean albums) {
+        if (attachments == null) return;
+        for (Object attachment : attachments) {
+            if (attachment == null) continue;
+            String type = typeName(PostDetails.cachedTree(attachment, MEDIA));
+            if (type != null) types.add(type);
+            if (!albums) continue;
+            addMediaOf(types, PostDetails.cachedTrees(attachment, SUBATTACHMENTS), false);
+            Object whole = PostDetails.cachedTree(attachment, ALL_SUBATTACHMENTS);
+            if (whole != null) addMediaOf(types, PostDetails.cachedTrees(whole, NODES), false);
+        }
     }
 
     /** The switch. Off, unreadable, or asked before the settings are ready, items stay. */
