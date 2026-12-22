@@ -531,6 +531,9 @@ Open every reply thread	展开所有回复
 Comments show their replies right away, so there's no View replies to tap.	评论会直接显示其回复，因此不用再点按“查看回复”。
 # context: switch title under Comments; it makes an open reply thread load the rest of its replies by itself as the list is scrolled
 Load whole reply threads	加载完整回复
+Open missing replies on the web	在网页上打开缺失的回复
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's own web page, right in the app. Replies that don't load here can show up there.	点按“查看回复”后，如果 Facebook 没有返回任何回复，该评论会直接在应用内用 Facebook 自己的网页打开。这里加载不出的回复，在那里可能会显示.
+Facebook sent no replies. Opened on the web.	Facebook 没有返回回复。已在网页上打开。
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	展开的回复会在你滚动时持续加载，因此不用再点按“查看更多回复”。
 # context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would

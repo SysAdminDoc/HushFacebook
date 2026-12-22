@@ -1110,7 +1110,7 @@ public class CommentSheetOptionsTest {
     public void theSwitchesNeedNoRestartAndTravelWithTheirFamily() {
         for (app.morphe.extension.shared.settings.BooleanSetting setting : new app.morphe.extension.shared.settings.BooleanSetting[] {
                 Settings.LIKE_ONLY, Settings.SKIP_HOLD_THAT_STOPS_SCROLL, Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS,
-                Settings.OPEN_REPLY_THREADS, Settings.LOAD_WHOLE_REPLY_THREADS, Settings.SHOW_HIDDEN_COMMENTS,
+                Settings.OPEN_REPLY_THREADS, Settings.LOAD_WHOLE_REPLY_THREADS, Settings.MISSING_REPLIES_ON_WEB, Settings.SHOW_HIDDEN_COMMENTS,
                 Settings.HIDE_REPLIES_BUTTON, Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS, Settings.HIDE_SHOP_LINK_COMMENTS,
                 Settings.HIDE_COMMENTS_WITH_WORDS, Settings.HIDE_INCOMING_COMMENT_TYPING, Settings.HIDE_NEW_COMMENTS_PILL,
                 Settings.TAP_ANYWHERE_ON_VIEW_MORE_REPLIES, Settings.HIDE_POST_COMMENT_PREVIEWS,

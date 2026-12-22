@@ -432,7 +432,7 @@ val commentSheetOptionsPatch = patch(
     name = "Comment sheet options",
     description = "Small fixes for comments. Stop a long press on Like from opening reactions, or only a hold whose " +
         "finger stopped the scrolling feed, hide the GIF and " +
-        "sticker buttons, have the sticker button open plain emoji, keep stickers out of the comment box, show every reply without tapping View replies, load a whole reply thread as you " +
+        "sticker buttons, have the sticker button open plain emoji, keep stickers out of the comment box, show every reply without tapping View replies, open the comment on Facebook's own web page when View replies comes up empty, load a whole reply thread as you " +
         "scroll, load the comments Facebook hides behind View hidden comments, close an open reply thread with a Hide replies button, open more replies with a tap anywhere on their row, hide the comments under feed posts, hide the thumbs-down on comments or turn it into a Block button, put Block on reaction lists and in a post's menu, hide Like on comments, hide Reply on comments, make comments read only with Like, Reply and the comment box gone in one switch, hide badges like Top fan on comments, hide Related groups under group posts, hide comments with shop links or your words, show only the comments a search matches, hide who is typing and the new comments pop-up, keep every reaction beside a comment's count, hide the emoji row over the comment box, keep the keyboard closed when comments open, stop a tap on a post's text from opening its comments, hide the reactions, Reply, Copy, Report, Hide comment, Share and View edit history a held comment offers, hide the line over the comment box, hide the comment box under full-screen videos, and hide the comment box and reactions along the bottom of live videos. Starts off. Turn on the parts you want in " +
         "Hushfacebook settings > Comments and writing.",
 ) {
@@ -593,6 +593,8 @@ val commentSheetOptionsPatch = patch(
         filter?.let { filterComments(it) }
         // #740: the same row under replies sent along with their comment; a build without it warns and keeps the rest.
         previewListener(holders(LOAD_MORE_REPLIES))?.let { mutable(replyRow.render).loadRestOfPreview(it) }
+        // D#336: what became of a tap on View replies; a build it doesn't fit warns and keeps the rest.
+        watchMissingReplies(listOfNotNull(threads.initialState, adsThreads?.initialState), ::holders)
         // #537: the live video's bar, on its own; a build without it warns and keeps the rest.
         hideLiveCommentBar(PATCH)
         // #594: the params comments open with, on their own; a build without them warns and keeps the rest.

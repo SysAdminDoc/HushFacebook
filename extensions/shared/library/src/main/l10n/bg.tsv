@@ -531,6 +531,9 @@ Open every reply thread	Отваряне на всяка нишка с отго�
 Comments show their replies right away, so there's no View replies to tap.	Коментарите показват отговорите си веднага, така че няма „Виж отговорите“, което да докосваш.
 # context: switch title under Comments; it makes an open reply thread load the rest of its replies by itself as the list is scrolled
 Load whole reply threads	Зареждане на целите нишки с отговори
+Open missing replies on the web	Отваряне на липсващите отговори в уеб
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's own web page, right in the app. Replies that don't load here can show up there.	Когато докоснеш „Виж отговорите“ и Facebook не върне нито един, коментарът се отваря в уеб страницата на Facebook, направо в приложението. Отговорите, които не се зареждат тук, може да се покажат там.
+Facebook sent no replies. Opened on the web.	Няма отговори от Facebook. Отворено в уеб.
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Отворената нишка с отговори продължава да се зарежда, докато превърташ, така че няма „Виж още отговори“, което да докосваш.
 # context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would

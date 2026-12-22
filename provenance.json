@@ -2327,6 +2327,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/comments/MissingReplies.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/comments/options/MissingReplies.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for discussion #336: Open missing replies on the web. Facebook 589 to 591 ask for a comment's replies with a token the server made, and draw nothing when the answer is empty. The section a tap on View replies opens and the answer its loader gets are handed to the extension, which opens the comment in Facebook's own web view when the tap came up empty."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/comments/PostBlock.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/comments/options/PostBlockPatch.kt"
       ],

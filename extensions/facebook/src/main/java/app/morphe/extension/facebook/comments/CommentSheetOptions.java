@@ -1086,6 +1086,12 @@ public final class CommentSheetOptions {
         inFront(screen == null ? null : screen.getClass().getName());
     }
 
+    /** The screen in front, or null before the first one. */
+    @Nullable
+    static Activity screenInFront() {
+        return frontScreen.get();
+    }
+
     /** Asked by a reel's layout when a post can open over Home or another non-video tab. */
     public static boolean reelOverTab() {
         Activity screen = frontScreen.get();
@@ -1724,13 +1730,15 @@ public final class CommentSheetOptions {
     /**
      * The hook, as a comment's state is first set up, handed whether its reply thread starts open,
      * which Facebook leaves false. True opens it, the way a tap on View replies does, while Open
-     * every reply thread is on; otherwise Facebook's own value comes back.
+     * every reply thread is on; otherwise Facebook's own value comes back. A thread that came back
+     * with no replies a moment ago stays closed while {@link MissingReplies} has a web page to offer.
      */
     public static boolean openReplyThreads(boolean open) {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, REPLY_THREADS);
-            if (open || !Utils.settingsReady() || !Settings.OPEN_REPLY_THREADS.get()) return open;
+            boolean cameEmpty = Utils.settingsReady() && MissingReplies.startsEmpty();
+            if (open || cameEmpty || !Utils.settingsReady() || !Settings.OPEN_REPLY_THREADS.get()) return open;
             HookStatus.counted(FAMILY, THREAD_OPENED);
             return true;
         } catch (Throwable failure) {

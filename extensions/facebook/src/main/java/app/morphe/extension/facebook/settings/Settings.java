@@ -2283,6 +2283,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_load_whole_reply_threads", FALSE);
 
     /**
+     * A tap on View replies that Facebook answers with no replies goes on to the comment on
+     * Facebook's own web page, in the app ({@link app.morphe.extension.facebook.comments.MissingReplies},
+     * D#336). Off by default. A change shows on the next tap.
+     */
+    public static final BooleanSetting MISSING_REPLIES_ON_WEB =
+            new BooleanSetting("hushfacebook_missing_replies_on_web", FALSE);
+
+    /**
      * The comments Facebook folds behind a View hidden comments row load as the row comes into
      * view, the way a tap on it loads them, and hidden replies too
      * ({@link app.morphe.extension.facebook.comments.CommentSheetOptions}, #678). Off by default. A

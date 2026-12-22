@@ -531,6 +531,9 @@ Open every reply thread	모든 답글 펼치기
 Comments show their replies right away, so there's no View replies to tap.	댓글의 답글이 바로 표시되어 "답글 보기"를 탭할 필요가 없어요.
 # context: switch title under Comments; it makes an open reply thread load the rest of its replies by itself as the list is scrolled
 Load whole reply threads	답글 전체 불러오기
+Open missing replies on the web	빠진 답글을 웹에서 열기
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's own web page, right in the app. Replies that don't load here can show up there.	"답글 보기"를 탭했는데 Facebook이 답글을 하나도 보내지 않으면 앱 안에서 Facebook 웹 페이지로 댓글이 열려요. 여기서 불러오지 못한 답글이 거기서는 보일 수 있어요.
+Facebook sent no replies. Opened on the web.	Facebook이 답글을 보내지 않았어요. 웹에서 열었어요.
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	펼친 답글이 스크롤할 때 계속 불러와져서 "답글 더 보기"를 탭할 필요가 없어요.
 # context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would

@@ -1404,6 +1404,9 @@ final class FeedPages {
                     L10n.t("Comments show their replies right away, so there's no View replies to tap.")));
             comments.addPreference(toggle(context, Settings.LOAD_WHOLE_REPLY_THREADS,
                     L10n.t("An open reply thread keeps loading as you scroll, so there's no View more replies to tap.")));
+            comments.addPreference(toggle(context, Settings.MISSING_REPLIES_ON_WEB,
+                    L10n.t("When you tap View replies and Facebook sends none back, the comment opens on Facebook's own web page, "
+                            + "right in the app. Replies that don't load here can show up there.")));
             comments.addPreference(toggle(context, Settings.SHOW_HIDDEN_COMMENTS,
                     L10n.t("Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to "
                             + "that row, the same as tapping it. Hidden replies too.")));
