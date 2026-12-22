@@ -394,6 +394,23 @@ class DefaultCommentOrderShapesTest {
     }
 
     @Test
+    fun `a handler asking a string table for the request is found by what names it`() {
+        // 591: the literal sits in a string table, so the handler loads a number. What names the
+        // request comes from the table's callers, here the handler or its fetch.
+        val asks = handler(literal = "a table's answer")
+        val refetch = handler(name = "refresh", parameters = listOf(USER_SESSION), literal = "a table's answer")
+        val owner = classOf(sheet, asks, refetch)
+        val classes = { type: String -> owner.takeIf { type == sheet } }
+        assertFalse("the literal isn't in the handler", isPickHandler(asks))
+        assertEquals(listOf("pick"), pickHandlers(listOf(asks, refetch), classes).map { it.name })
+        assertEquals("only the refetch names it", emptyList<String>(), pickHandlers(listOf(refetch), classes).map { it.name })
+
+        // The same through a fetch of the sheet's own.
+        val delegate = classOf(sheet, delegating(), fetch(), handler(literal = "something else"))
+        assertEquals(listOf("M5B"), pickHandlers(listOf(fetch())) { delegate.takeIf { it.type == sheet } }.map { it.name })
+    }
+
+    @Test
     fun `the patch asks the extension first in the constructor and tells it first in the handler`() {
         val context = PatchContexts.of(build())
 

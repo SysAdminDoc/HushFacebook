@@ -6,6 +6,7 @@ package app.morphe.patches.facebook.comments
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patches.facebook.comments.summaries.descriptor
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.resolveStatic
@@ -222,9 +223,14 @@ private fun Method.stringParameterRegisters(): Map<Int, Int> {
  * the FbUserSession and the picked token, that fetches [PICK_QUERY] itself or through one of
  * [siblings], the methods of its own class, taking something else. 590's handler
  * (`LX/09sj;->M5B`) copies the sheet's FeedbackParams with the token and hands them to a private
- * `A00(FbUserSession, FeedbackParams)`, which holds the query.
+ * `A00(FbUserSession, FeedbackParams)`, which holds the query. 591's (`LX/0CzC;->MC4`) asks a
+ * string table for it, so [names] answers whether a method names the query.
  */
-internal fun isPickHandler(method: Method, siblings: Iterable<Method> = emptyList()): Boolean {
+internal fun isPickHandler(
+    method: Method,
+    siblings: Iterable<Method> = emptyList(),
+    names: (Method) -> Boolean = { holdsString(it, PICK_QUERY) },
+): Boolean {
     val pickShape = { candidate: Method ->
         candidate.returnType == "V" && candidate.parameterTypes.map { it.toString() } == listOf(USER_SESSION, STRING)
     }
@@ -233,8 +239,8 @@ internal fun isPickHandler(method: Method, siblings: Iterable<Method> = emptyLis
     ) {
         return false
     }
-    if (holdsString(method, PICK_QUERY)) return true
-    val fetchers = siblings.filter { it.definingClass == method.definingClass && !pickShape(it) && holdsString(it, PICK_QUERY) }
+    if (names(method)) return true
+    val fetchers = siblings.filter { it.definingClass == method.definingClass && !pickShape(it) && names(it) }
     return method.implementation!!.instructions.any { instruction ->
         val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
         call != null && call.definingClass == method.definingClass && fetchers.any { fetcher ->
@@ -243,6 +249,21 @@ internal fun isPickHandler(method: Method, siblings: Iterable<Method> = emptyLis
         }
     }
 }
+
+/**
+ * The pick handlers in the classes of [naming], the methods naming [PICK_QUERY] that return nothing
+ * and take the FbUserSession first ([takesPickSession]). [classOf] finds a class by its type.
+ */
+internal fun pickHandlers(naming: List<Method>, classOf: (String) -> ClassDef?): List<Method> {
+    val named = naming.map { it.descriptor() }.toSet()
+    return naming.map { it.definingClass }.distinct().mapNotNull(classOf).flatMap { owner ->
+        owner.methods.filter { method -> isPickHandler(method, owner.methods) { it.descriptor() in named } }
+    }
+}
+
+/** The shape a pick handler and its fetch share: nothing returned, the FbUserSession taken first. */
+internal fun takesPickSession(method: Method): Boolean =
+    method.returnType == "V" && method.parameterTypes.firstOrNull()?.toString() == USER_SESSION
 
 /*
  * The sort menu, on the 582 build (#110). Asked for All comments up front, Facebook answered some

@@ -60,9 +60,7 @@ val defaultCommentOrderPatch = patch(
         )
         mutableClassDefBy(FETCH_FEEDBACK_PARAMS).findMutableMethodOf(constructor).askForTheOrder(registers)
 
-        val handlers = classDefByStrings(PICK_QUERY, StringComparisonType.EQUALS)
-            .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-            .flatMap { owner -> owner.methods.filter { isPickHandler(it, owner.methods) } }
+        val handlers = pickHandlers(methodsNaming(PICK_QUERY, ::takesPickSession), ::classDefByOrNull)
         val handler = handlers.singleOrNull() ?: throw PatchException(
             "$PATCH: expected one comment sheet pick handler taking the session and a token that fetches " +
                 "\"$PICK_QUERY\", found ${handlers.size}",
