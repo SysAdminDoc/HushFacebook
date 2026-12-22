@@ -84,20 +84,24 @@ class ReelSoundButtonShapesTest {
 
     /**
      * A footer piece's render: a call to Lfixture/Builder;->A00 answering [returns], its result moved
-     * into v0, optionally a string load, then an if-eqz on [checked] over a nop, and a return.
+     * into v0, optionally a string load and a call handed v0 ([handedFirst]), then an if-eqz on
+     * [checked] over a nop, and a return.
      */
     private fun piece(
         call: Opcode = Opcode.INVOKE_STATIC,
         returns: String = "Lfixture/Row;",
         checked: Int = 0,
         between: Boolean = false,
+        handedFirst: Boolean = false,
     ): Method {
         val build = ImmutableMethodReference("Lfixture/Builder;", "A00", emptyList(), returns)
+        val sized = ImmutableMethodReference("Lfixture/Row;", "size", emptyList(), "V")
         val code = listOfNotNull<Instruction>(
             if (call == Opcode.INVOKE_STATIC) ImmutableInstruction35c(call, 0, 0, 0, 0, 0, 0, build)
             else ImmutableInstruction35c(call, 1, 1, 0, 0, 0, 0, build),
             ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
             if (between) ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("android.widget.Button")) else null,
+            if (handedFirst) ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 0, 0, 0, 0, 0, sized) else null,
             // Two code units for the if-eqz and one for the nop: it lands on the return.
             ImmutableInstruction21t(Opcode.IF_EQZ, checked, 3),
             ImmutableInstruction10x(Opcode.NOP),
@@ -208,6 +212,20 @@ class ReelSoundButtonShapesTest {
         // The controls and the static matcher never take a hand-on.
         assertTrue(controlSpeakerBuilds(handingPiece(), anyBuilder).isEmpty())
         assertTrue(speakerBuilds(handingPiece(), anyBuilder).isEmpty())
+    }
+
+    @Test
+    fun `591's footer may null-check the answer further on, when the builder answers null itself`() {
+        val found = listOf(SpeakerBuild(call = 0, register = 0, type = "Lfixture/Row;"))
+        assertEquals(found, footerSpeakerBuilds(piece(call = Opcode.INVOKE_VIRTUAL, between = true), anyBuilder) { true })
+        // A builder that never answers null would get its first null from the hook: refused.
+        assertTrue(footerSpeakerBuilds(piece(call = Opcode.INVOKE_VIRTUAL, between = true), anyBuilder) { false }.isEmpty())
+        // Something else checked, or the answer handed on in front of its check.
+        assertTrue(footerSpeakerBuilds(piece(between = true, checked = 1), anyBuilder) { true }.isEmpty())
+        assertTrue(footerSpeakerBuilds(piece(between = true, handedFirst = true), anyBuilder) { true }.isEmpty())
+        // The controls and the static matcher still take only a check straight after.
+        assertTrue(controlSpeakerBuilds(piece(call = Opcode.INVOKE_VIRTUAL, between = true), anyBuilder).isEmpty())
+        assertTrue(speakerBuilds(piece(between = true), anyBuilder).isEmpty())
     }
 
     @Test
