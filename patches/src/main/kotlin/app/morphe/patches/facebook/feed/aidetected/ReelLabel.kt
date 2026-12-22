@@ -117,7 +117,9 @@ private fun writes(instruction: Instruction, register: Int): Boolean {
  * parameter's place, until something writes that register again. A load is a const-string of the
  * literal, or, with [resolve], the result of asking a string table [resolve] reads for it (582's
  * armeabi-v7a build hands the finder the literal that way). A void call answers nothing, so it
- * can't be the finder: 582's own loop helper (arm64 LX/5LI;->A04) takes the literal that way.
+ * can't be the finder: 582's own loop helper (arm64 LX/5LI;->A04) takes the literal that way. Nor
+ * can a call taking the name alone, which has no model to look in: 591 makes an attribution of its
+ * own with one (arm64 LX/09bg;->A01, a newTreeBuilder for the type name).
  */
 internal fun finderCalls(
     method: Method,
@@ -134,7 +136,9 @@ internal fun finderCalls(
         for (next in body.subList(index + 1, body.size)) {
             val registers = argumentRegisters(next)
             val call = next.methodReference
-            if (call != null && next.opcode.name.startsWith("invoke-static") && call.returnType != "V" && register in registers) {
+            if (call != null && next.opcode.name.startsWith("invoke-static") && call.returnType != "V" &&
+                call.parameterTypes.size > 1 && register in registers
+            ) {
                 val at = registers.indexOf(register)
                 if (call.parameterTypes.getOrNull(at)?.toString() == STRING) calls += call
             }

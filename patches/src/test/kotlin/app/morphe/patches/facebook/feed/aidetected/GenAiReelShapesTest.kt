@@ -191,6 +191,20 @@ class GenAiReelShapesTest {
             """,
         )
         assertEquals(listOf(finder), finderCalls(looped).map { it.toString() })
+
+        // Neither does one that takes the name alone, the way 591 makes a new attribution of the type.
+        val makes = holder(
+            """
+                const-string v1, "$TRANSPARENCY_ATTRIBUTION"
+                invoke-static { v1 }, Lfixture/Trees;->builder(Ljava/lang/String;)Lfixture/Builder;
+                move-result-object v0
+                invoke-static { p0, v1 }, $finder
+                move-result-object v0
+                return-void
+            """,
+        )
+        assertEquals(listOf(finder), finderCalls(makes).map { it.toString() })
+        assertEquals(finder, attributionFinder(listOf(makes, handsTo(finder))).call.toString())
     }
 
     @Test
