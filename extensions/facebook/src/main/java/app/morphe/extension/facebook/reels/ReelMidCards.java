@@ -25,14 +25,15 @@ import app.morphe.extension.shared.settings.BooleanSetting;
  * Takes the "Threads you might like" card out from between reels, for Clean up Reels (#85), the
  * "To what extent does this video match your interests?" survey card, for Hide reel interest
  * prompts (#405), the "Suggested for you" groups card with its Join buttons, for Hide suggested
- * groups (#441), and the carousel of posts like Groups, "Catch up on conversations", for Hide post
- * cards between reels (#441).
+ * groups (#441), and the carousels of posts from your groups, "Catch up on conversations" and the one
+ * on a single topic, for Hide post cards between reels (#441).
  *
  * <p>The cards Facebook puts between reels, people you may know, groups to join, games, a survey
  * and a Threads post with an Open Threads button among them, are Reels items of one class, the
  * mid-card item. Each keeps a unit whose model answers the card's type as a constant of a GraphQL
  * enum: the Threads card's is {@link #THREADS_MID_CARD}, the survey's {@link #USER_SURVEY}, the
- * groups card's {@link #GROUPS_YOU_SHOULD_JOIN} and the post carousel's {@link #FEED_POSTS}. The
+ * groups card's {@link #GROUPS_YOU_SHOULD_JOIN} and the post carousels' {@link #FEED_POSTS} and
+ * {@link #GROUP_TOPIC_POSTS}. The
  * post carousel belongs to Clean up Reels like the Threads card. The item class and the three reads are Redex
  * names, so the patch passes the item's class name in with each page and fills in
  * {@link #midCardType}.
@@ -66,6 +67,13 @@ public final class ReelMidCards {
      */
     static final String FEED_POSTS = "NEWS_FEED_MIDCARD";
 
+    /**
+     * The mid-card type of a carousel of group posts on one topic, drawn by
+     * FBShortsGroupsSingleTopicHScrollComponent (589 and 591, player sub-origin
+     * fb_shorts_mid_card_groups_single_topic).
+     */
+    static final String GROUP_TOPIC_POSTS = "GROUPS_SINGLE_TOPIC_CONVERSATIONS";
+
     /** The source every event of this filter carries in the diagnostic report. */
     private static final String SOURCE = "ReelMidCards";
 
@@ -78,12 +86,13 @@ public final class ReelMidCards {
     /** The route for the collection's listener walk, counted apart so the items route counts each item once. */
     static final String ANNOUNCED_ROUTE = "Reel mid-card announcements";
 
-    /** What an item counts as. Only the Threads card, the survey, the groups card and the post carousel come off. */
+    /** What an item counts as. Only the Threads card, the survey, the groups card and the post carousels come off. */
     static final String MID_CARD = "mid-card ";
     static final String THREADS_CARD = MID_CARD + THREADS_MID_CARD;
     static final String SURVEY_CARD = MID_CARD + USER_SURVEY;
     static final String GROUPS_CARD = MID_CARD + GROUPS_YOU_SHOULD_JOIN;
     static final String POSTS_CARD = MID_CARD + FEED_POSTS;
+    static final String GROUP_TOPIC_CARD = MID_CARD + GROUP_TOPIC_POSTS;
     /**
      * A Meta quick promotion between reels. Facebook makes it a Reels item of its own class, not a
      * mid-card, and since 587 the Threads card comes this way too (#85), so it goes with the
@@ -218,8 +227,8 @@ public final class ReelMidCards {
         final boolean posts;
         /** The hook's own patch, which carries the type read's status whichever switch asked for the walk. */
         final String family;
-        /** Threads cards, surveys, groups cards, post carousels and promo cards taken off so far. */
-        final int[] dropped = new int[5];
+        /** Threads cards, surveys, groups cards, post carousels, promo cards and group topic cards taken off so far. */
+        final int[] dropped = new int[6];
 
         private Plan(boolean threadsPatch, boolean promptsPatch, boolean groupsPatch) {
             threads = threadsPatch && switchedOn(() -> Settings.HIDE_REEL_THREADS_CARDS, FamilyNames.REEL_DECLUTTER);
@@ -253,6 +262,7 @@ public final class ReelMidCards {
                     : groups && GROUPS_CARD.equals(kind) ? 2
                     : posts && POSTS_CARD.equals(kind) ? 3
                     : threads && PROMOTION_CARD.equals(kind) ? 4
+                    : posts && GROUP_TOPIC_CARD.equals(kind) ? 5
                     : -1;
             if (card < 0) return false;
             dropped[card]++;
@@ -266,10 +276,11 @@ public final class ReelMidCards {
             FeedFilterCounters.removed(route, dropped[2], GROUPS_CARD);
             FeedFilterCounters.removed(route, dropped[3], POSTS_CARD);
             FeedFilterCounters.removed(route, dropped[4], PROMOTION_CARD);
+            FeedFilterCounters.removed(route, dropped[5], GROUP_TOPIC_CARD);
             if (dropped[1] > 0) HookStatus.counted(FamilyNames.REEL_PROMPTS, SURVEY_CARD);
             Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
                     () -> route + ": dropped " + dropped[0] + " Threads card(s), " + dropped[1] + " survey(s), "
-                            + dropped[2] + " groups card(s), " + dropped[3] + " post card(s) and " + dropped[4]
+                            + dropped[2] + " groups card(s), " + (dropped[3] + dropped[5]) + " post card(s) and " + dropped[4]
                             + " promo card(s) from " + from);
         }
     }

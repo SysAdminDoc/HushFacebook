@@ -1107,8 +1107,9 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_reel_threads_cards", FALSE);
 
     /**
-     * The carousel of posts between reels, like Groups, "Catch up on conversations" (#441), a
-     * mid-card Facebook types NEWS_FEED_MIDCARD. It comes off each batch of reels as it arrives.
+     * The carousels of posts between reels: Groups, "Catch up on conversations" (#441), a mid-card
+     * Facebook types NEWS_FEED_MIDCARD, and group posts on one topic, typed
+     * GROUPS_SINGLE_TOPIC_CONVERSATIONS. They come off each batch of reels as it arrives.
      * Off until it's turned on, like the Threads card.
      */
     public static final BooleanSetting HIDE_REEL_POST_CARDS =

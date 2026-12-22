@@ -257,6 +257,38 @@ public class ReelMidCardsTest {
         assertTrue("no Clean up Reels, the post carousel stays", noCleanUp.items.contains(posts));
     }
 
+    /**
+     * Facebook has a second carousel of group posts between reels, one topic's conversations, under a
+     * type of its own. Hide post cards between reels takes it off a page of sections and a flat page,
+     * and leaves it with the switch off or in a build without Clean up Reels.
+     */
+    @Test
+    public void theGroupTopicCarouselComesOffWithHidePostCards() {
+        Settings.HIDE_SUGGESTED_GROUPS.save(true);
+        Object reel = new Object();
+        MidCard topic = new MidCard(MidCardType.GROUPS_SINGLE_TOPIC_CONVERSATIONS);
+
+        Section off = section(reel, topic);
+        ReelMidCardsForTests.withoutThreadsCards(Collections.singletonList(off));
+        assertTrue("switched off, the group posts stay", off.items.contains(topic));
+
+        Settings.HIDE_REEL_POST_CARDS.save(true);
+        Section on = section(reel, topic, new MidCard(MidCardType.NEWS_FEED_MIDCARD));
+        ReelMidCardsForTests.withoutThreadsCards(Collections.singletonList(on));
+        assertEquals(Collections.singletonList(reel), on.items);
+        assertEquals(Collections.singletonList(reel),
+                new ArrayList<>(items(Arrays.asList(topic, reel), ReelMidCards.ITEMS_ROUTE)));
+        String line = line();
+        assertNotNull(FeedFilterCounters.report().toString(), line);
+        assertTrue(line, line.contains("mid-card GROUPS_SINGLE_TOPIC_CONVERSATIONS 1"));
+        assertTrue(line, line.contains("2 removed"));
+
+        ReelMidCards.threadsPatchForTests = Boolean.FALSE;
+        Section noCleanUp = section(reel, topic);
+        ReelMidCardsForTests.withoutThreadsCards(Collections.singletonList(noCleanUp));
+        assertTrue("no Clean up Reels, the group posts stay", noCleanUp.items.contains(topic));
+    }
+
     /** Every item that isn't a mid-card is counted by its class, so a report tells two kinds of reel item apart. */
     @Test
     public void otherItemsAreCountedByTheirClass() {
