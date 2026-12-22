@@ -9,10 +9,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /*
  * The two other ways Facebook records the videos you watch, on every 585 build (#408).
@@ -35,7 +37,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 /** The position mutation's name, loaded by the method that sends it. */
 internal const val POSITION_MUTATION = "SfdVideoPositionWatchedMutation"
 
-/** The position mutation's input field, loaded by the same method. */
+/** The position mutation's input field, named by the same method. */
 internal const val POSITION_MS = "position_ms"
 
 /** A field only the view-time logger writes. */
@@ -50,16 +52,19 @@ internal const val HOLD_POSITION = "$EXTENSION_PACKAGE/reels/ReelWatchHistory;->
 /** The extension's answer for a view-time event: true holds it back. */
 internal const val HOLD_VIEW_TIME = "$EXTENSION_PACKAGE/reels/ReelWatchHistory;->holdViewTime()Z"
 
-/** Whether [method] is a static void method loading both [first] and [second]. */
-private fun staticSender(method: Method, first: String, second: String): Boolean =
-    method.returnType == "V" && AccessFlags.STATIC.isSet(method.accessFlags) &&
-        holdsString(method, first) && holdsString(method, second)
+private fun staticVoid(method: Method): Boolean =
+    method.returnType == "V" && AccessFlags.STATIC.isSet(method.accessFlags)
 
-/** Whether [method] sends the watched-position mutation. */
-internal fun positionSend(method: Method): Boolean = staticSender(method, POSITION_MUTATION, POSITION_MS)
+/**
+ * Whether [method] sends the watched-position mutation. It loads the mutation's name itself and
+ * names the input's field, which 591 asks a string table for; [resolve] finds the table's method.
+ */
+internal fun positionSend(method: Method, resolve: (MethodReference) -> Method?): Boolean =
+    staticVoid(method) && holdsString(method, POSITION_MUTATION) && namesString(method, POSITION_MS, resolve)
 
 /** Whether [method] is the VOD/Reels view-time logger. */
-internal fun viewTimeLog(method: Method): Boolean = staticSender(method, VIEW_TIME_POSITION, VIEW_TIME)
+internal fun viewTimeLog(method: Method): Boolean =
+    staticVoid(method) && holdsString(method, VIEW_TIME_POSITION) && holdsString(method, VIEW_TIME)
 
 /**
  * Puts the question [hold] in front of the method's first instruction: on a yes the method returns

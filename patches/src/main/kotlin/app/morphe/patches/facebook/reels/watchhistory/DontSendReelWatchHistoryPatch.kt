@@ -10,11 +10,13 @@ import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.analytics.analyticsEventsPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
  * Holds back the batches of watched reels Facebook's Reels viewer sends for its own ranking. See
@@ -70,7 +72,8 @@ val dontSendReelWatchHistoryPatch = patch(
         // the Reels viewer. See WatchedVideoSends.kt. "Videos you've watched" in the activity log is
         // filled from the players' media_playback_compound analytics events instead, which
         // analyticsEventsPatch asks the extension about.
-        holdSender(POSITION_MUTATION, ::positionSend, HOLD_POSITION)
+        val inTable: (MethodReference) -> Method? = { call -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
+        holdSender(POSITION_MUTATION, { positionSend(it, inTable) }, HOLD_POSITION)
         holdSender(VIEW_TIME_POSITION, ::viewTimeLog, HOLD_VIEW_TIME)
         enableStatus("reelWatchHistory")
     }
