@@ -18,6 +18,7 @@ import android.content.pm.PackageManager;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 
 import org.junit.After;
 import org.junit.Before;
@@ -31,6 +32,7 @@ import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -89,6 +91,7 @@ public class PictureInPictureButtonTest {
         PauseForTests.resume();
         Settings.PICTURE_IN_PICTURE.resetToDefault();
         Settings.PICTURE_IN_PICTURE_BUTTON.resetToDefault();
+        PictureInPicture.views = PictureInPicture::playerView;
         PictureInPicture.forget();
         PictureInPictureButton.apply();
         shadowOf(Looper.getMainLooper()).idle();
@@ -232,6 +235,82 @@ public class PictureInPictureButtonTest {
         button.performClick();
         idle();
         assertEquals(0, screen.entered.size());
+    }
+
+    /** Lets the button look again after its screen drew. */
+    private static void drawn(View button) {
+        button.getViewTreeObserver().dispatchOnPreDraw();
+        shadowOf(Looper.getMainLooper()).idleFor(PictureInPictureButton.LOOK_MS, TimeUnit.MILLISECONDS);
+    }
+
+    /** Facebook leaves the window armed as the Reels tab slides away or a feed video scrolls off (S22 590, 2026-12-21). */
+    @Test
+    public void whileItsVideoIsOffScreenItHidesAndItsTapOpensNothing() {
+        FrameLayout page = new FrameLayout(screen);
+        View video = new View(screen);
+        page.addView(video, new FrameLayout.LayoutParams(200, 200));
+        ((ViewGroup) screen.findViewById(android.R.id.content)).addView(page, new FrameLayout.LayoutParams(200, 200));
+        idle();
+        View[] in = {video};
+        PictureInPicture.views = played -> played == player ? in[0] : null;
+        PictureInPicture.armed(screen, player, null);
+        idle();
+        View button = PictureInPictureButton.showing();
+        assertNotNull(button);
+        drawn(button);
+        assertEquals("the video is on screen", View.VISIBLE, button.getVisibility());
+
+        // Another tab shows in place of the video's.
+        page.setVisibility(View.INVISIBLE);
+        drawn(button);
+        assertEquals("the button stayed over another tab", View.INVISIBLE, button.getVisibility());
+        button.performClick();
+        idle();
+        assertEquals("a tap put another tab in the window", 0, screen.entered.size());
+
+        page.setVisibility(View.VISIBLE);
+        drawn(button);
+        assertEquals("back on the video's tab, it didn't come back", View.VISIBLE, button.getVisibility());
+        assertSame("another button was made", button, PictureInPictureButton.showing());
+
+        // Scrolled so that less than half of it shows.
+        video.setTranslationY(-120);
+        drawn(button);
+        assertEquals("the button stayed for a video scrolled away", View.INVISIBLE, button.getVisibility());
+        video.setTranslationY(0);
+        drawn(button);
+        assertEquals(View.VISIBLE, button.getVisibility());
+
+        // The feed takes the video out of the row it recycles.
+        in[0] = null;
+        drawn(button);
+        assertEquals("the button stayed for a video with no view left", View.INVISIBLE, button.getVisibility());
+        in[0] = video;
+        drawn(button);
+        assertEquals(View.VISIBLE, button.getVisibility());
+        button.performClick();
+        idle();
+        assertEquals("back on screen, its tap opened nothing", 1, screen.entered.size());
+    }
+
+    @Test
+    public void aVideoWhoseViewIsNeverKnownKeepsTheButton() {
+        PictureInPicture.armed(screen, player, null);
+        idle();
+        View button = PictureInPictureButton.showing();
+        assertNotNull(button);
+        drawn(button);
+        assertEquals(View.VISIBLE, button.getVisibility());
+        // The next reel's view isn't known either, though the last one's was.
+        View video = new View(screen);
+        ((ViewGroup) screen.findViewById(android.R.id.content)).addView(video, new FrameLayout.LayoutParams(200, 200));
+        idle();
+        PictureInPicture.views = played -> played == player ? video : null;
+        drawn(button);
+        PictureInPicture.armed(screen, new Object(), null);
+        idle();
+        drawn(PictureInPictureButton.showing());
+        assertEquals(View.VISIBLE, PictureInPictureButton.showing().getVisibility());
     }
 
     /** A screen whose entering throws, as a phone that refuses at that moment does. */

@@ -88,6 +88,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * After you expand a floating video, the caption and buttons stay clear of the playback time. This also works on phones where the swipe area extends above the navigation bar. (#715, #729)
 * Debug reports now distinguish group views sent to the logger from those saved to a queue or a compression buffer.
 * A reel you just posted keeps its seek bar and time when you open it again from Home.
+* The `Picture-in-picture button` hides while its video is off screen and comes back with it. It stayed over the News Feed after you slid away from Reels or scrolled past the video, and a tap there put the feed in the window.
 * The progress bar report now counts a pending hide only when Facebook actually replaces it with the visible bar.
 * Hide reaction counts opens Facebook’s settings again. Choose Reaction preferences to change the counts you see.
 * Your comments now includes your own comments from the older menu too. Hold a comment that offers Delete, then use Review next to see Facebook’s confirmation (#635).

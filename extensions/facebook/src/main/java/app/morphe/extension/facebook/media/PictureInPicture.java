@@ -268,6 +268,10 @@ public final class PictureInPicture {
     private static WeakReference<Object> current = new WeakReference<>(null);
     private static boolean held;
 
+    /** The last player of this arming whose video {@link #videoAway} saw in a view, null before the first. */
+    @Nullable
+    private static WeakReference<Object> viewed;
+
     /** Whether the reel on screen has a shape the window doesn't take, so auto-enter stays off for it. */
     private static boolean unfit;
 
@@ -508,6 +512,31 @@ public final class PictureInPicture {
             Rect visible = new Rect();
             if (!view.getGlobalVisibleRect(visible)) return true;
             return (long) visible.width() * visible.height() * 2 < (long) width * height;
+        } catch (Throwable failure) {
+            return false;
+        }
+    }
+
+    /**
+     * Whether the armed video is somewhere the armed screen doesn't show: its view is off screen
+     * ({@link #offScreen}), or a view it had is gone. Facebook leaves the window armed as the Reels tab
+     * slides away and as a feed video scrolls off, only pausing the player. A video never seen in a view
+     * counts as on screen, as before.
+     */
+    static boolean videoAway() {
+        try {
+            Object player;
+            synchronized (PictureInPicture.class) {
+                if (armedScreen.get() == null) return false;
+                player = current.get();
+                if (player == null) return viewed != null;
+            }
+            boolean inView = views.of(player) != null;
+            synchronized (PictureInPicture.class) {
+                if (inView) viewed = new WeakReference<>(player);
+                else return viewed != null && viewed.get() == player;
+            }
+            return offScreen(player);
         } catch (Throwable failure) {
             return false;
         }
@@ -875,7 +904,7 @@ public final class PictureInPicture {
      */
     static boolean enterFromButton(@Nullable Activity screen) {
         try {
-            if (screen == null || buttonScreen() != screen) return false;
+            if (screen == null || buttonScreen() != screen || videoAway()) return false;
             boolean entered = screen.enterPictureInPictureMode(new PictureInPictureParams.Builder().build());
             HookStatus.bound(FAMILY, "button");
             if (entered) HookStatus.counted(FAMILY, FROM_BUTTON);
@@ -1316,6 +1345,7 @@ public final class PictureInPicture {
         arming = arguments;
         held = false;
         unfit = false;
+        viewed = null;
         armings++;
     }
 
