@@ -22,6 +22,7 @@ import java.util.WeakHashMap;
 import app.morphe.extension.facebook.navigation.ReelDetailsLift;
 import app.morphe.extension.facebook.navigation.TabBarScrollAway;
 import app.morphe.extension.facebook.navigation.TranslucentBars;
+import app.morphe.extension.facebook.navigation.ViewLift;
 import app.morphe.extension.facebook.reels.SeekPreviewRoom;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -77,6 +78,12 @@ import app.morphe.extension.shared.settings.Setting;
  * {@link #STRANDED_MS} for Facebook's registry, a load or a mount of the scrubber, and with none the
  * bar and its time are hidden ({@link ProgressBar#strandedOn}) until one comes or the bar's own reel
  * is back in place.
+ *
+ * <p>From 591 the host is a Litho ComponentHost around the scrubber. Litho gives it back its own
+ * translation as it binds it for each reel, and the see-through bars' {@code ControlsLift} moves it
+ * too, so this move is kept in {@link ViewLift}. Counted here instead, it grew by the lift on every
+ * reel, to 5605 px on the S22 (2026-12-22), and was all given back at once to a host Litho then used
+ * for another part of a reel.
  */
 final class ReelBarFollow {
     private static final String FAMILY = FamilyNames.PROGRESS_BAR;
@@ -366,8 +373,8 @@ final class ReelBarFollow {
         private boolean searchedForTabs;
         @Nullable
         private WeakReference<View> heldPage;
-        /** What this added to the host's own translation, which Facebook may set as well. */
-        private int applied;
+        /** Whose move the host's is in {@link ViewLift}. Not this follow, whose tree leads to the screen. */
+        private final Object moves = new Object();
         private int lastFollow;
         private int lastLift;
         boolean handed;
@@ -430,6 +437,9 @@ final class ReelBarFollow {
                 if (label.isAttachedToWindow()) start(label);
                 return;
             }
+            // Where the line is only means something with every move on the host.
+            ViewLift.settle(mover);
+            int moved = -Math.round(ViewLift.liftBy(mover, moves));
             int follow = keeps() ? offsetIn(pager) : 0;
             boolean lifting = lifts(label);
             int tabTop = lifting ? tabTop(label) : Integer.MAX_VALUE;
@@ -437,16 +447,13 @@ final class ReelBarFollow {
                     && label.getResources().getConfiguration().smallestScreenWidthDp >= 600;
             View bar = lifting ? barBeside(label) : null;
             if (tabletTabs && bar != null) bar = touchTarget(bar);
-            int lift = lifting ? liftOver(bar, tabTop, tabletTabs) : 0;
+            int lift = lifting ? liftOver(bar, tabTop, tabletTabs, moved) : 0;
             if (follow != 0 && lastFollow == 0) HookStatus.counted(FAMILY, FOLLOWED);
             if (lift != 0 && lastLift == 0) HookStatus.counted(FAMILY, LIFTED);
             lastFollow = follow;
             lastLift = lift;
             int offset = follow - lift;
-            if (offset != applied) {
-                mover.setTranslationY(mover.getTranslationY() - applied + offset);
-                applied = offset;
-            }
+            if (offset != moved) ViewLift.shift(mover, moves, 0f, offset);
             makeRoom(label, bar, tabletTabs, pager);
         }
 
@@ -510,8 +517,11 @@ final class ReelBarFollow {
             return tabTopOverReels(tabBar, label.getRootView(), at);
         }
 
-        /** Keep the thumb above navigation and, on tablets, the whole seek target above the tabs. */
-        private int liftOver(@Nullable View bar, int tabTop, boolean tabletTabs) {
+        /**
+         * Keep the thumb above navigation and, on tablets, the whole seek target above the tabs.
+         * [moved] is what this has the bar's host moved by now.
+         */
+        private int liftOver(@Nullable View bar, int tabTop, boolean tabletTabs, int moved) {
             if (bar == null) {
                 if (!told) Logger.printDebug(() -> "Reel bar: no line beside the time, so nothing lifts");
                 told = true;
@@ -519,7 +529,7 @@ final class ReelBarFollow {
             }
             View root = bar.getRootView();
             bar.getLocationInWindow(at);
-            int line = at[1] + bar.getHeight() / 2 - applied;
+            int line = at[1] + bar.getHeight() / 2 - moved;
             WindowInsets insets = insetsForTests != null ? insetsForTests : root.getRootWindowInsets();
             int navigation = TabBarScrollAway.reelNavigationBottom(insets);
             int limit = tabTop;
@@ -527,7 +537,7 @@ final class ReelBarFollow {
             if (line < root.getHeight()) limit = Math.min(limit, root.getHeight() - navigation);
             int clearance = Math.round(LINE_CLEARANCE_DP * bar.getResources().getDisplayMetrics().density);
             int thumbLift = limit == Integer.MAX_VALUE ? 0 : Math.max(0, line + clearance - limit);
-            int lift = tabletTabs ? Math.max(thumbLift, at[1] + bar.getHeight() - applied - tabTop) : thumbLift;
+            int lift = tabletTabs ? Math.max(thumbLift, at[1] + bar.getHeight() - moved - tabTop) : thumbLift;
             if (!told || lift != lastLift) {
                 told = true;
                 int below = limit;
@@ -652,8 +662,7 @@ final class ReelBarFollow {
         /** Gives up on a viewer that's gone, so the label's next update looks again. */
         private void stop(@Nullable View mover) {
             stopped = true;
-            if (mover != null && applied != 0) mover.setTranslationY(mover.getTranslationY() - applied);
-            applied = 0;
+            if (mover != null) ViewLift.shift(mover, moves, 0f, 0f);
             footer.giveBack();
             columns.giveBack();
             if (tree.isAlive()) {

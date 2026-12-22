@@ -38,6 +38,7 @@ import java.time.Duration;
 
 import app.morphe.extension.facebook.navigation.ReelDetailsLift;
 import app.morphe.extension.facebook.navigation.ReelsTabForTests;
+import app.morphe.extension.facebook.navigation.ViewLift;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -251,6 +252,24 @@ public class ReelBarFollowTest {
         assertEquals(-466f, host.getTranslationY(), 0f);
         drag(416);
         assertEquals(-50f, host.getTranslationY(), 0f);
+    }
+
+    /** The see-through bars lift the same host, so the line is measured with their lift on it whoever comes first. */
+    @Test
+    public void aHostAnotherLiftAlreadyClearsIsNotLiftedAgainAfterLithoPutsItBack() {
+        addTabBar(1980);
+        Object bars = new Object();
+        ViewLift.shift(host, bars, 0f, -86f);
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(-86f, host.getTranslationY(), 0f);
+
+        host.setTranslationY(0f);
+        frame();
+        assertEquals("their lift is back on and no second one joins it", -86f, host.getTranslationY(), 0f);
+        ViewLift.shift(host, bars, 0f, 0f);
+        frame();
+        assertEquals("without theirs the bar needs its own", -liftOver(1980), host.getTranslationY(), 0f);
     }
 
     @Test
@@ -525,6 +544,37 @@ public class ReelBarFollowTest {
         frame();
         assertEquals("and stays there", -lift, newHost.getTranslationY(), 0f);
         assertTrue(HookStatus.report().toString().contains(ReelBarFollow.REHOSTED + " 1"));
+    }
+
+    /** 591 puts the scrubber in a Litho host, and Litho sets that host's own translation again for each reel. */
+    @Test
+    public void aHostLithoPutsBackOnEveryReelIsLiftedByTheSameAmountAndGetsItsPlaceBack() {
+        addTabBar(1980);
+        ReelBarFollow.updated(label);
+        frame();
+        float lift = liftOver(1980);
+        for (int reel = 1; reel <= 5; reel++) {
+            host.setTranslationY(0f);
+            frame();
+            assertEquals("reel " + reel, -lift, host.getTranslationY(), 0f);
+        }
+
+        tabBar.setVisibility(View.GONE);
+        frame();
+        assertEquals("nothing is owed for the lifts Litho took off itself", 0f, host.getTranslationY(), 0f);
+
+        tabBar.setVisibility(View.VISIBLE);
+        frame();
+        host.setTranslationY(0f);
+        host.removeView(plugin);
+        FrameLayout newHost = new FrameLayout(activity);
+        place(viewer, newHost, 0, 986, 1080, 2066);
+        place(newHost, plugin, 0, 0, 1080, 1080);
+        layOut();
+        frame();
+        assertEquals("the old host, another part of a reel by now, stays where Litho put it", 0f, host.getTranslationY(), 0f);
+        frame();
+        assertEquals("and the new one is lifted", -lift, newHost.getTranslationY(), 0f);
     }
 
     /**

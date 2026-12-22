@@ -58,35 +58,51 @@ public final class ViewLift {
     public static void shift(View view, Object owner, float dx, float dy) {
         synchronized (MOVED) {
             Moves moves = MOVED.get(view);
-            float nowX = view.getTranslationX();
-            float nowY = view.getTranslationY();
             if (moves == null) {
                 if (dx == 0f && dy == 0f) return;
                 moves = new Moves();
-                moves.baseX = nowX;
-                moves.baseY = nowY;
+                moves.baseX = moves.leftX = view.getTranslationX();
+                moves.baseY = moves.leftY = view.getTranslationY();
                 MOVED.put(view, moves);
-            } else {
-                if (nowX != moves.leftX) moves.baseX = nowX;
-                if (nowY != moves.leftY) moves.baseY = nowY;
             }
             if (dx == 0f && dy == 0f) {
                 moves.by.remove(owner);
             } else {
                 moves.by.put(owner, new float[] {dx, dy});
             }
-            float x = moves.baseX;
-            float y = moves.baseY;
-            for (float[] each : moves.by.values()) {
-                x += each[0];
-                y += each[1];
-            }
-            if (x != nowX) view.setTranslationX(x);
-            if (y != nowY) view.setTranslationY(y);
-            moves.leftX = x;
-            moves.leftY = y;
+            put(view, moves);
             if (moves.by.isEmpty()) MOVED.remove(view);
         }
+    }
+
+    /**
+     * Puts every owner's move back on [view] if Facebook has set its translation since. Litho sets a
+     * host's own translation again whenever it binds it, so an owner that measures where its view is
+     * asks for this first, or it measures a view with nobody's move on it.
+     */
+    public static void settle(View view) {
+        synchronized (MOVED) {
+            Moves moves = MOVED.get(view);
+            if (moves != null) put(view, moves);
+        }
+    }
+
+    /** [view] at Facebook's translation plus every owner's move. One that isn't what was left there is Facebook's. */
+    private static void put(View view, Moves moves) {
+        float nowX = view.getTranslationX();
+        float nowY = view.getTranslationY();
+        if (nowX != moves.leftX) moves.baseX = nowX;
+        if (nowY != moves.leftY) moves.baseY = nowY;
+        float x = moves.baseX;
+        float y = moves.baseY;
+        for (float[] each : moves.by.values()) {
+            x += each[0];
+            y += each[1];
+        }
+        if (x != nowX) view.setTranslationX(x);
+        if (y != nowY) view.setTranslationY(y);
+        moves.leftX = x;
+        moves.leftY = y;
     }
 
     /** How far [view] is moved up here now, all owners together, 0 when Facebook has moved it since. */
@@ -98,7 +114,7 @@ public final class ViewLift {
     }
 
     /** How far [owner] has [view] moved up now, 0 when Facebook has moved it since or [owner] hasn't. */
-    static float liftBy(View view, Object owner) {
+    public static float liftBy(View view, Object owner) {
         synchronized (MOVED) {
             Moves moves = MOVED.get(view);
             if (moves == null || view.getTranslationY() != moves.leftY) return 0f;

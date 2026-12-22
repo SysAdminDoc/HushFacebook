@@ -11,6 +11,7 @@ import android.widget.SeekBar;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -45,6 +46,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * quarters of the window tall: the host is under two thirds of the viewer's height, doesn't scroll,
  * and sits beside a view that fills the viewer. A video in the feed sits in a player much shorter
  * than that, and the feed's rows don't fill their list, so feed videos keep their controls.
+ *
+ * <p>From 591 the host is a Litho ComponentHost around the controls, the one {@code ReelBarFollow}
+ * moves too. Litho gives it back its own translation as it binds it for each reel, and hands it to
+ * another part of a page once the controls leave it. So the move is this one's own in {@link
+ * ViewLift}, and a host that no longer holds its SeekBar is let go. Before, a move counted here after
+ * Litho had taken it off was given back all the same: a caption's shade and the speaker sat hundreds
+ * of pixels up the reel, and an author's row was gone from others (S22, 2026-12-22).
  */
 final class ControlsLift {
     static final String LIFTED = "Video controls lifted above the tab bar";
@@ -54,8 +62,18 @@ final class ControlsLift {
     static final int FIND_DEPTH = 24;
     private static final String FAMILY = FamilyNames.BOTTOM_TAB_BAR;
 
-    /** Each host held, by the host: how far this has moved it up. */
-    final Map<View, int[]> held = new WeakHashMap<>();
+    /** A host held: the SeekBar it was found by, and how far this has it moved up. */
+    private static final class Held {
+        final WeakReference<View> bar;
+        int lift;
+
+        Held(View bar) {
+            this.bar = new WeakReference<>(bar);
+        }
+    }
+
+    /** Each host held, by the host. */
+    private final Map<View, Held> held = new WeakHashMap<>();
     private final int[] origin = new int[2];
 
     /**
@@ -75,7 +93,7 @@ final class ControlsLift {
         if (view instanceof SeekBar) {
             View host = hostOf(view, height);
             if (host == null || held.containsKey(host)) return false;
-            held.put(host, new int[1]);
+            held.put(host, new Held(view));
             Logger.printDebug(() -> "See-through bars: holding video controls above the tab bar, " + host.getClass().getName());
             return true;
         }
@@ -125,37 +143,48 @@ final class ControlsLift {
      */
     void place(int cover) {
         if (held.isEmpty()) return;
-        Iterator<Map.Entry<View, int[]>> each = held.entrySet().iterator();
+        Iterator<Map.Entry<View, Held>> each = held.entrySet().iterator();
         while (each.hasNext()) {
-            Map.Entry<View, int[]> entry = each.next();
+            Map.Entry<View, Held> entry = each.next();
             View host = entry.getKey();
-            int[] applied = entry.getValue();
+            Held its = entry.getValue();
             if (host == null) continue;
-            if (!host.isAttachedToWindow()) {
-                move(host, applied, 0);
+            if (!host.isAttachedToWindow() || !holds(host, its.bar.get())) {
+                move(host, its, 0);
                 each.remove();
                 continue;
             }
             long under = (long) TranslucentBars.laidOutTop(host) + host.getHeight() - cover;
             int lift = (int) Math.max(0, under);
-            if (lift != 0 && applied[0] == 0) HookStatus.counted(FAMILY, LIFTED);
-            move(host, applied, lift);
+            if (lift != 0 && its.lift == 0) HookStatus.counted(FAMILY, LIFTED);
+            move(host, its, lift);
         }
     }
 
     /** Every host back where Facebook has it. */
     void giveBack() {
         if (held.isEmpty()) return;
-        for (Map.Entry<View, int[]> entry : held.entrySet()) {
+        for (Map.Entry<View, Held> entry : held.entrySet()) {
             if (entry.getKey() != null) move(entry.getKey(), entry.getValue(), 0);
         }
         held.clear();
     }
 
-    /** Moves [host] up by [lift] in all, on top of whatever Facebook's own move is. */
-    private static void move(View host, int[] applied, int lift) {
-        if (lift == applied[0]) return;
-        host.setTranslationY(host.getTranslationY() + applied[0] - lift);
-        applied[0] = lift;
+    /** Whether [bar] is still inside [host], which Litho can hand to another part of a page. */
+    private static boolean holds(View host, @Nullable View bar) {
+        View up = bar;
+        for (int level = 0; level < LEVELS_UP && up != null; level++) {
+            if (up == host) return true;
+            ViewParent above = up.getParent();
+            up = above instanceof View ? (View) above : null;
+        }
+        return false;
+    }
+
+    /** Moves [host] up by [lift] in all, on top of Facebook's own move and any other owner's. */
+    private void move(View host, Held its, int lift) {
+        if (lift == its.lift && lift == Math.round(ViewLift.liftBy(host, this))) return;
+        ViewLift.shift(host, this, 0f, -lift);
+        its.lift = lift;
     }
 }

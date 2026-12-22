@@ -144,6 +144,39 @@ public class ControlsLiftTest {
     }
 
     /**
+     * 591 puts the controls in a Litho host. Litho sets the host's own translation again for each
+     * reel, and uses it for another part of a page once the controls have left it.
+     */
+    @Test
+    @Config(qualifiers = "w720dp-h1800dp")
+    public void aHostLithoPutsBackIsLiftedAgainAndLetGoOnceTheControlsLeaveIt() {
+        Settings.TRANSLUCENT_BARS.save(true);
+        TranslucentBarsForTests screen = new TranslucentBarsForTests();
+        Reels reels = new Reels(screen);
+        screen.bars.update();
+        assertEquals(-160f, reels.host.getTranslationY(), 0f);
+
+        reels.host.setTranslationY(0f);
+        screen.bars.update();
+        assertEquals("lifted again on the next frame", -160f, reels.host.getTranslationY(), 0f);
+
+        reels.host.setTranslationY(0f);
+        screen.tabHolder.setVisibility(View.GONE);
+        screen.bars.update();
+        assertEquals("a lift Litho took off isn't given back", 0f, reels.host.getTranslationY(), 0f);
+        screen.tabHolder.setVisibility(View.VISIBLE);
+        screen.layOut();
+        screen.bars.update();
+        assertEquals(-160f, reels.host.getTranslationY(), 0f);
+
+        reels.host.removeView(reels.bar);
+        reels.host.addView(new View(screen.activity), new FrameLayout.LayoutParams(MATCH, MATCH));
+        screen.layOut();
+        screen.bars.update();
+        assertEquals("another part of a reel in it stays where Litho puts it", 0f, reels.host.getTranslationY(), 0f);
+    }
+
+    /**
      * #594: controls that show up between the stretch's looks, a second apart, were held only at the
      * next look, so a reel's time and seek bar jumped up a moment after they appeared, on the first
      * reel and on the first one after an ad. A scrubber's mount has the very next frame look.
