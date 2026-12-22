@@ -11,7 +11,7 @@ import java.lang.reflect.Constructor
  * Lets the resource table the patcher dropped be collected. Every resource body runs it as its last
  * step (PatchBodies.kt), so no patch has to remember it.
  *
- * On a small heap (under 960 MB in patcher 2.9.0, which a 32-bit Morphe Manager can hand it) the
+ * On a small heap (under 960 MB in patcher 2.9.1, which a 32-bit Morphe Manager can hand it) the
  * patcher drops the parsed resource table after each use rather than hold it through the rest of
  * the patches and the dex write, and parses it again when a patch next asks for a resource.
  * ARSCLib keeps the dropped table alive anyway: every style in a string pool ends with one shared

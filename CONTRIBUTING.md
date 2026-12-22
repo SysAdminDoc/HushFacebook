@@ -20,7 +20,7 @@ Hushfacebook is a Morphe patch source for Facebook's Android app, package `com.f
 
 The current declared targets are Facebook 590.1.0.55.111 and the 589.0.0.103.55 before it, on Android 11 or newer. `AppCompatibilities.kt` holds their version codes and the Facebook signing certificates. It declares builds 708024990 (590) and 707827137 (589) for arm64-v8a and builds 708024989 (590) and 707827136 (589) for armeabi-v7a, each pinned to its own fixture, and every fixture test reads all four. Fixtures for older builds can still help when tracing a rename, but the current catalog declares only 589 and 590. Read [Unsupported Version](docs/help.md#unsupported-version) in the help before promising that an undeclared build works, and rerun the full fixture check before changing that claim.
 
-The bundle uses Morphe patcher 2.9.0 and needs Morphe Manager 2.11.0 or newer. The fixture gates patch with morphe-desktop 2.7.0, which bundles the same patcher. `scripts/validate-release-facts.ps1` holds both numbers here to the pins in `gradle/libs.versions.toml`. The Gradle wrapper, dependency pins, and verification data live under `gradle/`. The Morphe plugin version is in `settings.gradle.kts`. Keep those pins aligned when updating the patcher.
+The bundle uses Morphe patcher 2.9.1 and needs Morphe Manager 2.12.0 or newer. The fixture gates patch with morphe-desktop 2.8.0, which bundles the same patcher. `scripts/validate-release-facts.ps1` holds both numbers here to the pins in `gradle/libs.versions.toml`. The Gradle wrapper, dependency pins, and verification data live under `gradle/`. The Morphe plugin version is in `settings.gradle.kts`. Keep those pins aligned when updating the patcher.
 
 ## Source map
 

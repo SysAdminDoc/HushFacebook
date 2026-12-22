@@ -222,7 +222,7 @@ internal class ReferenceIndex private constructor(
  * What a class the index doesn't hold looked like when its keys were read: equal versions name the
  * same things. A dex or immutable class can't change. A MutableClass's change stamp moves with
  * every instruction a patch adds, replaces or removes and every method it adds (patchers 2.7.0 to
- * 2.9.0); the stamp misses an added interface or field and a new superclass, so those are part of
+ * 2.9.1); the stamp misses an added interface or field and a new superclass, so those are part of
  * the version too. A removed method only names less, which leaves the old keys a superset.
  */
 private data class ClassVersion(val stamp: Long, val superclass: String?, val interfaces: Int, val fields: Int) {

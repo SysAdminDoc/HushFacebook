@@ -44,7 +44,7 @@ internal fun bodyIsBuilt(method: MutableMethod): Boolean? =
 
 /**
  * The two internal members of the patcher's MutableMethod the view needs, found once. Patchers
- * 2.2.0 to 2.9.0 have both. Manager runs the bundle in whatever patcher it ships, so a missing one
+ * 2.2.0 to 2.9.1 have both. Manager runs the bundle in whatever patcher it ships, so a missing one
  * turns the view off rather than failing the patch.
  */
 private object PatcherBodies {
