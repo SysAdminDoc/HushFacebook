@@ -3203,7 +3203,7 @@
     {
       "name": "Hide the Feeds header",
       "description": "Takes the title row and the All, Favorites, Friends, Groups and Pages filters off the top of the Feeds tab, so it opens straight on posts. Starts off. Turn it on in Hushfacebook settings > News feed, then restart Facebook.",
-      "category": "Feed",
+      "category": "Navigation",
       "use": true,
       "dependencies": [
         "Hushfacebook settings"

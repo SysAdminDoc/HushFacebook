@@ -96,6 +96,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * The cards in Hushfacebook settings have no outline anymore, and the line between two rows is thinner and starts where the row's text starts instead of under its icon, the way HushGram's settings draw them.
 * The About your account card and the Search settings box lost their outline too. The search box shows a colored ring only while you're typing in it, like HushGram's.
 * `Stop update prompts` now also stops the promotions Facebook aims at older versions of the app and the notification that says a new version is out. A patched app can't install either one.
+* Morphe Manager lists `Hide the Feeds header` under Navigation now. The Feed group had grown too long to scan.
 
 ### Fixed
 

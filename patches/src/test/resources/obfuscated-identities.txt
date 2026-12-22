@@ -14,3 +14,8 @@ extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/Categor
 # svg and g are SVG element names Icon picture reads from the user's picture (#592), not Facebook's.
 patches/src/main/kotlin/app/morphe/patches/facebook/misc/appicons/SvgVector.kt|g
 patches/src/main/kotlin/app/morphe/patches/facebook/misc/appicons/SvgVector.kt|svg
+# CLP, COP and CRC are currency codes (Chile, Colombia, Costa Rica) in the list of currencies whose
+# prices Marketplace sends with no cents, beside JPY and KRW. Standard codes, never Facebook's names.
+extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplacePrices.java|CLP
+extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplacePrices.java|COP
+extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplacePrices.java|CRC

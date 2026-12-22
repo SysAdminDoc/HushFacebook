@@ -88,7 +88,7 @@ val hideFeedsHeaderPatch = patch(
         "the Feeds tab, so it opens straight on posts. Starts off. Turn it on in Hushfacebook settings > News " +
         "feed, then restart Facebook.",
 ) {
-    category("Feed")
+    category("Navigation")
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
