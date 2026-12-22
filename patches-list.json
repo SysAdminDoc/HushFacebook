@@ -1305,7 +1305,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "Hushfacebook settings"
+        "Hushfacebook settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
@@ -4667,7 +4668,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "Hushfacebook settings"
+        "Hushfacebook settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
