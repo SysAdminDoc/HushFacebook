@@ -2076,7 +2076,7 @@
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook for issue #725: Open photos at full size. Every query of the kept PaginatedMediaQuery, the photo viewer's, leaves by one bridge method in Facebook 589 to 591. A helper the patch adds there sets image_high_width and image_high_height to the extension's answer through the setter Facebook's own SizeAwareImageUtil uses, in place of the screen's width and 2048."
+      "changes": "Written for Hushfacebook for issue #725: Open photos at full size. The photo page (MediaGalleryPageFragment, a name Redex keeps) loads its photo in one static method of a small and a large address in Facebook 589 to 591. The patch hands both to the extension there, which answers with the address of the CDN's own copy and shows Facebook's until it's in, and writes a decode size into the request's options so the app's decoder doesn't halve it."
     },
     {
       "paths": [

@@ -7,140 +7,173 @@ package app.morphe.patches.facebook.downloads.photo
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.patchLog
-import app.morphe.util.classDefForEachReferencing
+import app.morphe.patches.facebook.shared.redexOriginalName
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.util.MethodUtil
 
 /*
- * How big a copy of a photo Facebook asks its server for as the photo opens (#725).
+ * Which copy of a photo the photo page loads (#725).
  *
- * Every photo the viewer pages through comes from one of the subclasses of the kept
- * PaginatedMediaQuery (a post's photos, an album, profile pictures, posted photos). Each builds a
- * GraphQL query and hands it to the helper that logs as SizeAwareImageUtil, which sets the sizes
- * every photo query sends: image_high_width is the screen's width and image_high_height a constant
- * 2048, fitted inside. So a 5592 pixel photo arrives, shows and saves at 2048 at most.
+ * A photo tapped anywhere, in a feed, an album or a profile, opens on MediaGalleryPageFragment
+ * (a name Redex keeps, 589 `LX/0CDc;`, 591 `LX/0D5P;`), one per photo. Its bind takes the address of
+ * the photo's imageHigh and hands a small and a large address to its one static loader
+ * (`A04(Uri, Uri, page)V` on both), which pairs them into one image request and gives the view that
+ * request with its options. A photo from a feed brings the feed's own addresses, whose copy is about
+ * as wide as the screen, and no query of its own, so the loader is the one place every photo passes.
  *
- * The queries leave by one door: the class's one bridge method taking (request, Object) and
- * answering the query, which calls the subclass's builder (589 `E9B`, 591 `EFV`, seven
- * instructions). The patch has a helper set the two sizes again there while the extension's switch
- * is on, through the setter SizeAwareImageUtil itself uses. Every other query in the app, the feed's
- * included, keeps Facebook's sizes.
+ * The patch hands both addresses to the extension's FullSizePhotos as the loader starts. It also
+ * writes a decode size into the options just before they're built, since Facebook's image decoder
+ * halves any picture past 2048 pixels a side when the request names no size (Fresco's
+ * DownsampleUtil, 591 `LX/02Dl;->A00`; its ResizeOptions are 589 `LX/05wx;`, 591 `LX/05ik;`).
  */
 
-/** The tag the helper that sizes a photo query logs with, a string Redex keeps. */
-internal const val SIZE_AWARE_IMAGES = "SizeAwareImageUtil"
-
-/** The two sizes of the biggest copy of a photo a query asks for. */
-internal val HIGH_SIZE_PARAMS = listOf("image_high_width", "image_high_height")
+/** The page of one photo, by the name it had before Redex. */
+internal const val PHOTO_PAGE = "MediaGalleryPageFragment"
 
 internal const val FULL_SIZE_PHOTOS = "$EXTENSION_PACKAGE/download/FullSizePhotos;"
-internal const val FULL_SIZE_SIDE = "$FULL_SIZE_PHOTOS->side()Ljava/lang/Integer;"
+private const val URI = "Landroid/net/Uri;"
+internal const val FULL_SIZE_FIRST = "$FULL_SIZE_PHOTOS->first($URI$URI)$URI"
+internal const val FULL_SIZE_SHOWN = "$FULL_SIZE_PHOTOS->shown($URI)$URI"
+internal const val FULL_SIZE_ROOM = "$FULL_SIZE_PHOTOS->room()I"
 
-/** The helper this patch adds to the query class. */
-internal const val FULL_SIZE_HELPER = "hushfacebookFullSize"
+/** The helper this patch adds to the photo page. */
+internal const val FULL_SIZE_HELPER = "hushfacebookDecodeRoom"
 
-private const val TEXT = "Ljava/lang/String;"
-private const val ANY = "Ljava/lang/Object;"
+/** Fresco's own round-up fraction for a decode size, 2/3, as the bits of a float. */
+private const val ROUND_UP = "0x3f2aaaab"
 
-/** The bridge method every photo query of [owner] leaves by, with the query as its answer. Null when it isn't one method. */
-internal fun photoQueryDoor(owner: ClassDef): Method? {
-    val query = owner.methods.singleOrNull {
-        !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType.startsWith("L") &&
-            it.parameterTypes.map(CharSequence::toString) == listOf(TEXT, "I")
-    }?.returnType ?: return null
-    return owner.methods.singleOrNull {
-        AccessFlags.BRIDGE.isSet(it.accessFlags) && it.returnType == query && it.implementation != null &&
-            it.parameterTypes.size == 2 && it.parameterTypes[1].toString() == ANY
-    }
+/** The photo page's loader and the spot in it where the image options are about to be built. */
+internal class PhotoPageLoad(
+    /** `(small, large, page)`, static, answering nothing. */
+    val loader: Method,
+    /** The index of the options' `new-instance`. */
+    val at: Int,
+    /** The register their builder is in there. */
+    val builder: Int,
+    /** The builder's field for the decode size. */
+    val size: FieldReference,
+)
+
+/** The loader of [page]: its one static method of two addresses and the page. */
+internal fun photoLoader(page: ClassDef): Method? = page.methods.singleOrNull {
+    AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.implementation != null &&
+        it.parameterTypes.map(CharSequence::toString) == listOf(URI, URI, page.type)
 }
 
-/** [query]'s setter of a named value, as [method] calls it when it's the one logging as SizeAwareImageUtil. */
-internal fun querySetter(method: Method, query: String): MethodReference? {
-    val code = method.implementation?.instructions?.toList() ?: return null
-    if (code.none { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == SIZE_AWARE_IMAGES }) return null
-    return code.filter { it.opcode == Opcode.INVOKE_VIRTUAL }
-        .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
-        .filter {
-            it.definingClass == query && it.returnType == "V" &&
-                it.parameterTypes.map(CharSequence::toString) == listOf(ANY, TEXT)
-        }
-        .distinctBy { it.toString() }.singleOrNull()
+/** Whether [type] is built from two whole sizes, a largest side and a round-up fraction, as a decode size is. */
+private fun isDecodeSize(type: ClassDef) = type.methods.any {
+    it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("I", "I", "F", "F")
 }
 
 /**
- * Has every photo query the viewer sends ask the extension how big a copy to ask for. A build whose
- * queries leave another way keeps Facebook's sizes, and the switch stays out of the settings.
+ * Where [page] loads its photo, [classDefOf] answering any other class of the app. The options are
+ * the one object its loader builds from a builder that holds a decode size.
  */
-internal fun askForFullSizePhotos() {
+internal fun photoPageLoad(page: ClassDef, classDefOf: (String) -> ClassDef?): PhotoPageLoad? {
+    val loader = photoLoader(page) ?: return null
+    val code = loader.implementation!!.instructions.toList()
+    return code.indices.drop(1).mapNotNull { at ->
+        val made = code[at].takeIf { it.opcode == Opcode.INVOKE_DIRECT } as? FiveRegisterInstruction ?: return@mapNotNull null
+        val init = (made as ReferenceInstruction).reference as MethodReference
+        val builder = init.parameterTypes.singleOrNull()?.toString()
+        if (init.name != "<init>" || builder == null || !builder.startsWith("L") || builder == page.type) return@mapNotNull null
+        val created = code[at - 1]
+        if (created.opcode != Opcode.NEW_INSTANCE || (created as OneRegisterInstruction).registerA != made.registerC) return@mapNotNull null
+        val size = classDefOf(builder)?.instanceFields?.filter { field ->
+            AccessFlags.PUBLIC.isSet(field.accessFlags) && !AccessFlags.FINAL.isSet(field.accessFlags) &&
+                field.type.startsWith("L") && classDefOf(field.type)?.let(::isDecodeSize) == true
+        }?.singleOrNull() ?: return@mapNotNull null
+        PhotoPageLoad(loader, at - 1, made.registerD, size)
+    }.singleOrNull()
+}
+
+/**
+ * Has the photo page ask the extension which copy to load and how big it may be decoded. A build
+ * whose page loads its photo another way keeps Facebook's copy, and the switch stays out of the
+ * settings.
+ */
+internal fun openPhotosAtFullSize() {
     try {
-        askForFullSize()
+        openAtFullSize()
     } catch (moved: PatchException) {
         mutableClassDefByOrNull(FULL_SIZE_PHOTOS)?.methods?.single { it.name == "inBuild" }?.returnEarly(false)
         patchLog.warning("${moved.message}. The patch goes on without full size photos in the viewer.")
     }
 }
 
-private fun askForFullSize() {
-    val owner = mutableClassDefByOrNull(PAGINATED_MEDIA_QUERY)
-        ?: throw PatchException("$PHOTO_PATCH: the photo viewer's query isn't in this build")
-    val found = photoQueryDoor(owner)
-        ?: throw PatchException("$PHOTO_PATCH: the photo viewer's queries don't leave by one method")
-    val query = found.returnType
-    val setters = mutableListOf<MethodReference>()
-    classDefForEachReferencing(strings = listOf(SIZE_AWARE_IMAGES)) { classDef ->
-        if (!classDef.type.startsWith(EXTENSION_CLASSES)) classDef.methods.mapNotNullTo(setters) { querySetter(it, query) }
+private fun openAtFullSize() {
+    val pages = mutableListOf<ClassDef>()
+    // Only a static field's value holds the name, which the reference index has no key for.
+    classDefForEach { if (redexOriginalName(it) == PHOTO_PAGE) pages += it }
+    val page = pages.singleOrNull()
+        ?: throw PatchException("$PHOTO_PATCH: ${pages.size} classes named $PHOTO_PAGE, expected 1")
+    val load = photoPageLoad(page) { classDefByOrNull(it) }
+        ?: throw PatchException("$PHOTO_PATCH: the photo page doesn't load its photo in one place")
+    // Two registers of its own to answer in, before anything else has used them.
+    if (load.loader.implementation!!.registerCount - load.loader.parameterTypes.size < 2) {
+        throw PatchException("$PHOTO_PATCH: the photo page's loader has no registers to spare")
     }
-    val setter = setters.distinctBy { it.toString() }.singleOrNull()
-        ?: throw PatchException("$PHOTO_PATCH: $SIZE_AWARE_IMAGES sets a photo's size ${setters.size} ways, expected 1")
 
-    val door = owner.methods.single { MethodUtil.methodSignaturesMatch(it, found) }
-    val exits = door.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }
-    val exit = exits.singleOrNull()
-        ?: throw PatchException("$PHOTO_PATCH: the photo viewer's query leaves ${exits.size} ways, expected 1")
-    val answer = (exit.value as OneRegisterInstruction).registerA
-    // An invoke names its registers in four bits.
-    if (answer > 15) throw PatchException("$PHOTO_PATCH: the photo viewer's query is in v$answer, past v15")
-    owner.methods.add(fullSizeHelper(setter))
-    door.addInstructions(exit.index, "invoke-static { v$answer }, $PAGINATED_MEDIA_QUERY->$FULL_SIZE_HELPER($query)V")
+    val owner = mutableClassDefByOrNull(page.type)!!
+    val loader = owner.methods.single { MethodUtil.methodSignaturesMatch(it, load.loader) }
+    owner.methods.add(decodeRoomHelper(page.type, load.size))
+    loader.addInstructions(
+        load.at,
+        "invoke-static { v${load.builder} }, ${page.type}->$FULL_SIZE_HELPER(${load.size.definingClass})V",
+    )
+    loader.addInstructions(
+        0,
+        """
+            invoke-static/range { p0 .. p1 }, $FULL_SIZE_FIRST
+            move-result-object v0
+            invoke-static/range { p1 .. p1 }, $FULL_SIZE_SHOWN
+            move-result-object v1
+            move-object/from16 p0, v0
+            move-object/from16 p1, v1
+        """,
+    )
 }
 
-/** The helper: the two sizes set to the extension's answer on the query it's handed, or nothing without one. */
-internal fun fullSizeHelper(setter: MethodReference) = ImmutableMethod(
-    PAGINATED_MEDIA_QUERY,
+/** The helper: the builder it's handed gets the extension's decode size, or keeps what it has at 0. */
+private fun decodeRoomHelper(page: String, size: FieldReference) = ImmutableMethod(
+    page,
     FULL_SIZE_HELPER,
-    listOf(ImmutableMethodParameter(setter.definingClass, null, null)),
+    listOf(ImmutableMethodParameter(size.definingClass, null, null)),
     "V",
     AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
     null,
     null,
-    MutableMethodImplementation(3),
+    MutableMethodImplementation(5),
 ).toMutable().apply {
     addInstructionsWithLabels(
         0,
         """
-            invoke-static { }, $FULL_SIZE_SIDE
-            move-result-object v0
-            if-eqz v0, :facebooks
-            const-string v1, "${HIGH_SIZE_PARAMS[0]}"
-            invoke-virtual { p0, v0, v1 }, $setter
-            const-string v1, "${HIGH_SIZE_PARAMS[1]}"
-            invoke-virtual { p0, v0, v1 }, $setter
+            invoke-static { }, $FULL_SIZE_ROOM
+            move-result v0
+            if-lez v0, :facebooks
+            int-to-float v1, v0
+            const v2, $ROUND_UP
+            new-instance v3, ${size.type}
+            invoke-direct { v3, v0, v0, v1, v2 }, ${size.type}-><init>(IIFF)V
+            iput-object v3, p0, $size
             :facebooks
             return-void
         """,

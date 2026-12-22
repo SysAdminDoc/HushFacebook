@@ -73,7 +73,7 @@ public final class PhotoSave {
      */
     static final String MOST = "cstp";
     static final String ASKED = "ctp";
-    private static final Pattern MOST_SIZE = Pattern.compile("mx(\\d+)x(\\d+)");
+    static final Pattern MOST_SIZE = Pattern.compile("mx(\\d+)x(\\d+)");
     private static final Pattern ASKED_SIZE = Pattern.compile("[spk](\\d+)x(\\d+)");
 
     /** Counted each time a save takes the CDN's bigger copy over the model's largest. */

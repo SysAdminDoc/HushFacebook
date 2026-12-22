@@ -1153,8 +1153,8 @@ public class PausedHooksTest {
                 ClipboardLinkForTests::readsTheClipboard));
         // Every photo the viewer opens offers Save photo, a photo post's menu gets Save photo, a GIF
         // comment's sheet gets Save GIF, a photo comment's sheet gets Save photo, and a Marketplace
-        // listing's full-screen photo keeps its address for a long press to save. A photo's query asks
-        // for the bigger copy.
+        // listing's full-screen photo keeps its address for a long press to save. A photo you open
+        // loads the CDN's own copy.
         probes.put(PatchFamily.PHOTO_DOWNLOAD, Arrays.asList(
                 () -> PhotoSave.offersSaveFor(new com.facebook.graphservice.tree.TreeJNI("Photo")
                         .holding("should_show_profile_picture_guard", false), 0),
@@ -1162,7 +1162,7 @@ public class PausedHooksTest {
                 CommentGifForTests::addsARow,
                 CommentPhotoForTests::addsARow,
                 ListingPhotoForTests::keepsTheAddress,
-                FullSizePhotosForTests::asksForMore));
+                FullSizePhotosForTests::opensAtFullSize));
         // A file downloaded from a post goes to the Downloads folder.
         probes.put(PatchFamily.FILE_DOWNLOADS, Collections.singletonList(FileDownloadsForTests::movesAFile));
         // A start from the launcher icon asks Facebook for the chosen tab.

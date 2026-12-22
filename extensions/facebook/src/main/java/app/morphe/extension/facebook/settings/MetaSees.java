@@ -73,9 +73,9 @@ final class MetaSees {
             Settings.UPLOAD_STORIES_IN_HD,
             Settings.UPLOAD_PHOTOS_IN_HD,
             Settings.ORIGINAL_CHAT_MEDIA,
-            // A value in a query changed: a bigger photo asked for, told to skip a part, a flag
-            // answered for this account.
+            // A bigger copy of a photo asked for than Facebook asks for.
             Settings.FULL_SIZE_PHOTOS,
+            // A value in a query changed: told to skip a part, a flag answered for this account.
             Settings.HIDE_STORY_PROMPTS,
             Settings.HIDE_NOTIFICATION_POST_FOOTER,
             Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS,

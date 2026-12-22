@@ -1588,7 +1588,7 @@ Save all photos	حفظ كل الصور
 Save all videos	حفظ كل الفيديوهات
 Save any photo	حفظ أي صورة
 Open photos at full size	فتح الصور بالحجم الكامل
-Asks Facebook for up to 4096 pixels when you open a photo, instead of 2048, so you can zoom in further and Save photo keeps more detail. A photo Facebook only has smaller stays as it is. Uses more data.	يطلب من فيسبوك ما يصل إلى 4096 بكسل عند فتح صورة بدلاً من 2048، فيمكنك التكبير أكثر ويحتفظ حفظ الصورة بتفاصيل أكثر. الصورة التي لا يملكها فيسبوك إلا بحجم أصغر تبقى كما هي. يستهلك بيانات أكثر.
+Opens photos at the biggest size Facebook has instead of about your screen's size, so you can zoom in further. Uses more data.	يفتح الصور بأكبر حجم متوفر لدى فيسبوك بدلاً من حجم قريب من حجم شاشتك، فيمكنك التكبير أكثر. يستهلك بيانات أكثر.
 Save any story	حفظ أي قصة
 Save button under posts	زر الحفظ تحت المنشورات
 Save canceled	الحفظ أُلغي

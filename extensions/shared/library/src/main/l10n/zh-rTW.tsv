@@ -62,7 +62,7 @@ Download failed. Try again in a moment.	下載失敗。請稍後再試。
 Download feed and Watch videos	下載動態消息與 Watch 影片
 Save any photo	儲存任何相片
 Open photos at full size	以完整尺寸開啟相片
-Asks Facebook for up to 4096 pixels when you open a photo, instead of 2048, so you can zoom in further and Save photo keeps more detail. A photo Facebook only has smaller stays as it is. Uses more data.	開啟相片時向 Facebook 要求最高 4096 像素，而不是 2048，這樣可以放得更大，儲存相片也能保留更多細節。Facebook 只有較小版本的相片會維持原樣。會使用更多數據。
+Opens photos at the biggest size Facebook has instead of about your screen's size, so you can zoom in further. Uses more data.	以 Facebook 擁有的最大尺寸開啟相片，而不是接近螢幕大小的尺寸，這樣可以放得更大。會使用更多數據。
 Shows Save photo on every photo you open, even where saving is turned off, and saves the biggest size. Off or paused, Facebook decides again.	在你開啟的每張相片上顯示「儲存相片」，即使原本不允許儲存，也能儲存最大尺寸。停用或暫停後，會恢復由 Facebook 決定。
 Download to phone	下載到手機
 Downloading	下載中

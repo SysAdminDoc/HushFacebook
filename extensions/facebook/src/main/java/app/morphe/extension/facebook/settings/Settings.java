@@ -3940,8 +3940,8 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_post_menu_photo_search", FALSE);
 
     /**
-     * Download any photo's sixth switch (#725): a photo you open is asked for at up to 4096 pixels
-     * instead of the 2048 Facebook asks for ({@link app.morphe.extension.facebook.download.FullSizePhotos}).
+     * Download any photo's sixth switch (#725): a photo you open loads the biggest copy Facebook has
+     * instead of one about as wide as the screen ({@link app.morphe.extension.facebook.download.FullSizePhotos}).
      * Off until you turn it on, since a bigger photo takes more data and memory. It works without
      * {@link #DOWNLOAD_PHOTOS}, for zooming in.
      */
