@@ -670,8 +670,8 @@ val keepProgressBarPatch = patch(
         fillHandOverAgain(returns, another)
         fillHandOverHeld(progress.base.type, held, returns, load)
         if (plugin != null && sizes != null) {
-            sizes.shrink?.let { shrink ->
-                mutableClassDefBy(plugin.type).methods.single { it.sameAs(shrink) }.fullSizeInstead(plugin.type, sizes.fullSize)
+            if (sizes.shrink != null && sizes.fullSize != null) {
+                mutableClassDefBy(plugin.type).methods.single { it.sameAs(sizes.shrink) }.fullSizeInstead(plugin.type, sizes.fullSize)
             }
             sizes.inlined.forEach { inlined ->
                 mutableClassDefBy(inlined.method.definingClass).methods.single { it.sameAs(inlined.method) }
@@ -807,8 +807,9 @@ internal fun seekBarField(passive: Method, views: String): String {
  * 588 moved the hide itself out of the look into a static `(scrubber)V` helper of the scrubber
  * (`LX/0DtI;->A0H`), so the helpers the look calls are read with it. 589 keeps those helpers on the
  * class extending the scrubber that the look casts itself to (`LX/0A4b;`, found through [classOf]),
- * with more parameters after the scrubber, and reads the label in two of them. Returns the method
- * that hides the label and the two fields. Refuses unless that's exactly one field.
+ * with more parameters after the scrubber, and reads the label in two of them. 591's hide is a
+ * helper of one of those (`LX/0D7x;->A0I`, which `A0O` calls). Returns the method that hides the
+ * label and the two fields. Refuses unless that's exactly one field.
  */
 internal fun timeLabelHide(
     scrubber: ClassDef,
@@ -816,7 +817,7 @@ internal fun timeLabelHide(
     classOf: (String) -> ClassDef? = { null },
 ): Pair<Method, Pair<String, String>> {
     val owners = setOf(scrubber.type) + listOfNotNull(scrubber.superclass)
-    val helpers = passive.implementation!!.instructions
+    fun helpersOf(method: Method) = method.implementation?.instructions?.toList().orEmpty()
         .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
         .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
         .filter { it.returnType == "V" && it.parameterTypes.firstOrNull()?.toString() == it.definingClass }
@@ -826,8 +827,7 @@ internal fun timeLabelHide(
             val params = call.parameterTypes.map(CharSequence::toString)
             owner?.methods?.singleOrNull { it.name == call.name && it.parameterTypes.map(CharSequence::toString) == params && it.returnType == "V" }
         }
-        .distinctBy { "${it.definingClass}->${it.name}" }
-    val found = (listOf(passive) + helpers).flatMap { method ->
+    fun labelReads(methods: List<Method>) = methods.flatMap { method ->
         val code = method.implementation?.instructions?.toList().orEmpty()
         code.indices.mapNotNull { index ->
             val label = (code[index] as? ReferenceInstruction)?.takeIf { it.opcode == Opcode.IGET_OBJECT }?.reference as? FieldReference
@@ -841,13 +841,17 @@ internal fun timeLabelHide(
             }
         }
     }
+    val helpers = helpersOf(passive).distinctBy { "${it.definingClass}->${it.name}" }
+    val found = labelReads(listOf(passive) + helpers)
     val fields = found.map { it.third }.distinct()
     val field = fields.singleOrNull()
         ?: refuse("${scrubber.type}->${passive.name} reads ${fields.size} view group fields off the scrubber's views, expected the one time label")
     // 589 reads the label in two helpers, one fading it in and one hiding it: the hide makes it INVISIBLE (4).
-    val hide = found.firstOrNull { (method, index, _) ->
-        method.implementation!!.instructions.drop(index).take(LABEL_HIDE_REACH).any { (it as? WideLiteralInstruction)?.wideLiteral == INVISIBLE }
-    } ?: found.first()
+    fun hides(read: Triple<Method, Int, Pair<String, String>>) = read.third == field &&
+        read.first.implementation!!.instructions.drop(read.second).take(LABEL_HIDE_REACH).any { (it as? WideLiteralInstruction)?.wideLiteral == INVISIBLE }
+    val hide = found.firstOrNull(::hides)
+        ?: labelReads(helpers.flatMap(::helpersOf).distinctBy { "${it.definingClass}->${it.name}" }).firstOrNull(::hides)
+        ?: found.first()
     return hide.first to field
 }
 
@@ -1751,7 +1755,8 @@ private fun buildsBarInfo(instruction: Instruction, type: String): Boolean {
  * [scrubberLengthChecks]) the builder is the one loading [LENGTH_CHECK_SURFACE] itself, and the
  * constructor's other two booleans are the checks' answers, which the hook then gives. Returns the
  * builder, its constructor call and the registers. Refuses unless there's one builder making one
- * such object, by the range form, right after its `new-instance`, with no jump or try block onto the
+ * such object, by the range form, right after its `new-instance` or the plain moves that fill the
+ * constructor's registers past it (591 `LX/0D7w;->A1H`), with no jump or try block onto the
  * call, unless the flag it passes is the one the length check gets, and unless the flag and the
  * length are at most v15 and the answers at most v255, as the hook's operands need.
  */
@@ -1779,14 +1784,19 @@ internal fun barInfo(base: ClassDef, lengthCheck: Method?): BarInfo {
     val call = calls.singleOrNull() ?: refuse("$where builds its bar info ${calls.size} times, expected once")
     val range = code[call] as? RegisterRangeInstruction
         ?: refuse("$where no longer builds its bar info by the range form")
-    val made = code.getOrNull(call - 1)
+    // Up to 590 the new instance comes right before the constructor. 591 fills the constructor's registers in between.
+    val filled = range.startRegister + 1 until range.startRegister + range.registerCount
+    val makes = (call - 1 downTo 0).firstOrNull {
+        code[it].opcode !in MOVES + OBJECT_MOVES || (code[it] as TwoRegisterInstruction).registerA !in filled
+    }
+    val made = makes?.let { code[it] }
     if (made == null || made.opcode != Opcode.NEW_INSTANCE || made.reference() != builder.returnType ||
         (made as OneRegisterInstruction).registerA != range.startRegister
     ) {
         refuse("$where no longer makes its bar info right before building it")
     }
     val flow = ControlFlow.of(builder)
-    if (code.indices.any { it != call - 1 && call in flow.normal[it] } || flow.exceptional[call].isNotEmpty()) {
+    if ((makes + 1..call).any { at -> code.indices.any { it != at - 1 && at in flow.normal[it] } } || flow.exceptional[call].isNotEmpty()) {
         refuse("$where has a jump or a try block onto its bar info's constructor")
     }
     // Each parameter takes one register, after the new instance.
@@ -1803,7 +1813,9 @@ internal fun barInfo(base: ClassDef, lengthCheck: Method?): BarInfo {
     // The call names this first, then the length and the flag in the order the check takes them.
     fun flagOf(ask: FiveRegisterInstruction) =
         listOf(ask.registerD, ask.registerE)[checkParameters.indexOf("Z")]
-    if (asks.isEmpty() || asks.any { flagOf(it as FiveRegisterInstruction) != has }) {
+    // The check may be handed the register the flag is moved from.
+    val moved = code.subList(makes + 1, call).lastOrNull { (it as TwoRegisterInstruction).registerA == has } as? TwoRegisterInstruction
+    if (asks.isEmpty() || asks.any { flagOf(it as FiveRegisterInstruction) !in setOf(has, moved?.registerB ?: has) }) {
         refuse("$where no longer hands its length check the bar info's first flag")
     }
     return BarInfo(builder, call, has, length)
@@ -2323,22 +2335,35 @@ private fun holderOf(owner: ClassDef, field: String, update: Method, status: See
     return StatusHolder(owner.type, field, update, store, put.registerA, old, self, receiver, handOn, constructor, initialStore, started)
 }
 
-/** The plugin's two size methods, or its full-size one and the shrinks [inlined] where it's called (589). */
-internal class BarSizes(val shrink: Method?, val fullSize: Method, val inlined: List<InlinedShrink> = emptyList())
+/**
+ * The plugin's two size methods, or its full-size one and the shrinks [inlined] where it's called
+ * (589), or neither of its own and the one shrink inlined beside the full-size run (591).
+ */
+internal class BarSizes(val shrink: Method?, val fullSize: Method?, val inlined: List<InlinedShrink> = emptyList())
 
 /**
  * A shrink inlined into a method that calls the full-size one (589 `LX/09Fg;->A06` from 49,
  * `LX/12El;->A06` from 11): where the hook goes ([at], inside the shrink's straight run, ahead of
  * its thumb), the SeekBar's and the plugin's registers there, a local the hook may borrow, and
- * where the shrink goes on to once done ([after], its closing goto's target).
+ * where the shrink goes on to once done ([after], its closing goto's target). [fullAt] is where the
+ * run making the same SeekBar full size starts, when that's inlined into [method] too (591).
  */
-internal class InlinedShrink(val method: Method, val at: Int, val seekBar: Int, val plugin: Int, val free: Int, val after: Int)
+internal class InlinedShrink(
+    val method: Method,
+    val at: Int,
+    val seekBar: Int,
+    val plugin: Int,
+    val free: Int,
+    val after: Int,
+    val fullAt: Int? = null,
+)
 
 /**
  * The plugin's static `(SeekBar, plugin)V` size methods, both setting the thumb's alpha and whether
  * the bar takes drags: the full-size one loads 255 for the alpha, the shrinking one doesn't.
  * Refuses unless there's exactly one of each, or, as on 589, the full-size one alone with the
- * shrink inlined once into each method of [callers] that calls it ([inlinedShrink]).
+ * shrink inlined once into each method of [callers] that calls it ([inlinedShrink]), or, as on 591,
+ * neither, with both inlined into one method of [callers] ([besideFullSize]).
  */
 internal fun barSizes(plugin: ClassDef, callers: () -> List<ClassDef> = { emptyList() }): BarSizes {
     val sizes = plugin.methods.filter { method ->
@@ -2356,6 +2381,11 @@ internal fun barSizes(plugin: ClassDef, callers: () -> List<ClassDef> = { emptyL
             inlinedShrink(method, plugin.type) ?: refuse("${method.definingClass}->${method.name} makes the SeekBar full size but has no one shrink inlined")
         }
         if (inlined.isNotEmpty()) return BarSizes(null, full, inlined)
+    }
+    if (fullSize.isEmpty() && shrink.isEmpty()) {
+        val inlined = callers().distinctBy { it.type }.flatMap { owner -> owner.methods.filter { it.calls(GET_THUMB) } }
+            .mapNotNull { method -> inlinedShrink(method, plugin.type)?.let { besideFullSize(it, plugin.type) } }
+        if (inlined.size == 1) return BarSizes(null, null, inlined)
     }
     if (fullSize.size != 1 || shrink.size != 1) {
         refuse(
@@ -2408,6 +2438,50 @@ internal fun inlinedShrink(method: Method, plugin: String): InlinedShrink? {
         InlinedShrink(method, at, seekBar, holder, free, after)
     }
     return found.singleOrNull()
+}
+
+/**
+ * The inlined [shrink] with the start of the full-size run beside it (591 `LX/0BTx;->A04`: the
+ * shrink from 64, the full size from 22). That run reads the same SeekBar's thumb, sets its alpha to
+ * 255, its drags and the same plugin's flag, with only constants in between, and goes on where the
+ * shrink does. Null unless there's exactly one, every register it reads holds at the shrink what it
+ * holds there, and a local is free both ways.
+ */
+internal fun besideFullSize(shrink: InlinedShrink, plugin: String): InlinedShrink? {
+    val method = shrink.method
+    val code = method.implementation!!.instructions.toList()
+    val flow = ControlFlow.of(method)
+    val landings = code.indices.flatMap { at -> flow.normal[at].filter { it != at + 1 } + flow.exceptional[at] }.toSet()
+    fun call(at: Int) = (code[at] as? ReferenceInstruction)?.reference?.toString()
+    fun registers(at: Int) = (code[at] as? FiveRegisterInstruction)?.let { listOf(it.registerC, it.registerD).take(it.registerCount) }
+    val starts = code.indices.filter { call(it) == GET_THUMB && registers(it) == listOf(shrink.seekBar) }.mapNotNull { thumb ->
+        val drawable = code.getOrNull(thumb + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction
+            ?: return@mapNotNull null
+        val steps = (thumb + 2 until code.size).filter { code[it] !is WideLiteralInstruction }.take(3)
+        if (steps.size != 3 || steps.last() - thumb > 7 || (thumb + 1..steps.last()).any { it in landings }) return@mapNotNull null
+        val (alpha, drags, flag) = steps
+        if (call(alpha) != SET_ALPHA || registers(alpha)?.first() != drawable.registerA) return@mapNotNull null
+        val values = method.writersReaching(alpha, registers(alpha)!![1]).map { (code.getOrNull(it) as? WideLiteralInstruction)?.wideLiteral }
+        if (values.isEmpty() || values.any { it != 255L }) return@mapNotNull null
+        if (call(drags) != SET_ENABLED || registers(drags)?.first() != shrink.seekBar) return@mapNotNull null
+        val store = code[flag].takeIf { it.opcode == Opcode.IPUT_BOOLEAN } as? TwoRegisterInstruction ?: return@mapNotNull null
+        if (store.registerB != shrink.plugin || ((store as ReferenceInstruction).reference as FieldReference).definingClass != plugin) {
+            return@mapNotNull null
+        }
+        val next = flow.normal[flag].single().let {
+            if (code[it].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)) flow.normal[it].single() else it
+        }
+        if (next != shrink.after) return@mapNotNull null
+        var start = thumb
+        while (start > 0 && start !in landings && code[start - 1].opcode.canContinue() && code[start - 1] !is OffsetInstruction) start--
+        start
+    }
+    val start = starts.singleOrNull() ?: return null
+    val reads = RegisterLiveness.of(method).liveInto(start)
+    if (reads.any { method.writersReaching(start, it).toSet() != method.writersReaching(shrink.at, it).toSet() }) return null
+    val live = method.liveAcrossInjection(shrink.at, listOf(start))
+    val free = (0 until minOf(method.localRegisterCount(), 16)).firstOrNull { it !in live } ?: return null
+    return InlinedShrink(method, shrink.at, shrink.seekBar, shrink.plugin, free, shrink.after, start)
 }
 
 /**
@@ -3923,7 +3997,8 @@ internal fun reelKeyHelper(read: ReelVideoRead, bar: ReelBarReturn): MutableMeth
 /**
  * The first Search reel can lose its scrubber when the window unmounts it and the viewer no
  * longer has a player to rebuild it from. Change only the local flag before the scrubber
- * constructor. The next constant overwrites the scratch register.
+ * constructor. Through 589 the account sits past the call's reach and goes through the register the
+ * next constant overwrites. 591 tests the flag straight after reading it, and keeps the account low.
  */
 private fun restoreScrubberHost(scrubber: String) {
     fun missing() = patchLog.warning("$PATCH: no unique PiP check around the Reels scrubber. Leaving its parent unchanged")
@@ -3941,30 +4016,30 @@ private fun restoreScrubberHost(scrubber: String) {
     val code = parent.implementation!!.instructions.toList()
     val at = code.indices.singleOrNull { i ->
         code[i].opcode == Opcode.SGET_BOOLEAN && code[i].reference() in flags &&
-            code.getOrNull(i + 1)?.opcode == Opcode.CONST_HIGH16 && code.getOrNull(i + 2)?.opcode == Opcode.IF_NEZ
+            code.drop(i + 1).take(2).map { it.opcode }.let { it.firstOrNull() == Opcode.IF_NEZ || it == listOf(Opcode.CONST_HIGH16, Opcode.IF_NEZ) }
     } ?: return missing()
     val flag = (code[at] as OneRegisterInstruction).registerA
-    val scratch = (code[at + 1] as OneRegisterInstruction).registerA
-    if (flag > 15 || scratch > 15 || flag == scratch || (code[at + 2] as OneRegisterInstruction).registerA != flag) return missing()
-    val end = branchTarget(code, at + 2) ?: return missing()
-    if ((at + 3 until end).none { code[it].reference()?.startsWith("$scrubber-><init>(") == true }) return missing()
+    val scratch = if (code[at + 1].opcode == Opcode.CONST_HIGH16) (code[at + 1] as OneRegisterInstruction).registerA else null
+    val test = if (scratch == null) at + 1 else at + 2
+    if (flag > 15 || (scratch != null && scratch > 15) || flag == scratch ||
+        (code[test] as OneRegisterInstruction).registerA != flag) return missing()
+    val end = branchTarget(code, test) ?: return missing()
+    if ((test + 1 until end).none { code[it].reference()?.startsWith("$scrubber-><init>(") == true }) return missing()
     val account = (0 until at - 1).mapNotNull { i ->
-        if (code[i].opcode != Opcode.IGET_OBJECT || code[i + 1].opcode != Opcode.MOVE_OBJECT_FROM16) return@mapNotNull null
+        if (code[i].opcode != Opcode.IGET_OBJECT) return@mapNotNull null
         val field = (code[i] as ReferenceInstruction).reference as FieldReference
         if (field.definingClass != parent.definingClass || field.type != "Lcom/facebook/auth/usersession/FbUserSession;") return@mapNotNull null
+        val read = (code[i] as TwoRegisterInstruction).registerA
+        if (scratch == null) return@mapNotNull read.takeIf { it <= 15 && it != flag && parent.writersReaching(at, it).singleOrNull() == i }
+        if (code[i + 1].opcode != Opcode.MOVE_OBJECT_FROM16) return@mapNotNull null
         val copy = code[i + 1] as TwoRegisterInstruction
-        copy.registerA.takeIf {
-            copy.registerB == (code[i] as TwoRegisterInstruction).registerA && parent.writersReaching(at, it).singleOrNull() == i + 1
-        }
+        copy.registerA.takeIf { copy.registerB == read && parent.writersReaching(at, it).singleOrNull() == i + 1 }
     }.singleOrNull() ?: return missing()
-    mutableClassDefBy(parent.definingClass).methods.single { it.sameAs(parent) }.addInstructions(
-        at + 1,
-        """
-            move-object/from16 v$scratch, v$account
-            invoke-static { v$flag, v$scratch }, $PROGRESS_BAR->suppressForWindow(ZLjava/lang/Object;)Z
-            move-result v$flag
-        """,
-    )
+    val hook = mutableListOf<String>()
+    if (scratch != null) hook += "move-object/from16 v$scratch, v$account"
+    hook += "invoke-static { v$flag, v${scratch ?: account} }, $PROGRESS_BAR->suppressForWindow(ZLjava/lang/Object;)Z"
+    hook += "move-result v$flag"
+    mutableClassDefBy(parent.definingClass).methods.single { it.sameAs(parent) }.addInstructions(at + 1, hook.joinToString("\n"))
 }
 
 private const val CACHED_UPLOAD_ID = "$BASE_MODEL_WITH_TREE->getCachedString(I)Ljava/lang/String;"
@@ -4628,9 +4703,24 @@ internal fun MutableMethod.fullSizeInstead(plugin: String, fullSize: Method) {
 /**
  * The same for a shrink [inlined] into its caller (589): while the bar is kept, the SeekBar is made
  * full size and the caller goes on where the shrink would have, past it. The hook goes where nothing
- * jumps, and the local it borrows is dead on both ways out.
+ * jumps, and the local it borrows is dead on both ways out. With the full size inlined beside it
+ * (591) there's no method to call, so the caller goes to that run instead, which ends where the
+ * shrink does.
  */
-internal fun MutableMethod.fullSizeInstead(inlined: InlinedShrink, plugin: String, fullSize: Method) {
+internal fun MutableMethod.fullSizeInstead(inlined: InlinedShrink, plugin: String, fullSize: Method?) {
+    if (inlined.fullAt != null) {
+        addInstructions(
+            inlined.at,
+            """
+                invoke-static { }, $KEEPS_REEL_BAR
+                move-result v${inlined.free}
+                if-nez v${inlined.free}, :full
+            """,
+            ExternalLabel("full", getInstruction(inlined.fullAt)),
+        )
+        return
+    }
+    if (fullSize == null) refuse("${inlined.method.definingClass}->${inlined.method.name} shrinks the SeekBar with nothing making it full size")
     addInstructions(
         inlined.at,
         """
