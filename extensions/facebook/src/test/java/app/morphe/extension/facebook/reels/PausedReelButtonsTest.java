@@ -107,6 +107,24 @@ public class PausedReelButtonsTest {
         assertSame("paused, the corner dropped its speaker", speaker, ReelDeclutter.soundButton(speaker));
     }
 
+    @Test
+    public void aCircleAlreadyPaintedGoesClearOnlyWithTheSwitchOn() {
+        GradientDrawable circle = new GradientDrawable();
+        circle.setColor(GRAY);
+        PausedReelButtons.circlePainted(circle);
+        assertEquals("the circle changed with the switch off", GRAY, circle.getColor().getDefaultColor());
+        Settings.HIDE_VIDEO_BUTTON_CIRCLES.save(true);
+        PausedReelButtons.circlePainted(circle);
+        assertEquals("the circle kept its gray", 0, circle.getColor().getDefaultColor());
+        assertTrue(hookLine(), hookLine().contains(PausedReelButtons.CIRCLE_CLEARED + " 1"));
+        PausedReelButtons.circlePainted(null);
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        circle.setColor(GRAY);
+        PausedReelButtons.circlePainted(circle);
+        assertEquals("paused, the circle went clear", GRAY, circle.getColor().getDefaultColor());
+    }
+
     /** The sound toggle's styles as 589 lists them (its enum keeps these names in its static initializer). */
     private enum ToggleStyle { ACTION_CHIP, ACTION_CHIP_DARK, ICON_BUTTON, ICON_BUTTON_OUTLINE, PLAIN_ICON, CONTAINED_SECONDARY }
 

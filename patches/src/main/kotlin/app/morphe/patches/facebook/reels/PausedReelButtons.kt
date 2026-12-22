@@ -13,6 +13,7 @@ import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.methodsHolding
+import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.search.branchTarget
@@ -48,6 +49,9 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  *   589 inline in the render (LX/06d7;->A18). Either way the setColor that a setShape follows within a
  *   few instructions is swapped for the extension's circleColor with the same registers, which sets
  *   Facebook's color or clear. 588's builder has two other callers, which draw the same circle.
+ *   591 is back to a static the render calls (LX/09nG;->A00), and it hands the drawable to a shared
+ *   static that looks the gray up and sets it (LX/04pP;->A16). The color never passes through the
+ *   builder there, so the hook goes right after that call and paints the circle over.
  * - The controls build the speaker only when a static check says so (see ReelSoundButton.kt), and the
  *   corner under the side column builds it otherwise. [hideReelSoundButton] hands that check to the
  *   extension's controlsSpeaker before Hide the speaker sees it, and fills the stub that tells the
@@ -65,6 +69,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val PAUSED_REEL_BUTTONS = "$EXTENSION_PACKAGE/reels/PausedReelButtons;"
 internal const val VIDEO_BUTTON_CIRCLE = "$PAUSED_REEL_BUTTONS->circleColor(Landroid/graphics/drawable/GradientDrawable;I)V"
+internal const val VIDEO_BUTTON_CIRCLE_PAINTED = "$PAUSED_REEL_BUTTONS->circlePainted(Landroid/graphics/drawable/GradientDrawable;)V"
 internal const val VIDEO_SKIP_BUTTONS = "$PAUSED_REEL_BUTTONS->showsSkipButtons(I)Z"
 internal const val VIDEO_CONTROLS_SPEAKER = "$PAUSED_REEL_BUTTONS->controlsSpeaker(I)Z"
 internal const val CONTROLS_SPEAKER_STUB = "controlsSpeakerHooked"
@@ -134,6 +139,38 @@ internal fun circleColorCalls(method: Method): List<Int> {
     }
 }
 
+private fun firstRegister(call: Instruction): Int =
+    if (call is RegisterRangeInstruction) call.startRegister else (call as FiveRegisterInstruction).registerC
+
+/**
+ * The calls in [method] that leave a circle's color to a shared static, each with the circle's
+ * register: the static takes the GradientDrawable first and calls setColor(int) on it, and a
+ * setShape(int) on the same drawable follows the call within [SHAPE_WITHIN]. [resolve] finds the static.
+ */
+internal fun circlesColoredElsewhere(method: Method, resolve: (MethodReference) -> Method?): List<Pair<Int, Int>> {
+    val code = method.implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.mapNotNull { at ->
+        val call = code[at]
+        if (call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapNotNull null
+        val reference = (call as ReferenceInstruction).reference as MethodReference
+        if (reference.returnType != "V" || reference.parameterTypes.firstOrNull()?.toString() != GRADIENT_DRAWABLE) return@mapNotNull null
+        val circle = firstRegister(call)
+        val shaped = (at + 1..minOf(at + SHAPE_WITHIN, code.size - 1)).any { callsGradient(code[it], "setShape") && firstRegister(code[it]) == circle }
+        if (!shaped) return@mapNotNull null
+        val setter = resolve(reference) ?: return@mapNotNull null
+        val own = parameterRegisters(setter).keys.minOrNull() ?: return@mapNotNull null
+        (at to circle).takeIf {
+            setter.implementation!!.instructions.any { callsGradient(it, "setColor") && firstRegister(it) == own }
+        }
+    }
+}
+
+private fun circlesColoredElsewhere(method: Method) = circlesColoredElsewhere(method) { call ->
+    classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) }
+}
+
+private fun drawsCircle(method: Method) = circleColorCalls(method).isNotEmpty() || circlesColoredElsewhere(method).isNotEmpty()
+
 /** The classes of the video controls: those loading [SPEAKER_CONTROLS] with a method that builds a skip. */
 private fun videoControls(): List<ClassDef> =
     classDefByStrings(SPEAKER_CONTROLS, StringComparisonType.EQUALS)
@@ -163,11 +200,11 @@ internal fun hideSkipButtons() {
 
 /**
  * The methods drawing the controls' gray circle: the controls' own (589 builds it inline) and the
- * statics answering a GradientDrawable they call (588's builder), each with the setColor calls to swap.
+ * statics answering a GradientDrawable they call (588's and 591's builder).
  */
 internal fun buttonCircles(): List<Pair<String, Method>> {
     val controls = videoControls()
-    val own = controls.flatMap { owner -> owner.methods.filter { circleColorCalls(it).isNotEmpty() }.map { owner.type to it } }
+    val own = controls.flatMap { owner -> owner.methods.filter(::drawsCircle).map { owner.type to it } }
     val called = controls.flatMap { it.methods }.flatMap { method ->
         method.implementation?.instructions?.toList().orEmpty().mapNotNull { call ->
             if (call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapNotNull null
@@ -175,18 +212,24 @@ internal fun buttonCircles(): List<Pair<String, Method>> {
         }
     }.distinctBy { it.toString() }.flatMap { call ->
         classDefByOrNull(call.definingClass)?.takeIf { !it.type.startsWith(EXTENSION_PACKAGE) }?.methods
-            ?.filter { isCalledBy(it, call) && circleColorCalls(it).isNotEmpty() }?.map { call.definingClass to it }.orEmpty()
+            ?.filter { isCalledBy(it, call) && drawsCircle(it) }?.map { call.definingClass to it }.orEmpty()
     }
     return (own + called).distinctBy { (type, method) -> type + "->" + method.name + method.parameterTypes.joinToString("") }
 }
 
-/** Swaps each circle's setColor for the extension's. Refuses when the controls draw no circle. */
+/**
+ * Swaps each circle's setColor for the extension's, or hands the extension the circle right after the
+ * shared static that colors it. Refuses when the controls draw no circle.
+ */
 internal fun hideButtonCircles() {
     val found = buttonCircles()
     if (found.isEmpty()) throw PatchException("$PATCH: the video controls draw no circle behind their buttons")
     for ((owner, holder) in found) {
         val method = mutableClassDefBy(owner).methods.single {
             it.name == holder.name && it.parameterTypes.map(CharSequence::toString) == holder.parameterTypes.map(CharSequence::toString)
+        }
+        for ((at, circle) in circlesColoredElsewhere(method).asReversed()) {
+            method.addInstructions(at + 1, "invoke-static/range { v$circle .. v$circle }, $VIDEO_BUTTON_CIRCLE_PAINTED")
         }
         val code = method.implementation!!.instructions.toList()
         for (at in circleColorCalls(method)) {

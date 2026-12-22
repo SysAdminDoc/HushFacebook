@@ -19,7 +19,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <ul>
  *   <li>{@link #circleColor} is called in place of the circle's {@code setColor}, in the controls'
  *       render (589) or the builder it calls (588), and paints it clear while the switch is on. The
- *       button keeps its size and place, so only the gray goes.</li>
+ *       button keeps its size and place, so only the gray goes. {@link #circlePainted} does the same
+ *       right after 591's shared color helper has painted the circle.</li>
  *   <li>{@link #speakerStyle} is handed the style the controls build the speaker with. A server flag
  *       can give it a dark chip with its own gray circle, and while the switch is on that becomes the
  *       bare icon the flag's other side gives, on the circle cleared above.</li>
@@ -77,18 +78,29 @@ public final class PausedReelButtons {
      * the circle gets Facebook's color.
      */
     public static void circleColor(GradientDrawable circle, int color) {
-        int painted = color;
+        circle.setColor(clearsCircles() ? Color.TRANSPARENT : color);
+    }
+
+    /**
+     * Injection point, right after a shared helper has set the gray circle's color: paints it clear
+     * while Hide the circles behind video buttons is on. Never throws: off, before the settings are
+     * ready or on a failure the circle keeps the color it was given.
+     */
+    public static void circlePainted(GradientDrawable circle) {
+        if (circle != null && clearsCircles()) circle.setColor(Color.TRANSPARENT);
+    }
+
+    private static boolean clearsCircles() {
         try {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
             HookStatus.bound(FamilyNames.REEL_DECLUTTER, CIRCLE_HOOK);
-            if (Utils.settingsReady() && Settings.HIDE_VIDEO_BUTTON_CIRCLES.get()) {
-                painted = Color.TRANSPARENT;
-                HookStatus.counted(FamilyNames.REEL_DECLUTTER, CIRCLE_CLEARED);
-            }
+            if (!Utils.settingsReady() || !Settings.HIDE_VIDEO_BUTTON_CIRCLES.get()) return false;
+            HookStatus.counted(FamilyNames.REEL_DECLUTTER, CIRCLE_CLEARED);
+            return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, CIRCLE_HOOK, failure);
+            return false;
         }
-        circle.setColor(painted);
     }
 
     /**
