@@ -76,7 +76,8 @@ internal fun speakerListener(state: FeedSoundState): SpeakerListener {
     val add = adds.singleOrNull()
         ?: throw PatchException("${state.owner} has ${adds.size} methods adding a listener to a set, expected one")
     val listener = add.parameterTypes.single().toString()
-    val reason = state.change.parameterTypes[0].toString()
+    // The session setter takes the reason first on every build. 591's reasoned one takes the state first.
+    val reason = state.session.parameterTypes[0].toString()
     val listenerClass = classDefByOrNull(listener) ?: throw PatchException("No sound listener type $listener")
     val callbacks = listenerClass.methods.filter {
         it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(reason)

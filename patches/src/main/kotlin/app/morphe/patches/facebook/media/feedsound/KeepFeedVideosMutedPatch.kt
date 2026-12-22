@@ -18,6 +18,7 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
+import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -133,8 +134,10 @@ val keepFeedVideosMutedPatch = patch(
 /**
  * Facebook's feed sound state [owner], whose sound flag is [field]. Its [session] setter takes the
  * flag a new session works out in [sessionFlag]. Its [change] setter takes a reason in [reason]
- * and a flag in [changeFlag], and its first instruction reads the flag the state holds into
- * [current], which the second compares with [changeFlag].
+ * and a flag in [changeFlag], and reads the flag the state holds into [current], which the next
+ * instruction compares with [changeFlag]. Its registers from [reason] - 1 on are the state, the
+ * reason, a String and the flag, whether it's one of the state's own methods or, from 591, the
+ * static the reasoned setter hands all of them to.
  */
 internal class FeedSoundState(
     val owner: String,
@@ -160,10 +163,52 @@ internal fun startsSession(method: Method) = method.name == NEW_SESSION && metho
 private fun stores(instruction: Instruction, field: FieldReference) =
     instruction.opcode == Opcode.IPUT_BOOLEAN && (instruction as ReferenceInstruction).reference == field
 
+/** The static of [owner] with a body that [instruction] calls, or null for anything else. */
+private fun ownStatic(owner: ClassDef, instruction: Instruction): Method? {
+    if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return null
+    val called = (instruction as ReferenceInstruction).reference as MethodReference
+    if (called.definingClass != owner.type) return null
+    return owner.methods.singleOrNull { same(it, called) && it.implementation != null }
+}
+
+/**
+ * The static of [owner] that [setter] hands itself, its reason, its String and its flag to, in that
+ * order and as the static's first four. 591's reasoned setter (`LX/02Og;->LyR`) only counts an
+ * unmute and leaves the rest to one, which Facebook's own toggles call as well. Null when there's
+ * none, or more than one.
+ */
+private fun handedSetter(owner: ClassDef, setter: Method): Method? {
+    val self = setter.localRegisterCount()
+    val takes = listOf(owner.type) + setter.parameterTypes.map(CharSequence::toString)
+    return setter.implementation!!.instructions.mapNotNull { instruction ->
+        ownStatic(owner, instruction)?.takeIf { static ->
+            static.returnType == "V" && static.parameterTypes.map(CharSequence::toString).take(takes.size) == takes &&
+                instruction.namedRegisters().take(takes.size) == (self until self + takes.size).toList()
+        }
+    }.singleOrNull()
+}
+
+/**
+ * Whether [method] stores the value in register [flag], or any value when that's null, in [field]:
+ * itself, or by handing it to a static of [owner] that does, as 591's setters do.
+ */
+private fun storesFlag(owner: ClassDef, method: Method, field: FieldReference, flag: Int?): Boolean =
+    method.implementation!!.instructions.any { instruction ->
+        if (stores(instruction, field)) return@any flag == null || (instruction as TwoRegisterInstruction).registerA == flag
+        val static = ownStatic(owner, instruction) ?: return@any false
+        val first = static.localRegisterCount()
+        instruction.namedRegisters().withIndex().any { (place, register) ->
+            (flag == null || register == flag) && static.implementation!!.instructions.any {
+                stores(it, field) && (it as TwoRegisterInstruction).registerA == first + place
+            }
+        }
+    }
+
 /**
  * The sound state in [owner]: [NEW_SESSION] hands its flag to one setter of its own taking a
  * reason and a flag, and that reason's type also goes, with a String and a flag, to one other
- * setter. Both store the flag the reasoned setter reads first. Throws for any other shape.
+ * setter. That one compares the flag the state holds with the one it's asked for, itself or in the
+ * static it hands them to ([handedSetter]), and both store it. Throws for any other shape.
  */
 internal fun feedSoundState(owner: ClassDef): FeedSoundState {
     val type = owner.type
@@ -179,8 +224,9 @@ internal fun feedSoundState(owner: ClassDef): FeedSoundState {
         it.returnType == "V" && it.implementation != null &&
             it.parameterTypes.map(CharSequence::toString) == listOf(reasonType, "Ljava/lang/String;", "Z")
     }
-    val change = changes.singleOrNull()
+    val setter = changes.singleOrNull()
         ?: throw PatchException("$PATCH: $type has ${changes.size} sound setters taking a reason")
+    val change = handedSetter(owner, setter) ?: setter
     val where = "$type->${change.name}"
 
     // The reasoned setter reads the flag it holds and compares it with the one it's asked for, first.
@@ -209,10 +255,10 @@ internal fun feedSoundState(owner: ClassDef): FeedSoundState {
     ) {
         throw PatchException("$PATCH: $where doesn't compare its sound flag with the one it's asked for")
     }
-    if (code.none { stores(it, field) && (it as TwoRegisterInstruction).registerA == changeFlag }) {
+    if (!storesFlag(owner, change, field, changeFlag)) {
         throw PatchException("$PATCH: $where doesn't store the flag it's asked for")
     }
-    if (session.implementation!!.instructions.none { stores(it, field) }) {
+    if (!storesFlag(owner, session, field, null)) {
         throw PatchException("$PATCH: $type->${session.name} doesn't store the sound flag")
     }
 
