@@ -109,7 +109,7 @@ public final class TabBarScrollAway {
     private static volatile boolean offTheFeed;
 
     /** The main screen, for the tab it shows. */
-    private static volatile WeakReference<Activity> mainScreen = new WeakReference<>(null);
+    static volatile WeakReference<Activity> mainScreen = new WeakReference<>(null);
 
     /**
      * Whether the bar was kept, and whether it was see-through, as Facebook's check first ran in
@@ -823,7 +823,7 @@ public final class TabBarScrollAway {
      * row grown to it ran the reel mostly outside the window and Facebook let its video go (#495).
      * It also kept the window's row as the one seen, so the next start's rows came out short.
      */
-    private static boolean inWindow() {
+    static boolean inWindow() {
         Activity screen = mainScreen.get();
         return screen != null && screen.isInPictureInPictureMode();
     }

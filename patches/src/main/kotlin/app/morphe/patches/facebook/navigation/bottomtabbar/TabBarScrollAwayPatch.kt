@@ -169,6 +169,13 @@ internal val tabBarScrollAwayPatch = patch {
         hookReelRow { why ->
             patchLog.warning("$PATCH: $why, so a reel under a top tab bar ends short of the screen's bottom")
         }
+        try {
+            hookBarAfterWindow(
+                classDefByStrings(BAR_HEIGHT, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) },
+            )
+        } catch (exception: PatchException) {
+            patchLog.warning("$PATCH: ${exception.message}, so the tab bar can sit low after the picture-in-picture window")
+        }
         for ((trace, call) in listOf(DEACTIVATE_SCROLL_AWAY to TOP_BARS_LET_GO, REACTIVATE_SCROLL_AWAY to TOP_BARS_TAKEN_BACK)) {
             val switch = scrollAwaySwitch(
                 classDefByStrings(trace, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) },

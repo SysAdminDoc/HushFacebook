@@ -1156,6 +1156,106 @@ public class WindowNextReelTest {
         assertFalse("the reel before the window's came up on top", passed[0]);
     }
 
+    /**
+     * The window closing over a viewer whose pages were built at the window's height: the reel before on
+     * the first page, the window's reel on the second, and the list come down over both.
+     */
+    private void closesOverTwoReels(boolean videoBack) {
+        View video = videos.get(first);
+        pages.get(0).removeView(video);
+        pages.get(1).addView(video);
+        homes.put(video, pages.get(1));
+        player("before", 0);
+        viewerOpensAround(first);
+        pager.pagesOf(page / 5);
+        pager.scrollBy(0, page * 6 / 10);
+        pager.scrolls.clear();
+        frame();
+        assertEquals("the viewer moved in the window", List.of(), pager.scrolls);
+        screen.inWindow = false;
+        PictureInPicture.shownAgain((View) pager.getParent(), View.VISIBLE);
+        if (videoBack) facebook.close(screen);
+        ((View) pager.getParent()).setVisibility(View.VISIBLE);
+        // The frame that asks for lays the screen out at the test display's size, so it's put back.
+        idle(50);
+        layOut();
+        frame();
+        assertEquals("the viewer moved before its pages filled the screen", List.of(), pager.scrolls);
+    }
+
+    private void frame() {
+        pager.getViewTreeObserver().dispatchOnGlobalLayout();
+    }
+
+    /**
+     * #750, S22 590 2026-12-21: two reels had come up at 436 high in the window. Back in the app the
+     * pages got the screen's height where they stood, at -872 and 1369 in a list of 2241, and the reel
+     * before stayed over the window's reel until a swipe. The viewer goes to the window's reel once.
+     */
+    @Test
+    public void theViewerIsLinedUpOnTheWindowsReelOnceItsPageFillsTheScreen() {
+        closesOverTwoReels(true);
+        pager.pagesOf(page);
+        assertEquals(page - page * 6 / 10, pages.get(1).getTop());
+        frame();
+        assertEquals("the window's reel isn't at the top", 0, pages.get(1).getTop());
+        assertEquals(List.of(page - page * 6 / 10), pager.scrolls);
+        assertTrue(statusLine(), counted(WindowNextReel.LINED_UP));
+
+        // From then on the viewer is the user's.
+        pager.scrollBy(0, page / 3);
+        frame();
+        idle(WindowNextReel.LINE_UP_MS);
+        frame();
+        assertEquals("the viewer was pulled back from a swipe", 2, pager.scrolls.size());
+    }
+
+    @Test
+    public void withTheWindowsReelOnNoPageTheLowestOneOnTheScreenIsItsReel() {
+        closesOverTwoReels(false);
+        pager.pagesOf(page);
+        frame();
+        assertEquals("a page was picked before the reel had time to show", List.of(), pager.scrolls);
+        idle(WindowNextReel.GUESS_MS);
+        assertEquals("the window's reel isn't at the top", 0, pages.get(1).getTop());
+        assertEquals(1, pager.scrolls.size());
+    }
+
+    @Test
+    public void aSwipeToAnotherReelIsLeftWhereItWent() {
+        closesOverTwoReels(true);
+        pager.pagesOf(page);
+        pager.scrollBy(0, 2 * page - pager.offset());
+        pager.scrolls.clear();
+        assertEquals(0, pages.get(2).getTop());
+        frame();
+        idle(WindowNextReel.LINE_UP_MS);
+        assertEquals("the viewer left the reel swiped to", List.of(), pager.scrolls);
+    }
+
+    @Test
+    public void withTheSwitchOffTheViewerIsLeftAsFacebookHasIt() {
+        closesOverTwoReels(true);
+        Settings.NEXT_REEL_IN_WINDOW.save(false);
+        pager.pagesOf(page);
+        frame();
+        idle(WindowNextReel.LINE_UP_MS);
+        assertEquals("the viewer moved with the switch off", List.of(), pager.scrolls);
+    }
+
+    /** The window's viewer closes and opens again around each next reel, with the screen still in the window. */
+    @Test
+    public void theViewerIsntLinedUpWhileTheWindowIsOpen() {
+        PictureInPicture.hiding((View) pager.getParent());
+        PictureInPicture.shownAgain((View) pager.getParent(), View.VISIBLE);
+        ((View) pager.getParent()).setVisibility(View.VISIBLE);
+        pager.scrollBy(0, page / 3);
+        pager.scrolls.clear();
+        frame();
+        idle(WindowNextReel.LINE_UP_MS);
+        assertEquals("the viewer moved in the window", List.of(), pager.scrolls);
+    }
+
     @Test
     public void aReelTheWindowWontTakeMovesTheViewerBack() {
         facebook.arms = false;
@@ -1258,6 +1358,59 @@ public class WindowNextReelTest {
         idle(0);
         screen.inWindow = false;
         idle(WindowNextReel.REPLAY_MS);
+        assertTrue(facebook.calls.toString(), facebook.calls.isEmpty());
+    }
+
+    @Test
+    public void aReelThatEndedAsTheWindowOpenedMovesOn() {
+        // Home as a reel ended: its end came before the window was open, and the window stayed black (S22, 590, #750).
+        screen.inWindow = false;
+        PictureInPicture.playerEnded(first);
+        idle(WindowNextReel.REPLAY_MS);
+        assertTrue("a reel ending full screen moved the viewer", pager.scrolls.isEmpty());
+        screen.inWindow = true;
+        idle(WindowNextReel.REPLAY_MS);
+        assertEquals("the viewer behind the window wasn't moved on", List.of(page), pager.scrolls);
+        assertTrue(statusLine(), counted(WindowNextReel.ENDED_EARLY));
+        NextReel.bound(player("next", 1), REELS, null);
+        idle(0);
+        assertEquals(List.of("arm next", "hand next", "close", "open", "play next"), facebook.calls);
+    }
+
+    @Test
+    public void offAReelThatEndedAsTheWindowOpenedPlaysAgain() {
+        Settings.NEXT_REEL_IN_WINDOW.save(false);
+        screen.inWindow = false;
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        screen.inWindow = true;
+        idle(WindowNextReel.REPLAY_MS);
+        idle(WindowNextReel.REPLAY_MS);
+        assertEquals(List.of("replay first"), facebook.calls);
+        assertTrue("the switch off moved the viewer", pager.scrolls.isEmpty());
+    }
+
+    @Test
+    public void aReelPlayingAgainAfterItsEndOpensTheWindowAsItIs() {
+        screen.inWindow = false;
+        PictureInPicture.playerEnded(first);
+        facebook.playing.add(first);
+        idle(WindowNextReel.REPLAY_MS);
+        facebook.playing.clear();
+        screen.inWindow = true;
+        idle(WindowNextReel.EARLY_LOOKS * WindowNextReel.REPLAY_MS);
+        assertTrue("a reel that played on moved the viewer", pager.scrolls.isEmpty());
+        assertTrue(facebook.calls.toString(), facebook.calls.isEmpty());
+    }
+
+    @Test
+    public void aReelThatStoodAtItsEndLongBeforeTheWindowIsLeft() {
+        screen.inWindow = false;
+        PictureInPicture.playerEnded(first);
+        idle((WindowNextReel.EARLY_LOOKS + 1) * WindowNextReel.REPLAY_MS);
+        screen.inWindow = true;
+        idle(WindowNextReel.EARLY_LOOKS * WindowNextReel.REPLAY_MS);
+        assertTrue(pager.scrolls.toString(), pager.scrolls.isEmpty());
         assertTrue(facebook.calls.toString(), facebook.calls.isEmpty());
     }
 
