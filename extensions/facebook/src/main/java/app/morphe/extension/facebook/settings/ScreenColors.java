@@ -886,6 +886,7 @@ final class ScreenColors {
         field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         field.setMinHeight(dp(field, 48));
         field.setHighlightColor(half(accent));
+        L10n.setBoxSide(field);
         // Android 9 can't swap the cursor or handles, so they keep the framework's colour there.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
         Drawable cursor = field.getTextCursorDrawable();

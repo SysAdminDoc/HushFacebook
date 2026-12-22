@@ -26,6 +26,7 @@ import android.text.TextDirectionHeuristics;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.Switch;
@@ -275,6 +276,48 @@ public class RowChevronTest {
             assertEquals("the buttons with " + words, message.getLayoutDirection(), buttons.getLayoutDirection());
             dialog.dismiss();
         }
+    }
+
+    /** An empty box's cursor waits where its hint starts, and what is typed stays on that side. */
+    @Test
+    public void aTextBoxStartsWhereItsPageDoes() {
+        for (boolean rightToLeft : new boolean[]{true, false}) {
+            BaseSettings.SETTINGS_LANGUAGE.save(rightToLeft ? "ar" : "en");
+            SettingsDialog screen = show();
+            HushfacebookPreferenceFragment page = (HushfacebookPreferenceFragment) screen.getChildFragmentManager()
+                    .findFragmentById(SettingsDialog.CONTAINER_ID);
+            EditText typed = new EditText(controller.get());
+            typed.setId(android.R.id.edit);
+            AlertDialog dialog = page.show(new AlertDialog.Builder(controller.get()).setView(typed)
+                    .setPositiveButton(L10n.t("Got it"), null));
+            ShadowLooper.idleMainLooper();
+            for (EditText box : new EditText[]{boxIn(screen.getView()), typed}) {
+                for (String words : new String[]{"", "Marketplace"}) {
+                    box.setText(words);
+                    box.measure(View.MeasureSpec.makeMeasureSpec(dp(300), View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(dp(48), View.MeasureSpec.EXACTLY));
+                    box.layout(0, 0, dp(300), dp(48));
+                    float start = box.getLayout().getPrimaryHorizontal(0);
+                    float end = box.getLayout().getPrimaryHorizontal(words.length());
+                    int room = box.getWidth() - box.getTotalPaddingLeft() - box.getTotalPaddingRight();
+                    assertEquals("\"" + words + "\" at " + start + " to " + end + " of " + room, rightToLeft,
+                            (start + end) / 2 > room / 2f);
+                }
+            }
+            dialog.dismiss();
+            screen.dismiss();
+            ShadowLooper.idleMainLooper();
+        }
+    }
+
+    private static EditText boxIn(View root) {
+        if (root instanceof EditText) return (EditText) root;
+        if (!(root instanceof ViewGroup)) return null;
+        for (int index = 0; index < ((ViewGroup) root).getChildCount(); index++) {
+            EditText box = boxIn(((ViewGroup) root).getChildAt(index));
+            if (box != null) return box;
+        }
+        return null;
     }
 
     @Test

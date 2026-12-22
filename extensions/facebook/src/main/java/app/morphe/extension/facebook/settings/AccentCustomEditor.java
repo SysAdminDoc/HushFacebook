@@ -74,6 +74,7 @@ final class AccentCustomEditor {
             code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             HushfacebookPreferenceFragment.keepEditorInDialog(code, false);
             code.setHint("#2ECC71");
+            L10n.setBoxSide(code);
             code.setTextColor(colors.title);
             code.setHintTextColor(colors.summary);
             code.setBackgroundTintList(ColorStateList.valueOf(colors.accent));

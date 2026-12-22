@@ -293,6 +293,41 @@ public class L10nTest {
         assertEquals("Будет изменен 21 переключатель.", L10n.quantity(russian, 21, one, other, 21));
     }
 
+    /** Arabic has six forms. The ones for 0 and 2 put a stray number before a sentence that had none. */
+    @Test
+    public void arabicCountsReadAsSentences() {
+        Context arabic = in(new Locale("ar", "EG"));
+        String one = "%1$d setting found";
+        String other = "%1$d settings found";
+        String found = "تم العثور على ";
+        String setting = "إعداد";
+        for (int count : new int[]{0, 1, 2, 5, 11, 100}) {
+            String text = L10n.quantity(arabic, count, one, other, count);
+            assertTrue(text, text.startsWith(found + setting) || text.startsWith(found + L10n.f(arabic, "%1$d", count) + " " + setting));
+        }
+        Map<String, String> table = table("ar");
+        List<String> stray = new ArrayList<>();
+        for (Map.Entry<String, String> row : table.entrySet()) {
+            // "0 no lines", "0 won't change".
+            if (row.getValue().matches("%1\\$d (لا|لم|لن) .*")) stray.add(row.getKey());
+        }
+        assertEquals(new ArrayList<String>(), stray);
+        // Without its own forms a count of 5 and one of 11 read alike, and one of the two is wrong.
+        String minutes = "Home, Feeds, Video and Reels open again in %1$d minutes.";
+        assertNotEquals(L10n.pluralRow("few", one, minutes, table), L10n.pluralRow("many", one, minutes, table));
+    }
+
+    /** A Hindi word stood in an Arabic sentence, and two others had an English word with an Arabic ending. */
+    @Test
+    public void arabicHasNoWordsFromAnotherLanguage() {
+        java.util.regex.Pattern foreign = java.util.regex.Pattern.compile("[\\p{L}&&[^\\p{IsArabic}\\p{IsLatin}ـ]]|[a-z]\\p{IsArabic}");
+        List<String> wrong = new ArrayList<>();
+        for (Map.Entry<String, String> row : table("ar").entrySet()) {
+            if (foreign.matcher(row.getValue()).find()) wrong.add(row.getValue());
+        }
+        assertEquals(new ArrayList<String>(), wrong);
+    }
+
     @Test
     public void aCountTakesTheFormItsLanguageGivesIt() {
         String one = "Set when you patched, so Pause can't turn it off:\n%1$s\nTo rule it out, patch again and "

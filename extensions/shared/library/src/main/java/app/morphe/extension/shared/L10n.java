@@ -17,6 +17,7 @@ import android.os.Bundle;
 import android.os.LocaleList;
 import android.text.TextUtils;
 import android.view.View;
+import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -371,6 +372,15 @@ public final class L10n {
         boolean rightToLeft = rightToLeft(root.getContext());
         root.setLayoutDirection(rightToLeft ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         root.setTextDirection(rightToLeft ? View.TEXT_DIRECTION_ANY_RTL : View.TEXT_DIRECTION_FIRST_STRONG);
+    }
+
+    /**
+     * Has [box], a text box on one of those screens, start on the side the screen reads from. An empty
+     * box has no letters to go by and counts as left to right, so in Arabic its cursor stood at the
+     * left with the hint at the right.
+     */
+    public static void setBoxSide(TextView box) {
+        if (rightToLeft(box.getContext())) box.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
     }
 
     private static final String SIMPLIFIED_CHINESE = "zh-rcn";
