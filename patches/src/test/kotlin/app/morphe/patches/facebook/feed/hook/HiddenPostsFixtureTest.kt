@@ -29,12 +29,6 @@ class HiddenPostsFixtureTest {
 
     private fun Instruction.call(): String? = ((this as? ReferenceInstruction)?.reference)?.toString()
 
-    /**
-     * Where the publishes found without the string table read the post's id, per build that loads the
-     * visibility's name in place: 590 does in both, the by id one at 0 and the by story one at 13.
-     */
-    private val namedInPlace = mapOf("590.1.0.55.111" to listOf(0, 13))
-
     @Test
     fun `each declared build hands every hide and Undo to the extension`() {
         val versions = Fixtures.versions()
@@ -52,9 +46,8 @@ class HiddenPostsFixtureTest {
                 assertEquals("$name: the publishes' classes", 1, publishes.map { it.method.definingClass }.distinct().size)
                 publishes.single { it.at == 0 }
                 val byStory = publishes.single { it.at > 0 }
-                // Negative control: up to 589 the by story publish is only found through the string table.
-                // 590 loads the visibility's name in place, so both are found without it.
-                assertEquals("$name: publishes found with no string table", (namedInPlace[version] ?: listOf(0)).sorted(),
+                // Negative control: the by story publish is only found through the string table.
+                assertEquals("$name: publishes found with no string table", listOf(0),
                     owners.flatMap { owner -> owner.methods.mapNotNull { hidePublish(it) { null } } }.map { it.at }.sorted())
                 assertEquals("$name: the id's read", Opcode.MOVE_RESULT_OBJECT, byStory.method.body()[byStory.at - 1].opcode)
                 assertTrue("$name: registers a plain call reaches", publishes.all { it.id <= 15 && it.visibility <= 15 })

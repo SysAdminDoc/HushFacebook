@@ -75,7 +75,12 @@ class FeedGapsFixtureTest {
                 }
                 // Over the row's background: after ViewGroup's dispatchDraw, where Litho draws the
                 // drawables beside the children, and after the drawables it draws on top of them.
-                val lastDraw = after.indices.last { after[it].calls()?.let { it.endsWith("->dispatchDraw($CANVAS)V") || it == DRAWABLE_DRAW } == true }
+                // 591 keeps both in a private method of the host's, which dispatchDraw calls.
+                fun draws(call: String?) = call != null && (call.endsWith("->dispatchDraw($CANVAS)V") || call == DRAWABLE_DRAW)
+                val drawing = host.methods.filter { method ->
+                    !isHostDraw(method) && method.implementation != null && method.body().any { draws(it.calls()) }
+                }.map { "$COMPONENT_HOST->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+                val lastDraw = after.indices.last { draws(after[it].calls()) || after[it].calls() in drawing }
                 assertTrue("$name: drawRow comes after the last of the host's own drawing", hooks.all { it > lastDraw })
                 assertTrue("$name: no branch lands on a return past drawRow", branchTargets(after).none { after[it].opcode == Opcode.RETURN_VOID })
                 checked += version

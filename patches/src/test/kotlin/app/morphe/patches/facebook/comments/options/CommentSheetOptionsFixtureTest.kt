@@ -91,19 +91,17 @@ import java.io.File
 private const val LIKE_PLUGIN = "com.facebook.feedback.comments.plugins.commentufi.like.LikePlugin"
 
 /** The update a tap on View replies sends, where a build numbers it other than 1 (587 arm64 2). */
-private val EXPAND_NUMBERS = mapOf("589.0.0.103.55" to 2, "590.1.0.55.111" to 2)
+private val EXPAND_NUMBERS = mapOf("589.0.0.103.55" to 2, "591.1.0.61.56" to 2)
 
 /**
  * The bundles, by file name past "facebook-", whose reply sender calls a factory taking the Object[]
  * alone, which sets the number itself: 589's Android 9 build (`LX/07eJ;->A0Q` making `LX/03jF;`), as
  * 589's 707827143 probe build did on arm64 (`LX/0Amd;->A0Z`). 589's 707827137 and 707827136 hand the
- * number over. Both 590 phone builds take it alone too (`LX/0KnV;->invoke` calling `LX/0Aix;->A0T`,
- * read 2026-12-13), where 590's Android 9 build hands it over (`LX/0GhO;->A0H`).
+ * number over. Both 590 phone builds took it alone too (`LX/0KnV;->invoke` calling `LX/0Aix;->A0T`,
+ * read 2026-12-13), and 591's hand it over again.
  */
 private val EXPAND_INLINED = setOf(
     "589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm",
-    "590.1.0.55.111-arm64-v8a.apkm",
-    "590.1.0.55.111-armeabi-v7a.apkm",
 )
 
 /** Whether the bundle [name] is one of [EXPAND_INLINED]. */
@@ -114,7 +112,7 @@ private fun expandInlined(name: String) = name.removePrefix("facebook-") in EXPA
  * it, so the Hide replies hook goes in front of that new-instance: 590's Android 9 build
  * (`LX/0GhO;->A0H`, read 2026-12-13).
  */
-private val LAMBDA_OVERWRITTEN = setOf("facebook-590.1.0.55.111-arm64-v8a-minapi28-storeless.apkm")
+private val LAMBDA_OVERWRITTEN = setOf("facebook-591.1.0.61.56-arm64-v8a-minapi28-storeless.apkm")
 
 /**
  * The builds whose comment draw makes the reply sender with a static factory. None of the declared
@@ -387,7 +385,7 @@ class CommentSheetOptionsFixtureTest {
 
     /** [builder] of [plugin] asks [call] first and returns nothing on a yes, its own code following. */
     /** Whether each build makes the thumbs-down in a case of a switch (589 inlined 588's plugin builder). */
-    private val dislikeInSwitch = mapOf("589.0.0.103.55" to true, "590.1.0.55.111" to true)
+    private val dislikeInSwitch = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to true)
 
     /** 589: the hook takes the case's label, a yes answers nothing, a no runs the case as it was. */
     private fun dislikeCase(bundle: File, build: DislikeBuild) {

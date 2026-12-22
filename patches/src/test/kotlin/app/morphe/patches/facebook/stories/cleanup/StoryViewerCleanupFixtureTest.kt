@@ -53,7 +53,7 @@ class StoryViewerCleanupFixtureTest {
     // Whether a build clears the Up next flag in a merged lambda the card's render makes (589's early
     // 707827143 build, LX/0cSx;, case 14, and 590, whose card arm64 LX/0Xt9; has no static writing a
     // flag) rather than in a static of the card, as 589's release builds do.
-    private val upNextInLambda = mapOf("589.0.0.103.55" to false, "590.1.0.55.111" to true)
+    private val upNextInLambda = mapOf("589.0.0.103.55" to false, "591.1.0.61.56" to false)
 
     private fun Method.code() = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as ReferenceInstruction).reference.toString()
@@ -122,7 +122,7 @@ class StoryViewerCleanupFixtureTest {
                 // story without them, which goes for the other two as well since all three are one
                 // kind of component, and the turning line's label flags are booleans of its own.
                 assertTrue("$name: the reply suggestions never answer null themselves",
-                    answersNull(renderOf(suggestions)!!.code()))
+                    returnsNull(renderOf(suggestions)!!.code()))
                 assertEquals("$name: the three aren't one kind of component", 1,
                     listOf(creditLine, rotating, suggestions).map { it.superclass }.distinct().size)
                 val plain = plainSubtitleField(rotating)
@@ -1186,13 +1186,7 @@ class StoryViewerCleanupFixtureTest {
                 val (_, rows) = timeLineRows(bundle, builder)
                 val classes = storyTimeClasses(bundle, builder, rows.single().definingClass)
                 val builderClass = classes.getValue(builder)
-                val line = builderClass.methods.single { method ->
-                    method.implementation?.instructions?.any {
-                        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { call ->
-                            call.definingClass == builder && call.name == check.name
-                        } == true
-                    } == true
-                }
+                val line = storyLine(builderClass, check) ?: throw AssertionError("$name: no one method of $builder asks the time check")
                 val labels = builderClass.methods.filter { isStoryLabel(it, builder) && labelSites(line, it).isNotEmpty() }
                 assertEquals("$name: attachment labels the line builder keeps", 1, labels.size)
                 // Negative control: the builder makes other lines of its own too.
@@ -1288,13 +1282,7 @@ class StoryViewerCleanupFixtureTest {
                 // The formatter the line builder's constructor keeps in the field its time path reads.
                 val classes = storyTimeClasses(bundle, builder, rows.single().definingClass)
                 val builderClass = classes.getValue(builder)
-                val line = builderClass.methods.single { method ->
-                    method.implementation?.instructions?.any {
-                        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { call ->
-                            call.definingClass == builder && call.name == check.name
-                        } == true
-                    } == true
-                }
+                val line = storyLine(builderClass, check) ?: throw AssertionError("$name: no one method of $builder asks the time check")
                 val source = storyTimeSources(line, builder).first()
                 val builderInit = builderClass.methods.single { it.name == "<init>" }.code()
                 val kept = builderInit.indexOfFirst { it.opcode == Opcode.IPUT_OBJECT && it.reference() == source.formatterField.toString() }
@@ -1349,6 +1337,10 @@ class StoryViewerCleanupFixtureTest {
                 assertEquals("$name: the formatter's number", (made[0] as NarrowLiteralInstruction).narrowLiteral,
                     (timeCode[0] as NarrowLiteralInstruction).narrowLiteral)
                 assertEquals("$name: the formatter's lazy", made[1].reference(), timeCode[1].reference())
+                // 591's constructor makes the lazy in place, so the time method has to run its constructor too.
+                if (made[1].opcode == Opcode.NEW_INSTANCE) {
+                    assertEquals("$name: the formatter's lazy", builderInit[kept - 1].reference(), timeCode[2].reference())
+                }
                 val calls = timeCode.mapNotNull { ((it as? ReferenceInstruction)?.reference)?.toString() }
                 for (read in listOf(source.lazyGetter.toString(), source.format.toString(), "$card->getTimestamp()J")) {
                     assertTrue("$name: the time method never reads $read", read in calls)

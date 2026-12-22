@@ -47,7 +47,7 @@ class SuggestedStoriesFixtureTest {
      */
     private val expected = mapOf(
         "589.0.0.103.55" to (7 to 4),
-        "590.1.0.55.111" to (7 to 4),
+        "591.1.0.61.56" to (7 to 4),
     )
 
     /**
@@ -61,9 +61,9 @@ class SuggestedStoriesFixtureTest {
             "armeabi-v7a" to ("HBj" to "LX/02J6;"),
             "arm64-v8a-minapi28-storeless" to ("HBz" to "LX/02Jr;"),
         ),
-        "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to ("HJr" to "LX/02ZF;"),
-            "armeabi-v7a" to ("HJr" to "LX/02ZF;"),
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to ("HNv" to "LX/02Wt;"),
+            "armeabi-v7a" to ("HNv" to "LX/02Wt;"),
         ),
     )
 
@@ -77,9 +77,9 @@ class SuggestedStoriesFixtureTest {
             "armeabi-v7a" to Triple("Ek1", "HBY", "LX/03Xk;"),
             "arm64-v8a-minapi28-storeless" to Triple("EkD", "HBo", "LX/03ZN;"),
         ),
-        "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to Triple("Eoe", "HJg", "LX/03Vw;"),
-            "armeabi-v7a" to Triple("Eoe", "HJg", "LX/03Vw;"),
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to Triple("Er7", "HNk", "LX/03Up;"),
+            "armeabi-v7a" to Triple("Er7", "HNk", "LX/03Up;"),
         ),
     )
 
@@ -93,9 +93,9 @@ class SuggestedStoriesFixtureTest {
             "armeabi-v7a" to "Dic",
             "arm64-v8a-minapi28-storeless" to "Dit",
         ),
-        "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to "DmQ",
-            "armeabi-v7a" to "DmQ",
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to "DoD",
+            "armeabi-v7a" to "DoD",
         ),
     )
 
@@ -109,7 +109,7 @@ class SuggestedStoriesFixtureTest {
             "armeabi-v7a" to (7 to 5),
             "arm64-v8a-minapi28-storeless" to (8 to 6),
         ),
-        "590.1.0.55.111" to mapOf(
+        "591.1.0.61.56" to mapOf(
             "arm64-v8a" to (7 to 5),
             "armeabi-v7a" to (7 to 5),
         ),
@@ -122,9 +122,9 @@ class SuggestedStoriesFixtureTest {
             "armeabi-v7a" to setOf("LX/029L;->A03", "LX/029L;->A08"),
             "arm64-v8a-minapi28-storeless" to setOf("LX/02A6;->A03", "LX/02A6;->A09"),
         ),
-        "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to setOf("LX/01xR;->A03", "LX/01xR;->A08"),
-            "armeabi-v7a" to setOf("LX/01xR;->A03", "LX/01xR;->A08"),
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to setOf("LX/029c;->A03", "LX/029c;->A08"),
+            "armeabi-v7a" to setOf("LX/029c;->A03", "LX/029c;->A08"),
         ),
     )
 

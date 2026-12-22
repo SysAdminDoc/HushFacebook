@@ -57,7 +57,8 @@ class StoryEyeFixtureTest {
      * Per build, whether the helper's (StoryBucket, StoryCard) method lays the listener's block out
      * before the count it makes at once. Up to 586 the count came first in the code. 588's Android 9
      * build lays it out first too (`LX/0BPt;->A03` makes `LX/0DF7;` at 104 and counts at 126, 2026-11-20).
-     * 589 arm64 as well (`LX/0BTH;->A03` makes `LX/0D93;` at 105 and counts at 127).
+     * 589 arm64 as well (`LX/0BTH;->A03` makes `LX/0D93;` at 105 and counts at 127). 591 has the count
+     * first again (arm64 at 75, the listener at 91).
      */
     private val listenerLaidOutFirst = mapOf(
         "589.0.0.103.55" to mapOf(
@@ -65,9 +66,9 @@ class StoryEyeFixtureTest {
             "armeabi-v7a" to true,
             "arm64-v8a-minapi28-storeless" to true,
         ),
-        "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to true,
-            "armeabi-v7a" to true,
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to false,
+            "armeabi-v7a" to false,
         ),
     )
 

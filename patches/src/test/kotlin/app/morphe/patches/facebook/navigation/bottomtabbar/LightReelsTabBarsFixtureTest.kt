@@ -55,7 +55,7 @@ class LightReelsTabBarsFixtureTest {
             "armeabi-v7a" to (setOf(DarkPaint.TOP_BAR) to true),
             "arm64-v8a-minapi28-storeless" to (setOf(DarkPaint.TOP_BAR) to true),
         ),
-        "590.1.0.55.111" to mapOf(
+        "591.1.0.61.56" to mapOf(
             "arm64-v8a" to (setOf(DarkPaint.TOP_BAR, DarkPaint.STATUS_BAR) to true),
             "armeabi-v7a" to (setOf(DarkPaint.TOP_BAR, DarkPaint.STATUS_BAR) to true),
         ),
@@ -65,7 +65,7 @@ class LightReelsTabBarsFixtureTest {
      * Builds whose bars are painted from a class keeping the Video tab's fragment, not the fragment:
      * 590's enter and exit listener (arm64 `LX/06p5;`, read 2026-12-13).
      */
-    private val keeperPaintBuilds = setOf("590.1.0.55.111")
+    private val keeperPaintBuilds = setOf("591.1.0.61.56")
 
     private val session = "Lcom/facebook/auth/usersession/FbUserSession;"
 

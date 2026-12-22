@@ -22,6 +22,7 @@ import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.util.ControlFlow
+import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -97,8 +98,11 @@ class ReelSoundButtonFixtureTest {
                 val shapes = pieces.sumOf { piece -> piece.methods.sumOf { m -> footerSpeakerBuilds(m, { true }, { true }).size } }
                 assertTrue("$name: only the speaker's call has the shape, so the toggle check proves nothing", shapes > 1)
                 // What takes the builder's answer: 587 hands it straight to the column's add, with no null check.
+                // 591 works out the buttons beside it first and null-checks it further on.
                 val taker = FOOTER_TAKERS.getValue(version).getValue(abiOf(name, version))
-                assertEquals("$name: what takes the builder's answer", taker, original[build.call + 2].opcode)
+                val next = original[build.call + 2]
+                if (taker != null) assertEquals("$name: what takes the builder's answer", taker, next.opcode)
+                assertEquals("$name: whether anything takes the answer straight away", taker != null, build.register in next.namedRegisters())
                 // Negative control: an answer handed on counts only when the builder answers null itself.
                 assertEquals("$name: the speaker is found without the builder's own null", taker == Opcode.IF_EQZ,
                     footerSpeakerBuilds(method, buildsSpeaker) { false }.isNotEmpty())
@@ -118,7 +122,7 @@ class ReelSoundButtonFixtureTest {
                 val at = build.call + 2
                 assertEquals("$name: three instructions added", original.size + 3, patched.size)
                 assertEquals("$name: shape of the hook",
-                    listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, taker),
+                    listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, next.opcode),
                     patched.subList(at - 1, at + 4).map { it.opcode })
                 val call = patched[at] as RegisterRangeInstruction
                 assertEquals("$name: the extension is asked", REEL_FOOTER_SOUND_BUTTON,
@@ -130,7 +134,13 @@ class ReelSoundButtonFixtureTest {
                 assertEquals("$name: the answer is cast back to the builder's type", build.type,
                     ((patched[at + 2] as ReferenceInstruction).reference as TypeReference).type)
                 // The null check's register, or the add's one argument behind the column it adds to.
-                val takes = patched[at + 3].let { if (taker == Opcode.IF_EQZ) (it as OneRegisterInstruction).registerA else (it as FiveRegisterInstruction).registerD }
+                val takes = patched[at + 3].let {
+                    when (taker) {
+                        null -> build.register
+                        Opcode.IF_EQZ -> (it as OneRegisterInstruction).registerA
+                        else -> (it as FiveRegisterInstruction).registerD
+                    }
+                }
                 assertEquals("$name: what takes the answer reads the extension's", build.register, takes)
                 assertEquals("$name: the rest is Facebook's", original.map { it.opcode },
                     patched.take(at).map { it.opcode } + patched.drop(at + 3).map { it.opcode })
@@ -147,17 +157,17 @@ class ReelSoundButtonFixtureTest {
      * What takes the footer builder's answer, per declared build and ABI. 587 arm64 (read 2026-11-12):
      * LX/0CNe;->render hands LX/0DnE;->A02's answer straight to LX/01PG;->A00 with invoke-virtual.
      * armeabi-v7a (read 2026-11-13): LX/0CN6;->render, instructions 267 to 269, hands LX/0DnT;->A02's
-     * answer to LX/01PL;->A00 with invoke-virtual.
+     * answer to LX/01PL;->A00 with invoke-virtual. Null where nothing takes it straight away: 591
+     * (read 2026-12-21) null-checks it after working out the buttons beside it.
      */
-    private val FOOTER_TAKERS = mapOf(
+    private val FOOTER_TAKERS = mapOf<String, Map<String, Opcode?>>(
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to Opcode.INVOKE_VIRTUAL,
             "armeabi-v7a" to Opcode.INVOKE_VIRTUAL,
         ),
-        // 590, read by the fixture run 2026-12-13.
-        "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to Opcode.INVOKE_VIRTUAL,
-            "armeabi-v7a" to Opcode.INVOKE_VIRTUAL,
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to null,
+            "armeabi-v7a" to null,
         ),
     )
 
@@ -559,7 +569,7 @@ class ReelSoundButtonFixtureTest {
         for (descriptor in listOf(
             REEL_SOUND_BUTTON, REEL_FOOTER_SOUND_BUTTON, REEL_FOOTER_LEAVES_SPEAKER, REEL_SIDE_COLUMN_COMING, REEL_REMEMBER_CORNER,
             REEL_CORNER_FOR_SIDE, REEL_SIDE_SPEAKER, REEL_SPEAKER_STAYS, REEL_SPEAKER_LAYOUT,
-            VIDEO_CONTROLS_SPEAKER, VIDEO_SKIP_BUTTONS, VIDEO_BUTTON_CIRCLE,
+            VIDEO_CONTROLS_SPEAKER, VIDEO_SKIP_BUTTONS, VIDEO_BUTTON_CIRCLE, VIDEO_BUTTON_CIRCLE_PAINTED,
         )) {
             val type = descriptor.substringBefore("->")
             val name = descriptor.substringAfter("->").substringBefore("(")

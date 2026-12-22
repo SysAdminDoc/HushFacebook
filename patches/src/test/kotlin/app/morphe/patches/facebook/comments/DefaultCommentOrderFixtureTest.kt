@@ -110,8 +110,10 @@ class DefaultCommentOrderFixtureTest {
                 val read = listOf(registers.order, registers.feedbackId, registers.focusedComment)
                 assertTrue("$name: a register past v15: $read", read.all { it <= 15 })
 
-                val handlerOwners = FixtureDex.classesHolding(bundle, PICK_QUERY)
-                val handlers = handlerOwners.flatMap { owner -> owner.methods.filter { isPickHandler(it, owner.methods) } }
+                // 591's fetch asks a string table for the query's name.
+                val fetches = FixtureDex.methodsNaming(bundle, PICK_QUERY, ::takesPickSession)
+                val handlerOwners = FixtureDex.classes(bundle, fetches.map { it.definingClass }.toSet()).values
+                val handlers = pickHandlers(fetches) { type -> handlerOwners.singleOrNull { it.type == type } }
                 assertEquals("$name: comment sheet pick handlers", 1, handlers.size)
                 val handler = handlers.single()
                 assertTrue("$name: the pick handler makes no FeedbackParams copy", makesFeedbackParams(handler))

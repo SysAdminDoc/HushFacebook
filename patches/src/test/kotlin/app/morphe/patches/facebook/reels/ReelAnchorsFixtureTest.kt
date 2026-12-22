@@ -68,7 +68,7 @@ class ReelAnchorsFixtureTest {
      * picks over the plain query's, and 587's `$2` (arm64 LX/0CT7;) hands a lambda the plain or XAR
      * query beside the MFC `$1` (LX/0WKq;), with no query name of its own (#464).
      */
-    private val hotCommentRunnables = mapOf("586.0.0.52.53" to 2, "589.0.0.103.55" to 2, "590.1.0.55.111" to 2)
+    private val hotCommentRunnables = mapOf("586.0.0.52.53" to 2, "589.0.0.103.55" to 2, "591.1.0.61.56" to 2)
 
     /** One pass over the bundle for everything but the Follow getter's readers. */
     private fun scan(bundle: File): Found {
@@ -197,9 +197,9 @@ class ReelAnchorsFixtureTest {
                         "589.0.0.103.55 arm64-v8a" to "LX/06su;:68:A0Y LX/06su;:69:A0X",
                         "589.0.0.103.55 armeabi-v7a" to "LX/06su;:68:A0Y LX/06su;:69:A0X",
                         "589.0.0.103.55 arm64-v8a-minapi28-storeless" to "LX/06ta;:58:invoke LX/06ta;:59:invoke",
-                        // 590 too (read 2026-12-13, armv7 the same as arm64).
-                        "590.1.0.55.111 arm64-v8a" to "LX/06ye;:146:A10 LX/06ye;:147:A10",
-                        "590.1.0.55.111 armeabi-v7a" to "LX/06ye;:146:A10 LX/06ye;:147:A10",
+                        // 591 too (read 2026-12-21, armv7 the same as arm64).
+                        "591.1.0.61.56 arm64-v8a" to "LX/0AEO;:53:A0M LX/0AEO;:54:A0L",
+                        "591.1.0.61.56 armeabi-v7a" to "LX/0AEO;:53:A0M LX/0AEO;:54:A0L",
                     )["$version $abi"]
                     assertEquals(name, pinned, follow.flags.joinToString(" ") { "${it.lambda}:${it.key}:${it.reader.name}" })
                 } else {
@@ -471,7 +471,7 @@ class ReelAnchorsFixtureTest {
                 // 590's button gets its words through a lambda (arm64 `LX/0BLe`), so only its builder's
                 // reads of the reel's own creator label find it there.
                 assertEquals("$name: what the footer asks for that's worded like a GenAI label: $worded",
-                    if (version.startsWith("590.")) 0 else 1, worded.size)
+                    if (version.startsWith("591.")) 0 else 1, worded.size)
                 val genAiCall = (wording.implementation!!.instructions.toList()[aiWordsReturn(wording)!! - 2] as ReferenceInstruction)
                     .reference as MethodReference
                 val builders = footers.flatMap { footer -> aiLabelButtonBuilders(footer, genAiCall) { classes[it] } }.distinctBy { it.toString() }
@@ -604,7 +604,7 @@ class ReelAnchorsFixtureTest {
                 // The reel rows load the Remix chip and the sound's too, up to 589. 590's reel row
                 // (read 2026-12-13) loads neither, so the feed row is the one render left loading both.
                 val lookalikes = renders.count { holdsString(it, CHIP_ANCHOR) && holdsString(it, SOUNDTRACK_CHIP) }
-                if (version.startsWith("590.")) {
+                if (version.startsWith("591.")) {
                     assertEquals("$name: renders loading the Remix chip and the sound's", rows.size, lookalikes)
                 } else {
                     assertTrue("$name: only $lookalikes renders load the Remix chip and the sound's", lookalikes > rows.size)

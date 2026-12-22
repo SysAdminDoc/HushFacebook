@@ -31,7 +31,7 @@ import java.io.File
 
 /**
  * Following feed on Home on every Facebook build the bundle declares: the news feed parameter
- * builder found by the trace section it opens, static with the feed type second, the feed types
+ * builder found by the trace section it opens, handed the feed type it picks the style by, the feed types
  * the extension looks up by name kept as public constants, and the hook first thing in the
  * builder, with the feed type through the extension and back into its parameter before any of
  * Facebook's code runs. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
@@ -62,7 +62,7 @@ class FollowingFeedHomeFixtureTest {
         // 588's Android 9 build reads the feed type off a field of its own class instead.
         val fieldRead = feedTypeFieldRead(builder)
         if (fieldRead == null) {
-            assertEquals("$where: the feed type isn't second", HOME_FEED_TYPE_CLASS, builder.parameterTypes[1].toString())
+            assertTrue("$where is handed no feed type", builder.parameterTypes.any { it.toString() == HOME_FEED_TYPE_CLASS })
             assertTrue("$where reads the feed type before \"$PAGED_NEWSFEED_PARAMS\"", !readsFeedTypeBeforeTrace(builder))
         }
         // The feed style it sets for the most recent feed is what makes the swap a most recent request.
@@ -114,13 +114,26 @@ class FollowingFeedHomeFixtureTest {
         val self = if (AccessFlags.STATIC.isSet(builder.accessFlags)) 0 else 1
         val firstParameter = method.implementation!!.registerCount - (builder.parameterTypes.size + self)
         // The style tests start with NON_PERSONALIZED_FOLLOWING_FEED. 590 passes a separate
-        // orderby argument before the feed type those tests use.
+        // orderby argument before the feed type those tests use, 591 after it.
         val parameters = builder.parameterTypes.mapIndexedNotNull { index, type ->
             if (type.toString() == HOME_FEED_TYPE_CLASS) firstParameter + self + index else null
         }
         val feedType = original.firstNotNullOf { instruction ->
             instruction.namedRegisters().singleOrNull { it in parameters }
         }
+        // The control: the extra one is the ordering's, which reads the type's own value (iget-object),
+        // and the feed type that picks the style is asked with equals before any other read of either.
+        val copies = parameters.associateBy { it }.toMutableMap()
+        val asked = original.firstNotNullOf { instruction ->
+            if (instruction.opcode == Opcode.MOVE_OBJECT_FROM16 || instruction.opcode == Opcode.MOVE_OBJECT) {
+                val move = instruction as TwoRegisterInstruction
+                copies[move.registerB]?.let { copies[move.registerA] = it } ?: copies.remove(move.registerA)
+                return@firstNotNullOf null
+            }
+            val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstNotNullOf null
+            instruction.namedRegisters().firstNotNullOfOrNull { copies[it] }?.takeIf { call.name == "equals" }
+        }
+        assertEquals("$where: the feed type the style tests ask", asked, feedType)
         assertEquals("$where gains five instructions", original.size + 5, patched.size)
         assertEquals("$where: the feed type is read", listOf(Opcode.MOVE_OBJECT_FROM16, 0, feedType),
             (patched[0] as TwoRegisterInstruction).let { listOf(it.opcode, it.registerA, it.registerB) })

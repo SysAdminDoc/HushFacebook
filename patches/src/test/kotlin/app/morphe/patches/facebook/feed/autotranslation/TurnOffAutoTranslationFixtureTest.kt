@@ -47,13 +47,13 @@ import org.junit.Test
  */
 class TurnOffAutoTranslationFixtureTest {
     /** Whether a build's comment body takes one more step out of the state getter's answer before its lazy updates. */
-    private val unwrapsState = mapOf("589.0.0.103.55" to true, "590.1.0.55.111" to true)
+    private val unwrapsState = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to true)
 
     /**
      * Whether a build's link builder keeps the click id itself in a class no anchor holds, handing it on
      * from a static of its own class. 590's builder keeps it too, but as a static of the comment body.
      */
-    private val keepsClickId = mapOf("589.0.0.103.55" to true, "590.1.0.55.111" to false)
+    private val keepsClickId = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to false)
 
     private companion object {
         /** The Reels queries' variable that keeps the server from translating a reel's caption (#579), as 588 names it. */

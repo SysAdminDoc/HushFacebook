@@ -7,6 +7,7 @@ package app.morphe.patches.facebook.stories.seen
 import app.morphe.Fixtures
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.feed.isStringTable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -113,9 +114,12 @@ class StorySeenFixtureTest {
                 assertEquals("$name: callers shaped like the flush, (String)V or (helper, String, Function0)V", 1, flush.size)
 
                 // Replies and reactions go out from a class of their own, which the hook leaves alone.
-                val viewerMutations = FixtureDex.classesHolding(bundle, "surface=story_viewer")
+                // On 591 the reply builder asks a string table for the surface, which the seen one still loads.
+                val viewerMutations = FixtureDex.methodsNaming(bundle, "surface=story_viewer") { !isStringTable(it) }
+                    .map { it.definingClass }.toSet()
                 assertEquals("$name: classes building story viewer mutations", 2, viewerMutations.size)
-                val replies = viewerMutations.single { it.type != owner.type }
+                assertTrue("$name: the seen sender's class builds no story viewer mutation", owner.type in viewerMutations)
+                val replies = FixtureDex.classes(bundle, viewerMutations - owner.type).values.single()
                 // 584 reads "reply_target_users" out of a string table, but still names the reply type.
                 assertTrue("$name: the other story viewer mutation isn't the reply one",
                     replies.methods.any { holdsString(it, "You need to handle all cases returned from getStoryReplyType") })
@@ -130,14 +134,14 @@ class StorySeenFixtureTest {
  * Builds where the story viewer's controller calls the seen sender beside the helper's flush (587 arm64
  * LX/0CBG;; 589 arm64 LX/0BTE;->A0I beside LX/0BTH;->A02; 590 arm64 has two as well, read 2026-12-13).
  */
-private val SENDER_CALLERS = mapOf("589.0.0.103.55" to 2, "590.1.0.55.111" to 2)
+private val SENDER_CALLERS = mapOf("589.0.0.103.55" to 2, "591.1.0.61.56" to 2)
 
 /**
  * Builds whose seen request builder makes the query itself, with no query class of its own (586 on; 587
  * arm64 LX/0CE7;->getRequest; 589 arm64 LX/0BXC;->getRequest, whose query takes two classes first; 590
  * LX/0CFT;->getRequest).
  */
-internal val SEEN_QUERY_IN_BUILDER = setOf("589.0.0.103.55", "590.1.0.55.111")
+internal val SEEN_QUERY_IN_BUILDER = setOf("589.0.0.103.55", "591.1.0.61.56")
 
 /**
  * The seen mutation's query class in [bundle], one class whose constructor names it, or null on a

@@ -49,10 +49,10 @@ class HideFeedsHeaderFixtureTest {
             "armeabi-v7a" to Triple("LX/0291;", "LX/0Z9M;", 6 to 11),
             "arm64-v8a-minapi28-storeless" to Triple("LX/029m;", "LX/0aJk;", 6 to 11),
         ),
-        // 590 arm64, read 2026-12-12: onCreateView makes LX/10Cm; over v6 to v11, the container (LX/025t;) last.
-        "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to Triple("LX/025t;", "LX/10Cm;", 6 to 11),
-            "armeabi-v7a" to Triple("LX/025t;", "LX/10Cm;", 6 to 11),
+        // 591 arm64, read 2026-12-21: onCreateView makes LX/10mh; over v5 to v10, the container (LX/01ok;) last.
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to Triple("LX/01ok;", "LX/10mh;", 5 to 10),
+            "armeabi-v7a" to Triple("LX/01ok;", "LX/10mh;", 5 to 10),
         ),
     )
 
@@ -63,10 +63,10 @@ class HideFeedsHeaderFixtureTest {
             "armeabi-v7a" to ("LX/0ZaX;" to "LX/0Zmu;"),
             "arm64-v8a-minapi28-storeless" to ("LX/0sUN;" to "LX/0sjq;"),
         ),
-        // 590 arm64, read 2026-12-12: the field's LX/0tSj; and setViewPagerTopMargin's runnable LX/0YtZ;.
-        "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to ("LX/0tSj;" to "LX/0YtZ;"),
-            "armeabi-v7a" to ("LX/0tSj;" to "LX/0YtZ;"),
+        // 591 arm64, read 2026-12-21: the field's LX/11D1; and the runnable its A00 posts, LX/0T9b;.
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to ("LX/11D1;" to "LX/0T9b;"),
+            "armeabi-v7a" to ("LX/11D1;" to "LX/0T9b;"),
         ),
     )
 
@@ -81,10 +81,10 @@ class HideFeedsHeaderFixtureTest {
             "armeabi-v7a" to (4 to 0),
             "arm64-v8a-minapi28-storeless" to (4 to 0),
         ),
-        // 590's run() reads it at 9 again, into v0 (arm64 read 2026-12-13).
-        "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to (9 to 0),
-            "armeabi-v7a" to (9 to 0),
+        // 590's run() read it at 9 again, 591's at 4 (arm64 read 2026-12-21).
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to (4 to 0),
+            "armeabi-v7a" to (4 to 0),
         ),
     )
 

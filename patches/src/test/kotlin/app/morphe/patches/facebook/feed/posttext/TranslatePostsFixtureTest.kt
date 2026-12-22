@@ -55,7 +55,7 @@ class TranslatePostsFixtureTest {
         ),
         // Read 2026-12-13 (arm64): `LX/03AO;->A09`, `LX/03oS;->A00` and `LX/03oZ;->A08` show it, and only
         // `LX/0zxX;->A00` measures it, answering a yes/no.
-        "590.1.0.55.111" to mapOf(
+        "591.1.0.61.56" to mapOf(
             "arm64-v8a" to (3 to listOf("Z")),
             "armeabi-v7a" to (3 to listOf("Z")),
         ),

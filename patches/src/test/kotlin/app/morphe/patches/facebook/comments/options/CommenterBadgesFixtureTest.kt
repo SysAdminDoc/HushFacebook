@@ -103,8 +103,7 @@ class CommenterBadgesFixtureTest {
         val arm = code.indices.single { index ->
             code[index].opcode == Opcode.SGET_OBJECT && (code[index].reference() as FieldReference).definingClass == pluginClass
         }
-        assertEquals("$name: the arm names the badge right after reading its class", plugin,
-            (code[arm + 1].reference() as StringReference).string)
+
         val checkCalls = code.filter { instruction ->
             (instruction.reference() as? MethodReference)?.let {
                 it.definingClass == render.definingClass && it.returnType == "Z" && it.parameterTypes.lastOrNull()?.toString() == "I"
@@ -119,6 +118,10 @@ class CommenterBadgesFixtureTest {
                 addresses.indexOf(addresses[index] + (code[index] as OffsetInstruction).codeOffset) == arm
         }.map { 0 }
         val expected = (fromSwitch + fromZero).distinct().single()
+        // 591 reads the class in one switch and names the badge in a second one on the same number.
+        val named = listOf(arm + 1) + switchTargets(render, register).filter { it.first == expected }.map { it.second }
+        assertTrue("$name: neither the arm nor a switch on its number names the badge",
+            named.any { (code[it].reference() as? StringReference)?.string == plugin })
         val checkReference = checkCalls.map { it.reference() as MethodReference }.distinctBy { it.descriptor() }.single()
         val owner = FixtureDex.classes(bundle, setOf(render.definingClass)).values.single()
         val stock = owner.methods.single { it.descriptor() == checkReference.descriptor() }

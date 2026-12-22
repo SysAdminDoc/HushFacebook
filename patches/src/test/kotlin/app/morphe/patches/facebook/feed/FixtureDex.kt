@@ -4,10 +4,14 @@
  */
 package app.morphe.patches.facebook.feed
 
+import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.io.File
@@ -76,6 +80,31 @@ internal object FixtureDex {
             }
         }
         return found
+    }
+
+    /**
+     * Every method [wanted] picks that names [literal], itself or by asking a string table among the
+     * classes holding it: the fixture side of the patches' own methodsNaming. A table's indices for
+     * the literal are read once.
+     */
+    fun methodsNaming(bundle: File, literal: String, wanted: (Method) -> Boolean = { true }): List<Method> {
+        val holders = classesHolding(bundle, literal).filterNot { it.type.startsWith(EXTENSION_CLASSES) }.associateBy { it.type }
+        val tables = holders.values.filter { owner -> owner.methods.any { isStringTable(it) && holdsString(it, literal) } }
+            .map { it.type }.toSet()
+        val indices = HashMap<String, Set<Int>>()
+        fun asks(code: List<Instruction>, at: Int): Boolean {
+            val index = tableIndexAt(code, at) ?: return false
+            val call = (code[at] as ReferenceInstruction).reference as MethodReference
+            if (call.definingClass !in tables) return false
+            return index in indices.getOrPut("$call") {
+                resolveStatic(holders.getValue(call.definingClass), call)?.let { tableIndices(it, literal) }.orEmpty()
+            }
+        }
+        return methodsWhere(bundle, { dex -> dex.stringSection.any { it == literal } || dex.typeSection.any { it in tables } }) { method ->
+            if (method.definingClass.startsWith(EXTENSION_CLASSES) || !wanted(method)) return@methodsWhere false
+            val code = method.implementation?.instructions?.toList() ?: return@methodsWhere false
+            holdsString(method, literal) || code.indices.any { asks(code, it) }
+        }
     }
 
     /** Every class with a method that loads exactly [string]. Only the dex files holding it are walked. */

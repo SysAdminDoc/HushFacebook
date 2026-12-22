@@ -48,7 +48,7 @@ class CaptionDeepDiveFixtureTest {
             "armeabi-v7a" to listOf(HANDED_BACK),
             "arm64-v8a-minapi28-storeless" to listOf(HANDED_BACK),
         ),
-        "590.1.0.55.111" to mapOf(
+        "591.1.0.61.56" to mapOf(
             "arm64-v8a" to listOf(HANDED_BACK),
             "armeabi-v7a" to listOf(HANDED_BACK),
         ),

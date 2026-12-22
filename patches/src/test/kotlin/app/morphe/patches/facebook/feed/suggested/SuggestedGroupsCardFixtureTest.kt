@@ -262,9 +262,9 @@ class SuggestedGroupsCardFixtureTest {
                 val field = (read as ReferenceInstruction).reference as FieldReference
                 assertEquals("$name: the page is read off the section's own prop", section.definingClass, field.definingClass)
                 // A section with no page lays out nothing: the test of the read skips to the answer, or
-                // in 590's Android 9 build (`LX/0Qek;->A0d`, read 2026-12-13) skips past it to the layout.
+                // on 591 (arm64 `LX/15Qf`, read 2026-12-22) skips past it to the layout.
                 val test = code.drop(at + 1).first { it.opcode in DISCOVER_PAGE_TESTS && (it as OneRegisterInstruction).registerA == read.registerA }
-                assertEquals("$name: how the read is tested", if (name.contains("-590.") && name.contains("-minapi")) Opcode.IF_NEZ else Opcode.IF_EQZ,
+                assertEquals("$name: how the read is tested", if (name.contains("-591.")) Opcode.IF_NEZ else Opcode.IF_EQZ,
                     test.opcode)
 
                 hookGroupsDiscoverPage()

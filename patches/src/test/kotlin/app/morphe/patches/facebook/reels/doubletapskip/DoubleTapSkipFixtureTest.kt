@@ -8,8 +8,16 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.media.taptoplay.MOTION_EVENT
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
+import app.morphe.patches.facebook.reels.doubletap.GESTURE_LISTENER
+import app.morphe.patches.facebook.reels.doubletap.GESTURE_REACTION
+import app.morphe.patches.facebook.reels.doubletap.isGestureReactionComponent
+import app.morphe.patches.facebook.reels.doubletap.mountedView
+import app.morphe.patches.facebook.reels.doubletap.typesMadeBy
 import app.morphe.patches.facebook.shared.MOBILE_CONFIG
+import app.morphe.util.ControlFlow
 import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -29,6 +37,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * Double tap to skip on each declared Facebook build: the double-tap skip lambda reads its
@@ -38,6 +47,9 @@ import org.junit.Test
  *
  * Read from 584 (2026-10-24): the lambda `LX/8ab;`, its read at 35 to 38, and the builders
  * `LX/8bK;->A0l` and `LX/8XQ;->A00`. None of those names is used here.
+ *
+ * 591 has no such lambda (read 2026-12-22), so there the gesture view's own double tap asks the
+ * extension to do the skip, where it would go on to the heart and the like.
  */
 class DoubleTapSkipFixtureTest {
     private val versions = Fixtures.versions()
@@ -46,7 +58,10 @@ class DoubleTapSkipFixtureTest {
      * Builds whose skip label sits on a helper the gesture view holds behind a Lazy, not on the
      * view: 589 arm64 `LX/0A2J;` (A02), cast in the overlay arm `LX/0AS1;->invoke`.
      */
-    private val labelHelperBuilds = setOf("589.0.0.103.55", "590.1.0.55.111")
+    private val labelHelperBuilds = setOf("589.0.0.103.55")
+
+    /** Builds without a skip of Facebook's, where the extension does it. */
+    private val ownSkipBuilds = setOf("591.1.0.61.56")
 
     private fun same(a: Method, b: Method) = a.name == b.name && a.returnType == b.returnType &&
         a.parameterTypes.map(CharSequence::toString) == b.parameterTypes.map(CharSequence::toString)
@@ -59,6 +74,12 @@ class DoubleTapSkipFixtureTest {
                 val name = bundle.name
                 val lambdas = mutableListOf<ClassDef>()
                 FixtureDex.forEach(bundle) { dex -> dex.classes.filterTo(lambdas, ::isDoubleTapSkip) }
+                if (version in ownSkipBuilds) {
+                    assertEquals("$name: double-tap skip lambdas", emptyList<String>(), lambdas.map { it.type })
+                    checkOwnSkip(bundle)
+                    checked += version
+                    continue
+                }
                 assertEquals("$name: one double-tap skip lambda, found ${lambdas.map { it.type }}", 1, lambdas.size)
                 val flag = skipFlag(lambdas.single())
 
@@ -131,17 +152,90 @@ class DoubleTapSkipFixtureTest {
                         body.indices.filterNot { it in added }.map { body[it].opcode })
                 }
 
-                val status = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == "doubleTapSkip" }
-                    .implementation!!.instructions.toList()
-                assertEquals("$name: SettingsStatus answers first", listOf(Opcode.CONST_4, Opcode.RETURN),
-                    status.take(2).map { it.opcode })
-                assertEquals("$name: SettingsStatus says the patch is in", 1L,
-                    (status.first() as WideLiteralInstruction).wideLiteral)
+                checkStatus(name, context.mutableClassDefBy(SETTINGS_STATUS))
                 checked += version
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
     }
+
+    private fun checkStatus(name: String, settingsStatus: ClassDef) {
+        val status = settingsStatus.methods.single { it.name == "doubleTapSkip" }.implementation!!.instructions.toList()
+        assertEquals("$name: SettingsStatus answers first", listOf(Opcode.CONST_4, Opcode.RETURN), status.take(2).map { it.opcode })
+        assertEquals("$name: SettingsStatus says the patch is in", 1L, (status.first() as WideLiteralInstruction).wideLiteral)
+    }
+
+    // An insert can push a goto past its reach and widen it, which changes nothing it does.
+    private fun kind(instruction: Instruction): Opcode =
+        if (instruction.opcode == Opcode.GOTO_16 || instruction.opcode == Opcode.GOTO_32) Opcode.GOTO else instruction.opcode
+
+    /**
+     * On [bundle], a build without Facebook's skip, the gesture view's double tap asks its interceptor
+     * and then the extension, and only a no from both reaches the heart. A yes from the extension takes
+     * the interceptor's way out: the time noted on the view, then true. Read from 591 arm64
+     * (2026-12-22): the view `LX/0A8m;`, its listener's `LX/0AGx;->onDoubleTap`, the interceptor
+     * `A0a` read at 9, the note of the time at 15 to 17 and the heart at 21.
+     */
+    private fun checkOwnSkip(bundle: File) {
+        val name = bundle.name
+        val component = FixtureDex.classesHolding(bundle, GESTURE_REACTION).single(::isGestureReactionComponent)
+        val viewType = mountedView(component)!!
+        val view = FixtureDex.classes(bundle, setOf(viewType)).getValue(viewType)
+        val made = FixtureDex.classes(bundle, typesMadeBy(view)).values
+        val fieldTypes = FixtureDex.classes(bundle, view.fields.map { it.type }.toSet()).values
+        val listeners = made.filter { it.superclass == GESTURE_LISTENER }
+        val doubleTaps = listeners.flatMap { listener -> listener.methods.filter { it.name == "onDoubleTap" } }
+        val context = PatchContexts.of((listOf(component, view) + made + fieldTypes + ExtensionDex.classDef(SETTINGS_STATUS)).distinctBy { it.type })
+        doubleTapSkipPatch.execute(context)
+
+        fun bodyOf(method: Method) = context.mutableClassDefBy(method.definingClass).methods.single { same(it, method) }
+        fun asks(method: Method) = method.implementation!!.instructions.indices(SKIP_TAKES_CALL)
+        val hooked = doubleTaps.filter { asks(bodyOf(it)).isNotEmpty() }
+        assertEquals("$name: double taps asking the extension", 1, hooked.size)
+        val before = hooked.single()
+        val after = bodyOf(before)
+        val where = "$name: ${before.definingClass}->${before.name}"
+        val code = before.implementation!!.instructions.toList()
+        val flow = ControlFlow.of(after)
+        val body = flow.instructions
+        val at = asks(after).single()
+
+        // The ask passes the view it read the interceptor from and the tap.
+        val interceptor = code.indices.single { read ->
+            code[read].opcode == Opcode.IGET_OBJECT && fieldOf(code[read])!!.let { field ->
+                field.definingClass == viewType && isTwoArgumentFunction(fieldTypes.singleOrNull { it.type == field.type })
+            }
+        }
+        assertEquals("$where: the ask's form", Opcode.INVOKE_STATIC, body[at].opcode)
+        assertEquals("$where: the view and the tap", listOf((code[interceptor] as TwoRegisterInstruction).registerB,
+            before.parameterRegisterNumber(0)), registersOf(body[at]))
+        assertEquals("$where: the tap's type", listOf(MOTION_EVENT), before.parameterTypes.map(CharSequence::toString))
+        assertEquals("$where: the answer and its check", listOf(Opcode.MOVE_RESULT, Opcode.IF_NEZ), body.subList(at + 1, at + 3).map { it.opcode })
+        assertEquals("$where: the check reads the answer", (body[at + 1] as OneRegisterInstruction).registerA,
+            (body[at + 2] as OneRegisterInstruction).registerA)
+
+        // No interceptor and its no both come to the ask, and nothing else does.
+        val arrivals = body.indices.filter { at in flow.normal[it] }
+        assertEquals("$where: what comes to the ask", listOf(Opcode.IF_EQZ, Opcode.IF_EQZ), arrivals.map { body[it].opcode })
+        assertTrue("$where: the ask comes after the interceptor's", arrivals.all { it in interceptor + 1 until at })
+        // A yes goes where the interceptor's yes goes, which notes the time on the view and answers true.
+        val taken = flow.normal[at + 2].single { it != at + 3 }
+        assertEquals("$where: a yes leaves the way the interceptor's does", arrivals.max() + 1, taken)
+        val way = body.subList(taken, at)
+        assertEquals("$where: the way out ends the method", Opcode.RETURN, way.last().opcode)
+        assertEquals("$where: the way out notes the time", 1, way.count {
+            it.opcode == Opcode.IPUT_WIDE && fieldOf(it)?.definingClass == viewType
+        })
+        assertEquals("$where: the way out reads the clock", 1, way.count {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "elapsedRealtime"
+        })
+        assertEquals("$where: everything else as Facebook wrote it", code.map(::kind),
+            body.indices.filterNot { it in at..at + 2 }.map { kind(body[it]) })
+        checkStatus(name, context.mutableClassDefBy(SETTINGS_STATUS))
+    }
+
+    private fun Iterable<Instruction>.indices(call: String): List<Int> = withIndex()
+        .filter { (it.value as? ReferenceInstruction)?.reference?.toString() == call }.map { it.index }
 
     private fun fieldOf(instruction: Instruction): FieldReference? = (instruction as? ReferenceInstruction)?.reference as? FieldReference
 
@@ -185,6 +279,12 @@ class DoubleTapSkipFixtureTest {
                 val name = bundle.name
                 val lambdas = mutableListOf<ClassDef>()
                 FixtureDex.forEach(bundle) { dex -> dex.classes.filterTo(lambdas, ::isDoubleTapSkip) }
+                if (version in ownSkipBuilds) {
+                    // The extension shows its own label there, or not, so there's none of Facebook's to ask about.
+                    assertEquals("$name: double-tap skip lambdas", 0, lambdas.size)
+                    checked += version
+                    continue
+                }
                 val lambda = lambdas.single()
                 val flag = skipFlag(lambda)
                 val viewTypes = skipInvoke(lambda)!!.implementation!!.instructions.filter { it.opcode == Opcode.INSTANCE_OF }

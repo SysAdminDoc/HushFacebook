@@ -241,7 +241,7 @@ class PreSearchSectionsFixtureTest {
             "arm64-v8a-minapi28-storeless" to listOf(1),
         ),
         // 590, read by the fixture run 2026-12-13.
-        "590.1.0.55.111" to mapOf(
+        "591.1.0.61.56" to mapOf(
             "arm64-v8a" to listOf(1),
             "armeabi-v7a" to listOf(1),
         ),
@@ -351,9 +351,9 @@ class PreSearchSectionsFixtureTest {
         assertEquals("$name: places the section keeps its paginated list", 1, sites.size)
         val site = sites.single()
         val code = site.method.code()
-        // 590 keeps PaginableList's superclass, a Kotlin rewrite of it, where 589 kept PaginableList.
+        // 591 keeps PaginableList's superclass, a Kotlin rewrite of it, as 590 did, where 589 kept PaginableList.
         assertEquals("$name: the list's type is PaginableList's superclass",
-            name.contains("-590."), site.type == paginable.single().superclass)
+            name.contains("-591."), site.type == paginable.single().superclass)
         // Positive control: the list is then handed to the section builder. 586 narrowed the
         // builder's parameter to the concrete list class (LX/09gi;->A06(LX/0mew;)V), so the list's
         // register going into a call counts as well as a call taking the interface.

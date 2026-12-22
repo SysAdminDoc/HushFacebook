@@ -44,7 +44,7 @@ class TabBarColoursFixtureTest {
     }
 
     /** Per build, whether the provider's setter is a static method outside the layout (589, 590) rather than the layout's own. */
-    private val setterOutside = mapOf("589.0.0.103.55" to true, "590.1.0.55.111" to true)
+    private val setterOutside = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to true)
 
     private class Found(val providers: Map<String, ClassDef>, val setters: List<Pair<Method, MethodReference>>, val colour: MethodReference)
 

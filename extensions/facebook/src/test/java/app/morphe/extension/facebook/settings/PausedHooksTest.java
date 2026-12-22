@@ -1002,7 +1002,7 @@ public class PausedHooksTest {
         probes.put(PatchFamily.DOUBLE_TAP_LIKE, Arrays.asList(
                 () -> DoubleTapLike.handler(new Object()) == null,
                 () -> DoubleTapLike.heart(new Object()) == null,
-                () -> DoubleTapLike.likeKey("reel") == null,
+                DoubleTapLike::holdBackReelLike,
                 () -> DoubleTapLike.holdBackLike("DOUBLE_TAP"),
                 DoubleTapLike::holdBackTap,
                 () -> DoubleTapLike.holdBackFeedTap(null),

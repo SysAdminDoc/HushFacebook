@@ -42,7 +42,7 @@ class FriendListFixtureTest {
      */
     private val readsBaseList = mapOf(
         "589.0.0.103.55" to false,
-        "590.1.0.55.111" to true,
+        "591.1.0.61.56" to true,
     )
 
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()

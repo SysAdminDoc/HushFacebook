@@ -384,7 +384,7 @@ public class ColdStartHooksTest {
         assertFalse("the location page before the context was kept from showing", LocationPrompts.skips(null));
         assertNotNull("a double tap before the context lost its handler", DoubleTapLike.handler(new Object()));
         assertNotNull("a double tap before the context lost its heart", DoubleTapLike.heart(new Object()));
-        assertNotNull("a double tap like before the context lost its key", DoubleTapLike.likeKey("reel"));
+        assertFalse("a double tap like before the context was held back", DoubleTapLike.holdBackReelLike());
         assertFalse("a like from a double tap before the context was held back", DoubleTapLike.holdBackLike("DOUBLE_TAP"));
         assertFalse("an attachment's double tap before the context was left unhandled", DoubleTapLike.holdBackTap());
         assertFalse("a photo's double tap on Home before the context went unreported", DoubleTapLike.holdBackFeedTap(null));

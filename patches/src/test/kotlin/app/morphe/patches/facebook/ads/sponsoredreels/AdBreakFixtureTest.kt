@@ -61,15 +61,15 @@ class AdBreakFixtureTest {
             "armeabi-v7a" to ("LX/02Oi;" to 557),
             "arm64-v8a-minapi28-storeless" to ("LX/02PT;" to 559),
         ),
-        // 590's fetch (arm64 `LX/0br2;->A05`) sends the video query through `LX/07kx;->A04`.
-        "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to ("LX/02HW;" to 499),
-            "armeabi-v7a" to ("LX/02HW;" to 499),
+        // 591's fetch (arm64 `LX/0U6p;->A05`) sends the video query through `LX/07vH;->A04`, as 590's did under other names.
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to ("LX/02FD;" to 499),
+            "armeabi-v7a" to ("LX/02FD;" to 499),
         ),
     )
 
-    /** How many methods build the Reels ads' own video ad query: 589's idle state (`LX/06Nk;->A0E`), 590's `LX/085B;->A02` and `LX/0AMA;->BOw`. */
-    private val reelsQueries = mapOf("589.0.0.103.55" to 1, "590.1.0.55.111" to 2)
+    /** How many methods build the Reels ads' own video ad query: 589's idle state (`LX/06Nk;->A0E`), 591's `LX/08oe;->A02`. */
+    private val reelsQueries = mapOf("589.0.0.103.55" to 1, "591.1.0.61.56" to 1)
 
     /**
      * The banner calls held in the fetch itself: none where a banner helper answers the future (589),
@@ -77,7 +77,7 @@ class AdBreakFixtureTest {
      * (`LX/01Gu;->A0A`, declaring TrustedListenableFutureTask) and the task's own future, asked when a
      * flag is off (`LX/085C;->BOw`).
      */
-    private val bannerHoldsInFetch = mapOf("589.0.0.103.55" to 0, "590.1.0.55.111" to 2)
+    private val bannerHoldsInFetch = mapOf("589.0.0.103.55" to 0, "591.1.0.61.56" to 2)
 
     @Before
     @After
@@ -140,7 +140,7 @@ class AdBreakFixtureTest {
                 val fetchSize = body.count { it.opcode != Opcode.NOP }
                 assertEquals("$name: the type the server API's video query declares", videoType, video.returnType)
 
-                // 589 builds the Reels ads' own video ad query in one void method, 590 in two answering its future.
+                // 589 builds the Reels ads' own video ad query in one void method, 591 in one answering its future.
                 val idle = FixtureDex.classesHolding(bundle, REELS_VIDEO_AD_QUERY)
                     .flatMap { owner -> owner.methods.filter(::buildsReelsVideoAdQuery) }
                 assertEquals("$name: the methods building the Reels video ad query", reelsQueries.getValue(version), idle.size)

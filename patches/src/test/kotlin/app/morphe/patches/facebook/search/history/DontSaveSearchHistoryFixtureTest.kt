@@ -44,6 +44,9 @@ import java.io.File
  * Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class DontSaveSearchHistoryFixtureTest {
+    /** The builds whose save has only the path that keeps the local Recent list. */
+    private val olderPathOnly = setOf("591.1.0.61.56")
+
     private fun bundles(check: (File) -> Unit) {
         val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
@@ -78,7 +81,11 @@ class DontSaveSearchHistoryFixtureTest {
         }
         assertTrue("$where tests v$register with if-nez", tests.isNotEmpty())
         val first = tests.first()
-        val jump = ControlFlow.of(save).normal[first].single { it != first + 1 }
+        val flow = ControlFlow.of(save)
+        fun taken(at: Int) = flow.normal[at].single { it != at + 1 }
+        // The older path, the only one 591 keeps, tests it twice: for the Recent list's own log, then for the mutation.
+        var jump = taken(first)
+        if (jump in tests) jump = taken(jump)
         assertEquals("$where: a true there answers right away, before the mutation is built", Opcode.RETURN_OBJECT,
             instructions[jump].opcode)
         val named = instructions.indexOfFirst {
@@ -87,10 +94,11 @@ class DontSaveSearchHistoryFixtureTest {
         }
         assertTrue("$where: the mutation is named after that first test", named > first)
 
-        // The Recent list's put comes after that first test, on the path that keeps the local list.
+        // The Recent list's put comes after that first test, on the path that keeps the local list. 591
+        // has only that path, which puts first and tests after, so there the put runs whatever the boolean says.
         val put = recentListPut(save)
         assertTrue("$where puts the Recent list into a map of its own class once", put != null)
-        assertTrue("$where: the put comes after the first test", put!! > first)
+        assertEquals("$where: the put comes after the first test", olderPathOnly.none { "-$it-" in bundle.name }, put!! > first)
 
         val owner = FixtureDex.classes(bundle, setOf(save.definingClass)).values.single()
         val context = PatchContexts.of(listOf(owner))

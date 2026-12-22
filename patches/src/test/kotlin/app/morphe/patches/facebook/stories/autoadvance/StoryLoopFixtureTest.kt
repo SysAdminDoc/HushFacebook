@@ -178,5 +178,5 @@ class StoryLoopFixtureTest {
     }
 
     /** Builds whose reset tells more than one listener with no arguments; any of them may read the flag. */
-    private val resetListeners = mapOf("590.1.0.55.111" to 2)
+    private val resetListeners = mapOf("591.1.0.61.56" to 2)
 }

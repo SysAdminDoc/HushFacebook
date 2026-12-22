@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -41,7 +42,8 @@ import org.junit.Test
  * fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  *
  * Read 2026-12-14: `startFetchRequest` is 589 `LX/0888;` and 590 `LX/08lf;`, the factory 589
- * `LX/02Cm;->A00` and 590 `LX/01z9;->A00`. Only kept names, strings and the calls' shapes are used.
+ * `LX/02Cm;->A00` and 590 `LX/01z9;->A00`; read 2026-12-22 591's is `LX/08Vl;`. Only kept names,
+ * strings and the calls' shapes are used.
  */
 class AlbumPagesFixtureTest {
     private val versions = Fixtures.versions()
@@ -131,8 +133,13 @@ class AlbumPagesFixtureTest {
                 assertTrue("$name: the helper is public and static", isPublic(helper.accessFlags) && isStatic(helper.accessFlags))
                 val made = helper.code()
                 val callbacks = run.callbacks
-                val expected = listOf(Opcode.CHECK_CAST, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST,
-                    Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT) +
+                val injected = run.injected
+                // 591 asks the session's injector for the executor by a number, and casts what it answers.
+                val asked = if (injected != null) 5 else 4
+                val expected = listOf(Opcode.CHECK_CAST, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST) +
+                    (if (injected != null) listOf(Opcode.CONST) else emptyList()) +
+                    listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT) +
+                    (if (injected != null) listOf(Opcode.CHECK_CAST) else emptyList()) +
                     (if (callbacks != null) listOf(Opcode.SGET_OBJECT) else emptyList()) +
                     listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT)
                 assertEquals("$name: the helper's instructions", expected, made.map { it.opcode })
@@ -142,12 +149,18 @@ class AlbumPagesFixtureTest {
                 assertEquals("$name: the factory gets the query", listOf(3), listOf((made[1] as FiveRegisterInstruction).registerC))
                 assertEquals("$name: the session is cast to what the executor takes", run.executor.parameterTypes[0].toString(),
                     made[3].type())
-                assertEquals("$name: the executor", run.executor.toString(), made[4].called().toString())
-                assertEquals("$name: the executor gets the session", listOf(4), listOf((made[4] as FiveRegisterInstruction).registerC))
+                assertEquals("$name: the executor", run.executor.toString(), made[asked].called().toString())
+                assertEquals("$name: the executor gets the session", 4, (made[asked] as FiveRegisterInstruction).registerC)
+                if (injected != null) {
+                    assertEquals("$name: and its number", injected.number, made[4].literal())
+                    assertEquals("$name: in the register loaded with it", (made[4] as OneRegisterInstruction).registerA,
+                        (made[asked] as FiveRegisterInstruction).registerD)
+                    assertEquals("$name: its answer is cast to what the run takes", run.run.parameterTypes[0].toString(), made[asked + 2].type())
+                }
                 val call = made[made.size - 3] as FiveRegisterInstruction
                 assertEquals("$name: the run", run.run.toString(), made[made.size - 3].called().toString())
                 if (callbacks != null) {
-                    assertEquals("$name: the run's Executor", callbacks, made[6].field())
+                    assertEquals("$name: the run's Executor", callbacks, made[made.size - 4].field())
                     assertEquals("$name: the executor, the request and the Executor", listOf(1, 0, 2),
                         listOf(call.registerC, call.registerD, call.registerE))
                 } else {
@@ -241,6 +254,14 @@ class AlbumPagesFixtureTest {
                 assertEquals("$name: one list", 1, pageFields.count { it == IMMUTABLE_LIST })
                 val info = page.instanceFields.single { it.type != IMMUTABLE_LIST }
                 assertTrue("$name: the page info is an object", info.type.startsWith("L"))
+                // 591's page info is an interface, answered by a tree model that reads the same two fields by their keys.
+                val infoClass = FixtureDex.classes(bundle, setOf(info.type)).getValue(info.type)
+                if (AccessFlags.INTERFACE.isSet(infoClass.accessFlags)) {
+                    assertTreePageInfo(bundle, info.type)
+                    assertSession(name, kept.getValue(FB_FRAGMENT_ACTIVITY))
+                    checked += version
+                    continue
+                }
                 val bridge = kept.getValue(PAGINATED_MEDIA_QUERY).methods.filter { it.implementation != null }.map { it.code() }
                     .singleOrNull { code -> code.any { it.field()?.let { f -> f.definingClass == PAGE_RESULT && f.name == info.name } == true } }
                 assertNotNull("$name: one paged query method reads the page info", bridge)
@@ -251,17 +272,52 @@ class AlbumPagesFixtureTest {
                 assertTrue("$name: the page info's has_next_page", more >= 0)
                 assertEquals("$name: has_next_page is read as a boolean", "getBooleanValue", bridge[more + 1].called()?.name)
 
-                // The screen's session.
-                val session = kept.getValue(FB_FRAGMENT_ACTIVITY).methods.filter {
-                    it.name == SESSION && it.parameterTypes.isEmpty()
-                }
-                assertEquals("$name: one $SESSION()", 1, session.size)
-                assertTrue("$name: getFbUserSession() is public", isPublic(session.single().accessFlags))
-                assertEquals("$name: getFbUserSession() answers a session", FB_USER_SESSION, session.single().returnType)
+                assertSession(name, kept.getValue(FB_FRAGMENT_ACTIVITY))
                 checked += version
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /** The screen's session. */
+    private fun assertSession(name: String, activity: ClassDef) {
+        val session = activity.methods.filter { it.name == SESSION && it.parameterTypes.isEmpty() }
+        assertEquals("$name: one $SESSION()", 1, session.size)
+        assertTrue("$name: getFbUserSession() is public", isPublic(session.single().accessFlags))
+        assertEquals("$name: getFbUserSession() answers a session", FB_USER_SESSION, session.single().returnType)
+    }
+
+    /**
+     * The one tree model answering the page info interface [info] reads `end_cursor` as a String and
+     * `has_next_page` as a boolean by the keys the extension asks the tree for, itself or through
+     * one static helper handed the tree.
+     */
+    private fun assertTreePageInfo(bundle: File, info: String) {
+        val models = mutableListOf<ClassDef>()
+        FixtureDex.forEach(bundle) { dex ->
+            if (dex.typeSection.none { it == info }) return@forEach
+            dex.classes.filter { info in it.interfaces }.forEach { models += ImmutableClassDef.of(it) }
+        }
+        val trees = models.filter { model -> hierarchy(bundle, model).any { it.type == TREE } }
+        assertEquals("${bundle.name}: tree models answering $info", 1, trees.size)
+        val getters = trees.single().methods.filter { !isStatic(it.accessFlags) && it.parameterTypes.isEmpty() && it.implementation != null }
+        val helpers = FixtureDex.classes(bundle, getters.flatMap { it.code() }.mapNotNull { it.called()?.definingClass }.toSet())
+        /** The type a getter answers for [key] of its own tree. */
+        fun answers(key: Int): List<String> = getters.filter { getter ->
+            val code = getter.code()
+            val called = code.mapNotNull { it.called() }.singleOrNull()
+            val body = called?.let { call ->
+                helpers[call.definingClass]?.methods?.singleOrNull {
+                    isStatic(it.accessFlags) && it.name == call.name && it.types() == call.parameterTypes.map(CharSequence::toString)
+                }
+            }
+            (listOf(code) + listOfNotNull(body?.code())).any { read -> read.any { it.literal() == key } }
+        }.map { it.returnType }
+        assertEquals("${bundle.name}: the page info's end_cursor", listOf("Ljava/lang/String;"), answers("end_cursor".hashCode()))
+        assertEquals("${bundle.name}: the page info's has_next_page", listOf("Z"), answers("has_next_page".hashCode()))
+        val tree = FixtureDex.classes(bundle, setOf(TREE)).getValue(TREE).methods.filter { isPublic(it.accessFlags) && it.types() == listOf("I") }
+        assertTrue("${bundle.name}: the extension reads a String by its key", tree.any { it.name == "getString" && it.returnType == "Ljava/lang/String;" })
+        assertTrue("${bundle.name}: and a boolean", tree.any { it.name == "getBooleanValue" && it.returnType == "Z" })
     }
 
     private companion object {
@@ -282,5 +338,6 @@ class AlbumPagesFixtureTest {
         const val RULE = "Lcom/facebook/photos/mediafetcher/interfaces/MediaFetcherConstructionRule;"
         const val FB_FRAGMENT_ACTIVITY = "Lcom/facebook/base/activity/FbFragmentActivity;"
         const val FB_USER_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
+        const val TREE = "Lcom/facebook/graphservice/tree/TreeJNI;"
     }
 }

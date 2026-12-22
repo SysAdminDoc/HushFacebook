@@ -41,7 +41,7 @@ class ReelSaveButtonFixtureTest {
     private fun Method.code() = implementation!!.instructions.toList()
 
     /** Static factory callers by build, where it isn't both list builders. */
-    private val staticListBuilders = mapOf("586.0.0.52.53" to 1, "589.0.0.103.55" to 1, "590.1.0.55.111" to 1)
+    private val staticListBuilders = mapOf("586.0.0.52.53" to 1, "589.0.0.103.55" to 1, "591.1.0.61.56" to 1)
 
     /** [staticListBuilders] for a bundle that differs from its version's phone builds. 588's Android 9 build kept two static. */
     private val staticByBundle = emptyMap<String, Int>()

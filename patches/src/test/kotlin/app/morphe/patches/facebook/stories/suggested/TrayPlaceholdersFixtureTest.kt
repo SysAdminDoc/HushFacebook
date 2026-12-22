@@ -41,9 +41,9 @@ class TrayPlaceholdersFixtureTest {
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to listOf("LX/021o;", "A07", "A08", "LX/024q;->A0D"),
         ),
-        "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to listOf("LX/029L;", "A08", "A09", "LX/02Dk;->A0D"),
-            "armeabi-v7a" to listOf("LX/029L;", "A08", "A09", "LX/02Dk;->A0D"),
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to listOf("LX/01wr;", "A08", "A0A", "LX/022u;->A0D"),
+            "armeabi-v7a" to listOf("LX/01wr;", "A08", "A0A", "LX/022u;->A0D"),
         ),
     )
 

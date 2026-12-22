@@ -216,8 +216,8 @@ class OpenCommentsFixtureTest {
                 assertEquals("$name: the click's log names", listOf("unknown", "vdd_comment_button"), sheet.names)
                 assertEquals("$name: the click's number", 0x18, sheet.number)
                 assertEquals("$name: the sheet is shown from what was built", sheet.build.returnType, sheet.show.parameterTypes.last().toString())
-                // 590 hands the show the session between the context and the sheet (arm64 `LX/0D79;->A02`, read 2026-12-13).
-                assertEquals("$name: the show takes the session", name.contains("-590."), sheet.show.parameterTypes.size == 3)
+                // 591 hands the show the session between the context and the sheet.
+                assertEquals("$name: the show takes the session", name.contains("-591."), sheet.show.parameterTypes.size == 3)
                 assertEquals("$name: the story is merged with the reel", sheet.story.returnType, sheet.merge.parameterTypes[1].toString())
                 assertTrue("$name: the merged story fits the wrap",
                     sheet.wrap.parameterTypes.single().toString() in setOf(sheet.merge.returnType, OBJECT))

@@ -93,7 +93,7 @@ class VideoCommentBandFixtureTest {
             "armeabi-v7a" to 3,
             "arm64-v8a-minapi28-storeless" to 0,
         ),
-        "590.1.0.55.111" to mapOf(
+        "591.1.0.61.56" to mapOf(
             "arm64-v8a" to 1,
             "armeabi-v7a" to 1,
         ),

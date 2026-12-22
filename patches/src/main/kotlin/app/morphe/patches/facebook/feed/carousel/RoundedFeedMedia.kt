@@ -17,8 +17,8 @@ import app.morphe.patches.facebook.layout.theme.isHostDraw
  * (a photo is a drawable Litho mounts, a video Facebook's player several hosts down). So every host
  * hands itself over as it draws, and the extension rounds the ones on a post's media frame path.
  *
- * Read from 589.0.0.103.55 and 590.1.0.55.111 (arm64 and armeabi-v7a, 2026-12-14): the hook site is
- * Litho's own ComponentHost and its final dispatchDraw(Canvas), names Redex keeps on every build, so
+ * Read from 589 and 590 (arm64 and armeabi-v7a, 2026-12-14): the hook site is Litho's
+ * own ComponentHost and its final dispatchDraw(Canvas), names Redex keeps on every build, so
  * nothing here is a per-build member name. The S22's view trees the extension walks are in its
  * class comment.
  */

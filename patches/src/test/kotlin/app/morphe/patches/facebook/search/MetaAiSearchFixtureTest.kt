@@ -61,7 +61,7 @@ class MetaAiSearchFixtureTest {
     /** Whether the build logs [ROLE_PARSE_FAILURE] where it loads the role enum, per build: 590 logs it nowhere. */
     private val logsRoleParse = mapOf(
         "589.0.0.103.55" to true,
-        "590.1.0.55.111" to false,
+        "591.1.0.61.56" to false,
     )
 
     /**
@@ -73,13 +73,13 @@ class MetaAiSearchFixtureTest {
     private val directPageCall = mapOf(
         "586.0.0.52.53" to true,
         "589.0.0.103.55" to true,
-        "590.1.0.55.111" to true,
+        "591.1.0.61.56" to true,
     )
 
     /** Whether the parser reads the route flag through the suggestion model's accessor, per build: 585 does, not TreeJNI itself. */
     private val readThroughModel = mapOf(
         "589.0.0.103.55" to true,
-        "590.1.0.55.111" to true,
+        "591.1.0.61.56" to true,
     )
 
     private val Instruction.call: MethodReference?

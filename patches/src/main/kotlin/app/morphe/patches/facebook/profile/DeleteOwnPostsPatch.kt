@@ -38,7 +38,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 
 /*
- * Delete your posts, read from 589.0.0.103.55 and 590.1.0.55.111 on 2026-12-13 (#635). The obfuscated
+ * Delete your posts, read from 589 and 590 on 2026-12-13 (#635). The obfuscated
  * names are for reviewers; the code finds the places by kept class names and Facebook's own strings.
  *
  * Facebook's Activity log is a React Native screen, so the list of your posts comes from your own

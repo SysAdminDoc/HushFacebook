@@ -16,8 +16,11 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -70,11 +73,32 @@ class ShareSheetPeopleFixtureTest {
                 }
                 val superOf = { type: String -> chain[type]?.superclass }
 
-                val helperAdds = helperRowAdds(body, superOf)
-                val listAdds = listRowAdds(body)
+                // The methods a row's result goes into and the ones those call, read off the bundle
+                // the way the patch reads them: 591's child collector and the static adding through it.
+                val into = mutableMapOf<String, ClassDef>()
+                var reached = code.mapNotNull { instruction ->
+                    ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf {
+                        it.parameterTypes.size in 1..2 && !it.definingClass.startsWith("Ljava/") && (it.returnType == "V" || it.returnType == LIST)
+                    }?.definingClass
+                }.toSet()
+                repeat(2) {
+                    val found = FixtureDex.classes(bundle, reached.filter { it !in into }.toSet())
+                    into += found
+                    reached = found.values.flatMap { it.methods }.filter { it.returnType == LIST && it.parameterTypes.size == 2 }
+                        .flatMap { it.parameterTypes }.map(CharSequence::toString).filter { it.startsWith("L") && !it.startsWith("Ljava/") }.toSet()
+                }
+                val methodOf = { call: MethodReference ->
+                    into[call.definingClass]?.methods?.singleOrNull {
+                        it.name == call.name && it.returnType == call.returnType &&
+                            it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
+                    }
+                }
+
+                val helperAdds = helperRowAdds(body, superOf, methodOf)
+                val listAdds = listRowAdds(body, methodOf)
                 assertEquals("$name: helper-built people rows in the share sheet body", 2, helperAdds.size)
                 assertEquals("$name: people rows built from their list", 1, listAdds.size)
-                val adds = peopleRowAdds(body, superOf)
+                val adds = peopleRowAdds(body, superOf, methodOf)
                 assertEquals("$name: every people row add, once each",
                     (helperAdds + listAdds).map { it.index }.distinct().sorted(), adds.map { it.index })
                 assertEquals("$name: nothing else reaches a people row add", null, sharedAddRefusal(code, helperAdds + listAdds))
@@ -83,7 +107,10 @@ class ShareSheetPeopleFixtureTest {
                 (helperAdds + listAdds).forEach { add ->
                     assertEquals("$name: the row at ${add.call} is its call's result", Opcode.MOVE_RESULT_OBJECT, code[add.call + 1].opcode)
                     val called = code[add.index].called()!!
-                    if (add.next == null) {
+                    if (add.component != null) {
+                        assertEquals("$name: the add at ${add.index} comes right after its row", add.call + 2, add.index)
+                        assertTrue("$name: $called takes no ${add.component}", called.contains("(${add.component}"))
+                    } else if (add.next == null) {
                         assertEquals("$name: the add at ${add.index} is AbstractCollection.add",
                             "Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z", called)
                         assertEquals("$name: a plain add comes right after its row", add.call + 2, add.index)
@@ -116,14 +143,30 @@ class ShareSheetPeopleFixtureTest {
                 assertTrue("$name: the list-built row comes before the placeholder",
                     built.call < helperAdds.maxOf { it.call })
 
-                val context = PatchContexts.of((listOf(bodyClass) + chain.values + adders).distinctBy { it.type })
+                val context = PatchContexts.of((listOf(bodyClass) + chain.values + adders + into.values).distinctBy { it.type })
                 shareSheetPeoplePatch.execute(context)
                 val patched = context.mutableClassDefBy(body.definingClass).methods.single {
                     it.name == body.name && it.returnType == body.returnType &&
                         it.parameterTypes.map(CharSequence::toString) == body.parameterTypes.map(CharSequence::toString)
                 }.code()
-                assertEquals("$name: the hooks replace instructions in place", code.size, patched.size)
-                adds.forEach { add ->
+                // A row 591 hands to an add that leaves out null has three instructions after its result.
+                val kept = adds.filter { it.component != null }.map { it.call }
+                fun moved(index: Int) = index + 3 * kept.count { index >= it + 2 }
+                assertEquals("$name: the other hooks replace instructions in place", code.size + 3 * kept.size, patched.size)
+                assertEquals("$name: 591 hooks each row at its own result", if (version == ROWS_AT_THEIR_RESULT) 3 else 0, kept.size)
+                adds.filter { it.component != null }.forEach { add ->
+                    val at = moved(add.call) + 2
+                    assertEquals("$name: the row at ${add.call} asks $PEOPLE_ROW", PEOPLE_ROW, patched[at].called())
+                    assertEquals("$name: handed the row", listOf(add.row, 1),
+                        (patched[at] as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
+                    assertEquals("$name: its answer back in the row's register", listOf(Opcode.MOVE_RESULT_OBJECT, add.row),
+                        listOf(patched[at + 1].opcode, (patched[at + 1] as OneRegisterInstruction).registerA))
+                    assertEquals("$name: cast back to what the add takes", listOf(Opcode.CHECK_CAST, add.row, add.component),
+                        listOf(patched[at + 2].opcode, (patched[at + 2] as OneRegisterInstruction).registerA,
+                            ((patched[at + 2] as ReferenceInstruction).reference as TypeReference).type))
+                    assertEquals("$name: Facebook's add follows", code[add.index].called(), patched[at + 3].called())
+                }
+                adds.filter { it.component == null }.forEach { add ->
                     val hook = patched[add.index] as FiveRegisterInstruction
                     assertEquals("$name: it's an invoke-static", Opcode.INVOKE_STATIC, hook.opcode)
                     if (add.next == null) {
@@ -137,10 +180,10 @@ class ShareSheetPeopleFixtureTest {
                     }
                 }
                 (helperAdds + listAdds).forEach { add ->
-                    assertEquals("$name: Facebook's own result move stays put", code[add.call + 1].opcode, patched[add.call + 1].opcode)
+                    assertEquals("$name: Facebook's own result move stays put", code[add.call + 1].opcode, patched[moved(add.call + 1)].opcode)
                 }
-                assertEquals("$name: nothing else changed", code.indices.filter { code[it].called() != patched[it].called() }.toSet(),
-                    adds.map { it.index }.toSet())
+                assertEquals("$name: nothing else changed", code.indices.filter { code[it].called() != patched[moved(it)].called() }.toSet(),
+                    adds.filter { it.component == null }.map { it.index }.toSet())
                 checked += version
             }
         }
@@ -155,9 +198,17 @@ class ShareSheetPeopleFixtureTest {
         val shared = ExtensionDex.classDef(SHARE_SHEET_PEOPLE).methods.singleOrNull { it.name == "addRowThen" }
         assertTrue("the extension has no ShareSheetPeople.addRowThen", shared != null)
         assertEquals("addRowThen's shape", ADD_PEOPLE_ROW_THEN, shared!!.descriptor())
+        val row = ExtensionDex.classDef(SHARE_SHEET_PEOPLE).methods.singleOrNull { it.name == "row" }
+        assertTrue("the extension has no ShareSheetPeople.row", row != null)
+        assertEquals("row's shape", PEOPLE_ROW, row!!.descriptor())
     }
 
     private companion object {
+        const val LIST = "Ljava/util/List;"
+
+        /** The build whose share sheet hands each people row to an add that leaves out null. */
+        const val ROWS_AT_THEIR_RESULT = "591.1.0.61.56"
+
         const val GLIMMER_ANCHOR = "messenger_suggested_recipients_grid_glimmer"
     }
 }

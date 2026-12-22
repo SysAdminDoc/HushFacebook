@@ -47,6 +47,11 @@ import org.junit.Test
  * Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class AskBeforeLikeFixtureTest {
+    private companion object {
+        /** The key [armCases] gives the arm a two-armed lambda runs for anything but 0. */
+        const val OTHER_ARM = -1
+    }
+
     private val versions = Fixtures.versions()
 
     /**
@@ -55,7 +60,7 @@ class AskBeforeLikeFixtureTest {
      */
     private val senderArguments = mapOf(
         "589.0.0.103.55" to listOf("View", "tray", "logger", "reaction"),
-        "590.1.0.55.111" to listOf("View", "tray", "logger", "reaction"),
+        "591.1.0.61.56" to listOf("View", "tray", "logger", "reaction"),
     )
 
     /**
@@ -63,11 +68,11 @@ class AskBeforeLikeFixtureTest {
      * feedback off the post it's handed (590's `LX/04YZ;->A01`), with the touch's two floats last.
      */
     private val touchSenders = mapOf(
-        "590.1.0.55.111" to listOf("Landroid/view/MotionEvent;", "Landroid/view/View;", "Lcom/facebook/auth/usersession/FbUserSession;"),
+        "591.1.0.61.56" to listOf("Landroid/view/MotionEvent;", "Landroid/view/View;", "Lcom/facebook/auth/usersession/FbUserSession;"),
     )
 
     /** Builds whose comment sheet arm sends through the reaction mutate listener, not a comment-returning call. */
-    private val sheetListenerSends = setOf("589.0.0.103.55")
+    private val sheetListenerSends = setOf("589.0.0.103.55", "591.1.0.61.56")
     private val markers = mapOf(
         POST_FOOTER to LITHO_FOOTER_TRACE,
         POST_PLUGIN to PLUGIN_FOOTER_TRACE,
@@ -122,6 +127,16 @@ class AskBeforeLikeFixtureTest {
     private fun armCases(name: String, kind: Int, code: List<Instruction>, arm: Arm, trace: String): Set<Int> {
         val switchAt = code.indexOfFirst { it.opcode == Opcode.IGET && it.reference() == arm.field } + 1
         assertTrue("$name: kind $kind's lambda doesn't read its arm number at the top", switchAt in 1..4)
+        // A lambda merged of two tests its number instead: 0 on one side, anything else on the other.
+        if (code[switchAt].opcode == Opcode.IF_EQZ || code[switchAt].opcode == Opcode.IF_NEZ) {
+            val target = branchTarget(code, switchAt)
+            val zero = code[switchAt].opcode == Opcode.IF_EQZ
+            val sides = mapOf(
+                (if (zero) 0 else OTHER_ARM) to code.subList(target, code.size),
+                (if (zero) OTHER_ARM else 0) to code.subList(switchAt + 1, target),
+            )
+            return sides.filterValues { side -> side.any { it.loads(trace) } }.keys
+        }
         assertEquals("$name: kind $kind's lambda doesn't switch on its arm number", Opcode.PACKED_SWITCH, code[switchAt].opcode)
         val payload = code[branchTarget(code, switchAt)] as SwitchPayload
         val starts = payload.switchElements.associate { it.key to branchTarget(code, switchAt, it.offset) }
@@ -328,16 +343,24 @@ class AskBeforeLikeFixtureTest {
                 assertEquals("$name: Facebook's own first instruction moved or changed",
                     old.map { it.opcode }, after.drop(grown).map { it.opcode })
                 val hook = after.take(grown)
-                assertEquals("$name: no case guard",
-                    listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET, Opcode.CONST_16, Opcode.IF_NE), hook.take(4).map { it.opcode })
+                assertEquals("$name: no case guard", listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET), hook.take(2).map { it.opcode })
                 assertEquals("$name: the guard doesn't read this", method.localRegisterCount(), (hook[0] as TwoRegisterInstruction).registerB)
                 assertEquals("$name: the guard reads another field", arm.field, hook[1].reference())
-                assertEquals("$name: the guard waits for another case", cases.single(), (hook[2] as NarrowLiteralInstruction).narrowLiteral)
-                assertEquals("$name: the guard doesn't skip to Facebook's code", grown, hook[3].target())
+                // A switched arm is compared with its case, an arm of two is tested for 0.
+                val guard = if (hook[2].opcode == Opcode.CONST_16) {
+                    assertEquals("$name: the guard doesn't compare the case", Opcode.IF_NE, hook[3].opcode)
+                    assertEquals("$name: the guard waits for another case", cases.single(), (hook[2] as NarrowLiteralInstruction).narrowLiteral)
+                    4
+                } else {
+                    assertEquals("$name: the guard skips the wrong arm",
+                        if (cases.single() == 0) Opcode.IF_NEZ else Opcode.IF_EQZ, hook[2].opcode)
+                    3
+                }
+                assertEquals("$name: the guard doesn't skip to Facebook's code", grown, hook[guard - 1].target())
                 val call = hook.indexOfFirst { it.opcode == Opcode.INVOKE_STATIC && it.reference() == HOLD }
-                assertTrue("$name: the hook doesn't call hold", call > 4)
-                assertEquals("$name: the array doesn't hold the lambda and the picked key", 2, (hook[4] as NarrowLiteralInstruction).narrowLiteral)
-                assertEquals("$name: not both go into the array", 2, hook.subList(4, call).count { it.opcode == Opcode.APUT_OBJECT })
+                assertTrue("$name: the hook doesn't call hold", call > guard)
+                assertEquals("$name: the array doesn't hold the lambda and the picked key", 2, (hook[guard] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals("$name: not both go into the array", 2, hook.subList(guard, call).count { it.opcode == Opcode.APUT_OBJECT })
                 assertEquals("$name: the wrong kind", COMMENT_REACTION, (hook[call - 2] as NarrowLiteralInstruction).narrowLiteral)
                 assertEquals("$name: the wrong descriptor", descriptorOf(method),
                     ((hook[call - 1] as ReferenceInstruction).reference as StringReference).string)

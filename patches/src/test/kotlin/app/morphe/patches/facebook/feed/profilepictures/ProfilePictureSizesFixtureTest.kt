@@ -51,7 +51,7 @@ class ProfilePictureSizesFixtureTest {
     // rather than through statics. 589's early 707827143 build did (LX/02nb;->A00(F) into
     // LX/02nW;->A0M, then LX/02nR;'s constructor); the declared 589 builds use the statics, as 588 does,
     // and so does 590.
-    private val groupSetupInline = mapOf("589.0.0.103.55" to false, "590.1.0.55.111" to false)
+    private val groupSetupInline = mapOf("589.0.0.103.55" to false, "591.1.0.61.56" to false)
 
     private fun Method.code() = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as ReferenceInstruction).reference.toString()
@@ -199,8 +199,12 @@ class ProfilePictureSizesFixtureTest {
                 assertEquals("$name: a way of building the photo skips the hook", 0, landing.count { it == castAt })
                 assertEquals("$name: a way of building the photo doesn't reach the hook", castArrivals, landing.count { it == hookAt })
                 assertTrue("$name: the photo builder has no second way to its return", castArrivals >= 1)
-                val remake = postAfter.indexOfFirst { it.opcode == Opcode.INVOKE_DIRECT_RANGE && it.reference() == post.ringInit }
-                assertTrue("$name: the ring isn't made again", remake > hookAt)
+                // 591's builder makes its own ring with a range call as well, before the hook.
+                val remakes = postAfter.indices.filter {
+                    it > hookAt && it < castAt && postAfter[it].opcode == Opcode.INVOKE_DIRECT_RANGE && postAfter[it].reference() == post.ringInit
+                }
+                assertEquals("$name: the ring isn't made again once, between the hook and the builder's cast", 1, remakes.size)
+                val remake = remakes.single()
                 val range = postAfter[remake] as RegisterRangeInstruction
                 assertEquals("$name: the ring's arguments", post.ringFields.size + 1, range.registerCount)
                 assertTrue("$name: the ring's registers reach the photo", (range.startRegister until range.startRegister + range.registerCount).none { it == post.register })

@@ -195,11 +195,10 @@ class ShowFullPostTextFixtureTest {
             "armeabi-v7a" to Place("LX/03qJ;", 4, 2, "LX/02qW;", "LX/03nn;"),
             "arm64-v8a-minapi28-storeless" to Place("LX/03rt;", 4, 2, "LX/02rH;", "LX/03pN;"),
         ),
-        // 590, read 2026-12-13 (arm64): the cut in v4 and the story in v2 as on 589, armv7
-        // the same.
-        "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to Place("LX/03oZ;", 4, 2, "LX/037h;", "LX/03nC;"),
-            "armeabi-v7a" to Place("LX/03oZ;", 4, 2, "LX/037h;", "LX/03nC;"),
+        // 591, read 2026-12-21: the cut in v4 and the story in v2 as on 589, the same names on both ABIs.
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to Place("LX/03o9;", 4, 2, "LX/036x;", "LX/03mo;"),
+            "armeabi-v7a" to Place("LX/03o9;", 4, 2, "LX/036x;", "LX/03mo;"),
         ),
     )
 
@@ -214,7 +213,7 @@ class ShowFullPostTextFixtureTest {
             "armeabi-v7a" to "LX/09DQ;",
             "arm64-v8a-minapi28-storeless" to "LX/09Es;",
         ),
-        "590.1.0.55.111" to mapOf("arm64-v8a" to "LX/09AD;", "armeabi-v7a" to "LX/09AD;"),
+        "591.1.0.61.56" to mapOf("arm64-v8a" to "LX/09X5;", "armeabi-v7a" to "LX/09X5;"),
     )
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()

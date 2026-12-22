@@ -91,8 +91,11 @@ class HoldReelFor2xFixtureTest {
      */
     private val fixedHoldSpeedBuilds = setOf(
         "589.0.0.103.55-arm64-v8a", "589.0.0.103.55-armeabi-v7a", "589.0.0.103.55-arm64-v8a-minapi28-storeless",
-        "590.1.0.55.111-arm64-v8a", "590.1.0.55.111-armeabi-v7a",
+        "591.1.0.61.56-arm64-v8a", "591.1.0.61.56-armeabi-v7a",
     )
+
+    /** The builds whose speed-up is a static the Reels controls hand the press to (591: LX/15ml;->A00). */
+    private val handedSpeedUpBuilds = setOf("591.1.0.61.56-arm64-v8a", "591.1.0.61.56-armeabi-v7a")
 
     /**
      * The phone builds that inline the feed video 2x tip's check into the player's setup, as 586's
@@ -276,7 +279,13 @@ class HoldReelFor2xFixtureTest {
                 val fixedSpeed = build in fixedHoldSpeedBuilds
                 assertEquals("$name: speed-ups setting the speed from a read of the config: ${reads.map { key(it.method) }}",
                     if (fixedSpeed) 0 else SPEED_UP_COMPONENTS.size, reads.size)
-                val fixedSets = speedUpClasses.flatMap { c -> c.methods.flatMap { m -> fixedHoldSpeeds(m, setterKey).map { m } } }
+                // 591 sets it in a static the component hands the press to, not in the component itself.
+                val handed = speedUpClasses.flatMap(::speedUpsHandedTo).distinctBy { it.toString() }
+                val speedUpStatics = FixtureDex.classes(bundle, handed.map { it.definingClass }.toSet()).values
+                val handedMethods = speedUpStatics.flatMap { it.methods }.filter { m -> handed.any { isMethod(m, it) } }
+                val fixedSets = (speedUpClasses.flatMap { it.methods } + handedMethods).flatMap { m -> fixedHoldSpeeds(m, setterKey).map { m } }
+                assertEquals("$name: whether the speed-up is the component's own", build !in handedSpeedUpBuilds,
+                    fixedSets.none { set -> handedMethods.any { it === set } })
                 if (fixedSpeed) assertEquals("$name: speed-ups setting a fixed 2x", SPEED_UP_COMPONENTS.size, fixedSets.size)
                 val speedUps = if (fixedSpeed) fixedSets.map { it.definingClass } else reads.map { it.method.definingClass }
                 assertEquals("$name: the speed-ups' components", SPEED_UP_COMPONENTS.size, speedUps.toSet().size)
@@ -431,7 +440,7 @@ class HoldReelFor2xFixtureTest {
                 val activity = FixtureDex.classes(bundle, setOf(FRAGMENT_ACTIVITY)).values.single()
                 val componentClasses = components.filter { c -> checks.any { it.definingClass == c.type } }
                 val classes: List<ClassDef> = (handlers + listeners + handedClasses + componentClasses + edgeClass + activity + player + configClass +
-                    speedUpClasses + listOfNotNull(speedClass) + attachHolders + pillStates + pillClass + reelPillStates + reelPillClass + gestureClass + popupClass + nuxClass + nuxHolder +
+                    speedUpClasses + speedUpStatics + listOfNotNull(speedClass) + attachHolders + pillStates + pillClass + reelPillStates + reelPillClass + gestureClass + popupClass + nuxClass + nuxHolder +
                     chipComponent + holdLambdas + stateClass + looked +
                     FixtureDex.classes(bundle, setOf(showers.single().definingClass)).values.single() + ExtensionDex.classDef(REEL_HOLD) +
                     ExtensionDex.classDef(FEED_VIDEO_HOLD) + ExtensionDex.classDef(SETTINGS_STATUS))

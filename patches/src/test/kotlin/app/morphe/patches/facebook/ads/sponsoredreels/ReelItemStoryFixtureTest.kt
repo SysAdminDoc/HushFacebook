@@ -50,10 +50,10 @@ class ReelItemStoryFixtureTest {
             "armeabi-v7a" to ("LX/0Wvk;" to "E9D"),
             "arm64-v8a-minapi28-storeless" to ("LX/07HM;" to "E9R"),
         ),
-        // 590, read by the fixture run 2026-12-13.
-        "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to ("LX/07Lt;" to "EDM"),
-            "armeabi-v7a" to ("LX/07Lt;" to "EDM"),
+        // 591, dex probe 2026-12-21, the same on both ABIs.
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to ("LX/0DUs;" to "EFX"),
+            "armeabi-v7a" to ("LX/0DUs;" to "EFX"),
         ),
     )
 

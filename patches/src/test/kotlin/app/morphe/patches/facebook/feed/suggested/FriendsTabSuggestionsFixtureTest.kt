@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.isStringTable
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -138,7 +139,10 @@ class FriendsTabSuggestionsFixtureTest {
                     .map { ((it as ReferenceInstruction).reference as FieldReference).definingClass }
                     .filter { owner -> sections.none { it.type == owner } }
                     .toSet()
-                val context = PatchContexts.of(sections + FixtureDex.classes(bundle, owners).values)
+                // The paging section says its name itself, or (591) asks a string table for it.
+                val tables = FixtureDex.classesHolding(bundle, FRIENDS_TAB_PAGING_SECTION)
+                    .filter { owner -> owner.type !in owners && owner.methods.any(::isStringTable) }
+                val context = PatchContexts.of(sections + FixtureDex.classes(bundle, owners).values + tables)
                 val rowsRead = friendsTabRowsReads().single()
                 val sites = friendsTabPagingSites()
                 assertEquals("$name: lists handed to the paging section", 1, sites.size)

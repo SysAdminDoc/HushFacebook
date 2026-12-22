@@ -42,10 +42,10 @@ import java.io.File
  */
 class TabBarScrollAwayFixtureTest {
     /** The builds whose traced scroll leaves its work to a method of the controller's own (589 `LX/03BB;->A0O`, 590 too). */
-    private val scrollHelperBuilds = setOf("589.0.0.103.55", "590.1.0.55.111")
+    private val scrollHelperBuilds = setOf("589.0.0.103.55", "591.1.0.61.56")
 
     /** The builds whose snap takes the view from the scroll listener, not off the manager (589 `LX/03BB;->A0I`, 590 too). */
-    private val listenerViewBuilds = setOf("589.0.0.103.55", "590.1.0.55.111")
+    private val listenerViewBuilds = setOf("589.0.0.103.55", "591.1.0.61.56")
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 

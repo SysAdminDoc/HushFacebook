@@ -100,13 +100,13 @@ class NameBoxesFixtureTest {
     )
 
     /** The builds whose shown open story title wraps its name twice (590 arm64 `LX/0CP3;->render` at 353 and 409). */
-    private val twoWrapBuilds = setOf("590.1.0.55.111")
+    private val twoWrapBuilds = setOf("591.1.0.61.56")
 
     /** The builds whose headers take their name blocks' lists from Redex's outlined `new ArrayList()`. */
     private val factoryListBuilds = setOf("589.0.0.103.55")
 
     /** Builds where only one of the two headers takes its list from the outlined `new ArrayList()` (590, read 2026-12-13). */
-    private val oneFactoryListBuilds = setOf("590.1.0.55.111")
+    private val oneFactoryListBuilds = setOf("591.1.0.61.56")
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 

@@ -41,7 +41,7 @@ class StoriesTrayCirclesFixtureTest {
      */
     private val instanceFactoriesOnly = mapOf(
         "589.0.0.103.55" to false,
-        "590.1.0.55.111" to true,
+        "591.1.0.61.56" to true,
     )
 
     @Test
@@ -93,11 +93,11 @@ class StoriesTrayCirclesFixtureTest {
                 // Its Android 9 build keeps the helper (`LX/02BQ;->A00`), which asks the width through a
                 // static wrapper on the sizes class (`LX/01zb;->A01`) and has no width call of its own.
                 val android9 = name.contains("-minapi")
-                assertEquals("$name: the render asks the tile width itself", version.startsWith("590.") && !android9,
+                assertEquals("$name: the render asks the tile width itself", version.startsWith("591.") && !android9,
                     tileSizeHelperCall(render) == null)
                 val context = PatchContexts.of(classes)
                 tileSizeHelperCall(render)?.let { storiesMethod(it) }?.let { helper ->
-                    assertEquals("$name: the helper asks the width through a wrapper", version.startsWith("590.") && android9,
+                    assertEquals("$name: the helper asks the width through a wrapper", version.startsWith("591.") && android9,
                         runCatching { tileWidthCall(helper) }.isFailure)
                 }
                 val (widthMethod, heightMethod) = with(context) {

@@ -136,7 +136,7 @@ internal fun trayIdIndex(render: Method): Int {
  * Whether [method] builds a pull-to-refresh wrapper around a new list: a method taking a Context
  * that calls the list's own constructor, or (589, `LX/03fG;->A0Z`) the Context constructor of a
  * class that extends the list. Up to 589 it's static and answers a class that extends
- * SwipeRefreshLayout. 590.1.0.55.111 (arm64 `LX/0an7;->ACv`, read 2026-12-12) builds it in an
+ * SwipeRefreshLayout. 590 (arm64 `LX/0an7;->ACv`, read 2026-12-12) builds it in an
  * instance method answering an Object, so there every value it returns has to be a wrapper it just
  * made. [superOf] answers a class's superclass, or null when the class isn't known.
  */

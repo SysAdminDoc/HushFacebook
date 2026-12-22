@@ -11,13 +11,18 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.resolveStatic
+import app.morphe.util.ControlFlow
+import app.morphe.util.namedRegisters
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -300,11 +305,40 @@ class SearchDateRangeFixtureTest {
         val stock = constructor.implementation!!.instructions.toList()
         // The parameters sit in the last five registers, this first.
         val first = constructor.implementation!!.registerCount - 5
-        // Facebook sends the first String as the filter's name and the third as its value.
-        fun sent(key: String) = stock.indices.firstNotNullOfOrNull { at ->
-            val named = ((stock[at] as? ReferenceInstruction)?.reference as? StringReference)?.string == key
+        // Facebook sends the first String as the filter's name and the third as its value: put in the
+        // query's input here, or on 591 by the input's own constructor, in the case for its number.
+        fun sentBy(code: List<Instruction>, key: String) = code.indices.firstNotNullOfOrNull { at ->
+            val named = ((code[at] as? ReferenceInstruction)?.reference as? StringReference)?.string == key
             if (!named) return@firstNotNullOfOrNull null
-            (stock.drop(at + 1).firstOrNull { it.opcode == Opcode.INVOKE_VIRTUAL } as? FiveRegisterInstruction)?.registerE
+            (code.drop(at + 1).firstOrNull { it.opcode == Opcode.INVOKE_VIRTUAL } as? FiveRegisterInstruction)?.registerE
+        }
+        val builds = stock.filter { instruction ->
+            instruction.opcode == Opcode.INVOKE_DIRECT && ((instruction as ReferenceInstruction).reference as MethodReference)
+                .let { it.name == "<init>" && it.parameterTypes.map(Any::toString) == List(3) { "Ljava/lang/String;" } + "I" }
+        }
+        assertEquals("$where hands its Strings to the input's own constructor", bundle.name.contains("-591."), builds.size == 1)
+        val sent: (String) -> Int? = if (builds.isEmpty()) { key -> sentBy(stock, key) } else {
+            val build = builds.single()
+            val call = (build as ReferenceInstruction).reference as MethodReference
+            val input = FixtureDex.classes(bundle, setOf(call.definingClass)).values.single()
+            assertEquals("$where: the input's superclass", "Lcom/facebook/graphql/calls/GraphQlCallInput;", input.superclass)
+            val maker = input.methods.single { method ->
+                method.name == "<init>" && method.parameterTypes.map(Any::toString) == call.parameterTypes.map(Any::toString)
+            }
+            val handed = build.namedRegisters()
+            val at = stock.indexOf(build)
+            val number = (stock[constructor.writersReaching(at, handed.last()).single()] as NarrowLiteralInstruction).narrowLiteral
+            val body = maker.implementation!!.instructions.toList()
+            val addresses = body.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+            val switch = body.indexOfFirst { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }
+            fun landing(offset: Int) = addresses.indexOf(addresses[switch] + offset)
+            val cases = body[landing((body[switch] as OffsetInstruction).codeOffset)] as SwitchPayload
+            val start = landing(cases.switchElements.single { it.key == number }.offset)
+            val flow = ControlFlow.of(maker)
+            val case = generateSequence(start) { flow.normal[it].singleOrNull() }.map(body::get).toList()
+            // The maker's own parameters sit in its last five registers, in the order they're handed over.
+            val own = maker.implementation!!.registerCount - 5;
+            { key -> sentBy(case, key)?.let { handed[it - own] } }
         }
         assertEquals("$where sends its first String as the name", first + 1, sent("name"))
         assertEquals("$where sends its third String as the value", first + 3, sent("value"))

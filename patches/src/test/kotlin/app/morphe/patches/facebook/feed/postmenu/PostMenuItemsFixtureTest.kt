@@ -228,9 +228,16 @@ class PostMenuItemsFixtureTest {
                 assertTrue("$name: ${render.definingClass}->render hands no two rows on", rowsAt != null)
                 // 588 and 589 hand the rows to a static column right away (589's Android 9 column takes no closing
                 // boolean); 589's 707827143 probe build built its column with a constructor a few moves on.
-                // 590 reads the rows from the children builder it added both to, then the same static column.
-                assertEquals("$name: the column right after the rows", Opcode.INVOKE_STATIC, render.code()[rowsAt!!].opcode)
-                assertEquals("$name: the rows read", if (version.startsWith("590.")) Opcode.IGET_OBJECT else Opcode.MOVE_RESULT_OBJECT,
+                // 591 reads the rows from the children builder it added both to, as 590 did, and copies them into its
+                // column's constructor, a few moves on.
+                if (version.startsWith("591.")) {
+                    val column = render.code().drop(rowsAt!!).first { it.called() != null }
+                    assertTrue("$name: the column after the rows, ${column.called()}",
+                        column.opcode == Opcode.INVOKE_DIRECT_RANGE && column.called()!!.contains("-><init>(") && column.called()!!.endsWith("Ljava/util/List;Z)V"))
+                } else {
+                    assertEquals("$name: the column right after the rows", Opcode.INVOKE_STATIC, render.code()[rowsAt!!].opcode)
+                }
+                assertEquals("$name: the rows read", if (version.startsWith("591.")) Opcode.IGET_OBJECT else Opcode.MOVE_RESULT_OBJECT,
                     render.code()[rowsAt - 1].opcode)
 
                 val pool = (loggerClasses + ExtensionDex.classDef(SETTINGS_STATUS)).associateByTo(mutableMapOf()) { it.type }

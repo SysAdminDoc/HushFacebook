@@ -47,7 +47,7 @@ class ColourResolverFixtureTest {
     }
 
     /** Builds that make the navigation bar's view in more than one method. */
-    private val navigationBarMakers = mapOf("586.0.0.52.53" to 2, "589.0.0.103.55" to 2, "590.1.0.55.111" to 2)
+    private val navigationBarMakers = mapOf("586.0.0.52.53" to 2, "589.0.0.103.55" to 2, "591.1.0.61.56" to 2)
 
     /** The call the FdsColorScheme wrapper hands the context and token to: the view resolver. */
     private fun viewResolver(scheme: ClassDef): MethodReference = scheme.methods.mapNotNull { method ->
@@ -101,7 +101,7 @@ class ColourResolverFixtureTest {
      * the theme resolver, and from 590 the view resolver and its traced lambda too, for the colour
      * each reads off a token's ColorData without asking the theme resolver.
      */
-    private val routeOneHooks = mapOf("589.0.0.103.55" to (3 to 4), "590.1.0.55.111" to (5 to 6))
+    private val routeOneHooks = mapOf("589.0.0.103.55" to (3 to 4), "591.1.0.61.56" to (5 to 6))
 
     @Test
     fun `route one hooks three resolvers and four returns, each token intact, on each declared build`() =

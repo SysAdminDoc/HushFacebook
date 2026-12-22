@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -109,18 +110,16 @@ class KeepProgressBarFixtureTest {
         val holders = FixtureDex.classesHolding(bundle, REEL_SEEK_BAR_PLUGIN).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         assertTrue("$name: nothing loads \"$REEL_SEEK_BAR_PLUGIN\"", holders.isNotEmpty())
         val plugin = reelSeekBarPlugin(holders)
-        val sizes = barSizes(plugin) {
-            val asking = FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it.definingClass == plugin.type } }) { method ->
-                method.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == plugin.type } == true
-            }
-            FixtureDex.classes(bundle, asking.map { it.definingClass }.toSet()).values.filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        }
+        val sizes = barSizes(plugin) { referencing(bundle, plugin.type) }
         val version = Fixtures.versions().single { name.contains("-$it-") }
         assertEquals("$name: where the shrink is inlined (the hook's index, where it goes on)", inlinedShrinks.getValue(version),
             sizes.inlined.map { it.at to it.after }.sortedBy { it.first })
+        assertEquals("$name: where the full size is inlined beside the shrink", inlinedFullSizes[version],
+            sizes.inlined.singleOrNull()?.fullAt)
+        val stockFull = sizes.fullSize ?: return@bundles inlinedShrinkHooked(bundle, plugin, null, sizes.inlined.single())
         assertTrue("$name: the full-size method doesn't load 255",
-            sizes.fullSize.code().any { (it as? WideLiteralInstruction)?.wideLiteral == 255L })
-        val stockShrink = sizes.shrink ?: return@bundles sizes.inlined.forEach { inlinedShrinkHooked(bundle, plugin, sizes.fullSize, it) }
+            stockFull.code().any { (it as? WideLiteralInstruction)?.wideLiteral == 255L })
+        val stockShrink = sizes.shrink ?: return@bundles sizes.inlined.forEach { inlinedShrinkHooked(bundle, plugin, stockFull, it) }
         assertFalse("$name: the shrinking method loads 255",
             stockShrink.code().any { (it as? WideLiteralInstruction)?.wideLiteral == 255L })
         // The hook borrows v0: the SeekBar and the plugin are the two parameter registers.
@@ -130,7 +129,7 @@ class KeepProgressBarFixtureTest {
         val context = PatchContexts.of(listOf(plugin))
         val shrink = context.mutableClassDefBy(plugin.type).methods.single { it.sameAs(stockShrink) }
         val original = shrink.code()
-        shrink.fullSizeInstead(plugin.type, sizes.fullSize)
+        shrink.fullSizeInstead(plugin.type, stockFull)
         val patched = shrink.code()
         val where = "$name: ${plugin.type}->${stockShrink.name}"
         assertEquals("$where gains five instructions", original.size + 5, patched.size)
@@ -140,7 +139,7 @@ class KeepProgressBarFixtureTest {
         assertTrue("$where: the hook writes v$register, which isn't a local", register < shrink.localRegisterCount())
         assertEquals("$where: a no goes on to Facebook", Opcode.IF_EQZ, patched[2].opcode)
         val call = patched[3] as FiveRegisterInstruction
-        assertEquals("$where: a yes makes the bar full size", "${plugin.type}->${sizes.fullSize.name}($SEEK_BAR${plugin.type})V",
+        assertEquals("$where: a yes makes the bar full size", "${plugin.type}->${stockFull.name}($SEEK_BAR${plugin.type})V",
             patched[3].reference())
         assertEquals("$where: with the same SeekBar and plugin", listOf(shrink.localRegisterCount(), shrink.localRegisterCount() + 1),
             listOf(call.registerC, call.registerD))
@@ -153,12 +152,16 @@ class KeepProgressBarFixtureTest {
      * Where each build inlines the bar's shrink into the methods that call the full-size one, as
      * (the hook's index, the index the shrink goes on to), read from the stock dex: 589's
      * `LX/12El;->A06` shrinks from 11 (13 past its Context's move-result) and goes on to 9, and
-     * `LX/09Fg;->A06` from 49 (51) to 26. Up to 588 the shrink is the plugin's own method.
+     * `LX/09Fg;->A06` from 49 (51) to 26. Up to 588 the shrink is the plugin's own method. 591's
+     * `LX/0BTx;->A04` shrinks from 64 (66) and goes on to 41 (dex probe, 2026-12-22).
      */
     private val inlinedShrinks = mapOf(
         "589.0.0.103.55" to listOf(13 to 9, 51 to 26),
-        "590.1.0.55.111" to listOf(13 to 9, 51 to 26),
+        "591.1.0.61.56" to listOf(66 to 41),
     )
+
+    /** Where the full-size run starts on the builds that inline it into the shrink's method too. */
+    private val inlinedFullSizes = mapOf("591.1.0.61.56" to 22)
 
     /**
      * Whether each build merges the newer player's controls hide into a method of another class
@@ -167,7 +170,7 @@ class KeepProgressBarFixtureTest {
      * `LX/0QX5;`, 589 arm64 `LX/0UG3;`), and how many posts with a delay that method makes.
      */
     /** Whether the passive look sets the bar's max height in a static helper (589 `LX/0A4b;->A0P`) rather than itself. */
-    private val maxHeightInHelper = mapOf("589.0.0.103.55" to true, "590.1.0.55.111" to true)
+    private val maxHeightInHelper = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to true)
 
     /**
      * The bundles whose passive look fades the time label out rather than making it INVISIBLE: 589's
@@ -189,8 +192,8 @@ class KeepProgressBarFixtureTest {
         }.distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("")}" }
     }
 
-    private val hideMerged = mapOf("589.0.0.103.55" to false, "590.1.0.55.111" to false)
-    private val postsInHide = mapOf("589.0.0.103.55" to 1, "590.1.0.55.111" to 1)
+    private val hideMerged = mapOf("589.0.0.103.55" to false, "591.1.0.61.56" to false)
+    private val postsInHide = mapOf("589.0.0.103.55" to 1, "591.1.0.61.56" to 1)
 
     /** The classes of [bundle] with code using [type], read as the patch's reference index would. */
     private fun referencing(bundle: File, type: String): List<ClassDef> {
@@ -217,7 +220,7 @@ class KeepProgressBarFixtureTest {
      * thumb is read off and the plugin whose flag is stored, then going where the shrink goes on to,
      * in a local dead both ways, and nothing of Facebook's code changed.
      */
-    private fun inlinedShrinkHooked(bundle: File, plugin: ClassDef, fullSize: Method, inlined: InlinedShrink) {
+    private fun inlinedShrinkHooked(bundle: File, plugin: ClassDef, fullSize: Method?, inlined: InlinedShrink) {
         val stock = inlined.method
         val where = "${bundle.name}: ${stock.definingClass}->${stock.name}"
         val code = stock.code()
@@ -237,12 +240,29 @@ class KeepProgressBarFixtureTest {
         val method = context.mutableClassDefBy(owner.type).methods.single { it.sameAs(stock) }
         method.fullSizeInstead(inlined, plugin.type, fullSize)
         val patched = method.code()
-        assertEquals("$where gains five instructions", code.size + 5, patched.size)
+        val gained = if (fullSize == null) 3 else 5
+        assertEquals("$where gains $gained instructions", code.size + gained, patched.size)
         assertEquals("$where: the extension is asked", KEEPS_REEL_BAR, patched[at].reference())
         assertEquals("$where: its answer is kept", Opcode.MOVE_RESULT, patched[at + 1].opcode)
         val register = (patched[at + 1] as OneRegisterInstruction).registerA
         assertTrue("$where: the hook writes v$register, which is above v15 or live",
-            register <= 15 && register < stock.localRegisterCount() && register !in stock.liveAcrossInjection(at, listOf(inlined.after)))
+            register <= 15 && register < stock.localRegisterCount() &&
+                register !in stock.liveAcrossInjection(at, listOf(inlined.fullAt ?: inlined.after)))
+        if (fullSize == null) {
+            // A yes goes to the run making the same SeekBar full size, up to its thumb's 255 and on past the shrink.
+            val fullAt = inlined.fullAt!!
+            assertTrue("$where: the full-size run isn't ahead of the hook", fullAt < at)
+            assertEquals("$where: a yes makes the bar full size", Opcode.IF_NEZ, patched[at + 2].opcode)
+            assertEquals("$where: a yes lands on the full-size run, a no on Facebook's instruction", setOf(fullAt, at + 3),
+                ControlFlow.of(method).normal[at + 2].toSet())
+            val run = code.subList(fullAt, inlined.after)
+            assertTrue("$where: the full-size run has a jump in it", run.none { it is OffsetInstruction })
+            assertTrue("$where: the full-size run doesn't load 255", run.any { (it as? WideLiteralInstruction)?.wideLiteral == 255L })
+            assertEquals("$where: the full-size run is another SeekBar's", seekBar,
+                (run.single { it.reference() == getThumbCall } as FiveRegisterInstruction).registerC)
+            assertEquals("$where: Facebook's code stays", code.map { kind(it.opcode) }, (patched.take(at) + patched.drop(at + 3)).map { kind(it.opcode) })
+            return
+        }
         assertEquals("$where: a no goes on to Facebook", Opcode.IF_EQZ, patched[at + 2].opcode)
         assertEquals("$where: a yes makes the bar full size", "${plugin.type}->${fullSize.name}($SEEK_BAR${plugin.type})V", patched[at + 3].reference())
         val call = patched[at + 3] as FiveRegisterInstruction

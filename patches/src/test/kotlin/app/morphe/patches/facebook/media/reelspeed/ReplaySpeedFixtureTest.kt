@@ -158,11 +158,10 @@ class ReplaySpeedFixtureTest {
                         body.any { it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == MOBILE_CONFIG } &&
                         body.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == MOBILE_CONFIG }
                 }
-                // 590 asks one getter for the flag or the state and lays the row right after the test,
-                // and its if-nez is the live check (LX/05X1;->A09 on arm64, read 2026-12-13), jumping
-                // past the row with the test.
+                // 591 lays the row right after the test, and its if-nez is the live check
+                // (LX/06BN;->A09 on arm64, read 2026-12-22), jumping past the row with the test.
                 val fallsIntoRow = site.speedRow == site.test + 1
-                assertEquals("$name: the row follows the test", version.startsWith("590."), fallsIntoRow)
+                assertEquals("$name: the row follows the test", version.startsWith("591."), fallsIntoRow)
                 val flagWriters = builder.writersReaching(flagTest, site.flag)
                 assertTrue("$name: the flag at $flagTest has no writer", flagWriters.isNotEmpty())
                 for (writer in flagWriters) {
@@ -192,9 +191,9 @@ class ReplaySpeedFixtureTest {
                 assertTrue("$name: v${site.engaged} isn't set to 1 after the engagement state compares", engagedSet)
 
                 // The row's isSponsored test reads the field the dump reports, through one move at most.
-                val rowTest = code[site.speedRow + 3]
+                val rowTest = code[site.sponsoredTest]
                 assertEquals("$name: the row's isSponsored test", site.sponsored, (rowTest as OneRegisterInstruction).registerA)
-                val fed = builder.writersReaching(site.speedRow + 3, site.sponsored).all { writer ->
+                val fed = builder.writersReaching(site.sponsoredTest, site.sponsored).all { writer ->
                     val instruction = code[writer]
                     val read = if (instruction.opcode == Opcode.IGET_BOOLEAN) instruction
                     else code[builder.writersReaching(writer, (instruction as TwoRegisterInstruction).registerB).single()]

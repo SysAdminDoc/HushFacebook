@@ -36,7 +36,7 @@ import java.io.File
 /**
  * Share sheet items' group hooks on every Facebook build the bundle declares (#104): the footer's
  * Send to group button goes through the extension where its guards meet, so the paths that skip
- * the button run the hook too, and each of the three GROUP_PLUS new-group entries (two in the
+ * the button run the hook too, and each of the GROUP_PLUS new-group entries ([BODY_ENTRIES] in the
  * sheet's body, one in its search row) has its boolean answered right after it's set and before
  * its if-eqz. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
@@ -70,6 +70,12 @@ class ShareSheetGroupsFixtureTest {
         val LABELS = mapOf(
             "585.0.0.47.54" to (0x7f14490c to 0x7f14490d),
         )
+
+        /**
+         * Per build, the new-group entries in the sheet's body: the row and the header's icon through
+         * 590, the row alone on 591, where neither the icon nor its MobileConfig flag is left.
+         */
+        val BODY_ENTRIES = mapOf("589.0.0.103.55" to 2, "591.1.0.61.56" to 1)
     }
 
     /** The code offset of each instruction in [code]. */
@@ -126,7 +132,7 @@ class ShareSheetGroupsFixtureTest {
                 assertEquals("$name: share sheet bodies", 1, bodies.size)
                 val (bodyClass, body) = bodies.single()
                 val bodyGuards = newGroupGuards(body, groupPlus)
-                assertEquals("$name: new-group entries in the sheet's body", 2, bodyGuards.size)
+                assertEquals("$name: new-group entries in the sheet's body", BODY_ENTRIES[version], bodyGuards.size)
                 val searches = renders(bundle, SHARE_SEARCH_ROW_ANCHOR)
                 assertEquals("$name: share sheet search rows", 1, searches.size)
                 val (searchClass, search) = searches.single()

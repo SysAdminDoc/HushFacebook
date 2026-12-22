@@ -37,14 +37,14 @@ import org.junit.Test
 class SearchPillFixtureTest {
     private fun Method.code() = implementation!!.instructions.toList()
 
-    /** Whether the build makes the empty answer with its constructor (589's early 707827143 build inlined 588's static). */
-    private val emptyConstructed = mapOf("589.0.0.103.55" to false, "590.1.0.55.111" to false)
+    /** Whether the build makes the empty answer with a constructor, 591's the component class's own. */
+    private val emptyConstructed = mapOf("589.0.0.103.55" to false, "591.1.0.61.56" to true)
 
     /** Callers of the comment pill builder that are handed the prompt rather than reading it (590 arm64 read 2026-12-13). */
-    private val pillRows = mapOf("589.0.0.103.55" to 1, "590.1.0.55.111" to 1)
+    private val pillRows = mapOf("589.0.0.103.55" to 1, "591.1.0.61.56" to 1)
 
     /** The builds whose search bar wrappers are asked by two Reels headers (590 arm64 `LX/06s2;->A16` and `LX/0vTL;->render`). */
-    private val twoHeaderBuilds = setOf("590.1.0.55.111")
+    private val twoHeaderBuilds = setOf("591.1.0.61.56")
 
     @Test
     fun `each declared build's pill builder answers through the extension`() {
@@ -82,7 +82,8 @@ class SearchPillFixtureTest {
                 val builder = builders.single()
                 val empty = emptyComponentCall(builder)
                 assertNotNull("$name: the builder ends in no empty answer", empty)
-                assertEquals("$name: the empty answer is a constructor", emptyConstructed.getValue(version), empty!!.constructsEmpty)
+                val constructed = empty!!.made != null
+                assertEquals("$name: the empty answer is a constructor", emptyConstructed.getValue(version), constructed)
                 val owner = FixtureDex.classes(bundle, setOf(builder.definingClass)).getValue(builder.definingClass)
 
                 val context = PatchContexts.of((listOf(component, owner) + tables.values).distinctBy { it.type })
@@ -95,16 +96,16 @@ class SearchPillFixtureTest {
                 assertEquals("$name: six instructions added", original.size + 6, patched.size)
                 assertEquals("$name: the extension is asked first", HIDE_SEARCH_PILL,
                     ((patched[0] as ReferenceInstruction).reference as MethodReference).toString())
-                val made = if (empty.constructsEmpty) listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT)
+                val made = if (constructed) listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT)
                     else listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT)
                 assertEquals("$name: shape of the early answer",
                     listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ) + made + Opcode.RETURN_OBJECT,
                     patched.take(6).map { it.opcode })
-                val call = if (empty.constructsEmpty) 4 else 3
-                assertEquals("$name: the early answer is Facebook's empty component", empty.toString(),
+                val call = if (constructed) 4 else 3
+                assertEquals("$name: the early answer is Facebook's empty component", empty.call.toString(),
                     ((patched[call] as ReferenceInstruction).reference as MethodReference).toString())
-                if (empty.constructsEmpty) {
-                    assertEquals("$name: makes the empty component's own type", empty.definingClass,
+                if (constructed) {
+                    assertEquals("$name: makes the empty component's own type", empty.made,
                         ((patched[3] as ReferenceInstruction).reference as TypeReference).type)
                     assertEquals("$name: answers what it made", (patched[3] as OneRegisterInstruction).registerA,
                         (patched[5] as OneRegisterInstruction).registerA)

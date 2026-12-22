@@ -236,7 +236,7 @@ class ShortcutCallsTest {
                 // apart too; 588's has the phones' five (2026-11-20). 590's phones update through one
                 // path fewer (fixture run, 2026-12-12).
                 val android9 = bundle.name.substringAfter("-$version-").contains("-minapi")
-                val updates = if (version == "590.1.0.55.111") 2 else 3
+                val updates = if (version == "591.1.0.61.56") 2 else 3
                 assertEquals(
                     "${bundle.name}: shortcut calls in the stock build",
                     if (android9) mapOf("pushDynamicShortcut" to 5, "addDynamicShortcuts" to 1, "updateShortcuts" to updates)

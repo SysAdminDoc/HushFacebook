@@ -201,9 +201,11 @@ class DeleteOwnPostsFixtureTest {
                 assertEquals(Opcode.IF_NE, reader[lookup + 2].opcode)
                 val snapshot = reader.single { it.call?.name == "snapshot" } as RegisterRangeInstruction
                 assertEquals(8, snapshot.registerCount)
-                val release = context.mutableClassDefBy(viewer.type).methods.single {
-                    it.name != "<init>" && !AccessFlags.STATIC.isSet(it.accessFlags) &&
-                        it.returnType == "V" && it.parameterTypes.isEmpty()
+                // 591's viewer has a second one of the shape, which marks it attached.
+                val release = context.mutableClassDefBy(viewer.type).methods.single { method ->
+                    method.name != "<init>" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                        method.returnType == "V" && method.parameterTypes.isEmpty() &&
+                        method.body().any { it.call?.definingClass == "Ljava/util/Map;" && it.call?.name == "get" }
                 }
                 assertEquals("$archive->viewerClosed(Ljava/lang/Object;)V", release.body().first().call.toString())
                 val menu = context.mutableClassDefBy(options.type).methods.single {

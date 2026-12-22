@@ -110,9 +110,11 @@ class ProfileMenuFixtureTest {
                     })
                 assertTrue("$name: no flat list", before.any { it.loads(PROFILE_MENU_SECTION) })
                 assertTrue("$name: no category lists", before.any { it.loads("category_actions_") })
-                val copy = before.indexOfFirst { it.loads("COPY_PROFILE_LINK") }
-                assertTrue("$name: the reader isn't what Facebook reads a row's type with before Copy link",
-                    (maxOf(0, copy - 5) until copy).any { before[it].opcode == Opcode.INVOKE_STATIC && before[it].reference() == route.reader.toString() })
+                // 591 names Copy link in the menu's taps as well, where no row is read.
+                val copies = before.indices.filter { before[it].loads("COPY_PROFILE_LINK") }
+                assertEquals("$name: the reader isn't what Facebook reads a row's type with before Copy link", 1, copies.count { copy ->
+                    (maxOf(0, copy - 5) until copy).any { before[it].opcode == Opcode.INVOKE_STATIC && before[it].reference() == route.reader.toString() }
+                })
                 assertEquals("$name: the reader doesn't take a row", 1, route.reader.parameterTypes.size)
                 assertEquals("$name: the reader doesn't answer a string", "Ljava/lang/String;", route.reader.returnType)
                 assertEquals("$name: the setter doesn't take a list", listOf("Ljava/util/List;"), route.setter.parameterTypes.map { it.toString() })

@@ -55,13 +55,13 @@ class GenAiAccessorFixtureTest {
 
     /**
      * The methods the AI label decides in, as the patch reads them: the plugin's own, and the static
-     * factory 590's plugin hands the story to (`LX/03ju;->A01` on arm64), on none before 590.
+     * factory 591's plugin hands the story to (`LX/03lh;->A01` on arm64), on none up to 589.
      */
     private fun labelMethods(bundle: File, plugin: ClassDef): List<com.android.tools.smali.dexlib2.iface.Method> {
         val callees = FixtureDex.classes(bundle, genAiLabelCallees(plugin).map { it.definingClass }.toSet())
         val methods = genAiLabelMethods(plugin) { callees[it] }
         assertEquals("${bundle.name}: label methods past the plugin's own",
-            if (bundle.name.contains("-590.")) 1 else 0, methods.size - plugin.methods.count())
+            if (bundle.name.contains("-591.")) 1 else 0, methods.size - plugin.methods.count())
         return methods
     }
 

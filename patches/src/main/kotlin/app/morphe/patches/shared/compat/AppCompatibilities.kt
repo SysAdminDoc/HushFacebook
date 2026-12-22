@@ -47,16 +47,18 @@ internal object AppCompatibilities {
      * here declares it beside [FACEBOOK_PREVIOUS_VERSION], was applied to both and read against
      * both. The next stable build joins in the same way, and the older of the two then goes.
      */
-    const val FACEBOOK_TARGET_VERSION = "590.1.0.55.111"
+    const val FACEBOOK_TARGET_VERSION = "591.1.0.61.56"
 
     /**
      * The version code of the arm64-v8a build of [FACEBOOK_TARGET_VERSION] (APKMirror's
-     * 320-640dpi, Android 11+ bundle, the widest density range 590 has for Android 11+; 589 and
+     * 160-640dpi, Android 11+ bundle, the widest density range 591 has for Android 11+; 589 and
      * 588 had a 120-480dpi one, 587 a 240-640dpi one, and 585 and 586 a 120-640dpi one). Each
      * APKMirror variant of a Facebook release is its own build with different DEX, not a split of
-     * one bundle, so the code of the tested variant is pinned.
+     * one bundle, so the code of the tested variant is pinned. APKMirror adds splits to a bundle
+     * after it's first up (591's went from 4 to 18 within three days), so its sha256 can change
+     * while its code and its base.apk stay the same.
      */
-    const val FACEBOOK_TARGET_VERSION_CODE = 708024990
+    const val FACEBOOK_TARGET_VERSION_CODE = 708120120
 
     /**
      * The version code of the armeabi-v7a build of [FACEBOOK_TARGET_VERSION] (APKMirror's 320dpi,
@@ -64,7 +66,7 @@ internal object AppCompatibilities {
      * every patch is applied to it in full by verify-all-patches, and its bundle is signed with the
      * same two Meta certificates.
      */
-    const val FACEBOOK_V7A_TARGET_VERSION_CODE = 708024989
+    const val FACEBOOK_V7A_TARGET_VERSION_CODE = 708120119
 
     /**
      * The stable release before [FACEBOOK_TARGET_VERSION], still declared so a phone on it can

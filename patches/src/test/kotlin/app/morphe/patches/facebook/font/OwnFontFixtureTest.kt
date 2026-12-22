@@ -64,13 +64,13 @@ class OwnFontFixtureTest {
             "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
         ),
         // 590 keeps the same ten (arm64 LX/05sg;-><clinit>, 2026-12-12).
-        "590.1.0.55.111-arm64-v8a" to sortedSetOf(
+        "591.1.0.61.56-arm64-v8a" to sortedSetOf(
             "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
             "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
             "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
             "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
         ),
-        "590.1.0.55.111-armeabi-v7a" to sortedSetOf(
+        "591.1.0.61.56-armeabi-v7a" to sortedSetOf(
             "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
             "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
             "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
@@ -87,8 +87,8 @@ class OwnFontFixtureTest {
         "589.0.0.103.55-armeabi-v7a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
         "589.0.0.103.55-arm64-v8a-minapi28-storeless" to
             listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
-        "590.1.0.55.111-arm64-v8a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
-        "590.1.0.55.111-armeabi-v7a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
+        "591.1.0.61.56-arm64-v8a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
+        "591.1.0.61.56-armeabi-v7a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
     )
 
     /**
@@ -99,13 +99,13 @@ class OwnFontFixtureTest {
         "589.0.0.103.55-arm64-v8a" to 2, "589.0.0.103.55-armeabi-v7a" to 2, "589.0.0.103.55-arm64-v8a-minapi28-storeless" to 1,
         // 590 keeps one maker taking the family (LX/05Rk;->A08) and makes the badge view's builder
         // inline in its constructor (LX/10J5;-><init>), for one constant of the family (2026-12-12).
-        "590.1.0.55.111-arm64-v8a" to 2, "590.1.0.55.111-armeabi-v7a" to 2,
+        "591.1.0.61.56-arm64-v8a" to 3, "591.1.0.61.56-armeabi-v7a" to 3,
     )
 
     /** How many of those makers take no family but make their builder inline for a constant of it. */
     private val inlineMakerCount = mapOf(
         "589.0.0.103.55-arm64-v8a" to 0, "589.0.0.103.55-armeabi-v7a" to 0, "589.0.0.103.55-arm64-v8a-minapi28-storeless" to 0,
-        "590.1.0.55.111-arm64-v8a" to 1, "590.1.0.55.111-armeabi-v7a" to 1,
+        "591.1.0.61.56-arm64-v8a" to 1, "591.1.0.61.56-armeabi-v7a" to 1,
     )
 
     /** [bundle]'s declared build: its version and ABI. */
@@ -134,15 +134,32 @@ class OwnFontFixtureTest {
         checkBuilders(bundle, owners.single())
     }
 
+    /** Whether a declared build still builds that Roboto itself, by version. */
+    private val buildsRoboto = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to false)
+
+    /** Kept name. What a comment's time is drawn by. */
+    private val timestampPlugin = "Lcom/facebook/feedback/comments/plugins/commentufi/timestamp/TimestampPlugin;"
+
     /**
      * The Roboto Facebook's text engine builds for text that names none of Meta's fonts comes from one
-     * builder in each declared build, found by its log, and it hands its answer back through a return.
+     * builder, found by its log, and it hands its answer back through a return. 591 has no builder and
+     * no log: a comment's time asks Android for "sans-serif" itself, and the patch sends that call to
+     * the extension with every other of [DEFAULT_CALLS].
      */
     @Test
-    fun `each declared build has one Roboto builder`() = bundles { bundle ->
-        val builders = FixtureDex.classesHolding(bundle, NO_ROBOTO).flatMap(::robotoBuilders)
-        assertEquals("${bundle.name}: Roboto builders", 1, builders.size)
-        assertTrue("${bundle.name}: the Roboto builder returns a Typeface", objectReturns(builders.single()).isNotEmpty())
+    fun `each declared build has one Roboto builder or asks Android for its sans-serif`() = bundles { bundle ->
+        val name = bundle.name
+        val holders = FixtureDex.classesHolding(bundle, NO_ROBOTO)
+        val builders = holders.flatMap(::robotoBuilders)
+        val builds = buildsRoboto.entries.single { "-${it.key}-" in name }.value
+        assertEquals("$name: classes naming the Roboto log", if (builds) 1 else 0, holders.size)
+        assertEquals("$name: Roboto builders", if (builds) 1 else 0, builders.size)
+        builders.forEach { assertTrue("$name: the Roboto builder returns a Typeface", objectReturns(it).isNotEmpty()) }
+        if (builds) return@bundles
+        val timestamp = FixtureDex.classes(bundle, setOf(timestampPlugin)).getValue(timestampPlugin)
+        assertTrue("$name: a comment's time asks Android for no typeface", timestamp.methods.any { method ->
+            method.implementation?.instructions?.any { defaultRead(it) == CREATE_FROM_NAME } == true
+        })
     }
 
     /**

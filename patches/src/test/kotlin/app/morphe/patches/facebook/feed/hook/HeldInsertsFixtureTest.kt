@@ -45,13 +45,13 @@ class HeldInsertsFixtureTest {
 
     /**
      * How many places applyReadyBatches asks the holder's layout check, per build. 589 (arm64
-     * `LX/01Tj;->A0W`) asks it once, in the loop over a batch's inserts. 590.1.0.55.111 (arm64
-     * `LX/01ez;->A0c`, read 2026-12-12) also asks it in a second loop behind a config flag and of a
+     * `LX/01Tj;->A0W`) asks it once, in the loop over a batch's inserts. 591.1.0.61.56 (arm64
+     * `LX/01h5;->A0e`, read 2026-12-22) also asks it in a second loop behind a config flag and of a
      * batch's only insert, with an if-ne against a 1.
      */
     private val siteCounts = mapOf(
         "589.0.0.103.55" to 1,
-        "590.1.0.55.111" to 3,
+        "591.1.0.61.56" to 3,
     )
 
     @Test

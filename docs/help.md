@@ -4,7 +4,7 @@ Questions about setting up, or about whether a Facebook build works, go in [Disc
 
 ## Unsupported Version
 
-Manager shows this before it patches, usually with "This is a different build of the same version". Facebook 590.1.0.55.111 comes in several builds, each compiled separately, and Hushfacebook declares only the two its patches are checked against, 708024990 for 64-bit phones and 708024989 for 32-bit ones. For 589.0.0.103.55, still supported, they're 707827137 and 707827136. Download one of those as [Install](../README.md#install) describes and the warning goes away. **Proceed anyway** patches the build you have, but other builds haven't been tried, and if a patch can't find what it changes, patching stops and names it. The same check is why Manager won't offer the Facebook you installed from Google Play unless it's that exact build.
+Manager shows this before it patches, usually with "This is a different build of the same version". Facebook 591.1.0.61.56 comes in several builds, each compiled separately, and Hushfacebook declares only the two its patches are checked against, 708120120 for 64-bit phones and 708120119 for 32-bit ones. For 589.0.0.103.55, still supported, they're 707827137 and 707827136. Download one of those as [Install](../README.md#install) describes and the warning goes away. **Proceed anyway** patches the build you have, but other builds haven't been tried, and if a patch can't find what it changes, patching stops and names it. The same check is why Manager won't offer the Facebook you installed from Google Play unless it's that exact build.
 
 ## Patching stops on one patch
 

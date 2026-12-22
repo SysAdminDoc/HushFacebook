@@ -12,13 +12,13 @@ import app.morphe.patches.facebook.feed.holdsString
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -46,10 +46,9 @@ class ReelsShelfCardsFixtureTest {
         assertEquals("a declared build has no fixture", versions, checked)
     }
 
-    private fun makes(classDef: ClassDef, type: String) = classDef.methods.any { method ->
-        method.implementation?.instructions?.any {
-            it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == type
-        } == true
+    private companion object {
+        /** The build whose card size maker asks a static of another class for the card's height. */
+        const val HEIGHT_FROM_A_STATIC = "-591."
     }
 
     @Test
@@ -67,17 +66,19 @@ class ReelsShelfCardsFixtureTest {
         val parameters = shelfBuilders.flatMap { method -> shelfBuilderTypes(method) }.toSet()
         val cardSizes = FixtureDex.classes(bundle, parameters).values.filter(::isCardSize)
         // Probed on 589 (2026-12-09): LX/05t0;->A08 takes LX/05t8;, its A01 the width and A00 the height in dp.
-        // 590's render casts a lambda's answer to it instead (arm64 LX/0664;, read 2026-12-13).
+        // 591 takes it the same way (LX/05z2;->A09 taking LX/08oQ;, read 2026-12-22).
         assertEquals("${bundle.name}: card size types the shelf builder takes", 1, cardSizes.size)
-        assertEquals("${bundle.name}: the shelf builder takes the size as a parameter", !bundle.name.contains("-590."),
+        assertTrue("${bundle.name}: the shelf builder doesn't take the size as a parameter",
             shelfBuilders.any { method -> method.parameterTypes.any { it.toString() == cardSizes.single().type } })
         val cardSize = cardSizes.single().type
         val makers = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
             if (dex.typeSection.none { it == cardSize }) return@forEach
-            dex.classes.filter { makes(it, cardSize) }.mapTo(makers) { ImmutableClassDef.of(it) }
+            dex.classes.filter { owner -> owner.methods.any { makesCardSize(it, cardSize) } }.mapTo(makers) { ImmutableClassDef.of(it) }
         }
-        val context = PatchContexts.of((builders + cardSizes + makers).distinctBy { it.type })
+        val making = makers.flatMap { it.methods }.filter { makesCardSize(it, cardSize) }
+        val statics = FixtureDex.classes(bundle, making.flatMap(::cardHeightAsks).map { it.definingClass }.toSet()).values
+        val context = PatchContexts.of((builders + cardSizes + makers + statics).distinctBy { it.type })
         val site = reelsShelfWidthSite()
         val where = "${bundle.name}: ${site.method.definingClass}->${site.method.name}"
         val code = site.method.implementation!!.instructions.toList()
@@ -90,9 +91,23 @@ class ReelsShelfCardsFixtureTest {
         val next = code[site.resultIndex + 1]
         assertEquals("$where: Facebook turns the width into a float next", Opcode.INT_TO_FLOAT, next.opcode)
         assertEquals("$where: from the helper's answer", site.width, (next as TwoRegisterInstruction).registerB)
-        assertTrue("$where: each card is 16 by 9", code.any {
+        fun Method.sizesTallCards() = implementation!!.instructions.any {
             it.opcode == Opcode.CONST_HIGH16 && (it as NarrowLiteralInstruction).narrowLiteral == java.lang.Float.floatToIntBits(0.5625f)
-        })
+        }
+        val inStatic = !makesCardSize(site.method, cardSize)
+        assertEquals("$where: the width call is in a static the maker asks", bundle.name.contains(HEIGHT_FROM_A_STATIC), inStatic)
+        if (inStatic) {
+            // Everything that asks the static sizes these cards, so the hook reaches nothing else.
+            val helperName = "${site.method.definingClass}->${site.method.name}(${site.method.parameterTypes.joinToString("")})F"
+            val askers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == site.method.definingClass } }) { method ->
+                method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == helperName } == true
+            }
+            assertEquals("$where: the methods asking it", 2, askers.size)
+            assertTrue("$where: the maker isn't one of them", askers.any { makesCardSize(it, cardSize) })
+            assertTrue("$where: one of them sizes something else than 16 by 9 cards", askers.all { it.sizesTallCards() })
+        } else {
+            assertTrue("$where: each card is 16 by 9", site.method.sizesTallCards())
+        }
         assertTrue("$where: 12 dp of padding comes off", code.any {
             it.opcode == Opcode.CONST_HIGH16 && (it as NarrowLiteralInstruction).narrowLiteral == java.lang.Float.floatToIntBits(12f)
         })

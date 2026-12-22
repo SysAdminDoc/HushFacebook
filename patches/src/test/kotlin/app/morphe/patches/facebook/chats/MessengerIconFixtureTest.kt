@@ -59,7 +59,7 @@ class MessengerIconFixtureTest {
     private val openProfileChat = "$HANDOFF->openProfileChat(Landroid/content/Context;Ljava/lang/Object;)Z"
 
     /** Classes running the plain Messenger launch's body themselves, by build: 590 inlines it into two callers. */
-    private val inlinedLaunchClasses = mapOf("590.1.0.55.111" to 2)
+    private val inlinedLaunchClasses = mapOf("591.1.0.61.56" to 2)
 
     private val Instruction.call: MethodReference?
         get() = (this as? ReferenceInstruction)?.reference as? MethodReference

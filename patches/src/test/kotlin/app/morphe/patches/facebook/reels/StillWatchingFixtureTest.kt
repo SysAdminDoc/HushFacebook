@@ -116,8 +116,8 @@ class StillWatchingFixtureTest {
 
                 // Positive control: the countdown to the next video asks the check and, on a yes,
                 // marks the advance held back, the mark the idle runnable reads before it prompts.
-                // 590 counts down in a Kotlin lambda's invoke (arm64 `LX/073V;->invoke`, read
-                // 2026-12-13) that keeps neither class, so the whole app is searched.
+                // 591 counts down in a Kotlin lambda's invoke that keeps neither class, so the whole
+                // app is searched.
                 val countdowns = FixtureDex.methodsWhere(
                     bundle,
                     dexFilter = { dex -> dex.methodSection.any { it.definingClass == check.definingClass && it.name == check.name } },
@@ -129,7 +129,7 @@ class StillWatchingFixtureTest {
                         }
                     }
                 }
-                assertEquals("$name: the countdown is a Runnable's run", !name.contains("-590."),
+                assertEquals("$name: the countdown is a Runnable's run", !name.contains("-591."),
                     countdowns.singleOrNull()?.let { it.name == "run" && it.definingClass in holders.map { holder -> holder.type } })
                 assertEquals("$name: countdowns holding the advance back on ${check.name}'s yes", 1, countdowns.size)
                 // And the end of a video asks it before it reads the mark.

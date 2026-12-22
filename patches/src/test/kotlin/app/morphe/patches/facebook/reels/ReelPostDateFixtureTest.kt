@@ -33,7 +33,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -51,7 +50,7 @@ class ReelPostDateFixtureTest {
     private fun Method.code() = implementation!!.instructions.toList()
 
     /** How many ways jump to the reel footer's ticker label: 589 builds one ticker for two attribution kinds. */
-    private val tickerJumps = mapOf("589.0.0.103.55" to 1, "590.1.0.55.111" to 1)
+    private val tickerJumps = mapOf("589.0.0.103.55" to 1, "591.1.0.61.56" to 1)
 
     /** The reel footer's builder in [bundle], the one method reading the reason-alone flag. */
     private fun footerOf(bundle: File): Method =
@@ -70,6 +69,16 @@ class ReelPostDateFixtureTest {
             assertEquals("$name: the footer's story type is the date helper's", helper.parameterTypes[1].toString(), fromFooter)
         }
         return fromFooter!!
+    }
+
+    /**
+     * The classes the soundtrack's ticker label is looked for in: [helper]'s own, those holding the
+     * soundtrack's type name, where 590 moved it, and those asking a string table for it, 591's way.
+     */
+    private fun soundClasses(bundle: File, helper: MethodReference): List<ClassDef> {
+        val asking = FixtureDex.methodsNaming(bundle, SOUNDTRACK_CHIP).map { it.definingClass }.toSet()
+        return (FixtureDex.classes(bundle, asking + helper.definingClass).values + FixtureDex.classesHolding(bundle, SOUNDTRACK_CHIP))
+            .distinctBy { it.type }
     }
 
     /** Whether [version] is a build with no post date line under a reel's author: 590 dropped it. */
@@ -408,11 +417,7 @@ class ReelPostDateFixtureTest {
                     val call = (it as? ReferenceInstruction)?.reference as? MethodReference
                     helper != null && call?.definingClass == helper.definingClass && call.name == helper.name
                 })
-                val spans = original.indices.filter {
-                    val call = (original[it] as? ReferenceInstruction)?.reference as? MethodReference
-                    original[it].opcode == Opcode.INVOKE_DIRECT && call?.name == "<init>" &&
-                        call.parameterTypes.map(CharSequence::toString).drop(1) == listOf("Ljava/lang/CharSequence;", "Ljava/lang/Integer;")
-                }
+                val spans = original.indices.filter { buildsNameSpan(original[it]) }
                 assertEquals("$name: a name span on each of two ways", 2, spans.size)
                 val nameAt = groupPosterName(render)
                 val nameRegister = (original[nameAt] as OneRegisterInstruction).registerA
@@ -495,15 +500,13 @@ class ReelPostDateFixtureTest {
                 assertEquals("$name: ways that jump to the ticker", tickerJumps.getValue(version), jumpsInto(footer, ticker!!.first))
                 val story = audioLineStory(footer, ticker!!.first, storyType)
                 assertNotNull("$name: the footer holds the story where it builds the label", story)
-                // 590 moved the soundtrack's ticker label out of the helper's class, so the patch also
-                // looks among the classes that load the soundtrack's type name.
-                val helperClasses = (FixtureDex.classes(bundle, setOf(helper.definingClass)).values.toList() +
-                    FixtureDex.classesHolding(bundle, SOUNDTRACK_CHIP)).distinctBy { it.type }
+                val helperClasses = soundClasses(bundle, helper)
                 val soundtracks = PatchContexts.of(helperClasses).run { soundtrackTickers(helper, storyType) }
                 assertEquals("$name: soundtrack ticker labels", 1, soundtracks.size)
                 val soundtrack = soundtracks.single()
-                assertTrue("$name: the second helper is the soundtrack's", soundtrack.code().any {
-                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "XFBFBShortsSoundtrackTitle"
+                val tables = helperClasses.associateBy { it.type }
+                assertTrue("$name: the second helper is the soundtrack's", namesString(soundtrack, "XFBFBShortsSoundtrackTitle") { called ->
+                    tables[called.definingClass]?.let { resolveStatic(it, called) }
                 })
                 assertThrows("$name: no footer must refuse the patch", PatchException::class.java) {
                     PatchContexts.of(emptyList()).run { dateSoundLabels(storyType) }
@@ -789,7 +792,7 @@ class ReelPostDateFixtureTest {
                 val storyType = storyTypeOf(bundle)
                 val call = subtitleLabelCall(footer, storyType)
                 val soundHelper = (original[call] as ReferenceInstruction).reference as MethodReference
-                val soundClasses = FixtureDex.classes(bundle, setOf(soundHelper.definingClass)).values.toList() + FixtureDex.classesHolding(bundle, SOUNDTRACK_CHIP)
+                val soundClasses = soundClasses(bundle, soundHelper)
                 // 588's Android 9 build reads New for you's place through a static (Object, long) int helper elsewhere.
                 val outlined = original.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.filter {
                     it.returnType == "I" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;", "J")

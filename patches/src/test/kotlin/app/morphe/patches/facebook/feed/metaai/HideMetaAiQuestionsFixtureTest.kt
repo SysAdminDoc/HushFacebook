@@ -199,7 +199,7 @@ class HideMetaAiQuestionsFixtureTest {
     private val expectedPill = mapOf(
         "586.0.0.52.53" to (2 to 0),
         "589.0.0.103.55" to (2 to 1),
-        "590.1.0.55.111" to (4 to 1),
+        "591.1.0.61.56" to (4 to 1),
     )
 
     /**

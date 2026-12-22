@@ -82,7 +82,7 @@ class GenAiReelFixtureTest {
                 // list's builder (arm64 `LX/08ee;->A09`, read 2026-12-13), as the Reels menu now asks
                 // that list. The patch only needs one to know the flag is still where it reads it.
                 assertEquals("${bundle.name}: the label decisions reading $DETECTED_FLAG on $attributionType: " +
-                    decisions.map { "${it.definingClass}->${it.name}" }, if (version.startsWith("590.")) 1 else 2, decisions.size)
+                    decisions.map { "${it.definingClass}->${it.name}" }, if (version.startsWith("591.")) 1 else 2, decisions.size)
 
                 val tree = FixtureDex.classes(bundle, setOf(TREE_JNI))[TREE_JNI]
                     ?: throw AssertionError("${bundle.name} has no $TREE_JNI")

@@ -67,13 +67,13 @@ class KeepProgressBarReelsFixtureTest {
     }
 
     /** Whether a build's scrubber registry reads a hide flag first; 589's (`LX/09YJ;->A03`) has none. */
-    private val hidesFlag = mapOf("589.0.0.103.55" to false, "590.1.0.55.111" to false)
+    private val hidesFlag = mapOf("589.0.0.103.55" to false, "591.1.0.61.56" to false)
 
-    /** Builds whose scrubber render puts a number in the registry's register before the read (590's `LX/06sD;->render`). */
-    private val registryRereads = setOf("590.1.0.55.111")
+    /** Builds whose scrubber render puts a number in the registry's register before the read. 590's did (`LX/06sD;->render`), and neither declared build does. */
+    private val registryRereads = emptySet<String>()
 
     /** Whether a build's look selector returns on a null look; 589's goes on to the scrubber's own inlined tail. */
-    private val nullLookReturns = mapOf("589.0.0.103.55" to false, "590.1.0.55.111" to false)
+    private val nullLookReturns = mapOf("589.0.0.103.55" to false, "591.1.0.61.56" to false)
 
     private fun bundles(check: (File) -> Unit) {
         val versions = Fixtures.versions()
@@ -287,7 +287,10 @@ class KeepProgressBarReelsFixtureTest {
         assertEquals("$where gains $gained instructions", original.size + gained, patched.size)
         assertEquals("$where: Facebook's code up to the constructor stays", original.take(info.call).map { it.opcode },
             patched.take(info.call).map { it.opcode })
-        assertEquals("$where: the info is still made right before", Opcode.NEW_INSTANCE, patched[info.call - 1].opcode)
+        // 591 moves the constructor's values into its registers after making the info.
+        val moves = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16)
+        assertEquals("$where: the info is still made right before", Opcode.NEW_INSTANCE,
+            patched.take(info.call).last { it.opcode !in moves }.opcode)
         assertEquals("$where: the extension is asked", HAS_BAR, patched[info.call].reference())
         val ask = patched[info.call] as FiveRegisterInstruction
         assertEquals("$where: with the has-a-bar flag and the length", listOf(2, info.flag, info.length),
@@ -309,8 +312,8 @@ class KeepProgressBarReelsFixtureTest {
             assertEquals("$where: a yes keeps the reel from fading", listOf(Opcode.AND_INT, info.faded, info.faded, v),
                 (patched[at + 6] as ThreeRegisterInstruction).let { listOf(it.opcode, it.registerA, it.registerB, it.registerC) })
         }
-        assertEquals("$where: the constructor and the rest stay", original.drop(info.call).map { it.opcode },
-            patched.drop(info.call + gained).map { it.opcode })
+        assertEquals("$where: the constructor and the rest stay", original.drop(info.call).map(::kind),
+            patched.drop(info.call + gained).map(::kind))
         val flow = ControlFlow.of(method)
         val into = patched.indices.filter { info.call in flow.normal[it] }
         assertEquals("$where: something reaches the hook other than the new-instance", listOf(info.call - 1), into)
@@ -1231,7 +1234,10 @@ class KeepProgressBarReelsFixtureTest {
         val suppress = "$PROGRESS_BAR->suppressForWindow(ZLjava/lang/Object;)Z"
         val call = after.indexOfFirst { it.reference() == suppress }
         assertTrue("$where: the PiP flag still skips the entire scrubber", call >= 2)
-        val at = call - 2
+        // 591 tests the flag straight after reading it and keeps the account within the call's reach.
+        val direct = after[call - 1].opcode == Opcode.SGET_BOOLEAN
+        assertEquals("$where: the account goes to the call as it is", "-591." in where, direct)
+        val at = if (direct) call - 1 else call - 2
         assertEquals(Opcode.SGET_BOOLEAN, before[at].opcode)
         assertTrue("$where: the flag isn't the one the PiP handler writes", pip.any { owner ->
             owner.methods.any { m -> m.implementation?.instructions?.any {
@@ -1239,24 +1245,30 @@ class KeepProgressBarReelsFixtureTest {
             } == true }
         })
         val flag = (before[at] as OneRegisterInstruction).registerA
-        val copy = after[call - 1] as TwoRegisterInstruction
-        assertEquals(Opcode.MOVE_OBJECT_FROM16, copy.opcode)
-        val session = parent.writersReaching(at, copy.registerB).single()
-        assertEquals(Opcode.MOVE_OBJECT_FROM16, before[session].opcode)
-        val source = before[session - 1]
-        assertEquals(Opcode.IGET_OBJECT, source.opcode)
-        assertEquals((source as TwoRegisterInstruction).registerA, (before[session] as TwoRegisterInstruction).registerB)
-        assertEquals("Lcom/facebook/auth/usersession/FbUserSession;", ((source as ReferenceInstruction).reference as FieldReference).type)
         val ask = after[call] as FiveRegisterInstruction
-        assertEquals(listOf(2, flag, copy.registerA), listOf(ask.registerCount, ask.registerC, ask.registerD))
+        assertEquals(listOf(2, flag), listOf(ask.registerCount, ask.registerC))
+        val source = if (direct) {
+            before[parent.writersReaching(at, ask.registerD).single()]
+        } else {
+            val copy = after[call - 1] as TwoRegisterInstruction
+            assertEquals(Opcode.MOVE_OBJECT_FROM16, copy.opcode)
+            assertEquals(copy.registerA, ask.registerD)
+            val session = parent.writersReaching(at, copy.registerB).single()
+            assertEquals(Opcode.MOVE_OBJECT_FROM16, before[session].opcode)
+            assertEquals((before[session - 1] as TwoRegisterInstruction).registerA, (before[session] as TwoRegisterInstruction).registerB)
+            assertEquals(Opcode.CONST_HIGH16, after[call + 2].opcode)
+            assertEquals(copy.registerA, (after[call + 2] as OneRegisterInstruction).registerA)
+            before[session - 1]
+        }
+        assertEquals(Opcode.IGET_OBJECT, source.opcode)
+        assertEquals("Lcom/facebook/auth/usersession/FbUserSession;", ((source as ReferenceInstruction).reference as FieldReference).type)
         assertEquals(Opcode.MOVE_RESULT, after[call + 1].opcode)
         assertEquals(flag, (after[call + 1] as OneRegisterInstruction).registerA)
-        assertEquals(Opcode.CONST_HIGH16, after[call + 2].opcode)
-        assertEquals(copy.registerA, (after[call + 2] as OneRegisterInstruction).registerA)
-        assertEquals(Opcode.IF_NEZ, after[call + 3].opcode)
-        assertEquals(flag, (after[call + 3] as OneRegisterInstruction).registerA)
-        val skip = (after[call + 3] as BuilderOffsetInstruction).target.location.index
-        assertTrue("$where: this branch doesn't bypass the scrubber", after.subList(call + 4, skip).any {
+        val test = if (direct) call + 2 else call + 3
+        assertEquals(Opcode.IF_NEZ, after[test].opcode)
+        assertEquals(flag, (after[test] as OneRegisterInstruction).registerA)
+        val skip = (after[test] as BuilderOffsetInstruction).target.location.index
+        assertTrue("$where: this branch doesn't bypass the scrubber", after.subList(test + 1, skip).any {
             it.reference()?.startsWith("${render.definingClass}-><init>(") == true
         })
         assertEquals(before.map(::kind), (after.take(at + 1) + after.drop(call + 2)).map(::kind))

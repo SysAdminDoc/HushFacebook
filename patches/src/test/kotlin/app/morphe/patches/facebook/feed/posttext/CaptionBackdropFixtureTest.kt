@@ -58,9 +58,9 @@ class CaptionBackdropFixtureTest {
             "armeabi-v7a" to "LX/09EN;",
             "arm64-v8a-minapi28-storeless" to "LX/09Fp;",
         ),
-        "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to "LX/08PK;",
-            "armeabi-v7a" to "LX/08PK;",
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to "LX/09So;",
+            "armeabi-v7a" to "LX/09So;",
         ),
     )
 

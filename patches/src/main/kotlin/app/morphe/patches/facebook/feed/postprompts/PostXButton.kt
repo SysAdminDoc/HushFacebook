@@ -77,7 +77,7 @@ internal fun findPostXCheck(): Method {
  *   method's one instance-of. A no there leaves the slot empty, so the header keeps its title and menu.
  * - That instance-of's answer goes through the extension on its own register, under the same switch.
  *   A row Facebook can't hide answers no there, and that stays a no.
- * - 590 (590.1.0.55.111, read 2026-12-12 on both ABIs) dropped the header's own name. The row's main
+ * - 590 (read 2026-12-12 on both ABIs) dropped the header's own name. The row's main
  *   component still names itself "ShowcaseFbShortsMainComponent" in its constructor (589 `LX/05t0`,
  *   590 `LX/065x`), taking (session, row model, *, *, hide handler, ...), and its render builds the
  *   header with (session, row model, *, hide handler) (589 `LX/06Hy`, 590 `LX/06Mw`). Both builds are

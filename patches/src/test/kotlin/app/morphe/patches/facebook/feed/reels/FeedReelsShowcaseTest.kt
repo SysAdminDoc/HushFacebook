@@ -111,19 +111,14 @@ class FeedReelsShowcaseTest {
                 assertEquals("${bundle.name}: ${accessors.map { it.name }}", 1, accessors.size)
                 val accessor = accessors.single()
 
-                // The control: the unit has another public enum accessor of the same shape, which
-                // asks getCachedEnum under another key and isn't picked.
+                // The control: up to 590 the unit has another public enum accessor of the same shape,
+                // which asks getCachedEnum under another key and isn't picked. 591 dropped it, and
+                // the same control on a made-up unit is in the refusals below.
                 val siblings = unit.methods.filter {
                     it.name != accessor.name && it.parameterTypes.isEmpty() && it.returnType.startsWith("L") &&
                         !AccessFlags.STATIC.isSet(it.accessFlags)
                 }
                 siblings.forEach { assertFalse("${bundle.name}: ${it.name} passed too", isShowcaseStoryTypeAccessor(it)) }
-                assertTrue("${bundle.name}: ${unit.type} has no other enum accessor to hold this against",
-                    siblings.any { sibling ->
-                        sibling.implementation?.instructions?.any {
-                            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "getCachedEnum"
-                        } == true
-                    })
 
                 val storyType = FixtureDex.classes(bundle, setOf(accessor.returnType))[accessor.returnType]
                     ?: throw AssertionError("${bundle.name} has no ${accessor.returnType}")

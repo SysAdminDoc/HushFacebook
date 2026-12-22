@@ -69,9 +69,12 @@ class AskBeforeStoryReactionFixtureTest {
      */
     private val barTails = mapOf(
         "589.0.0.103.55" to (listOf("Z", "Z") to "Z"),
-        "590.1.0.55.111" to (listOf("Z", "Z") to "Z"),
+        "591.1.0.61.56" to (listOf("Z", "Z") to "Z"),
     )
     private val voidBar = emptyList<String>() to "V"
+
+    /** The builds whose merged single reaction lambda keeps each arm in a static of its own. */
+    private val outlinedArms = setOf("591.1.0.61.56")
 
     /** The box each kind of argument goes into the array in. */
     private val boxes = mapOf(
@@ -140,11 +143,15 @@ class AskBeforeStoryReactionFixtureTest {
 
     /**
      * The case key stock [code] calls for, read on its own: Facebook switches on [field] right after
-     * reading it, and the key is the one case whose arm (up to the next case, or the end) loads [marker].
+     * reading it, and the key is the one case whose arm (up to the next case, or the end) loads [marker],
+     * or on 591 calls the static of [lambda]'s class that does.
      */
-    private fun caseKeyOf(code: List<Instruction>, field: String, marker: String, label: String): Int {
+    private fun caseKeyOf(code: List<Instruction>, field: String, marker: String, lambda: ClassDef, label: String): Int {
+        val holders = lambda.methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) && holdsString(it, marker) }.map { descriptorOf(it) }
+        fun Instruction.reaches() = loads(marker) ||
+            opcode == Opcode.INVOKE_STATIC && (this as ReferenceInstruction).reference.toString() in holders
         val readAt = code.indexOfFirst { it.opcode == Opcode.IGET && it.reference() == field }
-        val markerAt = code.indexOfFirst { it.loads(marker) }
+        val markerAt = code.indexOfFirst { it.reaches() }
         assertTrue("$label: doesn't read its arm number before \"$marker\"", readAt in 0 until markerAt)
         val switchAt = (readAt + 1 until markerAt).firstOrNull {
             code[it].opcode == Opcode.PACKED_SWITCH || code[it].opcode == Opcode.SPARSE_SWITCH
@@ -153,7 +160,7 @@ class AskBeforeStoryReactionFixtureTest {
         val payload = code[branchTarget(code, switchAt!!)] as SwitchPayload
         val starts = payload.switchElements.associate { it.key to branchTarget(code, switchAt, it.offset) }
         val bounds = (starts.values + (switchAt + 1) + code.size).toSortedSet()
-        val cases = starts.filter { (_, start) -> code.subList(start, bounds.first { it > start }).any { it.loads(marker) } }.keys
+        val cases = starts.filter { (_, start) -> code.subList(start, bounds.first { it > start }).any { it.reaches() } }.keys
         assertEquals("$label: not one case of the switch holds \"$marker\"", 1, cases.size)
         return cases.single()
     }
@@ -213,8 +220,16 @@ class AskBeforeStoryReactionFixtureTest {
                 val byType = all.associateBy { it.type }
                 val resolve: (MethodReference) -> Method? = { call -> byType[call.definingClass]?.let { resolveStatic(it, call) } }
                 handlers.forEach { handler ->
-                    assertTrue("$name: kind ${handler.kind} doesn't name \"${markers.getValue(handler.kind)}\"",
-                        namesString(handler.method, markers.getValue(handler.kind), resolve))
+                    val marker = markers.getValue(handler.kind)
+                    // 591's single reaction lambda hands itself to a static of its own class that names it.
+                    val named = if (handler.kind == STORY_SINGLE_REACTION && version in outlinedArms) {
+                        byType.getValue(handler.method.definingClass).methods.single {
+                            AccessFlags.STATIC.isSet(it.accessFlags) && holdsString(it, marker)
+                        }
+                    } else {
+                        handler.method
+                    }
+                    assertTrue("$name: kind ${handler.kind} doesn't name \"$marker\"", namesString(named, marker, resolve))
                 }
                 val bar = handlers.single { it.kind == STORY_REACTION }.method
                 assertEquals("$name: the bar handler's arguments",
@@ -229,7 +244,8 @@ class AskBeforeStoryReactionFixtureTest {
                 assertEquals("$name: the single reaction isn't a lambda's invoke", "invoke", single.method.name)
                 assertTrue("$name: the lambda's guard reads a field off something other than itself",
                     single.arm!!.field.startsWith(single.method.definingClass + "->") && single.arm!!.field.endsWith(":I"))
-                val key = caseKeyOf(before.getValue(STORY_SINGLE_REACTION), single.arm!!.field, SINGLE_REACTION, "$name: the lambda")
+                val key = caseKeyOf(before.getValue(STORY_SINGLE_REACTION), single.arm!!.field, SINGLE_REACTION,
+                    byType.getValue(single.method.definingClass), "$name: the lambda")
 
                 val route = storyPauseRoute()
                 val toggles = slice.naming.flatMap { it.methods }.filter { isDialogPauseToggle(it, slice.alert) }

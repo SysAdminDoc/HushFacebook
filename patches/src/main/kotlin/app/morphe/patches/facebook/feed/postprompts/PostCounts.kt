@@ -34,7 +34,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  *   numbers (#158).
  * - The hook goes first thing in the builder, with v0 free there (six locals, nothing jumps to the
  *   first instruction), and answers the same empty text while the switch is on.
- * - 590 (590.1.0.55.111, read 2026-12-13, arm64): the builder takes a trailing boolean,
+ * - 590 (read 2026-12-13, arm64): the builder takes a trailing boolean,
  *   (Resources, Integer, int, boolean) -> String (LX/01yN;->A06), and the Share plugin no longer
  *   calls it straight. It calls a static (Resources, FbUserSession, Integer) -> String relay
  *   (LX/01yN;->A04) that picks the plural's id and the boolean and hands on to the builder, so the

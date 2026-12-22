@@ -67,7 +67,8 @@ class ProfileSuggestionsFixtureTest {
                 val list = found[children] ?: throw AssertionError("$name: no $children")
                 assertTrue("$name: $children can't be built empty", isChildrenList(list))
 
-                // Only the profile's root and the below-intro-card wrapper build the section.
+                // Only the profile's root and the below-intro-card wrapper build the section. 591's root
+                // only adds the wrapper.
                 val creators = FixtureDex.methodsWhere(bundle, dexFilter = { dex ->
                     dex.typeSection.any { it == section.type }
                 }) { method ->
@@ -81,8 +82,9 @@ class ProfileSuggestionsFixtureTest {
                 val creatorNames = creatorClasses.values.map { constructorStrings(it.methods).intersect(builtBy) }
                 assertTrue("$name: a class building the section isn't one of $builtBy: $creatorNames",
                     creatorNames.all { it.size == 1 })
-                assertEquals("$name: the sections that build the carousel's", builtBy, creatorNames.flatten().toSet())
-                assertEquals("$name: classes building the section", 2, creators.size)
+                assertTrue("$name: the wrapper doesn't build the carousel's: $creatorNames",
+                    "ProfilePeopleYouMayKnowBelowIntrocardSection" in creatorNames.flatten())
+                assertEquals("$name: classes building the section", creatorNames.flatten().toSet().size, creators.size)
 
                 // The hook as the patch puts it in, on this build's own classes.
                 val context = PatchContexts.of(listOf(section, base, list))

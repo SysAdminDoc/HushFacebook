@@ -44,8 +44,8 @@ class CommentEmojiFixtureTest {
         "facebook-589.0.0.103.55-armeabi-v7a.apkm" to "LX/09xA;->Bl3@430/v0, box LX/08I7;->A05:Landroid/view/View;",
         "facebook-589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm" to "LX/09yc;->BlE@430/v0, box LX/08Ja;->A05:Landroid/view/View;",
         // 590 read 2026-12-13, armv7 the same as arm64.
-        "facebook-590.1.0.55.111-arm64-v8a.apkm" to "LX/09qa;->BnS@491/v0, box LX/08VQ;->A05:Landroid/view/View;",
-        "facebook-590.1.0.55.111-armeabi-v7a.apkm" to "LX/09qa;->BnS@491/v0, box LX/08VQ;->A05:Landroid/view/View;",
+        "facebook-591.1.0.61.56-arm64-v8a.apkm" to "LX/08nE;->A00@5/v0, box LX/08nE;->A08:Landroid/view/View;",
+        "facebook-591.1.0.61.56-armeabi-v7a.apkm" to "LX/08nE;->A00@5/v0, box LX/08nE;->A08:Landroid/view/View;",
     )
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
@@ -90,7 +90,7 @@ class CommentEmojiFixtureTest {
                 // Positive control: it's the opener that makes the drawer, and the box is a View field of the manager.
                 assertTrue("$name: the opener doesn't make $SPROUTS_DRAWER", SPROUTS_DRAWER in typesMadeIn(opener.method))
                 assertEquals("$name: the comment box isn't a View", "Landroid/view/View;", opener.box.type)
-                // 588's static opener; 589 inlines it into the box's state collector, where the manager is a local.
+                // 588's static opener; 589 inlines it into the box's state collector, where the manager is a local. 591 has the static opener back.
                 assertEquals("$name: the opener moved", openerSites[name],
                     "${opener.method.definingClass}->${opener.method.name}@${opener.at}/v${opener.register}, box ${opener.box}")
 

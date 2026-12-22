@@ -64,6 +64,11 @@ class KeepFeedVideosMutedFixtureTest {
         val state = feedSoundState()
         assertEquals("${bundle.name}: the sound state", type, state.owner)
         assertEquals("${bundle.name}: the sound flag's type", "Z", state.field.type)
+        // Up to 589 the setter taking the reason compares the flag itself. 591's hands it to a static, state first.
+        val reasonType = state.session.parameterTypes[0].toString()
+        assertEquals("${bundle.name}: the reasoned setter takes the reason, a String and the flag",
+            listOf(reasonType, "Ljava/lang/String;", "Z"),
+            state.change.parameterTypes.map(CharSequence::toString).dropWhile { it == type }.take(3))
 
         val change = owners.getValue(type).methods.single { same(it, state.change) }
         val changeCode = change.implementation!!.instructions.toList()
@@ -257,7 +262,7 @@ class KeepFeedVideosMutedFixtureTest {
         val state = feedSoundState()
         val speaker = speakerListener(state)
         val where = "${bundle.name}: ${speaker.type}"
-        val reason = state.change.parameterTypes[0].toString()
+        val reason = state.session.parameterTypes[0].toString()
         assertEquals("$where: the callback takes the reason", listOf(reason), speaker.callback.parameterTypes.map(CharSequence::toString))
         val before = speaker.inits.associateWith { it.implementation!!.instructions.toList() }
 
@@ -338,6 +343,6 @@ class KeepFeedVideosMutedFixtureTest {
 
     private companion object {
         /** The declared builds whose opened video close names no marker point. */
-        val MARKERLESS = setOf("590.1.0.55.111")
+        val MARKERLESS = setOf("591.1.0.61.56")
     }
 }

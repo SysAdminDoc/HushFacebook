@@ -182,7 +182,8 @@ class AnalyticsUploadsFixtureTest {
                 val report = code.indices.single { ref(it)?.name == "observeGroupCompressed" }
                 assertEquals("Lapp/morphe/extension/facebook/misc/AnalyticsUploads;", ref(report)!!.definingClass)
                 assertEquals(Opcode.IGET_OBJECT, code[report - 1].opcode)
-                assertEquals((code.first() as ReferenceInstruction).reference, (code[report - 1] as ReferenceInstruction).reference)
+                val first = code.first { (it as? ReferenceInstruction)?.reference.toString().endsWith(":Ljava/lang/String;") }
+                assertEquals((first as ReferenceInstruction).reference, (code[report - 1] as ReferenceInstruction).reference)
                 assertEquals(Opcode.RETURN, code[report + 1].opcode)
                 assertEquals(report + 2, code.lastIndex)
                 encodedField = (code[report - 1] as ReferenceInstruction).reference.toString()

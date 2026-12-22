@@ -66,7 +66,7 @@ class FeedReelShapeFixtureTest {
                 // 590 keeps an instance copy for the feed reel's render (arm64 `LX/0BLF;->A03`, read
                 // 2026-12-13); the static helper serves another caller there.
                 val copies = feedReelShaperCopies(owners, helper)
-                assertEquals("$name: instance copies of the helper", if (version.startsWith("590.")) 1 else 0, copies.size)
+                assertEquals("$name: instance copies of the helper", if (version.startsWith("591.")) 1 else 0, copies.size)
                 val shapers = listOf(helper) + copies
 
                 // Positive control: the feed reel component that names the spec asks one of them.

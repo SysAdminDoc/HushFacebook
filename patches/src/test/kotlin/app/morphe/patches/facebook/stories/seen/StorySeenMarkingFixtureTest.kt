@@ -66,11 +66,11 @@ class StorySeenMarkingFixtureTest {
 
     /**
      * Whether onDataChanged moves the viewer on a copy of `this` rather than `this` itself, per build:
-     * 590 (arm64 `LX/0C8s;->A0J`, read 2026-12-12) copies it into a local first thing.
+     * 590 (arm64 `LX/0C8s;->A0J`, read 2026-12-12) copied it into a local first thing, 591 doesn't.
      */
     private val movesOnCopy = mapOf(
         "589.0.0.103.55" to false,
-        "590.1.0.55.111" to true,
+        "591.1.0.61.56" to false,
     )
 
     @Test

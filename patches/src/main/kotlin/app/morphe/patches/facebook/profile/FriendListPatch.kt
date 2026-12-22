@@ -46,7 +46,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * loaded so far. The event method reads one more boolean of the section, which is true while the
  * list's search box is empty (A08).
  *
- * 590.1.0.55.111 (2026-12-12) asks the load for the class PaginableList extends (LX/03E5 there), which
+ * 590 (read 2026-12-12) asks the load for the class PaginableList extends (LX/03E5 there), which
  * holds the same list, hasNextPage and load fields the extension reads, so the read may answer either.
  *
  * Two hooks: right after that cast the section goes to the extension, and right after the list is

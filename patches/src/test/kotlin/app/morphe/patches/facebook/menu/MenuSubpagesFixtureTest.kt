@@ -76,9 +76,9 @@ class MenuSubpagesFixtureTest {
             val holding = FixtureDex.classesHolding(bundle, ROOT_SECTION_QUERY)
                 .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
             val roots = holding.mapNotNull(::rootBinding)
-            if (name.contains("-590.")) {
-                // 590's page stack keeps a WeakReference to every bound Menu and its push and pop ask
-                // them all (arm64 `LX/0BF4;`, read 2026-12-13), so the patch leaves it to Facebook.
+            if (name.contains("-591.")) {
+                // 591's page stack keeps a WeakReference to every bound Menu and its push and pop ask
+                // them all, as 590's did (arm64 `LX/0BKG;`, read 2026-12-22), so the patch leaves it to Facebook.
                 assertEquals("$name: root sections binding their page stack", 0, roots.size)
                 val builds = holding.flatMap { it.methods }.filter { holdsString(it, ROOT_SECTION_QUERY) }
                 val handed = builds.flatMap { it.code() }.mapNotNull { it.method() }

@@ -9,6 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.media.resume.safeSeeks
 import app.morphe.patches.facebook.media.taptoplay.GROOT_PLAY
 import app.morphe.patches.facebook.media.taptoplay.grootPauses
@@ -22,6 +23,7 @@ import app.morphe.patches.facebook.reels.playerRead
 import app.morphe.patches.facebook.reels.videoCompletes
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -89,10 +91,13 @@ class PictureInPictureFixtureTest {
         get() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     /** Builds whose Reels surface gate reads its answer straight off the settings, with no lambda cases. */
-    private val caselessGate = setOf("586.0.0.52.53", "589.0.0.103.55", "590.1.0.55.111")
+    private val caselessGate = setOf("586.0.0.52.53", "589.0.0.103.55", "591.1.0.61.56")
+
+    /** Builds whose Watch topic feed asks its flag through a static outside Facebook's reader: 591 arm64 `LX/01Br;->A1a`. */
+    private val outlinedFlagBuilds = setOf("591.1.0.61.56")
 
     /** Builds whose window handler puts back the visibilities it kept, then shows every view when it kept none (590 arm64 `LX/0YSI;->A05`). */
-    private val keptShowBuilds = setOf("590.1.0.55.111")
+    private val keptShowBuilds = setOf("591.1.0.61.56")
 
     private fun declaredBundles(): Map<String, List<File>> {
         val versions = Fixtures.versions()
@@ -186,18 +191,25 @@ class PictureInPictureFixtureTest {
                 assertEquals("$name: classes holding \"$TOPIC_FEED\"", 1, topics.size)
                 val topic = topics.single()
                 val resume = topic.methods.single { it.name == "onResume" && it.parameterTypes.isEmpty() && it.returnType == "V" }
-                val resumeAt = topicFlagAt(resume, check)
+                val flagHelpers = mutableMapOf<String, ClassDef?>()
+                val helper: (MethodReference) -> Method? = { called ->
+                    flagHelpers.getOrPut(called.definingClass) { FixtureDex.classes(bundle, setOf(called.definingClass))[called.definingClass] }
+                        ?.let { resolveStatic(it, called) }
+                }
+                val resumeAt = topicFlagAt(resume, check, helper)
                 assertTrue("$name: ${topic.type}->onResume has no flag in front of the check", resumeAt > 0)
                 val originalResume = resume.code()
                 val flagRegister = (originalResume[resumeAt] as OneRegisterInstruction).registerA
                 assertTrue("$name: the flag's register v$flagRegister isn't a local of ${resume.localRegisterCount()}",
                     flagRegister < resume.localRegisterCount())
-                assertTrue("$name: the flag read isn't a MobileConfig boolean read", isFlagRead(originalResume[resumeAt - 1]))
+                assertTrue("$name: the flag read isn't a MobileConfig boolean read", isFlagRead(originalResume[resumeAt - 1], helper))
+                assertEquals("$name: the flag read goes through a shared static", version in outlinedFlagBuilds,
+                    !isFlagRead(originalResume[resumeAt - 1]))
                 val resumeCheckAt = originalResume.indexOfFirst {
                     it.call?.name == check.name && it.call?.definingClass == check.definingClass
                 }
                 assertTrue("$name: the flag read isn't the last one before the check",
-                    (resumeAt until resumeCheckAt).none { isFlagRead(originalResume[it]) })
+                    (resumeAt until resumeCheckAt).none { isFlagRead(originalResume[it], helper) })
 
                 val homeHolders = FixtureDex.classesHolding(bundle, VIDEO_TAB_SURFACE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
                 val homes = homeHolders.flatMap { homeHolder ->
@@ -282,7 +294,8 @@ class PictureInPictureFixtureTest {
 
                 val managers = FixtureDex.classesHolding(bundle, STORY_INTERRUPTS)
                     .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-                val context = PatchContexts.of((listOf(util, holder, owner, runnable, topic, homeClass, paramsClass, listener) + viewers + managers + listOf(
+                val context = PatchContexts.of((listOf(util, holder, owner, runnable, topic, homeClass, paramsClass, listener) + viewers + managers +
+                    flagHelpers.values.filterNotNull() + listOf(
                     ExtensionDex.classDef(PICTURE_IN_PICTURE), ExtensionDex.classDef(SETTINGS_STATUS),
                     ExtensionDex.classDef(WINDOW_NEXT_REEL))).distinctBy { it.type })
                 // #578: the window's viewer is closed by its tag, as Facebook closes it with the window.
@@ -586,9 +599,14 @@ class PictureInPictureFixtureTest {
                 assertEquals(Opcode.IF_EQZ, originalArm[applyAt + 2].opcode)
                 assertTrue("$name: failure skips both owner writes",
                     applyAt + 2 < publishedAt && publishedAt < playerAt && playerAt < originalArm.target(applyAt + 2))
+                // 589 has a static make the reference, 591 makes it in place.
+                val wrapped = if (originalArm[publishedAt - 1].opcode == Opcode.INVOKE_DIRECT) {
+                    (originalArm[publishedAt - 1] as FiveRegisterInstruction).registerD
+                } else {
+                    (originalArm[publishedAt - 2] as FiveRegisterInstruction).registerC
+                }
                 assertEquals("$name: the weak reference wraps the activity receiving the params",
-                    (originalArm[applyAt] as FiveRegisterInstruction).registerC,
-                    (originalArm[publishedAt - 2] as FiveRegisterInstruction).registerC)
+                    (originalArm[applyAt] as FiveRegisterInstruction).registerC, wrapped)
                 val handHelper = context.mutableClassDefBy(util.type).methods.single { it.name == VIEWER_PLAYER_HELPER }.code()
                 assertEquals("$name: the hand helper's shape",
                     listOf(Opcode.CHECK_CAST, Opcode.SPUT_OBJECT, Opcode.CONST_4, Opcode.RETURN), handHelper.map { it.opcode })

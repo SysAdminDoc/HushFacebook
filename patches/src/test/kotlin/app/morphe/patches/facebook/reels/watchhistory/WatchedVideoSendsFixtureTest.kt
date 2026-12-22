@@ -8,6 +8,9 @@ import app.morphe.Fixtures
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.feed.isStringTable
+import app.morphe.patches.facebook.feed.isStringTableCall
+import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -30,19 +33,12 @@ import java.io.File
  */
 class WatchedVideoSendsFixtureTest {
     /**
-     * The view-time events and how many methods load each, every one of them handing the name to the
-     * logger. 588 inlines the two small emitters of the first two into three player listeners, so
-     * those names sit in three places that all still go through the one logger the hook leads. 590
-     * keeps the emitters (arm64 `LX/05Bg;->A01`, `A02` and `A03`, read 2026-12-13), each name in one.
+     * The view-time events and how many methods name each, every one of them handing the name to the
+     * logger. The declared builds inline the two small emitters of the first two into three player
+     * listeners, so those names sit in three places that all still go through the one logger the hook
+     * leads. 591 has one of the three ask a string table for both names (read 2026-12-22).
      */
-    private fun events(version: String) = if (version in emitterBuilds) {
-        mapOf("android_update_video_view_time" to 1, "vpv_event_created" to 1, "vpv_event_attach_to_query" to 1)
-    } else {
-        mapOf("android_update_video_view_time" to 3, "vpv_event_created" to 3, "vpv_event_attach_to_query" to 1)
-    }
-
-    /** The declared builds that keep the view-time emitters rather than inlining them. */
-    private val emitterBuilds = setOf("590.1.0.55.111")
+    private val events = mapOf("android_update_video_view_time" to 3, "vpv_event_created" to 3, "vpv_event_attach_to_query" to 1)
 
     private val Instruction.call: MethodReference?
         get() = (this as? ReferenceInstruction)?.reference as? MethodReference
@@ -89,7 +85,12 @@ class WatchedVideoSendsFixtureTest {
 
                 // Every method naming the mutation is the sender the patch picks.
                 val naming = methods(bundle, POSITION_MUTATION) { holdsString(it, POSITION_MUTATION) }
-                val senders = naming.filter(::positionSend)
+                val called = naming.flatMap { it.implementation!!.instructions.toList() }.filter(::isStringTableCall)
+                    .mapTo(HashSet()) { it.call!!.definingClass }
+                val tables = FixtureDex.classes(bundle, called)
+                val senders = naming.filter { method ->
+                    positionSend(method) { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
+                }
                 assertEquals("$name: methods loading \"$POSITION_MUTATION\"", 1, naming.size)
                 assertEquals("$name: watched-position senders", 1, senders.size)
 
@@ -97,9 +98,9 @@ class WatchedVideoSendsFixtureTest {
                 val loggers = methods(bundle, VIEW_TIME_POSITION, ::viewTimeLog)
                 assertEquals("$name: view-time loggers", 1, loggers.size)
                 val logger = loggers.single()
-                for ((event, loaders) in events(version)) {
-                    val logging = methods(bundle, event) { holdsString(it, event) }
-                    assertEquals("$name: methods loading \"$event\"", loaders, logging.size)
+                for ((event, namers) in events) {
+                    val logging = FixtureDex.methodsNaming(bundle, event) { !isStringTable(it) }
+                    assertEquals("$name: methods naming \"$event\"", namers, logging.size)
                     for (method in logging) {
                         val calls = method.implementation!!.instructions.mapNotNull { it.call }
                         assertTrue("$name: \"$event\" in ${method.definingClass}->${method.name} doesn't go through the logger", calls.any {

@@ -38,14 +38,14 @@ class ReactColourFixtureTest {
 
     private fun bundles(version: String) = Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }
 
-    private val managers = setOf(REACT_BASE_VIEW_MANAGER, REACT_VIEW_MANAGER, REACT_IMAGE_MANAGER, REACT_TEXT_MANAGER)
+    private val managers = setOf(REACT_BASE_VIEW_MANAGER, REACT_VIEW_MANAGER, REACT_TEXT_MANAGER)
 
     /**
      * Whether each declared build's text colour span paints with an updateDrawState of its own. Up
      * to 589 it's a ForegroundColorSpan subclass declaring no method; 590's (`LX/08i3`) is a
      * CharacterStyle whose updateDrawState hands an int field of its own to Paint.setColor.
      */
-    private val ownDrawState = mapOf("589.0.0.103.55" to false, "590.1.0.55.111" to true)
+    private val ownDrawState = mapOf("589.0.0.103.55" to false, "591.1.0.61.56" to true)
 
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
@@ -59,7 +59,7 @@ class ReactColourFixtureTest {
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
                 if (classDef.type in found) continue
-                val keep = classDef.type in managers ||
+                val keep = classDef.type in managers || classDef.type in REACT_IMAGE_MANAGERS ||
                     classDef.superclass == FOREGROUND_COLOR_SPAN || classDef.superclass == CHARACTER_STYLE ||
                     (AccessFlags.INTERFACE.isSet(classDef.accessFlags) && classDef.methods.count() == 1) ||
                     classDef.methods.any { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Landroid/text/Spannable;" }
@@ -78,11 +78,13 @@ class ReactColourFixtureTest {
                 val classes = reactClasses(bundle)
                 val byType = classes.associateBy { it.type }
                 managers.forEach { assertTrue("$name: $it is in the build", it in byType) }
+                val imageManagers = REACT_IMAGE_MANAGERS.filter { it in byType }
+                assertEquals("$name: image managers", 1, imageManagers.size)
 
                 val setters = listOf(
                     Triple(REACT_BASE_VIEW_MANAGER, "setBackgroundColor", "$REACT_COLOURS->background(I)I"),
                     Triple(REACT_VIEW_MANAGER, "setBorderColor", "$REACT_COLOURS->colour(Ljava/lang/Integer;)Ljava/lang/Integer;"),
-                    Triple(REACT_IMAGE_MANAGER, "setTintColor", "$REACT_COLOURS->colour(Ljava/lang/Integer;)Ljava/lang/Integer;"),
+                    Triple(imageManagers.single(), "setTintColor", "$REACT_COLOURS->colour(Ljava/lang/Integer;)Ljava/lang/Integer;"),
                 )
                 val originals = setters.map { (type, method, _) ->
                     byType.getValue(type).methods.single { it.name == method && it.implementation != null && it.parameters().last() in setOf("I", "Ljava/lang/Integer;") }

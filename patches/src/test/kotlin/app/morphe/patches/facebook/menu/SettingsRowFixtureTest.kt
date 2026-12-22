@@ -50,8 +50,9 @@ class SettingsRowFixtureTest {
      * merged lambda of the row component, so its tap class has none left ([inlinedLogCalls]). Its
      * Android 9 build keeps 587's two in the tap class (`LX/0lAK;->A09` and `A0A`, read 2026-11-20).
      * 589 does both again: folded on the phones, in the tap class on its Android 9 build. 590's
-     * phone builds keep both in the tap class again, as 587's did, and fold none (fixture run,
-     * 2026-12-12).
+     * phone builds kept both in the tap class again, as 587's did, and folded none. 591 inlines the
+     * tap into a lambda, as 585 did, and keeps both loggers in the row component that lambda reads
+     * the row from (`LX/0ZZN;->A09` and `A0A`, read 2026-12-22).
      */
     private val loggerCount = mapOf(
         "585.0.0.47.54" to mapOf("arm64-v8a" to 0, "armeabi-v7a" to 0, "arm64-v8a-minapi28-storeless" to 0),
@@ -61,7 +62,7 @@ class SettingsRowFixtureTest {
             "armeabi-v7a" to 0,
             "arm64-v8a-minapi28-storeless" to 2,
         ),
-        "590.1.0.55.111" to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2),
+        "591.1.0.61.56" to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2),
     )
 
     /**
@@ -216,8 +217,23 @@ class SettingsRowFixtureTest {
 
                 if (tap == null) {
                     // The inlined tap takes the patch's six instructions where it found the row, ahead of Facebook's.
-                    assertEquals("${bundle.name}: row loggers", loggerCount[version]?.get(abi), 0)
                     val found = inlined.single()
+                    val component = FixtureDex.classes(bundle, setOf(found.component)).getValue(found.component)
+                    val loggers = rowLoggers(component, null, item)
+                    assertEquals("${bundle.name}: row loggers", loggerCount[version]?.get(abi), loggers.size)
+                    for (logger in loggers) {
+                        assertTrue("${bundle.name}: ${logger.name} never reads the row's id", logger.instructionList().any {
+                            it.opcode == Opcode.IGET_WIDE && ((it as ReferenceInstruction).reference as FieldReference).name == id.name
+                        })
+                        val patched = MutableMethod(logger).apply {
+                            skipRow(parameterTypes.indexOfFirst { it.toString() == item }, id, tapToo = false)
+                        }.instructionList()
+                        val ask = patched.first { it.opcode == Opcode.INVOKE_STATIC }
+                        assertEquals("${bundle.name}: what ${logger.name}'s hook asks", IS_ROW,
+                            ((ask as ReferenceInstruction).reference as MethodReference).let {
+                                "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}"
+                            })
+                    }
                     val code = found.method.instructionList()
                     val patched = MutableMethod(found.method).apply { skipInlinedRow(found) }.instructionList()
                     assertEquals("${bundle.name}: instructions the inlined tap gains", code.size + 6, patched.size)

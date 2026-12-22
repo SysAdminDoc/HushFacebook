@@ -160,7 +160,10 @@ class ReactorBlockFixtureTest {
         val bindBefore = found.bind.code()
 
         assertEquals("$name: the store is a field write", Opcode.IPUT_OBJECT, storeBefore[state.storeAt].opcode)
-        assertEquals("$name: of the call's result", Opcode.MOVE_RESULT_OBJECT, storeBefore[state.storeAt - 1].opcode)
+        // 591 inlines the factory, so the button's own init is what comes right before.
+        val made = storeBefore[state.storeAt - 1]
+        assertTrue("$name: of the call's result or the button just built, not ${made.opcode}",
+            made.opcode == Opcode.MOVE_RESULT_OBJECT || made.reference()?.startsWith("${state.button}-><init>(") == true)
         assertEquals("$name: into a field of the button's type",
             state.button, ((storeBefore[state.storeAt] as ReferenceInstruction).reference as FieldReference).type)
         val people = personFields(bundle, state.holder)
