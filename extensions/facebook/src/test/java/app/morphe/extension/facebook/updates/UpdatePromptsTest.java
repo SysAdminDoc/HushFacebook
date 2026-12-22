@@ -32,7 +32,45 @@ public class UpdatePromptsTest {
     @After public void restore() {
         PauseForTests.resume();
         Settings.STOP_UPDATE_PROMPTS.resetToDefault();
+        UpdatePrompts.inBuildForTests = null;
         HookStatus.clear();
+    }
+
+    /** Facebook's own names for the filter types, as its kept enum has them. */
+    private enum FilterType { APP_MIN_VERSION, APP_MAX_VERSION, NEW_VERSION_TO_INSTALL, UNKNOWN }
+
+    /**
+     * The feed's promotions aimed at older versions are failed. A floor, a type this build doesn't
+     * know, and anything that isn't a type go on to Facebook, and off or paused they all do.
+     */
+    @Test public void onlyThePromotionsForOlderVersionsAreFailed() {
+        assertTrue(UpdatePrompts.blockUpdateFilter(FilterType.APP_MAX_VERSION));
+        assertTrue(UpdatePrompts.blockUpdateFilter(FilterType.NEW_VERSION_TO_INSTALL));
+        assertFalse(UpdatePrompts.blockUpdateFilter(FilterType.APP_MIN_VERSION));
+        assertFalse(UpdatePrompts.blockUpdateFilter(FilterType.UNKNOWN));
+        assertFalse(UpdatePrompts.blockUpdateFilter("APP_MAX_VERSION"));
+        assertFalse(UpdatePrompts.blockUpdateFilter(null));
+
+        Settings.STOP_UPDATE_PROMPTS.save(false);
+        assertFalse(UpdatePrompts.blockUpdateFilter(FilterType.APP_MAX_VERSION));
+        Settings.STOP_UPDATE_PROMPTS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(UpdatePrompts.blockUpdateFilter(FilterType.APP_MAX_VERSION));
+    }
+
+    /** The push that says a new Facebook is out goes, with the patch in and the switch on, and no other push. */
+    @Test public void onlyTheNewVersionPushIsHeld() {
+        assertFalse("without the patch", UpdatePrompts.blockPush("AUTO_UPDATE_AVAILABLE"));
+        UpdatePrompts.inBuildForTests = true;
+        assertTrue(UpdatePrompts.blockPush("AUTO_UPDATE_AVAILABLE"));
+        assertFalse(UpdatePrompts.blockPush("LOGIN_APPROVALS_PUSH_AUTH"));
+        assertFalse(UpdatePrompts.blockPush("AUTO_UPDATE_AVAILABLE_SOON"));
+        assertFalse(UpdatePrompts.blockPush(null));
+        Settings.STOP_UPDATE_PROMPTS.save(false);
+        assertFalse(UpdatePrompts.blockPush("AUTO_UPDATE_AVAILABLE"));
+        Settings.STOP_UPDATE_PROMPTS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(UpdatePrompts.blockPush("AUTO_UPDATE_AVAILABLE"));
     }
 
     @Test public void theSwitchStopsEveryPromptAndOffLeavesFacebookAlone() {

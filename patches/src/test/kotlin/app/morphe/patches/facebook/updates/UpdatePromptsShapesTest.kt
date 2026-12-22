@@ -12,12 +12,17 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -124,6 +129,57 @@ class UpdatePromptsShapesTest {
         assertEquals(own + 5, filter.implementation!!.instructions.count())
         assertEquals(Opcode.CONST_STRING, filter.getInstructionAt(5).opcode)
         assertEquals(5, offsetTarget(filter, 2))
+    }
+
+    /** A predicate reading [field] of the filter, as the one for unsupported types does. */
+    private fun reading(field: String, registers: Int = 4): Method = ImmutableMethod(
+        "Lfixture/Unsupported;", "A03", filterParameters.map { ImmutableMethodParameter(it, null, null) }, "Z",
+        AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
+        ImmutableMethodImplementation(
+            registers,
+            listOf(
+                ImmutableInstruction22c(Opcode.IGET_BOOLEAN, 0, registers - 2, ImmutableFieldReference(CONTEXTUAL_FILTER, field, "Z")),
+                ImmutableInstruction11x(Opcode.RETURN, 0),
+            ),
+            null,
+            null,
+        ),
+    )
+
+    @Test
+    fun `the predicate for unsupported types is the one reading what the server set for them`() {
+        assertTrue(isUnsupportedFilterPredicate(reading(PASS_IF_UNSUPPORTED)))
+        assertFalse(isUnsupportedFilterPredicate(reading("another")))
+        assertFalse(isUnsupportedFilterPredicate(filter(LATEST_VERSION_AVAILABLE)))
+    }
+
+    @Test
+    fun `the predicate for unsupported types hands the filter's type over first and runs itself on a no`() {
+        val predicate = MutableMethod(reading(PASS_IF_UNSUPPORTED))
+        predicate.failUpdateFilterWhenBlocked()
+        assertEquals(Opcode.MOVE_OBJECT_FROM16, predicate.getInstructionAt(0).opcode)
+        // The filter is the first parameter of an instance method: v2 of this frame's four.
+        assertEquals(2, (predicate.getInstructionAt(0) as TwoRegisterInstruction).registerB)
+        val type = (predicate.getInstructionAt(1) as ReferenceInstruction).reference as FieldReference
+        assertEquals("$CONTEXTUAL_FILTER->type:$FILTER_TYPE", "${type.definingClass}->${type.name}:${type.type}")
+        assertEquals("blockUpdateFilter", calls(predicate, 2).name)
+        assertEquals(Opcode.CONST_4, predicate.getInstructionAt(5).opcode)
+        assertEquals(Opcode.RETURN, predicate.getInstructionAt(6).opcode)
+        assertEquals(Opcode.IGET_BOOLEAN, predicate.getInstructionAt(7).opcode)
+        assertEquals(7, offsetTarget(predicate, 4))
+    }
+
+    /** 589, 590 and 591 give this method its three parameters and nothing else, and write over `this` first. */
+    @Test
+    fun `the predicate for unsupported types borrows this when it has no local`() {
+        val predicate = MutableMethod(reading(PASS_IF_UNSUPPORTED, registers = 3))
+        predicate.failUpdateFilterWhenBlocked()
+        val move = predicate.getInstructionAt(0) as TwoRegisterInstruction
+        assertEquals("the filter goes into this's register", listOf(0, 1), listOf(move.registerA, move.registerB))
+        assertEquals("blockUpdateFilter", calls(predicate, 2).name)
+        assertEquals(Opcode.IGET_BOOLEAN, predicate.getInstructionAt(7).opcode)
+        assertEquals(1, (predicate.getInstructionAt(7) as TwoRegisterInstruction).registerB)
+        assertEquals(7, offsetTarget(predicate, 4))
     }
 
     @Test

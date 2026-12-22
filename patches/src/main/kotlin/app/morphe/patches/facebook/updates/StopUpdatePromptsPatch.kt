@@ -17,14 +17,17 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.parameterRegister
+import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.iface.Method
 
 private const val UPDATE_PROMPTS = "$EXTENSION_PACKAGE/updates/UpdatePrompts;"
 private const val BLOCK_PROMOTION = "$UPDATE_PROMPTS->blockPromotion()Z"
 private const val BLOCK_FORCE_SYNC = "$UPDATE_PROMPTS->blockForceSync()Z"
+private const val BLOCK_UPDATE_FILTER = "$UPDATE_PROMPTS->blockUpdateFilter(Ljava/lang/Object;)Z"
 private const val BLOCK_VERSION_CEILING = "$UPDATE_PROMPTS->blockVersionCeiling(Ljava/lang/String;)Z"
 
 /**
@@ -38,8 +41,8 @@ val stopUpdatePromptsPatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "Stop update prompts",
     description = "Stops Facebook asking you to update, since a patched app can't install Meta's updates anyway. " +
-        "Meta App Manager's update prompts and chat prompts aimed at older versions go too. On by default. Turn " +
-        "it off in Hushfacebook settings > Updates.",
+        "Meta App Manager's update prompts, promotions aimed at older versions and the update notification go too. " +
+        "On by default. Turn it off in Hushfacebook settings > Updates.",
     default = true,
 ) {
     category("Fixes")
@@ -61,6 +64,10 @@ val stopUpdatePromptsPatch = patch(
             "the update-ownership promotion filter",
             methodsHolding(OWNERSHIP_NEEDED) { isPromotionFilter(it, OWNERSHIP_NEEDED, OWNERSHIP_PROVIDER) },
         )
+        val unsupported = one(
+            "the promotion filter for types Facebook can't check",
+            unsupportedFilterPredicates(),
+        )
         val forceSync = one("the App Manager force-sync push handler", methodsHolding(FORCE_SYNC_SUCCESS, ::isForceSyncHandler))
         val evaluator = one(
             "the chat promotion filter evaluator",
@@ -74,6 +81,7 @@ val stopUpdatePromptsPatch = patch(
         }
         mutable(cellular!!).failFilterWhenBlocked()
         mutable(ownership!!).failFilterWhenBlocked()
+        mutable(unsupported!!).failUpdateFilterWhenBlocked()
         mutable(forceSync!!).skipWhenBlocked()
         mutable(evaluator!!).failVersionCeilingWhenBlocked()
         enableStatus("updatePrompts")
@@ -83,6 +91,15 @@ val stopUpdatePromptsPatch = patch(
 /** Every method of a class loading exactly [literal] that [wanted] takes. */
 private fun methodsHolding(literal: String, wanted: (Method) -> Boolean): List<Method> =
     classDefByStrings(literal, StringComparisonType.EQUALS).flatMap { classDef -> classDef.methods.filter(wanted) }
+
+/** Every predicate in the app for a filter type it has no check for. */
+private fun unsupportedFilterPredicates(): List<Method> {
+    val found = mutableListOf<Method>()
+    classDefForEachReferencing(types = listOf(CONTEXTUAL_FILTER)) { owner ->
+        found += owner.methods.filter(::isUnsupportedFilterPredicate)
+    }
+    return found
+}
 
 /** The mutable copy of [method], matched on its name and its parameters' descriptors. */
 private fun mutable(method: Method): MutableMethod =
@@ -101,6 +118,33 @@ internal fun MutableMethod.failFilterWhenBlocked() {
             if-eqz v0, :facebook
             const/4 v0, 0x0
             return v0
+        """,
+        ExternalLabel("facebook", getInstruction(0)),
+    )
+}
+
+/**
+ * The predicate for types Facebook can't check hands the filter's type over first, and answers
+ * "doesn't pass" for the two that aim a promotion at an older version. Every other type goes on
+ * to what Meta's server set for it.
+ *
+ * The method is four instructions over its three parameters with no local of its own, and its first
+ * writes over `this`, so the hook borrows that when there's no local (590 arm64, and the same on
+ * 589 and 591).
+ */
+internal fun MutableMethod.failUpdateFilterWhenBlocked() {
+    val spare = "v" + freeLocalsAt(PATCH, 0, 1, parameters = true).single()
+    val filter = parameterRegister(0)
+    addInstructions(
+        0,
+        """
+            move-object/from16 $spare, $filter
+            iget-object $spare, $spare, $CONTEXTUAL_FILTER->$FILTER_TYPE_FIELD:$FILTER_TYPE
+            invoke-static { $spare }, $BLOCK_UPDATE_FILTER
+            move-result $spare
+            if-eqz $spare, :facebook
+            const/4 $spare, 0x0
+            return $spare
         """,
         ExternalLabel("facebook", getInstruction(0)),
     )

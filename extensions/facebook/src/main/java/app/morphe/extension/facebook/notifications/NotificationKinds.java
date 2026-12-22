@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.navigation.MarketplaceOnly;
+import app.morphe.extension.facebook.updates.UpdatePrompts;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
@@ -166,6 +167,9 @@ public final class NotificationKinds {
     /** What a notification with no type at all is counted under. */
     static final String NO_TYPE = "none";
 
+    /** What a push that only says a new Facebook is out is counted under, Stop update prompts' own kind. */
+    static final String UPDATE_NOTICES = "Update notices";
+
     /**
      * What a type naming one of Facebook's constants looks like, in either case. A type that doesn't
      * is never matched or logged. ASCII only: upper-casing a dotless i would make an I of it.
@@ -197,6 +201,11 @@ public final class NotificationKinds {
             FeedFilterCounters.sawList(ROUTE, 1);
             FeedFilterCounters.sawKind(ROUTE, kind == null ? (type == null ? NO_TYPE : UNREADABLE) : kind);
             if (kind == null) return false;
+            if (UpdatePrompts.blockPush(kind)) {
+                FeedFilterCounters.removed(ROUTE, 1, UPDATE_NOTICES);
+                log(kind, true);
+                return true;
+            }
             Group group = KINDS.get(kind);
             // Ready first: Settings loads every switch, and it can't before the context is set.
             boolean block = group != null && Utils.settingsReady() && (picked(group)

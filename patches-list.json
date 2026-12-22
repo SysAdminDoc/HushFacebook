@@ -5787,7 +5787,7 @@
     },
     {
       "name": "Stop update prompts",
-      "description": "Stops Facebook asking you to update, since a patched app can't install Meta's updates anyway. Meta App Manager's update prompts and chat prompts aimed at older versions go too. On by default. Turn it off in Hushfacebook settings > Updates.",
+      "description": "Stops Facebook asking you to update, since a patched app can't install Meta's updates anyway. Meta App Manager's update prompts, promotions aimed at older versions and the update notification go too. On by default. Turn it off in Hushfacebook settings > Updates.",
       "category": "Fixes",
       "use": true,
       "dependencies": [

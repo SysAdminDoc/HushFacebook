@@ -28,6 +28,7 @@ import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.PatchFamily;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.navigation.MarketplaceOnlyForTests;
+import app.morphe.extension.facebook.updates.UpdatePromptsForTests;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -310,6 +311,25 @@ public class NotificationKindsTest {
      * A longer name isn't a prefix match, and a type that isn't made of a constant name's
      * characters, or none at all, posts.
      */
+    /**
+     * The push that only says a new Facebook is out goes under Stop update prompts, whatever this
+     * patch's own switches say, and counts as an update notice. Off, it posts.
+     */
+    @Test
+    public void theNewVersionPushGoesUnderStopUpdatePrompts() {
+        UpdatePromptsForTests.inBuild(true);
+        try {
+            assertTrue(NotificationKinds.block("auto_update_available:1"));
+            assertTrue(FeedFilterCounters.report().toString(),
+                    FeedFilterCounters.report().toString().contains(NotificationKinds.UPDATE_NOTICES));
+            Settings.STOP_UPDATE_PROMPTS.save(false);
+            assertFalse(NotificationKinds.block("auto_update_available:1"));
+        } finally {
+            Settings.STOP_UPDATE_PROMPTS.resetToDefault();
+            UpdatePromptsForTests.inBuild(null);
+        }
+    }
+
     @Test
     public void typesAreReadAsFacebookReadsThemAndUnknownOnesPost() {
         allOn();

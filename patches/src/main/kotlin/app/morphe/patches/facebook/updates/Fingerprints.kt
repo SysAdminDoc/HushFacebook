@@ -6,7 +6,10 @@ package app.morphe.patches.facebook.updates
 
 import app.morphe.patches.facebook.feed.holdsString
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 /**
  * Where Facebook's own update prompts come from, on the 577 and 580 builds.
@@ -14,7 +17,7 @@ import com.android.tools.smali.dexlib2.iface.Method
  * Facebook carries no installer of its own: nothing in either build opens a PackageInstaller
  * session, and the old self-update module's strings are gone. Updates are Meta App Manager's
  * (the Oxygen preload on Samsung and other OEM phones) or Google Play's. What the app itself does
- * is prompt, and ask the manager to look, in four places that keep their literals through Redex:
+ * is prompt, and ask the manager to look, in five places that keep their literals through Redex:
  *
  * - Two QuickPromotion contextual-filter predicates, `PRELOADS_UPDATE_OVER_CELLULAR` and
  *   `PRELOADS_UPDATE_OWNERSHIP`. Each asks a Meta App Manager content provider and answers true
@@ -26,6 +29,11 @@ import com.android.tools.smali.dexlib2.iface.Method
  * - The chat promotion filter evaluator, a kept JNI-facing method that answers the msys
  *   `app_max_version` filter, which passes only for versions at or below a ceiling: the filter an
  *   "update to keep using this" promotion carries.
+ *
+ * - The predicate for a filter type the app has no check for, which answers with the filter's own
+ *   `_passIfNotSupported`, so Meta's server decides. `APP_MAX_VERSION` and
+ *   `NEW_VERSION_TO_INSTALL` both land there: the enum has them, and the switch that picks a
+ *   type's predicate has none for either (591 arm64: LX/0BAn, falling back to LX/0zge).
  *
  * The predicate and handler classes are renamed every build, and so are their method names
  * (`A06` on 580, `A07` on 577), so each is found by its shape and the literals it holds.
@@ -53,6 +61,13 @@ internal const val FORCE_SYNC_UNSUPPORTED = "AppManager doesn't support forceSyn
 internal const val FORCE_SYNC_SUCCESS = "oxygen_preloads_force_sync_success"
 internal const val VERSION_CEILING = "app_max_version"
 
+/** The filter's kept field for "pass when this app can't check the type", set by Meta's server. */
+internal const val PASS_IF_UNSUPPORTED = "_passIfNotSupported"
+
+/** The filter's kept field for its type, one of the enum's constants. */
+internal const val FILTER_TYPE_FIELD = "type"
+internal const val FILTER_TYPE = "Lcom/facebook/quickpromotion/model/QuickPromotionDefinition\$ContextualFilter\$Type;"
+
 /** What the evaluator answers for a filter it evaluated and failed; 1 is a pass and 0 a filter it doesn't know. */
 internal const val FILTER_FAILED = 2
 
@@ -67,6 +82,16 @@ internal fun isPromotionFilter(method: Method, vararg literals: String): Boolean
         !AccessFlags.STATIC.isSet(method.accessFlags) &&
         method.parameters() == listOf(CONTEXTUAL_FILTER, PROMOTION_DEFINITION) &&
         literals.all { holdsString(method, it) }
+
+/**
+ * The predicate for a filter type the app has no check for: the same shape as the others, and the
+ * only one of that shape reading the filter's [PASS_IF_UNSUPPORTED].
+ */
+internal fun isUnsupportedFilterPredicate(method: Method): Boolean =
+    isPromotionFilter(method) && method.implementation!!.instructions.any {
+        val field = (it as? ReferenceInstruction)?.reference as? FieldReference
+        it.opcode == Opcode.IGET_BOOLEAN && field?.definingClass == CONTEXTUAL_FILTER && field.name == PASS_IF_UNSUPPORTED
+    }
 
 /**
  * The `APPMANAGER_ACTION` push handler: void, six parameters of which the context, the user
