@@ -241,7 +241,8 @@ internal fun readsBothTitles(method: Method, titles: String): Boolean =
  * boolean); the 707827143 probe build inlined it as the column's constructor
  * (LX/02lO;-><init>(...List;Z)V, a few moves on). The rows are in the register the List comes back
  * in. 590 inlined that static call: the render adds both rows to a children builder and reads the
- * builder's List field for the column ([builderRowsRead]). Null unless there is exactly one.
+ * builder's List field for the column ([builderRowsRead]), and 591's column is a constructor again.
+ * Null unless there is exactly one.
  */
 internal fun preferenceRowsAt(render: Method): Int? {
     val code = render.implementation?.instructions?.toList() ?: return null
@@ -285,11 +286,15 @@ private val INVOKES = setOf(
     Opcode.INVOKE_SUPER, Opcode.INVOKE_SUPER_RANGE,
 )
 
+private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
 /**
- * Whether the first call from [from] on that reads [list] takes it as its List right before a closing
- * boolean or as its last parameter, with nothing writing [list] before it.
+ * Whether the first call from [from] on that reads [rows] takes it as its List right before a closing
+ * boolean or as its last parameter, with nothing writing it before. A plain copy counts as the list
+ * too: 591 hands its column's constructor one (arm64 `LX/14ly;->render`, v0 copied into the range).
  */
-private fun handedToColumn(code: List<Instruction>, from: Int, list: Int): Boolean {
+private fun handedToColumn(code: List<Instruction>, from: Int, rows: Int): Boolean {
+    val held = mutableSetOf(rows)
     for (at in from until code.size) {
         val instruction = code[at]
         val call = instruction.called()
@@ -300,7 +305,7 @@ private fun handedToColumn(code: List<Instruction>, from: Int, list: Int): Boole
                     instruction.registerF, instruction.registerG).take(instruction.registerCount)
                 else -> emptyList()
             }
-            if (list !in registers) continue
+            if (registers.none { it in held }) continue
             val parameters = call.parameterTypes.map { it.toString() }
             val listAt = when {
                 parameters.size >= 2 && parameters.last() == "Z" && parameters[parameters.size - 2] == LIST -> parameters.size - 2
@@ -310,9 +315,12 @@ private fun handedToColumn(code: List<Instruction>, from: Int, list: Int): Boole
             val static = instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE
             // The List's register: after the instance, if any, and every parameter before it (a long or double takes two).
             val offset = (if (static) 0 else 1) + parameters.take(listAt).map { if (it == "J" || it == "D") 2 else 1 }.sum()
-            return registers.getOrNull(offset) == list
+            return registers.getOrNull(offset) in held
         }
-        if (instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA == list) return false
+        if (!instruction.opcode.setsRegister()) continue
+        val written = (instruction as? OneRegisterInstruction)?.registerA ?: continue
+        if (instruction.opcode in OBJECT_MOVES && (instruction as TwoRegisterInstruction).registerB in held) held += written else held -= written
+        if (held.isEmpty()) return false
     }
     return false
 }
