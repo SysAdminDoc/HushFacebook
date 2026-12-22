@@ -3925,3 +3925,15 @@ The stories row on Home stays where you left it when you close a story. Tapping 
 Skip sensitive content covers	Bỏ qua lớp che nội dung nhạy cảm
 # context: summary of that switch
 Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Ảnh và video mà Facebook giấu sau cảnh báo sẽ hiện ngay, không cần nhấn gì trước. Video có thể tự phát. Bài viết có giới hạn độ tuổi hoặc kiểm chứng thông tin vẫn bị che.
+# context: title of a row under Marketplace, and of the list it opens; the list holds people and shops whose listings are hidden
+Sellers to hide	Người bán cần ẩn
+# context: summary of Sellers to hide while no seller is picked; them is the seller of that listing
+Open someone's listing in Marketplace, then pick them here to keep their listings out of the feed and search results.	Mở món hàng của ai đó trong Marketplace, rồi chọn người bán ở đây để món của họ không hiện trong bảng tin và kết quả tìm kiếm.
+# context: short message when Sellers to hide is tapped before any listing was opened; keep it under two short lines
+Open a listing in Marketplace first.	Hãy mở một món trong Marketplace trước.
+# context: in the check before a settings file is imported; names the list Sellers to hide
+Your list of Marketplace sellers to hide will be empty.	Danh sách người bán Marketplace cần ẩn sẽ trống.
+# context: in the check before a settings file is imported; %1$d is always 1
+Your list of Marketplace sellers to hide will hold %1$d seller.	Danh sách người bán Marketplace cần ẩn sẽ có %1$d người bán.
+# context: in the check before a settings file is imported; %1$d is a number
+Your list of Marketplace sellers to hide will hold %1$d sellers.	Danh sách người bán Marketplace cần ẩn sẽ có %1$d người bán.

@@ -3925,3 +3925,15 @@ The stories row on Home stays where you left it when you close a story. Tapping 
 Skip sensitive content covers	민감한 콘텐츠 가림막 건너뛰기
 # context: summary of that switch
 Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Facebook이 경고로 가린 사진과 동영상이 탭하지 않아도 바로 보여요. 동영상이 저절로 재생될 수 있어요. 연령 제한이나 팩트체크가 있는 게시물은 계속 가려져요.
+# context: title of a row under Marketplace, and of the list it opens; the list holds people and shops whose listings are hidden
+Sellers to hide	숨길 판매자
+# context: summary of Sellers to hide while no seller is picked; them is the seller of that listing
+Open someone's listing in Marketplace, then pick them here to keep their listings out of the feed and search results.	Marketplace에서 판매자의 상품을 연 다음 여기에서 그 판매자를 고르면 피드와 검색 결과에 그 판매자의 상품이 나오지 않습니다.
+# context: short message when Sellers to hide is tapped before any listing was opened; keep it under two short lines
+Open a listing in Marketplace first.	먼저 Marketplace에서 상품을 여세요.
+# context: in the check before a settings file is imported; names the list Sellers to hide
+Your list of Marketplace sellers to hide will be empty.	숨길 Marketplace 판매자 목록이 비게 돼요.
+# context: in the check before a settings file is imported; %1$d is always 1
+Your list of Marketplace sellers to hide will hold %1$d seller.	숨길 Marketplace 판매자 목록에 판매자 %1$d명이 들어가요.
+# context: in the check before a settings file is imported; %1$d is a number
+Your list of Marketplace sellers to hide will hold %1$d sellers.	숨길 Marketplace 판매자 목록에 판매자 %1$d명이 들어가요.

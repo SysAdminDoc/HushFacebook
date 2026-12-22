@@ -48,6 +48,7 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 
+import app.morphe.extension.facebook.ads.MarketplaceSellers;
 import app.morphe.extension.facebook.comments.CommentOrder;
 import app.morphe.extension.facebook.comments.CommentsHeight;
 import app.morphe.extension.facebook.misc.OpenScreen;
@@ -516,6 +517,9 @@ public class SettingsBackupPreference extends Preference {
             if (snapshot.ceilingChange() != null) parts.add(ceilingSentence(snapshot.ceilingChange()));
             if (snapshot.postAgeChange() != null) parts.add(postAgeSentence(snapshot.postAgeChange()));
             if (snapshot.shareItemsChange() != null) parts.add(shareItemsSentence(snapshot.shareItemsChange()));
+            if (snapshot.marketplaceSellersChange() != null) {
+                parts.add(marketplaceSellersSentence(snapshot.marketplaceSellersChange()));
+            }
             if (snapshot.postMenuItemsChange() != null) parts.add(postMenuItemsSentence(snapshot.postMenuItemsChange()));
             if (snapshot.menuOrderChange() != null) parts.add(menuOrderSentence(snapshot.menuOrderChange()));
             if (snapshot.menuTilesChange() != null) parts.add(menuTilesSentence(snapshot.menuTilesChange()));
@@ -1116,6 +1120,14 @@ public class SettingsBackupPreference extends Preference {
                 "Your list of share sheet items to hide will hold %1$d items.", items);
     }
 
+    /** The sentence that says how many Marketplace sellers will be hidden after an import, never who. */
+    static String marketplaceSellersSentence(String list) {
+        int sellers = MarketplaceSellers.count(list);
+        if (sellers == 0) return L10n.t("Your list of Marketplace sellers to hide will be empty.");
+        return L10n.quantity(sellers, "Your list of Marketplace sellers to hide will hold %1$d seller.",
+                "Your list of Marketplace sellers to hide will hold %1$d sellers.", sellers);
+    }
+
     /** The sentence that says how many kinds of 3-dot menu row will be hidden after an import. */
     static String postMenuItemsSentence(String list) {
         int items = PostMenuItems.count(list);
@@ -1373,6 +1385,7 @@ public class SettingsBackupPreference extends Preference {
                     + (snapshot.ceilingChange() == null ? "" : " " + ceilingSentence(snapshot.ceilingChange()))
                     + (snapshot.postAgeChange() == null ? "" : " " + postAgeSentence(snapshot.postAgeChange()))
                     + (snapshot.shareItemsChange() == null ? "" : " " + shareItemsSentence(snapshot.shareItemsChange()))
+                    + (snapshot.marketplaceSellersChange() == null ? "" : " " + marketplaceSellersSentence(snapshot.marketplaceSellersChange()))
                     + (snapshot.postMenuItemsChange() == null ? "" : " " + postMenuItemsSentence(snapshot.postMenuItemsChange()))
                     + (snapshot.menuOrderChange() == null ? "" : " " + menuOrderSentence(snapshot.menuOrderChange()))
                     + (snapshot.menuTilesChange() == null ? "" : " " + menuTilesSentence(snapshot.menuTilesChange()))

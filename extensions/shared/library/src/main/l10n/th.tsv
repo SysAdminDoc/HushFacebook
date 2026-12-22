@@ -3925,3 +3925,15 @@ The stories row on Home stays where you left it when you close a story. Tapping 
 Skip sensitive content covers	ข้ามหน้าปิดเนื้อหาละเอียดอ่อน
 # context: summary of that switch
 Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	รูปภาพและวิดีโอที่ Facebook ซ่อนไว้หลังคำเตือนจะแสดงทันทีโดยไม่ต้องแตะอะไรก่อน วิดีโออาจเริ่มเล่นเอง โพสต์ที่จำกัดอายุหรือมีการตรวจสอบข้อเท็จจริงจะยังถูกปิดไว้
+# context: title of a row under Marketplace, and of the list it opens; the list holds people and shops whose listings are hidden
+Sellers to hide	ผู้ขายที่จะซ่อน
+# context: summary of Sellers to hide while no seller is picked; them is the seller of that listing
+Open someone's listing in Marketplace, then pick them here to keep their listings out of the feed and search results.	เปิดสินค้าของใครสักคนใน Marketplace แล้วเลือกผู้ขายคนนั้นที่นี่ เพื่อไม่ให้สินค้าของเขาแสดงในฟีดและผลการค้นหา
+# context: short message when Sellers to hide is tapped before any listing was opened; keep it under two short lines
+Open a listing in Marketplace first.	เปิดสินค้าใน Marketplace ก่อน
+# context: in the check before a settings file is imported; names the list Sellers to hide
+Your list of Marketplace sellers to hide will be empty.	รายชื่อผู้ขายใน Marketplace ที่จะซ่อนของคุณจะว่างเปล่า
+# context: in the check before a settings file is imported; %1$d is always 1
+Your list of Marketplace sellers to hide will hold %1$d seller.	รายชื่อผู้ขายใน Marketplace ที่จะซ่อนของคุณจะมี %1$d คน
+# context: in the check before a settings file is imported; %1$d is a number
+Your list of Marketplace sellers to hide will hold %1$d sellers.	รายชื่อผู้ขายใน Marketplace ที่จะซ่อนของคุณจะมี %1$d คน

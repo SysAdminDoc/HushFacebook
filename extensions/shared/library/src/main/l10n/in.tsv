@@ -3925,3 +3925,15 @@ The stories row on Home stays where you left it when you close a story. Tapping 
 Skip sensitive content covers	Lewati penutup konten sensitif
 # context: summary of that switch
 Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Foto dan video yang disembunyikan Facebook di balik peringatan langsung tampil, tanpa perlu mengetuk dulu. Video bisa mulai diputar sendiri. Postingan dengan batas usia atau pemeriksaan fakta tetap ditutup.
+# context: title of a row under Marketplace, and of the list it opens; the list holds people and shops whose listings are hidden
+Sellers to hide	Penjual yang disembunyikan
+# context: summary of Sellers to hide while no seller is picked; them is the seller of that listing
+Open someone's listing in Marketplace, then pick them here to keep their listings out of the feed and search results.	Buka barang milik seseorang di Marketplace, lalu pilih orangnya di sini agar barangnya tidak muncul di feed dan hasil pencarian.
+# context: short message when Sellers to hide is tapped before any listing was opened; keep it under two short lines
+Open a listing in Marketplace first.	Buka dulu satu barang di Marketplace.
+# context: in the check before a settings file is imported; names the list Sellers to hide
+Your list of Marketplace sellers to hide will be empty.	Daftar penjual Marketplace yang disembunyikan akan kosong.
+# context: in the check before a settings file is imported; %1$d is always 1
+Your list of Marketplace sellers to hide will hold %1$d seller.	Daftar penjual Marketplace yang disembunyikan akan berisi %1$d penjual.
+# context: in the check before a settings file is imported; %1$d is a number
+Your list of Marketplace sellers to hide will hold %1$d sellers.	Daftar penjual Marketplace yang disembunyikan akan berisi %1$d penjual.

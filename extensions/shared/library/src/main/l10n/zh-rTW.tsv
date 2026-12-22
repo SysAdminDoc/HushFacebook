@@ -3929,3 +3929,15 @@ The stories row on Home stays where you left it when you close a story. Tapping 
 Skip sensitive content covers	略過敏感內容遮蓋
 # context: summary of that switch
 Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Facebook 用警告遮住的相片和影片會直接顯示，不必先點任何按鈕。影片可能會自動播放。有年齡限制或事實查核的貼文仍會被遮住。
+# context: title of a row under Marketplace, and of the list it opens; the list holds people and shops whose listings are hidden
+Sellers to hide	要隱藏的賣家
+# context: summary of Sellers to hide while no seller is picked; them is the seller of that listing
+Open someone's listing in Marketplace, then pick them here to keep their listings out of the feed and search results.	先在 Marketplace 中開啟某位賣家的商品，再在這裡選取該賣家，動態和搜尋結果中就不會再出現其商品。
+# context: short message when Sellers to hide is tapped before any listing was opened; keep it under two short lines
+Open a listing in Marketplace first.	請先在 Marketplace 中開啟一件商品。
+# context: in the check before a settings file is imported; names the list Sellers to hide
+Your list of Marketplace sellers to hide will be empty.	要隱藏的 Marketplace 賣家清單將會清空。
+# context: in the check before a settings file is imported; %1$d is always 1
+Your list of Marketplace sellers to hide will hold %1$d seller.	要隱藏的 Marketplace 賣家清單將包含 %1$d 位賣家。
+# context: in the check before a settings file is imported; %1$d is a number
+Your list of Marketplace sellers to hide will hold %1$d sellers.	要隱藏的 Marketplace 賣家清單將包含 %1$d 位賣家。

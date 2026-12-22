@@ -3017,3 +3017,19 @@ The stories row on Home stays where you left it when you close a story. Tapping 
 Skip sensitive content covers	تخطي أغطية المحتوى الحساس
 # context: summary of that switch
 Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	الصور ومقاطع الفيديو التي يخفيها فيسبوك خلف تحذير تظهر فورًا دون أن تضغط على شيء. قد تبدأ مقاطع الفيديو وحدها. تبقى المنشورات المقيّدة بالعمر أو التي خضعت لتدقيق الحقائق مغطاة.
+# context: title of a row under Marketplace, and of the list it opens; the list holds people and shops whose listings are hidden
+Sellers to hide	البائعون المطلوب إخفاؤهم
+# context: summary of Sellers to hide while no seller is picked; them is the seller of that listing
+Open someone's listing in Marketplace, then pick them here to keep their listings out of the feed and search results.	افتح منتجًا لأحد البائعين في Marketplace، ثم اختره هنا لإبعاد منتجاته عن الموجز ونتائج البحث.
+# context: short message when Sellers to hide is tapped before any listing was opened; keep it under two short lines
+Open a listing in Marketplace first.	افتح منتجًا في Marketplace أولًا.
+# context: in the check before a settings file is imported; names the list Sellers to hide
+Your list of Marketplace sellers to hide will be empty.	قائمة بائعي Marketplace المطلوب إخفاؤهم ستكون فارغة.
+# context: in the check before a settings file is imported; %1$d is always 1
+Your list of Marketplace sellers to hide will hold %1$d seller.	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم %1$d بائع.
+# context: in the check before a settings file is imported; %1$d is a number
+Your list of Marketplace sellers to hide will hold %1$d sellers.	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم %1$d بائع.
+Your list of Marketplace sellers to hide will hold %1$d sellers.|few	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم %1$d بائعين.
+Your list of Marketplace sellers to hide will hold %1$d sellers.|many	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم %1$d بائعًا.
+Your list of Marketplace sellers to hide will hold %1$d sellers.|two	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم %1$d من البائعين.
+Your list of Marketplace sellers to hide will hold %1$d sellers.|zero	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم %1$d بائع.

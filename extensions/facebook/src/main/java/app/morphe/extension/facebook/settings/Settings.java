@@ -1049,6 +1049,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_marketplace_words", FALSE);
 
     /**
+     * The sellers whose listings leave Marketplace's home feed and search results, a line each: the
+     * number Facebook gives them, a space and the name they had when picked. Empty, everyone's show.
+     */
+    public static final StringSetting HIDDEN_MARKETPLACE_SELLERS =
+            new StringSetting("hushfacebook_hidden_marketplace_sellers", "");
+
+    /**
      * A seller's Marketplace page always offers View profile, which opens the seller's regular
      * Facebook profile ({@link app.morphe.extension.facebook.navigation.MarketplaceSellerProfile}).
      * Off or paused, the page asks Facebook's experiment flag again, which shows it to some accounts.

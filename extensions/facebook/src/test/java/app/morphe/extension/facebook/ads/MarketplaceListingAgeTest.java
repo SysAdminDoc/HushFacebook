@@ -97,7 +97,7 @@ public class MarketplaceListingAgeTest {
     public void bothPlaceLinesOfTheListingGetWhenItWasListed() {
         long now = 1_793_500_000L;
         long listed = now - 21 * DAY;
-        String dated = new MarketplaceListingAge.Answer(now * 1000).read(answer(listed, "Moncton, NB"));
+        String dated = new MarketplaceListingAge.Answer(now * 1000, true).read(answer(listed, "Moncton, NB"));
         String line = "Moncton, NB" + MarketplaceListingAge.DOT + "Listed 3 weeks ago (" + date(listed) + ")";
         assertEquals(answer(listed, "Moncton, NB").replace("\"text\":\"Moncton, NB\"", "\"text\":\"" + line + "\""), dated);
     }
@@ -117,10 +117,10 @@ public class MarketplaceListingAgeTest {
     public void aPlaceWithEscapesKeepsThemAndAnEmptyOneGetsOnlyTheDate() {
         long now = 1_793_500_000L;
         String place = "Caf\\u00e9 \\\"Nord\\\"";
-        String dated = new MarketplaceListingAge.Answer(now * 1000).read(answer(now - 3 * DAY, place));
+        String dated = new MarketplaceListingAge.Answer(now * 1000, true).read(answer(now - 3 * DAY, place));
         assertTrue(dated, dated.contains("\"text\":\"" + place + MarketplaceListingAge.DOT + "Listed 3 days ago ("));
 
-        String empty = new MarketplaceListingAge.Answer(now * 1000).read(answer(now - 3 * DAY, ""));
+        String empty = new MarketplaceListingAge.Answer(now * 1000, true).read(answer(now - 3 * DAY, ""));
         assertTrue(empty, empty.contains("\"text\":\"Listed 3 days ago ("));
     }
 
@@ -129,10 +129,10 @@ public class MarketplaceListingAgeTest {
         long now = 1_793_500_000L;
         for (long seconds : new long[] {0, 1_000_000_000L, now + 3 * DAY}) {
             String answer = answer(seconds, "Moncton, NB");
-            assertSame(answer, new MarketplaceListingAge.Answer(now * 1000).read(answer));
+            assertSame(answer, new MarketplaceListingAge.Answer(now * 1000, true).read(answer));
         }
         String noTime = answer(now - DAY, "Moncton, NB").replace("\"creation_time\":" + (now - DAY), "\"creation_time\":null");
-        assertSame(noTime, new MarketplaceListingAge.Answer(now * 1000).read(noTime));
+        assertSame(noTime, new MarketplaceListingAge.Answer(now * 1000, true).read(noTime));
     }
 
     @Test

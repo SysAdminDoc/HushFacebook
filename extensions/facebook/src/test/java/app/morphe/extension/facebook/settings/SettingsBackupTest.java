@@ -72,6 +72,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
+import app.morphe.extension.facebook.ads.MarketplaceSellers;
 import app.morphe.extension.facebook.download.DownloadQuality;
 import app.morphe.extension.facebook.misc.FacebooksScreen;
 import app.morphe.extension.facebook.notifications.QuietHour;
@@ -289,6 +290,7 @@ public class SettingsBackupTest {
         Settings.KEPT_WORDS.resetToDefault();
         Settings.HIDDEN_SOURCES.resetToDefault();
         Settings.HIDDEN_SHARE_ITEMS.resetToDefault();
+        Settings.HIDDEN_MARKETPLACE_SELLERS.resetToDefault();
         Settings.HIDDEN_MENU_TILES.resetToDefault();
         Settings.HIDDEN_FEED_TYPES.resetToDefault();
         Settings.AMOLED_BACKGROUND.resetToDefault();
@@ -362,7 +364,7 @@ public class SettingsBackupTest {
         for (Setting<?> setting : SettingsBackup.VALUES) {
             assertFalse(setting.key + " is carried and kept out at once", VALUES_STAY_OUT.containsKey(setting.key));
         }
-        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.REEL_LIKE_FLOOR, Settings.REEL_VIEW_FLOOR, Settings.REEL_COMMENT_FLOOR, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.GROUP_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.MENU_ORDER, Settings.HIDDEN_MENU_TILES, Settings.MENU_TILE_ORDER, Settings.MENU_TILES_SHOWN, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TOP_BAR_COLOR, Settings.TOP_BAR_SECOND_COLOR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.REEL_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
+        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.HIDDEN_MARKETPLACE_SELLERS, Settings.REEL_LIKE_FLOOR, Settings.REEL_VIEW_FLOOR, Settings.REEL_COMMENT_FLOOR, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.GROUP_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.MENU_ORDER, Settings.HIDDEN_MENU_TILES, Settings.MENU_TILE_ORDER, Settings.MENU_TILES_SHOWN, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TOP_BAR_COLOR, Settings.TOP_BAR_SECOND_COLOR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.REEL_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
                 Settings.SAVE_FOLDER, Settings.VIDEO_SUBFOLDER, Settings.PHOTO_SUBFOLDER, Settings.DOWNLOAD_QUALITY,
                 Settings.FILENAME_TEMPLATE, Settings.PHOTO_FILENAME_TEMPLATE, Settings.DOWNLOAD_ACTION, Settings.SEND_TO_APP,
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
@@ -374,6 +376,7 @@ public class SettingsBackupTest {
         assertEquals(Settings.KEPT_WORDS, SettingsBackup.KEPT);
         assertEquals(Settings.HIDDEN_SOURCES, SettingsBackup.SOURCES);
         assertEquals(Settings.HIDDEN_SHARE_ITEMS, SettingsBackup.SHARE_ITEMS);
+        assertEquals(Settings.HIDDEN_MARKETPLACE_SELLERS, SettingsBackup.MARKETPLACE_SELLERS);
         assertEquals(Settings.HIDDEN_POST_MENU_ITEMS, SettingsBackup.POST_MENU_ITEMS);
         assertEquals(Settings.HIDDEN_MENU_TILES, SettingsBackup.MENU_TILES);
         assertEquals(Settings.HIDDEN_FEED_TYPES, SettingsBackup.FEED_TYPES);
@@ -1955,6 +1958,70 @@ public class SettingsBackupTest {
     }
 
     /**
+     * The Marketplace sellers to hide go out and come back as their row stores them, a name in
+     * another script included. The import says how many there are, never who. A file can clear the
+     * list, an older file leaves it alone, and a list the row would store differently refuses the
+     * whole file.
+     */
+    @Test
+    public void marketplaceSellersRoundTrip() throws Exception {
+        String picks = "100001234567890 Pat Lee\n61550000000001 M\u00f3nica's \"Bikes\"";
+        Settings.HIDDEN_MARKETPLACE_SELLERS.save(picks);
+        String file = SettingsBackup.create();
+        JSONObject written = new JSONObject(file).getJSONObject("settings");
+        assertEquals(picks, written.get(SettingsBackup.MARKETPLACE_SELLERS.key));
+        Settings.HIDDEN_MARKETPLACE_SELLERS.resetToDefault();
+
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals(0, snapshot.unknown);
+        assertEquals(picks, snapshot.marketplaceSellersChange());
+        assertEquals(1, SettingsBackup.apply(snapshot));
+        assertEquals(picks, Settings.HIDDEN_MARKETPLACE_SELLERS.savedValue());
+        assertEquals("a file read back is the file", file, SettingsBackup.create());
+        assertEquals("the same list again changes nothing", 0, SettingsBackup.parse(file).changes().size());
+        assertEquals("Your list of Marketplace sellers to hide will hold 2 sellers.",
+                SettingsBackupPreference.marketplaceSellersSentence(snapshot.marketplaceSellers));
+        assertEquals("Your list of Marketplace sellers to hide will hold 1 seller.",
+                SettingsBackupPreference.marketplaceSellersSentence("1 Pat Lee"));
+        assertEquals("Your list of Marketplace sellers to hide will be empty.",
+                SettingsBackupPreference.marketplaceSellersSentence(""));
+
+        Map<String, ?> before = store();
+        for (Object refused : new Object[]{"Pat Lee", "12", "12 ", " 12 Pat", "12  Pat", "12 Pat\n", "12 Pat\n12 Pat",
+                "12a Pat", 5, true, JSONObject.NULL, new JSONObject()}) {
+            JSONObject hostile = new JSONObject(file);
+            hostile.getJSONObject("settings").put(SettingsBackup.MARKETPLACE_SELLERS.key, refused);
+            try {
+                SettingsBackup.parse(hostile.toString());
+                fail("a file with the list " + printable(String.valueOf(refused)) + " was read");
+            } catch (SettingsBackup.Rejected rejected) {
+                assertEquals(printable(String.valueOf(refused)), SettingsBackup.Reason.VALUE, rejected.reason);
+            }
+        }
+        assertEquals("a refused file wrote something", before, store());
+
+        JSONObject emptied = new JSONObject(file);
+        emptied.getJSONObject("settings").put(SettingsBackup.MARKETPLACE_SELLERS.key, "");
+        SettingsBackup.Snapshot clearing = SettingsBackup.parse(emptied.toString());
+        assertEquals("", clearing.marketplaceSellersChange());
+        assertEquals(1, SettingsBackup.apply(clearing));
+        assertEquals("", Settings.HIDDEN_MARKETPLACE_SELLERS.savedValue());
+
+        Settings.HIDDEN_MARKETPLACE_SELLERS.save("12 Pat");
+        JSONObject older = new JSONObject(file);
+        older.getJSONObject("settings").remove(SettingsBackup.MARKETPLACE_SELLERS.key);
+        SettingsBackup.Snapshot fromOlder = SettingsBackup.parse(older.toString());
+        assertNull(fromOlder.marketplaceSellersChange());
+        SettingsBackup.apply(fromOlder);
+        assertEquals("12 Pat", Settings.HIDDEN_MARKETPLACE_SELLERS.savedValue());
+
+        Bundle state = snapshot.toBundle();
+        assertEquals(picks, SettingsBackup.Snapshot.fromBundle(state).marketplaceSellers);
+        state.putString("hidden_marketplace_sellers", "12 Pat\n");
+        assertNull(SettingsBackup.Snapshot.fromBundle(state).marketplaceSellers);
+    }
+
+    /**
      * The 3-dot menu rows to hide go out and come back as their row stores them, a kind this build
      * doesn't name included. A file can clear the list, an older file leaves it alone, the kinds
      * Facebook showed on this phone stay on it, and a list the row would store differently refuses
@@ -2199,9 +2266,9 @@ public class SettingsBackupTest {
         int size = file.getBytes(StandardCharsets.UTF_8).length;
         assertTrue("a file of " + size + " bytes", size <= SettingsBackup.MAX_BYTES);
         // Both word lists and every other value at their longest, the two file names among them, leave
-        // the sources list the rest of MAX_BYTES.
-        assertTrue("without the sources list, MAX_BYTES less its room at most: " + size,
-                size <= SettingsBackup.MAX_BYTES - PostSources.MAX_LIST_BYTES);
+        // the sources and Marketplace sellers lists the rest of MAX_BYTES.
+        assertTrue("without those two lists, MAX_BYTES less their room at most: " + size,
+                size <= SettingsBackup.MAX_BYTES - PostSources.MAX_LIST_BYTES - MarketplaceSellers.MAX_LIST_BYTES);
 
         StringBuilder typed = new StringBuilder();
         for (int i = 0; i < PostSources.MAX_RULES; i++) {
@@ -2213,18 +2280,28 @@ public class SettingsBackupTest {
         assertTrue("the list stops within a line of its room",
                 PostWords.encodedBytes(sources) > PostSources.MAX_LIST_BYTES - 2 * PostSources.MAX_LENGTH - 2);
         Settings.HIDDEN_SOURCES.save(sources);
+        StringBuilder lines = new StringBuilder();
+        for (int i = 0; i < MarketplaceSellers.MAX_HIDDEN; i++) {
+            lines.append(100000000000000L + i).append(' ').append(repeat((char) 0x4E2D, 60)).append('\n');
+        }
+        String sellers = MarketplaceSellers.clean(lines.toString());
+        assertTrue("the sellers stop within a line of their room",
+                PostWords.encodedBytes(sellers) > MarketplaceSellers.MAX_LIST_BYTES - 200);
+        Settings.HIDDEN_MARKETPLACE_SELLERS.save(sellers);
         file = SettingsBackup.create();
         size = file.getBytes(StandardCharsets.UTF_8).length;
-        assertTrue("a file of " + size + " bytes with the sources list too", size <= SettingsBackup.MAX_BYTES);
+        assertTrue("a file of " + size + " bytes with both lists too", size <= SettingsBackup.MAX_BYTES);
         Settings.HIDDEN_WORDS.resetToDefault();
         Settings.KEPT_WORDS.resetToDefault();
         Settings.HIDDEN_SOURCES.resetToDefault();
+        Settings.HIDDEN_MARKETPLACE_SELLERS.resetToDefault();
 
         SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
         assertEquals(hidden, snapshot.hiddenChange());
         assertEquals(kept, snapshot.keptChange());
         assertEquals(sources, snapshot.sourcesChange());
-        assertEquals(3, SettingsBackup.apply(snapshot));
+        assertEquals(sellers, snapshot.marketplaceSellersChange());
+        assertEquals(4, SettingsBackup.apply(snapshot));
         assertEquals(hidden, Settings.HIDDEN_WORDS.savedValue());
         assertEquals(kept, Settings.KEPT_WORDS.savedValue());
         assertEquals(sources, Settings.HIDDEN_SOURCES.savedValue());

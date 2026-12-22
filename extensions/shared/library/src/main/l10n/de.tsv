@@ -3925,3 +3925,15 @@ The stories row on Home stays where you left it when you close a story. Tapping 
 Skip sensitive content covers	Abdeckung sensibler Inhalte überspringen
 # context: summary of that switch
 Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Fotos und Videos, die Facebook hinter einem Warnhinweis versteckt, siehst du sofort, ohne erst zu tippen. Videos können von selbst starten. Beiträge mit Altersgrenze oder Faktencheck bleiben verdeckt.
+# context: title of a row under Marketplace, and of the list it opens; the list holds people and shops whose listings are hidden
+Sellers to hide	Verkäufer ausblenden
+# context: summary of Sellers to hide while no seller is picked; them is the seller of that listing
+Open someone's listing in Marketplace, then pick them here to keep their listings out of the feed and search results.	Öffne in Marketplace ein Angebot von jemandem und wähle die Person dann hier aus, damit ihre Angebote nicht mehr im Feed und in Suchergebnissen erscheinen.
+# context: short message when Sellers to hide is tapped before any listing was opened; keep it under two short lines
+Open a listing in Marketplace first.	Öffne zuerst ein Angebot in Marketplace.
+# context: in the check before a settings file is imported; names the list Sellers to hide
+Your list of Marketplace sellers to hide will be empty.	Deine Liste der ausgeblendeten Marketplace-Verkäufer ist dann leer.
+# context: in the check before a settings file is imported; %1$d is always 1
+Your list of Marketplace sellers to hide will hold %1$d seller.	Deine Liste der ausgeblendeten Marketplace-Verkäufer enthält dann %1$d Verkäufer.
+# context: in the check before a settings file is imported; %1$d is a number
+Your list of Marketplace sellers to hide will hold %1$d sellers.	Deine Liste der ausgeblendeten Marketplace-Verkäufer enthält dann %1$d Verkäufer.

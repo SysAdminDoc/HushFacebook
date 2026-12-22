@@ -400,7 +400,7 @@ public final class MarketplaceAdFilter {
             if (MarketplaceListingAge.listingPage(trackingName)) {
                 MarketplaceListingAge.Answer dated = newListingAnswer();
                 if (dated == null) return text;
-                Logger.printDebug(() -> "Listing date: reading a listing page's answer whole");
+                Logger.printDebug(() -> "Listing page: reading its answer whole");
                 String read = dated.read(text);
                 String rest = dated.end();
                 return rest == null ? read : read + rest;
@@ -447,7 +447,8 @@ public final class MarketplaceAdFilter {
     }
 
     /**
-     * [piece] of a listing page's answer, with its listings dated by the reading kept for [request].
+     * [piece] of a listing page's answer, with its listings dated by the reading kept for [request]
+     * while that's switched on, and its seller remembered either way.
      * A failure passes on what waited and the piece as they came, and the rest of the answer unread.
      */
     private static String listingPiece(String piece, Object request) {
@@ -459,7 +460,7 @@ public final class MarketplaceAdFilter {
                 } else {
                     dated = newListingAnswer();
                     listingAnswers.put(request, dated);
-                    if (dated != null) Logger.printDebug(() -> "Listing date: reading a listing page's answer in pieces");
+                    if (dated != null) Logger.printDebug(() -> "Listing page: reading its answer in pieces");
                 }
             }
             return dated == null ? piece : dated.read(piece);
@@ -598,7 +599,11 @@ public final class MarketplaceAdFilter {
         return homeQuery(RELAY + query) != null ? query : null;
     }
 
-    /** A listing page answer's reading, or null when the listing date is switched off. */
+    /**
+     * A listing page answer's reading: for the listing's date, when that's switched on, and always
+     * for its seller, who can then be picked to hide. Null while paused or before the settings are
+     * ready.
+     */
     @Nullable
     private static MarketplaceListingAge.Answer newListingAnswer() {
         HookStatus.invoked(FamilyNames.SPONSORED_MARKETPLACE);
@@ -607,9 +612,10 @@ public final class MarketplaceAdFilter {
             failNextForTests = null;
             throw failure;
         }
-        if (!listingDate()) return null;
-        HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, LISTING_DATE);
-        return new MarketplaceListingAge.Answer(System.currentTimeMillis());
+        if (!Utils.settingsReady() || HushfacebookPause.isPaused()) return null;
+        boolean dates = listingDate();
+        if (dates) HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, LISTING_DATE);
+        return new MarketplaceListingAge.Answer(System.currentTimeMillis(), dates);
     }
 
     /** Whether a listing's page says when it was listed. Out while paused or before the settings are ready. */
@@ -670,8 +676,8 @@ public final class MarketplaceAdFilter {
     /**
      * Which listings come out of the home feed and search one by one, as the switches say now:
      * those that only ship (D#31), eBay's (#699), those with a made-up price, free ones unless
-     * [free] is false, and those with one of the feed's words to hide in their title. None while
-     * paused or before the settings are ready.
+     * [free] is false, those by a seller picked to hide, and those with one of the feed's words to
+     * hide in their title. None while paused or before the settings are ready.
      */
     private static MarketplacePicks picks(boolean free) {
         try {
@@ -685,7 +691,7 @@ public final class MarketplaceAdFilter {
             }
             return new MarketplacePicks(Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS.get(),
                     Settings.HIDE_EBAY_MARKETPLACE_LISTINGS.get(), Settings.HIDE_MADE_UP_MARKETPLACE_PRICES.get(),
-                    free && Settings.HIDE_FREE_MARKETPLACE_LISTINGS.get(), words);
+                    free && Settings.HIDE_FREE_MARKETPLACE_LISTINGS.get(), words, MarketplaceSellers.hiddenIds());
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SPONSORED_MARKETPLACE, "listing switches read", failure);
             return MarketplacePicks.NONE;
@@ -1131,6 +1137,7 @@ public final class MarketplaceAdFilter {
         MarketplaceSearchAds.forget();
         MarketplaceSearchSyntax.forget();
         MarketplacePrices.forget();
+        MarketplaceSellers.forget();
         MarketplaceResponseDiagnostics.forget();
         synchronized (answers) {
             answers.clear();

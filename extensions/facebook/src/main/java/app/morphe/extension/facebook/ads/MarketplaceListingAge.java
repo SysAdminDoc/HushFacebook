@@ -153,6 +153,8 @@ public final class MarketplaceListingAge {
     /** One listing page's answer on its way to JavaScript, read as it comes in. */
     static final class Answer {
         private final long now;
+        /** Whether its listings get their dates. When not, the answer is only read, for its seller. */
+        private final boolean dates;
         private final StringBuilder waiting = new StringBuilder();
         private int characters;
         private int depth;
@@ -170,15 +172,22 @@ public final class MarketplaceListingAge {
         /** Whether this answer has stopped its request from waiting ({@link #answerCame}). */
         private boolean answered;
 
-        Answer(long now) {
+        Answer(long now, boolean dates) {
             this.now = now;
+            this.dates = dates;
         }
 
         /**
          * [piece], with every payload it finishes read and its listings dated. An unfinished
          * payload's start waits for the piece that finishes it. The same string when nothing changed.
+         * Without dates to write nothing waits: every piece goes on as it came.
          */
         String read(String piece) {
+            String dated = payloads(piece);
+            return dates ? dated : piece;
+        }
+
+        private String payloads(String piece) {
             if (!reading) return piece;
             StringBuilder out = new StringBuilder(piece.length());
             boolean held = waiting.length() > 0;
@@ -223,7 +232,7 @@ public final class MarketplaceListingAge {
         @Nullable
         String end() {
             reading = false;
-            if (!answered) {
+            if (dates && !answered) {
                 answered = true;
                 Set<String> ids = new HashSet<>(times.keySet());
                 ids.addAll(titles.keySet());
@@ -231,7 +240,7 @@ public final class MarketplaceListingAge {
             }
             String rest = waiting.toString();
             waiting.setLength(0);
-            return rest.isEmpty() ? null : rest;
+            return rest.isEmpty() || !dates ? null : rest;
         }
 
         /** [text], one payload, with each listing's place followed by when it was listed. */
@@ -240,10 +249,12 @@ public final class MarketplaceListingAge {
             try {
                 root = MarketplaceSearchAds.Parser.whole(text);
             } catch (Exception unreadable) {
-                Logger.printDebug(() -> "Listing date: a payload didn't read (" + unreadable.getClass().getSimpleName()
+                Logger.printDebug(() -> "Listing page: a payload didn't read (" + unreadable.getClass().getSimpleName()
                         + "), passed on as it came");
                 return text;
             }
+            MarketplaceSellers.read(text, root);
+            if (!dates) return text;
             List<MarketplaceSearchAds.Value> listings = new ArrayList<>();
             collect(text, root, listings);
             vehicles(text, root, null, vehicles);

@@ -20,8 +20,10 @@ import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
+import android.view.View;
 import android.widget.TextView;
 
+import app.morphe.extension.facebook.ads.MarketplaceAdFilterForTests;
 import app.morphe.extension.facebook.comments.CommentOrder;
 import app.morphe.extension.facebook.download.DownloadQuality;
 import app.morphe.extension.facebook.download.SaveStorage;
@@ -1110,6 +1112,77 @@ public class HushfacebookPreferenceFragmentTest {
             ShadowLooper.idleMainLooper();
             assertFalse(dialog.isShowing());
         }
+    }
+
+    /**
+     * Sellers to hide sits under Marketplace. With no listing opened yet it only says to open one.
+     * After that its list offers the listing's seller by name, Save keeps the tick and the summary
+     * names them.
+     */
+    @Test
+    public void theMarketplaceSellersListOffersWhoseListingsWereOpened() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SPONSORED_MARKETPLACE);
+        MarketplaceAdFilterForTests.inBuild(Boolean.TRUE);
+        MarketplaceAdFilterForTests.forget();
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(controller);
+            Preference sellers = rows.get(indexOfKey(rows, AppPages.MARKETPLACE_SELLERS_ROW));
+            assertEquals("Sellers to hide", String.valueOf(sellers.getTitle()));
+            assertEquals("Open someone's listing in Marketplace, then pick them here to keep their listings out of the "
+                    + "feed and search results.", String.valueOf(sellers.getSummary()));
+            ShadowAlertDialog.reset();
+            sellers.getOnPreferenceClickListener().onPreferenceClick(sellers);
+            assertNull("an empty list opened", ShadowAlertDialog.getLatestAlertDialog());
+            assertEquals("Open a listing in Marketplace first.", ShadowToast.getTextOfLatestToast());
+
+            for (String seller : new String[]{"\"id\":\"11\",\"name\":\"Pat Lee\"", "\"id\":\"22\",\"name\":\"Kim\""}) {
+                MarketplaceAdFilterForTests.responseWhole("MarketplacePDPSurfaceQuery",
+                        "{\"data\":{\"marketplace_listing_seller\":{" + seller + "}}}");
+            }
+            sellers.getOnPreferenceClickListener().onPreferenceClick(sellers);
+            AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull("the row opened nothing", list);
+            assertEquals("Kim", String.valueOf(list.getListView().getAdapter().getItem(0)));
+            assertEquals("Pat Lee", String.valueOf(list.getListView().getAdapter().getItem(1)));
+            Shadows.shadowOf(list).clickOnItem(1);
+            ShadowLooper.idleMainLooper();
+            list.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertFalse(list.isShowing());
+            assertEquals("11 Pat Lee", Settings.HIDDEN_MARKETPLACE_SELLERS.savedValue());
+            assertEquals("Hidden: Pat Lee", plain(sellers.getSummary()));
+
+            // Picked ones stay in the list, ticked, after Facebook forgets what was opened.
+            MarketplaceAdFilterForTests.forget();
+            sellers.getOnPreferenceClickListener().onPreferenceClick(sellers);
+            AlertDialog again = ShadowAlertDialog.getLatestAlertDialog();
+            assertEquals(1, again.getListView().getAdapter().getCount());
+            // Android ticks a row as it draws it.
+            View shown = again.getWindow().getDecorView();
+            shown.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(2340, View.MeasureSpec.EXACTLY));
+            shown.layout(0, 0, 1080, 2340);
+            assertTrue(again.getListView().isItemChecked(0));
+            Shadows.shadowOf(again).clickOnItem(0);
+            ShadowLooper.idleMainLooper();
+            again.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertEquals("", Settings.HIDDEN_MARKETPLACE_SELLERS.savedValue());
+        } finally {
+            Settings.HIDDEN_MARKETPLACE_SELLERS.resetToDefault();
+            MarketplaceAdFilterForTests.forget();
+            MarketplaceAdFilterForTests.inBuild(null);
+        }
+    }
+
+    /** [text] without the marks that keep a name's own direction to itself. */
+    private static String plain(CharSequence text) {
+        StringBuilder plain = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c < 0x2066 || c > 0x2069) plain.append(c);
+        }
+        return plain.toString();
     }
 
     /**

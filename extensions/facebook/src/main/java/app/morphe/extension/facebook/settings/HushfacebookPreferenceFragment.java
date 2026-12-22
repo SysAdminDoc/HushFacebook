@@ -41,6 +41,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 
+import app.morphe.extension.facebook.ads.MarketplaceSellers;
 import app.morphe.extension.facebook.coexist.FamilySignatureTrust;
 import app.morphe.extension.facebook.comments.CommentOrder;
 import app.morphe.extension.facebook.comments.CommentsHeight;
@@ -974,6 +975,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         showMarketplaceSettings();
         showSaveFolder();
         showShareItemsSummary();
+        showMarketplaceSellersSummary();
         showMenuTilesSummary();
         showFeedTypesSummary();
         showPostMenuItemsSummary();
@@ -1023,6 +1025,13 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         if (getPreferenceScreen() == null) return;
         Preference row = findPreference(FeedPages.POST_MENU_ITEMS_ROW);
         if (row != null) row.setSummary(FeedPages.postMenuItemsSummary(PostMenuItems.hidden()));
+    }
+
+    /** No setting is behind the Marketplace sellers row's key, so its summary is redone here after an import. */
+    private void showMarketplaceSellersSummary() {
+        if (getPreferenceScreen() == null) return;
+        Preference row = findPreference(AppPages.MARKETPLACE_SELLERS_ROW);
+        if (row != null) row.setSummary(AppPages.marketplaceSellersSummary(MarketplaceSellers.hidden()));
     }
 
     /** No setting is behind the share sheet row's key, so its summary is redone here after an import. */

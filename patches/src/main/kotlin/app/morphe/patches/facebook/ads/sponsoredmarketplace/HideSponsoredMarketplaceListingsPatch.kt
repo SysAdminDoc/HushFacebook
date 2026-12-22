@@ -56,7 +56,8 @@ val hideSponsoredMarketplaceListingsPatch = patch(
         "listings in that place, and an Adv. Filters button writes them for you. The search rules, the " +
         "button and the switches that hide the whole feed, listings that only ship, eBay listings, " +
         "made-up prices, free listings or titles with your words are off until you turn them on in " +
-        "Hushfacebook settings > Marketplace.",
+        "Hushfacebook settings > Marketplace, where you can also pick sellers whose listings you " +
+        "don't want to see.",
     default = true,
 ) {
     category("Ads")

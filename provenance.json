@@ -1417,6 +1417,7 @@
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplaceListingAge.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplacePicks.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplacePrices.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplaceSellers.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/ads/sponsoredmarketplace/HideSponsoredMarketplaceListingsPatch.kt",
         "patches/src/main/kotlin/app/morphe/patches/facebook/ads/sponsoredmarketplace/MarketplaceRequestAnchors.kt",
         "patches/src/main/kotlin/app/morphe/patches/facebook/ads/sponsoredmarketplace/MarketplaceResponseAnchors.kt",
