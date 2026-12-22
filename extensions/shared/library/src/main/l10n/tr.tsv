@@ -534,8 +534,14 @@ Comments show their replies right away, so there's no View replies to tap.	Yorum
 # context: switch title under Comments; it makes an open reply thread load the rest of its replies by itself as the list is scrolled
 Load whole reply threads	Yanıt dizilerini tamamen yükle
 Open missing replies on the web	Eksik yanıtları web'de aç
-When you tap View replies and Facebook sends none back, the comment opens on Facebook's own web page, right in the app. Replies that don't load here can show up there.	Yanıtları gör'e dokunduğunda Facebook hiç yanıt göndermezse yorum, uygulamanın içinde Facebook'un kendi web sayfasında açılır. Burada yüklenmeyen yanıtlar orada görünebilir.
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's website, right in the app. You're signed out there, so it works for public posts.	Yanıtları gör'e dokunduğunda Facebook hiç yanıt göndermezse yorum, uygulamanın içinde Facebook'un web sitesinde açılır. Orada oturumun kapalıdır, bu yüzden herkese açık gönderilerde çalışır.
 Facebook sent no replies. Opened on the web.	Facebook yanıt göndermedi. Web'de açıldı.
+# context: a toast after a tap on View replies led to a post that a visitor who is not signed in may not see
+Only public posts show replies on the web.	Web'de yalnızca herkese açık gönderi yanıtları var.
+# context: a toast after View replies came up empty; Android System WebView is the name of an app in the Play Store
+No replies. Update Android System WebView.	Yanıt yok. Android System WebView'u güncelle.
+# context: the title over Facebook's website when it opens inside the app for missing replies; the reader is not signed in on it
+Facebook's website, signed out	Facebook'un web sitesi, oturum kapalı
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Açık bir yanıt dizisi sen kaydırdıkça yüklenmeye devam eder, daha fazla yanıt için dokunman gerekmez.
 # context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would

@@ -96,6 +96,29 @@ class MissingRepliesFixtureTest {
         assertEquals("$where: asks the extension", THREAD_ANSWERED, patched[3].reference().toString())
     }
 
+    /**
+     * The signed-out page asks Android's WebView for a profile through these, by their own names,
+     * and closes when one is missing. Facebook keeps them for its own copy of androidx.webkit.
+     */
+    @Test
+    fun `each declared build carries the way to a web view of its own cookies`() = bundles { bundle ->
+        val handler = "Ljava/lang/reflect/InvocationHandler;"
+        val calls = mapOf(
+            "WebViewProviderFactoryBoundaryInterface" to listOf(
+                "getSupportedFeatures()[Ljava/lang/String;", "getProfileStore()$handler", "createWebView(Landroid/webkit/WebView;)$handler"),
+            "ProfileStoreBoundaryInterface" to listOf("getOrCreateProfile(Ljava/lang/String;)$handler"),
+            "WebViewProviderBoundaryInterface" to listOf("setProfile(Ljava/lang/String;)V", "getProfile()$handler"),
+            "ProfileBoundaryInterface" to listOf("getName()Ljava/lang/String;"),
+        ).mapKeys { (name, _) -> "Lorg/chromium/support_lib_boundary/$name;" }
+        val carried = FixtureDex.classes(bundle, calls.keys)
+        for ((type, expected) in calls) {
+            val methods = carried[type]?.methods?.map { method ->
+                "${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+            } ?: emptyList()
+            assertTrue("${bundle.name}: $type lacks ${expected - methods.toSet()}", methods.containsAll(expected))
+        }
+    }
+
     @Test
     fun `a build it doesn't fit keeps the rest of the patch`() {
         watchMissingReplies(emptyList()) { emptyList() }

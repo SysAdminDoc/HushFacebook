@@ -495,8 +495,14 @@ Comments show their replies right away, so there's no View replies to tap.	Os co
 # context: switch title under Comments; it makes an open reply thread load the rest of its replies by itself as the list is scrolled
 Load whole reply threads	Carregar respostas por completo
 Open missing replies on the web	Abrir na web as respostas que faltam
-When you tap View replies and Facebook sends none back, the comment opens on Facebook's own web page, right in the app. Replies that don't load here can show up there.	Quando você toca em Ver respostas e o Facebook não envia nenhuma, o comentário abre na página web do próprio Facebook, dentro do app. Respostas que não carregam aqui podem aparecer lá.
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's website, right in the app. You're signed out there, so it works for public posts.	Quando você toca em Ver respostas e o Facebook não envia nenhuma, o comentário abre no site do Facebook, dentro do app. Lá você está sem login, então funciona com publicações públicas.
 Facebook sent no replies. Opened on the web.	O Facebook não enviou respostas. Aberto na web.
+# context: a toast after a tap on View replies led to a post that a visitor who is not signed in may not see
+Only public posts show replies on the web.	Na web, só posts públicos mostram respostas.
+# context: a toast after View replies came up empty; Android System WebView is the name of an app in the Play Store
+No replies. Update Android System WebView.	Sem respostas. Atualize o Android System WebView.
+# context: the title over Facebook's website when it opens inside the app for missing replies; the reader is not signed in on it
+Facebook's website, signed out	Site do Facebook, sem login
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Uma conversa aberta continua carregando as respostas enquanto você rola, sem precisar tocar para ver mais.
 # context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would

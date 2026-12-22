@@ -300,7 +300,7 @@ public final class SettingsDialog extends DialogFragment {
 
     /** Pads [view] off the bars and the keyboard. Before Android 11 the system window insets hold both. */
     @SuppressWarnings("deprecation")
-    private static void padForBars(View view, WindowInsets insets) {
+    static void padForBars(View view, WindowInsets insets) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
@@ -768,8 +768,12 @@ public final class SettingsDialog extends DialogFragment {
         super.onStart();
         PictureInPicture.settingsShown(getActivity());
         Dialog dialog = getDialog();
-        Window window = dialog == null ? null : dialog.getWindow();
-        if (colors == null || !colors.light || window == null) return;
+        if (dialog != null && colors != null) darkIcons(dialog.getWindow(), colors);
+    }
+
+    /** Dark icons in [window]'s bars when the page under them is a light one. */
+    static void darkIcons(@Nullable Window window, ScreenColors colors) {
+        if (!colors.light || window == null) return;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             lightBarsBefore11(window.getDecorView());
             return;

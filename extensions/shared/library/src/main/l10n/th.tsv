@@ -534,8 +534,14 @@ Comments show their replies right away, so there's no View replies to tap.	ค�
 # context: switch title under Comments; it makes an open reply thread load the rest of its replies by itself as the list is scrolled
 Load whole reply threads	โหลดเธรดการตอบกลับทั้งหมด
 Open missing replies on the web	เปิดการตอบกลับที่หายไปบนเว็บ
-When you tap View replies and Facebook sends none back, the comment opens on Facebook's own web page, right in the app. Replies that don't load here can show up there.	เมื่อคุณแตะ "ดูการตอบกลับ" แล้ว Facebook ไม่ส่งอะไรกลับมา ความคิดเห็นจะเปิดบนหน้าเว็บของ Facebook เองในแอปเลย การตอบกลับที่โหลดไม่ขึ้นที่นี่อาจแสดงที่นั่น
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's website, right in the app. You're signed out there, so it works for public posts.	เมื่อคุณแตะ "ดูการตอบกลับ" แล้ว Facebook ไม่ส่งอะไรกลับมา ความคิดเห็นจะเปิดบนเว็บไซต์ของ Facebook ในแอปเลย ที่นั่นคุณไม่ได้เข้าสู่ระบบ จึงใช้ได้กับโพสต์สาธารณะ
 Facebook sent no replies. Opened on the web.	Facebook ไม่ได้ส่งการตอบกลับมา เปิดบนเว็บแล้ว
+# context: a toast after a tap on View replies led to a post that a visitor who is not signed in may not see
+Only public posts show replies on the web.	บนเว็บเห็นการตอบกลับได้เฉพาะโพสต์สาธารณะ
+# context: a toast after View replies came up empty; Android System WebView is the name of an app in the Play Store
+No replies. Update Android System WebView.	ไม่มีการตอบกลับ อัปเดต Android System WebView
+# context: the title over Facebook's website when it opens inside the app for missing replies; the reader is not signed in on it
+Facebook's website, signed out	เว็บไซต์ Facebook แบบไม่ได้เข้าสู่ระบบ
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	เธรดการตอบกลับที่เปิดอยู่จะโหลดอย่างต่อเนื่องเมื่อคุณเลื่อนดู จึงไม่ต้องแตะ "ดูการตอบกลับเพิ่มเติม"
 # context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would

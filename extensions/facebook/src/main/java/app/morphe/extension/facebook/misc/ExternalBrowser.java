@@ -118,17 +118,9 @@ public final class ExternalBrowser {
 
         Uri target = unwrapLinkShim(uri);
         if (isInternalHost(target.getHost()) || isOn(target.getHost(), SHORT_LINK_HOSTS)) return false;
-        // Facebook adds fbclid to the destination inside the shim, so the site it opens can tell
-        // Facebook the link was followed. It goes, and nothing else in the link changes.
-        target = lowerCased(Uri.parse(LinkCleaner.clean(target.toString())));
 
         try {
-            Intent view = new Intent(Intent.ACTION_VIEW, target);
-            // Only an app that declares it opens web links takes it, as for any link from an app.
-            view.addCategory(Intent.CATEGORY_BROWSABLE);
-            // The in-app browser closes, thus the link needs a task of its own to live in.
-            view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            OpenScreen.start(activity, view);
+            send(activity, target);
         } catch (Throwable t) {
             // ActivityNotFoundException: the device has no browser, or the browser is off.
             // SecurityException: the target that answered refused the launch. In both cases, leave
@@ -142,6 +134,35 @@ public final class ExternalBrowser {
 
         activity.finish();
         return true;
+    }
+
+    /** Where [link] leads once it's out of Facebook's shim, or [link] itself when it isn't in one. */
+    public static Uri destination(Uri link) {
+        return unwrapLinkShim(link);
+    }
+
+    /** Opens the site [link] leads to in the phone's browser. False when nothing took it. */
+    public static boolean open(Activity from, Uri link) {
+        try {
+            send(from, unwrapLinkShim(link));
+            return true;
+        } catch (Throwable refused) {
+            final String kind = refused.getClass().getSimpleName();
+            Logger.diagnosticError(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
+                    () -> "No external browser took a link from the signed-out page (" + kind + ").", null);
+            return false;
+        }
+    }
+
+    private static void send(Activity from, Uri target) {
+        // Facebook adds fbclid to the destination inside the shim, so the site it opens can tell
+        // Facebook the link was followed. It goes, and nothing else in the link changes.
+        Intent view = new Intent(Intent.ACTION_VIEW, lowerCased(Uri.parse(LinkCleaner.clean(target.toString()))));
+        // Only an app that declares it opens web links takes it, as for any link from an app.
+        view.addCategory(Intent.CATEGORY_BROWSABLE);
+        // The in-app browser closes, thus the link needs a task of its own to live in.
+        view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        OpenScreen.start(from, view);
     }
 
     /**

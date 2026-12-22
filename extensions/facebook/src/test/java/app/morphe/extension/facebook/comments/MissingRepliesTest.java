@@ -8,10 +8,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import static org.robolectric.Shadows.shadowOf;
 
-import android.content.ComponentName;
-import android.content.Intent;
+import android.app.Activity;
 
 import com.facebook.graphql.model.GraphQLComment;
 
@@ -20,10 +18,12 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowToast;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -31,7 +31,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import app.morphe.extension.facebook.misc.SignedOutProfileForTests;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.settings.SignedOutPageForTests;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.HushfacebookPause;
@@ -39,7 +41,7 @@ import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
  * Open missing replies on the web (D#336): a tap on View replies that Facebook answers with nothing
- * goes on to the comment on Facebook's own web page. An answer with replies, a thread nobody tapped,
+ * goes on to the comment on Facebook's website, signed out. An answer with replies, a thread nobody tapped,
  * a request still on its way or one that failed open nothing, and so does the switch off or a pause.
  */
 @RunWith(RobolectricTestRunner.class)
@@ -109,13 +111,20 @@ public class MissingRepliesTest {
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
+    private static final String PAGE = "https://m.facebook.com/111?comment_id=222";
+
     private final GraphQLComment comment = comment(ID);
+    private ActivityController<Activity> screen;
 
     @Before
     public void start() {
         HookStatus.clear();
         MissingReplies.forgetForTests();
         Settings.MISSING_REPLIES_ON_WEB.save(true);
+        SignedOutProfileForTests.installWebView();
+        ShadowToast.reset();
+        screen = Robolectric.buildActivity(Activity.class).setup().visible();
+        CommentSheetOptions.shown(screen.get());
     }
 
     @After
@@ -124,6 +133,9 @@ public class MissingRepliesTest {
         Settings.MISSING_REPLIES_ON_WEB.resetToDefault();
         Settings.OPEN_REPLY_THREADS.resetToDefault();
         MissingReplies.forgetForTests();
+        SignedOutProfileForTests.removeWebView();
+        CommentSheetOptions.shown(null);
+        screen.close();
     }
 
     private static GraphQLComment comment(String id) {
@@ -142,8 +154,9 @@ public class MissingRepliesTest {
         ShadowLooper.idleMainLooper();
     }
 
-    private static Intent opened() {
-        return shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity();
+    /** The address of the page that opened over the screen in front, closing it, or null when none did. */
+    private String opened() {
+        return SignedOutPageForTests.takeOpened(screen.get());
     }
 
     @Test
@@ -154,10 +167,8 @@ public class MissingRepliesTest {
         assertNull("opened before the server answered", opened());
 
         answered(LoaderState.IDLE_STATE, Origin.FROM_NETWORK, answer(0, false));
-        Intent web = opened();
-        assertEquals("fb", web.getData().getScheme());
-        assertEquals("https://m.facebook.com/111?comment_id=222", web.getData().getQueryParameter("href"));
-        assertEquals(new ComponentName(RuntimeEnvironment.getApplication(), MissingReplies.URI_HANDLER), web.getComponent());
+        assertEquals(PAGE, opened());
+        assertEquals("Facebook sent no replies. Opened on the web.", ShadowToast.getTextOfLatestToast());
 
         answered(LoaderState.IDLE_STATE, Origin.FROM_NETWORK, answer(0, false));
         assertNull("the same answer laid out again opened it twice", opened());
@@ -172,7 +183,7 @@ public class MissingRepliesTest {
         ShadowLooper.idleMainLooper(MissingReplies.REQUEST_WAIT_MS - 1, TimeUnit.MILLISECONDS);
         assertNull(opened());
         ShadowLooper.idleMainLooper(1, TimeUnit.MILLISECONDS);
-        assertEquals("https://m.facebook.com/111?comment_id=222", opened().getData().getQueryParameter("href"));
+        assertEquals(PAGE, opened());
     }
 
     @Test
@@ -195,7 +206,27 @@ public class MissingRepliesTest {
     public void anAnswerCutShortCountsAsEmpty() {
         MissingReplies.threadTapped(new Section(comment));
         answered(LoaderState.IDLE_STATE, Origin.FROM_NETWORK, new Model(new Model(null)));
-        assertEquals("https://m.facebook.com/111?comment_id=222", opened().getData().getQueryParameter("href"));
+        assertEquals(PAGE, opened());
+    }
+
+    /** Without a profile of its own the page would load as the reader, and Facebook sends that back to the app. */
+    @Test
+    public void aWebViewWithoutProfilesIsNamedInstead() {
+        SignedOutProfileForTests.installOldWebView();
+        MissingReplies.threadTapped(new Section(comment));
+        answered(LoaderState.IDLE_STATE, Origin.FROM_NETWORK, answer(0, false));
+        assertNull(opened());
+        assertEquals("No replies. Update Android System WebView.", ShadowToast.getTextOfLatestToast());
+    }
+
+    /** The reader has left Facebook's screens by the time the answer comes. */
+    @Test
+    public void withNoScreenInFrontNothingOpens() {
+        CommentSheetOptions.shown(null);
+        MissingReplies.threadTapped(new Section(comment));
+        answered(LoaderState.IDLE_STATE, Origin.FROM_NETWORK, answer(0, false));
+        assertNull(opened());
+        assertNull(ShadowToast.getTextOfLatestToast());
     }
 
     @Test

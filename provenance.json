@@ -1915,6 +1915,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/SignedOutProfile.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/SignedOutPage.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for discussion #336: a page of Facebook's website in a full screen of our own, in a web view with cookies of its own, for Open missing replies on the web. The profile comes from Android's WebView by the interfaces androidx.webkit publishes for it, called through the copies Facebook 589 to 591 carry."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/OpenScreen.java"
       ],
       "origin": "original",
@@ -2352,7 +2362,7 @@
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook for discussion #336: Open missing replies on the web. Facebook 589 to 591 ask for a comment's replies with a token the server made, and draw nothing when the answer is empty. The section a tap on View replies opens and the answer its loader gets are handed to the extension, which opens the comment in Facebook's own web view when the tap came up empty."
+      "changes": "Written for Hushfacebook for discussion #336: Open missing replies on the web. Facebook 589 to 591 ask for a comment's replies with a token the server made, and draw nothing when the answer is empty. The section a tap on View replies opens and the answer its loader gets are handed to the extension, which opens the comment on Facebook's website, signed out, when the tap came up empty."
     },
     {
       "paths": [

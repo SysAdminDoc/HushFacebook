@@ -534,8 +534,14 @@ Comments show their replies right away, so there's no View replies to tap.	Komen
 # context: switch title under Comments; it makes an open reply thread load the rest of its replies by itself as the list is scrolled
 Load whole reply threads	Muat utas balasan lengkap
 Open missing replies on the web	Buka balasan yang hilang di web
-When you tap View replies and Facebook sends none back, the comment opens on Facebook's own web page, right in the app. Replies that don't load here can show up there.	Saat kamu mengetuk Lihat balasan dan Facebook tidak mengirim satu pun, komentar terbuka di halaman web Facebook sendiri, langsung di aplikasi. Balasan yang tidak dimuat di sini bisa muncul di sana.
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's website, right in the app. You're signed out there, so it works for public posts.	Saat kamu mengetuk Lihat balasan dan Facebook tidak mengirim satu pun, komentar terbuka di situs web Facebook, langsung di aplikasi. Di sana kamu tidak login, jadi ini berfungsi untuk postingan publik.
 Facebook sent no replies. Opened on the web.	Tidak ada balasan dari Facebook. Dibuka di web.
+# context: a toast after a tap on View replies led to a post that a visitor who is not signed in may not see
+Only public posts show replies on the web.	Di web, balasan hanya ada untuk postingan publik.
+# context: a toast after View replies came up empty; Android System WebView is the name of an app in the Play Store
+No replies. Update Android System WebView.	Tidak ada balasan. Perbarui Android System WebView.
+# context: the title over Facebook's website when it opens inside the app for missing replies; the reader is not signed in on it
+Facebook's website, signed out	Situs web Facebook, tanpa login
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Utas balasan yang terbuka terus dimuat saat kamu menggulir, tanpa perlu mengetuk untuk melihat balasan lainnya.
 # context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would

@@ -5,9 +5,6 @@
 package app.morphe.extension.facebook.comments;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
-import android.content.Context;
-import android.content.Intent;
 import android.net.Uri;
 import android.os.SystemClock;
 import android.util.Base64;
@@ -23,8 +20,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import app.morphe.extension.facebook.misc.SignedOutProfile;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.settings.SignedOutPage;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -42,8 +41,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *
  * <p>So this reads what came back, names it in the debug log and counts it for the report. With
  * Open missing replies on the web on, a tap that comes up empty goes on to the same comment on
- * Facebook's own web page, in the web view Facebook keeps for its own pages, where the reader is
- * signed in already. Nothing opens without a tap on View replies.
+ * Facebook's website, in a page of our own ({@link SignedOutPage}): a public post's replies are
+ * there for a visitor who isn't signed in, and in Facebook's own web view, which is, the server
+ * sends the reader straight back to the app. Nothing opens without a tap on View replies.
  */
 public final class MissingReplies {
     /** Counted when a thread was asked for and its last answer held no replies and no more pages. */
@@ -71,9 +71,6 @@ public final class MissingReplies {
     /** How long a thread that came back empty is taken to stay that way. */
     static final long EMPTY_LASTS_MS = 10 * 60_000;
 
-    /** Facebook's web view for its own pages, a route 589 and 591 both carry. */
-    static final String WEB_ROUTE = "fb://faceweb/f?href=";
-    static final String URI_HANDLER = "com.facebook.katana.IntentUriHandler";
     private static final String WEB_HOST = "m.facebook.com";
 
     private static final int ID_KEY = "id".hashCode();
@@ -230,33 +227,22 @@ public final class MissingReplies {
             return;
         }
         Utils.runOnMainThread(() -> {
-            if (!open(tap.page)) return;
+            Activity screen = CommentSheetOptions.screenInFront();
+            if (screen == null) return;
+            if (!SignedOutProfile.offered()) {
+                Utils.showToastShort(L10n.t("No replies. Update Android System WebView."));
+                return;
+            }
+            if (!SignedOutPage.open(screen, tap.page)) return;
             HookStatus.counted(FAMILY, OPENED);
             Utils.showToastShort(L10n.t("Facebook sent no replies. Opened on the web."));
         });
     }
 
-    /** Opens [page] in Facebook's web view for its own pages. False when Facebook's link handler didn't take it. */
-    static boolean open(String page) {
-        Activity screen = CommentSheetOptions.screenInFront();
-        Context from = screen != null ? screen : Utils.getContext();
-        if (from == null) return false;
-        Intent route = new Intent(Intent.ACTION_VIEW, Uri.parse(WEB_ROUTE + Uri.encode(page)))
-                .setClassName(from.getPackageName(), URI_HANDLER);
-        if (screen == null) route.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try {
-            from.startActivity(route);
-            return true;
-        } catch (ActivityNotFoundException | SecurityException refused) {
-            Logger.printInfo(() -> "Open missing replies on the web: Facebook's link handler didn't take its own web view");
-            return false;
-        }
-    }
-
     /**
      * The web page of a comment: its own link when that's on facebook.com, else one made from its
      * [id], which is "comment:POST_COMMENT" in Base64. Null when neither reads. Always on the
-     * mobile site, the one Facebook's web view draws.
+     * mobile site, the one made for a phone's width.
      */
     @Nullable
     static String page(@Nullable String url, String id) {

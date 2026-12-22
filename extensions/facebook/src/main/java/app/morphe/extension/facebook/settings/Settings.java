@@ -2284,7 +2284,7 @@ public class Settings extends BaseSettings {
 
     /**
      * A tap on View replies that Facebook answers with no replies goes on to the comment on
-     * Facebook's own web page, in the app ({@link app.morphe.extension.facebook.comments.MissingReplies},
+     * Facebook's website, signed out, in the app ({@link app.morphe.extension.facebook.comments.MissingReplies},
      * D#336). Off by default. A change shows on the next tap.
      */
     public static final BooleanSetting MISSING_REPLIES_ON_WEB =

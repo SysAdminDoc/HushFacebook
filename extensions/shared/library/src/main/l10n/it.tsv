@@ -534,8 +534,14 @@ Comments show their replies right away, so there's no View replies to tap.	I com
 # context: switch title under Comments; it makes an open reply thread load the rest of its replies by itself as the list is scrolled
 Load whole reply threads	Carica le discussioni di risposte complete
 Open missing replies on the web	Apri sul web le risposte mancanti
-When you tap View replies and Facebook sends none back, the comment opens on Facebook's own web page, right in the app. Replies that don't load here can show up there.	Quando tocchi Visualizza risposte e Facebook non ne invia nessuna, il commento si apre sulla pagina web di Facebook, direttamente nell'app. Le risposte che qui non si caricano possono comparire lì.
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's website, right in the app. You're signed out there, so it works for public posts.	Quando tocchi Visualizza risposte e Facebook non ne invia nessuna, il commento si apre sul sito web di Facebook, direttamente nell'app. Lì non hai effettuato l'accesso, quindi funziona con i post pubblici.
 Facebook sent no replies. Opened on the web.	Nessuna risposta da Facebook. Aperto sul web.
+# context: a toast after a tap on View replies led to a post that a visitor who is not signed in may not see
+Only public posts show replies on the web.	Sul web solo i post pubblici mostrano risposte.
+# context: a toast after View replies came up empty; Android System WebView is the name of an app in the Play Store
+No replies. Update Android System WebView.	Nessuna risposta. Aggiorna Android System WebView.
+# context: the title over Facebook's website when it opens inside the app for missing replies; the reader is not signed in on it
+Facebook's website, signed out	Sito web di Facebook, senza accesso
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Una discussione di risposte aperta continua a caricarsi mentre scorri, quindi non c'è Visualizza altre risposte da toccare.
 # context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
