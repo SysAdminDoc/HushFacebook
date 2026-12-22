@@ -58,6 +58,12 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * that layout as the tree's own {@code toExpensiveHumanReadableDebugString} spells it out: the
  * {@code bloks_bundle_tree} JSON, and in it the text of every Text component (S22 2026-10-27).
  *
+ * <p>Facebook picks that layout by the attachment's style, never by a missing title, so a card can
+ * hold one line in its {@code title} and draw another. And a post with several links holds one
+ * attachment with a card per link under it, each drawn from its own title, action link, description
+ * or layout. The word filter reads both, the way the post shows them ({@link #readAll}). The other
+ * rules that ask for a post's words read the post's own cards as before.
+ *
  * <p>Nothing here keeps, logs or reports the text. What a read found is one of the shapes in
  * {@link Outcome}, and only the rule that asked sees the words.
  *
@@ -87,6 +93,16 @@ public final class PostText {
     static final String BLOKS_TREE_FIELD = "\"bloks_bundle_tree\":";
     static final String BLOKS_TEXT_COMPONENT = String.valueOf((char) 0x341B);
     static final String BLOKS_TEXT = "&";
+    /**
+     * The cards of a post with several links, or an album's photos: attachments of their own under
+     * the post's one attachment. GraphQLStoryAttachment's own getter asks {@code getCachedModelList}
+     * for {@code subattachments} as StoryAttachment models (0x3e78a570, 0x1658856 on 589 and 591),
+     * and Facebook's card builders read each card's words from what it answers.
+     */
+    static final String CARD_CLASS = "com.facebook.graphql.model.GraphQLStoryAttachment";
+    static final int CARDS_KEY = "subattachments".hashCode();
+    static final int CARD_TYPE_TAG = StoryFlag.typeTag("StoryAttachment");
+
     /** Deeper than any layout seen, so a malformed one can't run the walk away. */
     private static final int BLOKS_MAX_DEPTH = 96;
 
@@ -204,17 +220,25 @@ public final class PostText {
      */
     static Read read(@Nullable Object feedUnit, StoryFlag.Accessor message, StoryFlag.Accessor attached,
             StoryFlag.Accessor links, StoryFlag.Accessor actionLinks) {
-        return read(feedUnit, message, attached, links, actionLinks, false);
+        return read(feedUnit, message, attached, links, actionLinks, false, false);
     }
 
     /**
-     * {@link #read}, with the words each attachment's picture description quotes from the picture
-     * when [pictures] (#715): Facebook describes a photo for screen readers, and one with writing
+     * {@link #read} for the word filter: with every card of a post that has several links, and the
+     * lines a card draws from its layout even when it has a title too (#255).
+     *
+     * <p>When [pictures], it also adds the words each attachment's picture description quotes from
+     * the picture (#715): Facebook describes a photo for screen readers, and one with writing
      * in it often reads "May be an image of text that says '...'". Only the quoted words count, so
      * what a photo shows (a dog, two people) never matches. Nothing new is fetched.
      */
-    static Read read(@Nullable Object feedUnit, StoryFlag.Accessor message, StoryFlag.Accessor attached,
+    static Read readAll(@Nullable Object feedUnit, StoryFlag.Accessor message, StoryFlag.Accessor attached,
             StoryFlag.Accessor links, StoryFlag.Accessor actionLinks, boolean pictures) {
+        return read(feedUnit, message, attached, links, actionLinks, pictures, true);
+    }
+
+    private static Read read(@Nullable Object feedUnit, StoryFlag.Accessor message, StoryFlag.Accessor attached,
+            StoryFlag.Accessor links, StoryFlag.Accessor actionLinks, boolean pictures, boolean everyCard) {
         if (feedUnit == null) return Read.of(Outcome.NO_UNIT);
         Members found = members();
         report();
@@ -224,7 +248,7 @@ public final class PostText {
         List<String> texts = new ArrayList<>(4);
         Outcome own = messageText(feedUnit, message, found, texts);
         if (!readable(own)) return Read.of(own);
-        Outcome ownLinks = linkText(feedUnit, links, actionLinks, pictures, found, texts);
+        Outcome ownLinks = linkText(feedUnit, links, actionLinks, pictures, everyCard, found, texts);
         if (!readable(ownLinks)) return Read.of(ownLinks);
 
         Object wrapped;
@@ -242,7 +266,7 @@ public final class PostText {
         if (wrapped != null && found.story.isInstance(wrapped)) {
             Outcome shared = messageText(wrapped, message, found, texts);
             if (!readable(shared)) return Read.of(shared);
-            Outcome sharedLinks = linkText(wrapped, links, actionLinks, pictures, found, texts);
+            Outcome sharedLinks = linkText(wrapped, links, actionLinks, pictures, everyCard, found, texts);
             if (!readable(sharedLinks)) return Read.of(sharedLinks);
         }
 
@@ -354,9 +378,13 @@ public final class PostText {
      * {@link Outcome#TEXT} or {@link Outcome#NO_TEXT}, or {@link Outcome#READ_FAILED} when a read
      * threw. An accessor the patch never filled in, or a build without the description's members,
      * reads less and still answers cleanly, so the words read before #255 judge the post as they did.
+     *
+     * <p>When [everyCard], each attachment's layout is read whether or not it has a title, and so is
+     * each card under it. The attachment's layout string spells out its cards' layouts too, so a
+     * card is asked for its own only when the attachment's tree is gone and couldn't answer.
      */
     private static Outcome linkText(Object story, StoryFlag.Accessor accessor, StoryFlag.Accessor actionLinks,
-            boolean pictures, Members found, List<String> texts) {
+            boolean pictures, boolean everyCard, Members found, List<String> texts) {
         Object list;
         try {
             list = accessor.model(story);
@@ -370,20 +398,16 @@ public final class PostText {
             for (Object attachment : (Iterable<?>) list) {
                 if (!found.treeModel.isInstance(attachment)) continue;
                 Object title = found.cachedString.invoke(attachment, LINK_TITLE_KEY);
-                any |= add(texts, title);
-                if (title == null || title.toString().trim().isEmpty()) any |= bloksText(texts, found, attachment);
-                Object links = actionLinks.model(attachment);
-                if (links != StoryFlag.NOT_PATCHED && links instanceof Iterable) {
-                    for (Object link : (Iterable<?>) links) {
-                        if (found.treeModel.isInstance(link)) {
-                            any |= add(texts, found.cachedString.invoke(link, ACTION_LINK_TITLE_KEY));
-                        }
-                    }
+                boolean layout = everyCard || title == null || title.toString().trim().isEmpty();
+                any |= cardText(attachment, layout, actionLinks, pictures, found, texts);
+                if (!everyCard || found.cachedModelList == null || found.card == null) continue;
+                Object cards = found.cachedModelList.invoke(attachment, CARDS_KEY, found.card, CARD_TYPE_TAG);
+                if (!(cards instanceof Iterable)) continue;
+                boolean cardLayouts = FeedFilter.released(attachment);
+                for (Object card : (Iterable<?>) cards) {
+                    if (!found.treeModel.isInstance(card)) continue;
+                    any |= cardText(card, cardLayouts, actionLinks, pictures, found, texts);
                 }
-                if (pictures) any |= pictureText(texts, found, attachment);
-                if (found.cachedModel == null || found.text == null) continue;
-                any |= addText(texts, found, found.cachedModel.invoke(attachment, LINK_TITLE_TEXT_KEY, found.text, TEXT_TYPE_TAG));
-                any |= addText(texts, found, found.cachedModel.invoke(attachment, LINK_DESCRIPTION_KEY, found.text, TEXT_TYPE_TAG));
             }
         } catch (InvocationTargetException failure) {
             HookStatus.threw(FamilyNames.POST_WORDS, "link text reader", failure.getCause());
@@ -393,6 +417,29 @@ public final class PostText {
             return Outcome.READ_FAILED;
         }
         return any ? Outcome.TEXT : Outcome.NO_TEXT;
+    }
+
+    /**
+     * Adds what one card shows to [texts]: its headline from each place one can sit, its layout's
+     * lines when [layout], the words in its picture when [pictures], and its description.
+     */
+    private static boolean cardText(Object card, boolean layout, StoryFlag.Accessor actionLinks, boolean pictures,
+            Members found, List<String> texts) throws ReflectiveOperationException {
+        boolean any = add(texts, found.cachedString.invoke(card, LINK_TITLE_KEY));
+        if (layout) any |= bloksText(texts, found, card);
+        Object links = actionLinks.model(card);
+        if (links != StoryFlag.NOT_PATCHED && links instanceof Iterable) {
+            for (Object link : (Iterable<?>) links) {
+                if (found.treeModel.isInstance(link)) {
+                    any |= add(texts, found.cachedString.invoke(link, ACTION_LINK_TITLE_KEY));
+                }
+            }
+        }
+        if (pictures) any |= pictureText(texts, found, card);
+        if (found.cachedModel == null || found.text == null) return any;
+        any |= addText(texts, found, found.cachedModel.invoke(card, LINK_TITLE_TEXT_KEY, found.text, TEXT_TYPE_TAG));
+        any |= addText(texts, found, found.cachedModel.invoke(card, LINK_DESCRIPTION_KEY, found.text, TEXT_TYPE_TAG));
+        return any;
     }
 
     /**
@@ -548,22 +595,22 @@ public final class PostText {
         @Nullable final Method debugString;
         /** Only a picture's description needs it (#715), so it isn't part of {@link #complete} either. */
         @Nullable final Class<?> media;
+        /** Only the cards of a post with several links need these two, so neither is part of {@link #complete}. */
+        @Nullable final Class<?> card;
+        @Nullable final Method cachedModelList;
 
         Members(@Nullable Class<?> story, @Nullable Class<?> treeModel, @Nullable Method cachedString,
                 @Nullable Field typeTag, @Nullable Class<?> text, @Nullable Method cachedModel) {
-            this(story, treeModel, cachedString, typeTag, text, cachedModel, null);
+            this(story, treeModel, cachedString, typeTag, text, cachedModel, null, null, null, null);
         }
 
         Members(@Nullable Class<?> story, @Nullable Class<?> treeModel, @Nullable Method cachedString,
                 @Nullable Field typeTag, @Nullable Class<?> text, @Nullable Method cachedModel,
-                @Nullable Method debugString) {
-            this(story, treeModel, cachedString, typeTag, text, cachedModel, debugString, null);
-        }
-
-        Members(@Nullable Class<?> story, @Nullable Class<?> treeModel, @Nullable Method cachedString,
-                @Nullable Field typeTag, @Nullable Class<?> text, @Nullable Method cachedModel,
-                @Nullable Method debugString, @Nullable Class<?> media) {
+                @Nullable Method debugString, @Nullable Class<?> media, @Nullable Class<?> card,
+                @Nullable Method cachedModelList) {
             this.media = media;
+            this.card = card;
+            this.cachedModelList = cachedModelList;
             this.story = story;
             this.treeModel = treeModel;
             this.cachedString = cachedString;
@@ -585,6 +632,7 @@ public final class PostText {
             Method cachedModel = null;
             Field typeTag = null;
             Method debugString = null;
+            Method cachedModelList = null;
             try {
                 if (treeModel != null) {
                     Method method = treeModel.getMethod("getCachedString", int.class);
@@ -597,6 +645,14 @@ public final class PostText {
                 if (treeModel != null) {
                     Method method = treeModel.getMethod("getCachedModel", int.class, Class.class, int.class);
                     if (treeModel.isAssignableFrom(method.getReturnType())) cachedModel = method;
+                }
+            } catch (NoSuchMethodException | RuntimeException missing) {
+                // Named in the report.
+            }
+            try {
+                if (treeModel != null) {
+                    Method method = treeModel.getMethod("getCachedModelList", int.class, Class.class, int.class);
+                    if (Iterable.class.isAssignableFrom(method.getReturnType())) cachedModelList = method;
                 }
             } catch (NoSuchMethodException | RuntimeException missing) {
                 // Named in the report.
@@ -618,12 +674,12 @@ public final class PostText {
                 // Named in the report.
             }
             return new Members(story, treeModel, cachedString, typeTag, classOrNull(TEXT_CLASS, loader), cachedModel,
-                    debugString, classOrNull(MEDIA_CLASS, loader));
+                    debugString, classOrNull(MEDIA_CLASS, loader), classOrNull(CARD_CLASS, loader), cachedModelList);
         }
 
         /**
          * What was found and what wasn't, into one family's Hook status row. The description's two
-         * members show only when one is missing: the words still work without them.
+         * members and the cards' two show only when one is missing: the words still work without them.
          */
         void reportInto(String family) {
             if (story != null) HookStatus.bound(family, "GraphQLStory");
@@ -638,6 +694,10 @@ public final class PostText {
             }
             if (debugString == null) {
                 HookStatus.missingMember(family, "method", StoryFlag.TREE_CLASS, "toExpensiveHumanReadableDebugString()");
+            }
+            if (card == null) HookStatus.missingMember(family, "class", "com.facebook.graphql.model", "GraphQLStoryAttachment");
+            if (cachedModelList == null) {
+                HookStatus.missingMember(family, "method", StoryFlag.TREE_MODEL_CLASS, "getCachedModelList(int, Class, int)");
             }
         }
 

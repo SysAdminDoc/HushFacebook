@@ -14,7 +14,8 @@ import java.util.List;
  * A test stand-in for Facebook's kept attachment model, a tree model like the real one, so a test
  * can give it a {@code url}. Its media getter and its list of the attachments an album holds carry
  * names of the shape Redex gives them; the patch reads the real ones out of each build and hands
- * them over.
+ * them over. The list getter asks the kept {@code getCachedModelList} for {@code subattachments}
+ * as StoryAttachment models, so that answers the same list.
  */
 public class GraphQLStoryAttachment extends BaseModelWithTree {
     private final GraphQLMedia media;
@@ -29,6 +30,7 @@ public class GraphQLStoryAttachment extends BaseModelWithTree {
         super("StoryAttachment");
         this.media = media;
         this.subattachments = new ArrayList<>(Arrays.asList(subattachments));
+        withModels("subattachments", 0x1658856, this.subattachments);
     }
 
     public GraphQLMedia A01() {

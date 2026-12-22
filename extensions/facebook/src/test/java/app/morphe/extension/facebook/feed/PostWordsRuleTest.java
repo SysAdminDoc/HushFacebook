@@ -502,13 +502,6 @@ public class PostWordsRuleTest {
         assertNull("a keep phrase in the layout keeps the post", words(story, noMessage, noShare, links));
 
         listen("fall & winter garden", "");
-        GraphQLStory titled = new GraphQLStory();
-        GraphQLStoryAttachment plain = card("Tonight's results", null);
-        plain.debugString(bloksCard("Fall & Winter Garden"));
-        assertNull("a card with a title isn't read through its layout",
-                words(titled, noMessage, noShare, new Answers(null).with(titled, Arrays.asList(plain))));
-        assertEquals(0, plain.debugReads);
-
         GraphQLStory gone = new GraphQLStory();
         GraphQLStoryAttachment released = card(null, null);
         released.debugString(bloksCard("Fall & Winter Garden"));
@@ -517,8 +510,98 @@ public class PostWordsRuleTest {
                 words(gone, noMessage, noShare, new Answers(null).with(gone, Arrays.asList(released))));
         assertEquals(0, released.debugReads);
         assertFalse(released.readAfterRelease);
-        assertEquals(FeedFilter.WORDS_ROUTE + ": 5 lists, 5 items, 1 removed. Last reason: hide word. "
-                + "Removed: hide word 1. Kinds: no match 2, hide word 1, keep word 1, no text 1", wordsLine());
+        assertEquals(FeedFilter.WORDS_ROUTE + ": 4 lists, 4 items, 1 removed. Last reason: hide word. "
+                + "Removed: hide word 1. Kinds: hide word 1, keep word 1, no match 1, no text 1", wordsLine());
+    }
+
+    /**
+     * Facebook draws a card from its Bloks layout whenever the attachment has that style, whatever
+     * its title holds, so a card titled with its site's name still shows the headline in the layout.
+     */
+    @Test
+    public void aTitledCardsDrawnHeadlineCounts() {
+        listen("classic izakaya dishes", "");
+        Answers nothing = new Answers(null);
+        GraphQLStory story = new GraphQLStory();
+        GraphQLStoryAttachment link = card("nationalgeographic.com", null);
+        link.debugString(bloksCard("5 Classic Izakaya Dishes to Try in Japan"));
+        Answers links = new Answers(null).with(story, Arrays.asList(link));
+        assertEquals(FeedFilter.WORDS_REASON, words(story, nothing, nothing, links));
+        assertEquals(PostWords.Verdict.HIDE.reason, PostWords.storyKind(story, nothing, nothing, links, new Answers(null)));
+
+        listen("classic izakaya dishes", "sagesacre");
+        assertNull("a keep phrase in the layout keeps the post", words(story, nothing, nothing, links));
+        assertEquals("the other rules read a titled card as before",
+                Collections.singletonList("nationalgeographic.com"),
+                PostText.read(story, nothing, nothing, links, new Answers(null)).texts);
+    }
+
+    /**
+     * A post with several links holds one attachment with a card per link under it, and each card's
+     * headline and line sit on that card alone.
+     */
+    @Test
+    public void everyCardOfAPostWithSeveralLinksCounts() {
+        listen("izakaya", "");
+        Answers nothing = new Answers(null);
+        GraphQLStory headline = new GraphQLStory();
+        GraphQLStory description = new GraphQLStory();
+        GraphQLStory actionLink = new GraphQLStory();
+        GraphQLStory plain = new GraphQLStory();
+        GraphQLStoryAttachment linked = card(null, null);
+        Answers actionLinks = new Answers(null)
+                .with(linked, Arrays.asList(actionLink("Izakaya nights in Osaka")));
+        Answers links = new Answers(null)
+                .with(headline, Arrays.asList(cards(card("Ramen", null), card("5 classic izakaya dishes", null))))
+                .with(description, Arrays.asList(cards(card("Ramen", "Where locals go for izakaya"))))
+                .with(actionLink, Arrays.asList(cards(linked)))
+                .with(plain, Arrays.asList(cards(card("Ramen", "Where locals go"), card("Sushi", null))));
+
+        assertEquals(FeedFilter.WORDS_REASON, FeedFilter.wordsReason(headline, nothing, nothing, links, actionLinks));
+        assertEquals(FeedFilter.WORDS_REASON, FeedFilter.wordsReason(description, nothing, nothing, links, actionLinks));
+        assertEquals(FeedFilter.WORDS_REASON, FeedFilter.wordsReason(actionLink, nothing, nothing, links, actionLinks));
+        assertNull(FeedFilter.wordsReason(plain, nothing, nothing, links, actionLinks));
+
+        listen("izakaya", "ramen");
+        assertNull("a keep phrase on another card keeps the post",
+                FeedFilter.wordsReason(headline, nothing, nothing, links, actionLinks));
+        assertEquals("the other rules read the post's own card alone", PostText.Outcome.NO_TEXT,
+                PostText.read(headline, nothing, nothing, links, actionLinks).outcome);
+    }
+
+    /**
+     * The post's own attachment spells out every card's layout, so it's asked once. A copy with no
+     * tree of its own can't be asked, and each of its cards is.
+     */
+    @Test
+    public void theCardsLayoutsAreReadOnce() {
+        listen("izakaya", "");
+        Answers nothing = new Answers(null);
+        GraphQLStory story = new GraphQLStory();
+        GraphQLStoryAttachment first = card(null, null);
+        GraphQLStoryAttachment second = card(null, null);
+        first.debugString(bloksCard("Ramen"));
+        second.debugString(bloksCard("5 classic izakaya dishes"));
+        GraphQLStoryAttachment whole = cards(first, second);
+        whole.debugString(bloksCard("Ramen") + bloksCard("5 classic izakaya dishes"));
+        Answers links = new Answers(null).with(story, Arrays.asList(whole));
+
+        assertEquals(FeedFilter.WORDS_REASON, words(story, nothing, nothing, links));
+        assertEquals(1, whole.debugReads);
+        assertEquals(0, first.debugReads + second.debugReads);
+
+        whole.released();
+        assertEquals(FeedFilter.WORDS_REASON, words(story, nothing, nothing, links));
+        assertEquals(1, whole.debugReads);
+        assertEquals(2, first.debugReads + second.debugReads);
+        assertFalse(whole.readAfterRelease);
+    }
+
+    /** The list's key and tag are the ones GraphQLStoryAttachment's own getter passes on 589 and 591. */
+    @Test
+    public void theCardsKeysAreTheOnesFacebookAsksFor() {
+        assertEquals(0x3e78a570, PostText.CARDS_KEY);
+        assertEquals(0x1658856, PostText.CARD_TYPE_TAG);
     }
 
     /** Only Text components count, every layout in the string is read, and one that won't parse adds nothing. */
@@ -591,12 +674,18 @@ public class PostWordsRuleTest {
         FeedFilterCounters.clear();
         PostText.Members complete = PostText.Members.lookUp(PostText.class.getClassLoader());
         PostText.cachedMembers = new PostText.Members(complete.story, complete.treeModel, null, complete.typeTag,
-                complete.text, complete.cachedModel, complete.debugString);
+                complete.text, complete.cachedModel, complete.debugString, complete.media, complete.card,
+                complete.cachedModelList);
         assertFalse(guard("spoiler"));
         String report = String.join("\n", HookStatus.report());
         assertTrue(report, report.contains(FamilyNames.POST_WORDS + ": invoked 1, 2 found, 1 missing. "
                 + "First missing: method com.facebook.graphql.modelutil.BaseModelWithTree#getCachedString(int)"));
         assertEquals(FeedFilter.WORDS_ROUTE + ": 1 lists, 1 items, 0 removed. Kinds: reader missing 1", wordsLine());
+    }
+
+    /** The one attachment of a post with several links, holding a card for each. */
+    private static GraphQLStoryAttachment cards(GraphQLStoryAttachment... cards) {
+        return new GraphQLStoryAttachment(null, cards);
     }
 
     /** A photo attachment whose media carries Facebook's own description [description]. */

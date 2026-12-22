@@ -1031,7 +1031,7 @@ public final class FeedFilter {
             FeedFilterCounters.sawKind(WORDS_ROUTE, NO_WORDS);
             return null;
         }
-        PostText.Read read = PostText.read(feedUnit, message, attached, links, actionLinks,
+        PostText.Read read = PostText.readAll(feedUnit, message, attached, links, actionLinks,
                 Settings.POST_WORDS_IN_PICTURES.get());
         if (read.outcome != PostText.Outcome.TEXT) {
             FeedFilterCounters.sawKind(WORDS_ROUTE, read.outcome.reason);

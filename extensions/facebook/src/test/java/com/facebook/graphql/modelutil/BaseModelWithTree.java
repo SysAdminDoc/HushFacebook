@@ -6,7 +6,10 @@ package com.facebook.graphql.modelutil;
 
 import com.facebook.graphservice.tree.TreeJNI;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -121,6 +124,29 @@ public class BaseModelWithTree extends TreeJNI {
     public final BaseModelWithTree getCachedModel(int field, Class<?> type, int typeTag) {
         BaseModelWithTree model = models.get(field);
         return model != null && type.isInstance(model) && model.mTypeTag == typeTag ? model : null;
+    }
+
+    private final Map<Integer, List<? extends BaseModelWithTree>> modelLists = new HashMap<>();
+    private final Map<Integer, Integer> listTags = new HashMap<>();
+
+    /** Sets the model list field named [field], whose models are tagged [typeTag], as getCachedModelList answers it. */
+    public BaseModelWithTree withModels(String field, int typeTag, List<? extends BaseModelWithTree> list) {
+        modelLists.put(field.hashCode(), list);
+        listTags.put(field.hashCode(), typeTag);
+        return this;
+    }
+
+    /**
+     * A model list field, as Facebook's kept {@code getCachedModelList(int, Class, int)} answers it:
+     * the models under the field name's hash when they're of the type tag asked for, and an empty
+     * list, never null, when the model holds none.
+     */
+    public final List<?> getCachedModelList(int field, Class<?> type, int typeTag) {
+        List<? extends BaseModelWithTree> list = modelLists.get(field);
+        if (list == null || listTags.get(field) != typeTag) return Collections.emptyList();
+        List<Object> found = new ArrayList<>();
+        for (BaseModelWithTree model : list) found.add(type.cast(model));
+        return found;
     }
 
     /** The model's int field, as Facebook's public {@code getCachedInt(int)} answers it; an unset one reads 0. */
