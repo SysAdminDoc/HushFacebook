@@ -25,6 +25,7 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.ControlFlow
 import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -37,6 +38,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
@@ -144,6 +146,27 @@ internal fun enumCalls(method: Method): List<EnumCall> {
     }
 }
 
+/**
+ * The instructions of [tap] that can run once it has written [TAP_TRACE]. 591 merged the single taps
+ * of several tap controllers into one method (arm64 `LX/0D9Q;->Km7`), each in an arm behind a check of
+ * what `this` is. The story viewer's arm writes the trace. The other one navigating with the same enum
+ * is the reels viewer's, for a story shown between reels, and belongs to a controller of its own.
+ */
+internal fun afterTrace(tap: Method): Set<Int> {
+    val flow = ControlFlow.of(tap)
+    val trace = flow.instructions.indexOfFirst {
+        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == TAP_TRACE
+    }
+    if (trace < 0) return emptySet()
+    val after = mutableSetOf<Int>()
+    val pending = ArrayDeque(listOf(trace))
+    while (pending.isNotEmpty()) {
+        val at = pending.removeLast()
+        if (after.add(at)) pending += flow.normal[at]
+    }
+    return after
+}
+
 /** What the hooks and stubs need from the tap controller. */
 internal class StoryTapRoute(
     /** Where the back and forward navigations are called, in order. */
@@ -158,11 +181,13 @@ internal class StoryTapRoute(
 )
 
 /**
- * The navigations, pauser and pause reason of [tap], found by Facebook's own enum constant names.
- * Throws naming what's missing, or what the extension couldn't reach.
+ * The navigations, pauser and pause reason of [tap], found by Facebook's own enum constant names in
+ * the story viewer's own arm ([afterTrace]). Throws naming what's missing, or what the extension
+ * couldn't reach.
  */
 internal fun storyTapRoute(tap: Method): StoryTapRoute {
-    val calls = enumCalls(tap)
+    val viewers = afterTrace(tap)
+    val calls = enumCalls(tap).filter { it.index in viewers }
     val enums = calls.map { it.enum }.distinct().associateWith { classDefByOrNull(it) }
     val navigation = enums.filter { (_, def) -> def != null && enumConstant(def, TAP_FORWARD) != null }.keys.singleOrNull()
         ?: refuse("expected one navigation enum with $TAP_FORWARD among ${tap.definingClass}->${tap.name}'s calls")
@@ -183,7 +208,7 @@ internal fun storyTapRoute(tap: Method): StoryTapRoute {
             it.parameterTypes.map(CharSequence::toString) == listOf(reasonDef.type)
     }
     val pause = pauses.singleOrNull() ?: refuse("expected one pause beside ${resume.call.name} on $pauserType, found ${pauses.size}")
-    val fields = tap.implementation!!.instructions.filter { it.opcode == Opcode.IGET_OBJECT }
+    val fields = tap.implementation!!.instructions.filterIndexed { at, it -> at in viewers && it.opcode == Opcode.IGET_OBJECT }
         .map { (it as ReferenceInstruction).reference as FieldReference }.filter { it.type == pauserType }
         .distinctBy(FieldReference::toString)
     val field = fields.singleOrNull() ?: refuse("expected one $pauserType field read by the tap, found ${fields.size}")
