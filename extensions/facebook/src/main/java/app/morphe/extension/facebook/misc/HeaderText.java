@@ -52,7 +52,11 @@ public final class HeaderText {
     /** The text's height when the wordmark gave none, in dp. */
     private static final int FALLBACK_HEIGHT_DP = 24;
 
-    /** The widest the text gets, as a share of the screen's width. Wider text gets smaller. */
+    /**
+     * The widest the text gets, as a share of the screen's width. Wider text gets smaller. The header
+     * can leave the logo less than this between its buttons, and then that room is the most it takes
+     * ({@link Dressing#fit}).
+     */
     private static final float MAX_WIDTH_SHARE = 0.55f;
 
     /** A pixel of a picture this see-through or more counts as empty border, out of 255. */
@@ -178,6 +182,8 @@ public final class HeaderText {
         final HeaderFont font;
         /** The height the last mark was given, so a reload keeps it. */
         int slot = -1;
+        /** The room the header left when the mark was too wide for it, or 0 while it fits as it is. */
+        int room;
 
         Dressing(@Nullable Bitmap picture, String text, String emoji, HeaderFont font) {
             this.picture = picture;
@@ -194,27 +200,64 @@ public final class HeaderText {
          */
         @Nullable
         Drawable apply(ImageView image, int previous) {
-            Drawable mark;
-            int height = height(image, previous);
-            if (picture != null) {
-                mark = new PictureMark(picture, drawn, height, maxWidth(image));
-            } else if (!text.isEmpty()) {
-                mark = new TextMark(text, height, maxWidth(image), typeface(font));
-            } else if (!emoji.isEmpty()) {
-                // Facebook's own wordmark stays, with the emoji after it.
-                mark = image.getDrawable();
-                if (mark == null || mark instanceof LogoEmoji.Tail) return null;
-            } else {
-                return null;
-            }
+            return put(image, height(image, previous));
+        }
+
+        /**
+         * Makes the picture or text smaller when the header has less room for it than it takes, and
+         * larger again when there's more. The view's width is the room: the header stretches it from
+         * the menu button to the next one, which on the S22 is 562 px of a 1080 px screen, and
+         * anything wider ran on under that button. Asked before each draw, once the header is laid
+         * out. Returns what [image] shows now, or null when it fits as it is.
+         */
+        @Nullable
+        Drawable fit(ImageView image) {
+            if (picture == null && text.isEmpty() || slot <= 0 || image.isLayoutRequested()) return null;
+            int left = image.getWidth() - image.getPaddingLeft() - image.getPaddingRight();
+            // A header folded away for a moment isn't a size to draw at.
+            if (left < slot || left == room) return null;
+            Drawable shown = image.getDrawable();
+            boolean tooWide = shown != null && shown.getIntrinsicWidth() > left;
+            if (!tooWide && (room == 0 || left < room)) return null;
+            room = left;
+            return put(image, slot);
+        }
+
+        @Nullable
+        private Drawable put(ImageView image, int height) {
+            int most = maxWidth(image);
+            if (room > 0) most = Math.min(most, room);
+            Drawable mark = mark(image, height, most);
+            if (mark == null) return null;
             // Placed the way Facebook places its wordmark (#399, #673): the header stretches the logo's
             // view past the wordmark and draws it from the start, so centering a mark there left it
             // partway to the middle. Facebook's scale type stays, and an emoji after the mark keeps the
             // mark where Facebook's would be.
-            Drawable shown = emoji.isEmpty() ? mark : new LogoEmoji.Tail(mark, emoji, height, centers(image.getScaleType()));
+            Drawable shown = mark;
+            if (!emoji.isEmpty()) {
+                boolean centers = centers(image.getScaleType());
+                shown = new LogoEmoji.Tail(mark, emoji, height, centers);
+                int over = shown.getIntrinsicWidth() - room;
+                if (room > 0 && over > 0 && mark.getIntrinsicWidth() > over) {
+                    mark = mark(image, height, mark.getIntrinsicWidth() - over);
+                    if (mark == null) return null;
+                    shown = new LogoEmoji.Tail(mark, emoji, height, centers);
+                }
+            }
             slot = height;
             image.setImageDrawable(shown);
             return shown;
+        }
+
+        /** The picture, else the text, at most [most] wide, else Facebook's own wordmark for an emoji to follow. */
+        @Nullable
+        private Drawable mark(ImageView image, int height, int most) {
+            if (picture != null) return new PictureMark(picture, drawn, height, most);
+            if (!text.isEmpty()) return new TextMark(text, height, most, typeface(font));
+            if (emoji.isEmpty()) return null;
+            // Facebook's own wordmark stays, with the emoji after it.
+            Drawable wordmark = image.getDrawable();
+            return wordmark instanceof LogoEmoji.Tail ? null : wordmark;
         }
     }
 
@@ -275,7 +318,8 @@ public final class HeaderText {
 
     /**
      * Facebook loads its wordmark again on its own (a theme change reloads it), so before each draw
-     * the header gets the picture or text back if its wordmark came back. Holds the header weakly.
+     * the header gets the picture or text back if its wordmark came back, at a size its room holds.
+     * Holds the header weakly.
      */
     private static final class Keeper implements ViewTreeObserver.OnPreDrawListener {
         private final WeakReference<ImageView> header;
@@ -291,8 +335,16 @@ public final class HeaderText {
         @Override
         public boolean onPreDraw() {
             ImageView image = header.get();
-            if (image == null || image.getDrawable() == mark) return true;
+            if (image == null) return true;
             try {
+                if (image.getDrawable() == mark) {
+                    Drawable fitted = dressing.fit(image);
+                    if (fitted == null) return true;
+                    mark = fitted;
+                    Logger.printDebug(() -> "Header text: sized for the " + dressing.room + " px the header has for it");
+                    // This pass would draw it cut off, so the next one draws it at its new size.
+                    return false;
+                }
                 Drawable again = dressing.apply(image, dressing.slot);
                 if (again == null) return true;
                 mark = again;

@@ -191,6 +191,53 @@ public class HeaderTextTest {
     }
 
     @Test
+    public void wordsTooWideForTheHeadersRoomGetSmallerAndGrowBackWithIt() {
+        Settings.HEADER_TEXT.save("Test Name");
+        Drawable[] stock = new Drawable[1];
+        ImageView logo = header(stock);
+        HeaderText.dress(logo);
+        Drawable whole = logo.getDrawable();
+        int wanted = whole.getIntrinsicWidth();
+
+        logo.layout(0, 0, wanted + 40, 24);
+        assertFalse("room to spare changes nothing", logo.getViewTreeObserver().dispatchOnPreDraw());
+        assertSame(whole, logo.getDrawable());
+
+        int room = wanted * 3 / 4;
+        logo.layout(0, 0, room, 24);
+        assertTrue("the cut off draw is skipped", logo.getViewTreeObserver().dispatchOnPreDraw());
+        int small = logo.getDrawable().getIntrinsicWidth();
+        assertTrue(small + " in " + room, small <= room + 1 && small > room * 3 / 4);
+        assertEquals("as tall a mark as before, so it stays on the header's line", whole.getIntrinsicHeight(),
+                logo.getDrawable().getIntrinsicHeight());
+        logo.layout(0, 0, room, 24);
+        assertFalse("sized once", logo.getViewTreeObserver().dispatchOnPreDraw());
+
+        logo.setImageDrawable(stock[0]);
+        logo.layout(0, 0, room, 24);
+        assertTrue("Facebook's wordmark came back", logo.getViewTreeObserver().dispatchOnPreDraw());
+        assertEquals("the words come back at the size that fits", small, logo.getDrawable().getIntrinsicWidth());
+
+        logo.layout(0, 0, wanted + 40, 24);
+        assertTrue("there's room again", logo.getViewTreeObserver().dispatchOnPreDraw());
+        assertEquals(wanted, logo.getDrawable().getIntrinsicWidth());
+    }
+
+    @Test
+    public void wordsLeaveRoomForTheEmojiAfterThem() {
+        Settings.HEADER_TEXT.save("Test Name");
+        Settings.LOGO_EMOJI.save("\uD83D\uDE00");
+        ImageView logo = header(new Drawable[1]);
+        HeaderText.dress(logo);
+        int room = logo.getDrawable().getIntrinsicWidth() * 3 / 4;
+        logo.layout(0, 0, room, 24);
+        assertTrue("the cut off draw is skipped", logo.getViewTreeObserver().dispatchOnPreDraw());
+        assertTrue(logo.getDrawable() instanceof LogoEmoji.Tail);
+        int small = logo.getDrawable().getIntrinsicWidth();
+        assertTrue(small + " in " + room, small <= room + 1 && small > room * 3 / 4);
+    }
+
+    @Test
     public void facebookLoadingItsWordmarkAgainGetsTheTextBack() {
         Drawable[] stock = new Drawable[1];
         ImageView logo = header(stock);
