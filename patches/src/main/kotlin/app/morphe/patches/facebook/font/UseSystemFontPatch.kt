@@ -340,12 +340,15 @@ private fun handOver(register: Int, extension: String) = "invoke-static/range { 
  * and for Optimistic text the repository couldn't build. Each answer goes through the extension,
  * which swaps in a picked font file at the same weight and slant. A range call names the answer's
  * register whatever its number, and what comes back goes in the same register, a Typeface either
- * way, so a handler over the return sees what it did before.
+ * way, so a handler over the return sees what it did before. 591 dropped the builder and its log and
+ * asks Android for "sans-serif" where it asked the builder (arm64 TimestampPlugin), which
+ * [hookDefaultTypefaces] sends to the extension, so a build naming the log nowhere has nothing here.
  */
 internal fun hookRobotoBuilder() {
-    val builders = classDefByStrings(NO_ROBOTO, StringComparisonType.EQUALS)
+    val holders = classDefByStrings(NO_ROBOTO, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        .flatMap(::robotoBuilders)
+    if (holders.isEmpty()) return
+    val builders = holders.flatMap(::robotoBuilders)
     val builder = builders.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one Roboto builder logging \"$NO_ROBOTO\", found ${builders.size}",
     )

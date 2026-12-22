@@ -552,6 +552,12 @@ class OwnFontHookTest {
         assertTrue(two, "found 2" in two)
     }
 
+    /** 591 asks Android for its sans-serif itself, so nothing there names the log or needs the hook. */
+    @Test
+    fun `a build that never names the Roboto log has no builder to hook`() {
+        PatchContexts.of(listOf(robotoClass(roboto, defaultsReader(roboto)))).run { hookRobotoBuilder() }
+    }
+
     /**
      * A span's draw that reads both of Android's default typefaces on two ways that join, then asks
      * defaultFromStyle in both call forms. The Paint is p0 (v3) and the style p1 (v4).

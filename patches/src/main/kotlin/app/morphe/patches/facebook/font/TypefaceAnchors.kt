@@ -60,7 +60,8 @@ internal const val REACT_FAMILY = 2
 /**
  * What Facebook logs when it can't build the Roboto its own text engine gives text that asks for
  * none of Meta's fonts. The builder, a static method answering a Typeface for a Context and a
- * weight, is the one method that keeps it (580 `LX/2do;->A01`).
+ * weight, is the one method that keeps it (580 `LX/2do;->A01`). 591 has neither: what asked the
+ * builder asks Android for "sans-serif" itself, which is one of [DEFAULT_CALLS].
  */
 internal const val NO_ROBOTO = "Unable to create roboto typeface: %s"
 
@@ -343,8 +344,9 @@ internal fun typefaceResolvers(owner: ClassDef): List<Method> = owner.methods.fi
 
 /**
  * The static methods of [owner] that answer a Typeface and end in the [NO_ROBOTO] log: Facebook's
- * Roboto builder. The patch wants exactly one. Up to 589 it takes the Context first; 590's takes
- * one object holding what it builds from, so the log and the answer are what make it the builder.
+ * Roboto builder. The patch wants exactly one in a build that has the log. Up to 589 it takes the
+ * Context first; 590's takes one object holding what it builds from, so the log and the answer are
+ * what make it the builder.
  */
 internal fun robotoBuilders(owner: ClassDef): List<Method> = owner.methods.filter { method ->
     method.isStatic() && method.returnType == TYPEFACE && holdsString(method, NO_ROBOTO)
