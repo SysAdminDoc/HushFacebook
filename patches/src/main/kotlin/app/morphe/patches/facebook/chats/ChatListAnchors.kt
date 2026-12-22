@@ -7,6 +7,7 @@ package app.morphe.patches.facebook.chats
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.tableStringAt
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -349,9 +350,10 @@ internal class PickerButtonGate(val method: Method, val set: Int, val test: Int,
 /**
  * The Meta AI gate of [method] when it's the search screen row's render: it creates one tap action
  * of type [opener], the last `if-eqz` before that jumps past it tests the flag, and exactly one
- * literal 1 is put in that register before it. A jump may land on the test (590 skips an add onto
- * it), so the hook goes in at its label. With a [case] (585's merged lambda, see [PickerTap]) only
- * the tap actions built with that literal case count. Null for any other method.
+ * literal 1 can be what the test finds in that register. 591 (arm64 `LX/0PJt;->render`) also puts
+ * a 1 there earlier for something else, and it's gone by the test. A jump may land on the test (590
+ * skips an add onto it), so the hook goes in at its label. With a [case] (585's merged lambda, see
+ * [PickerTap]) only the tap actions built with that literal case count. Null for any other method.
  */
 internal fun pickerButtonGate(method: Method, opener: String, case: Int? = null): PickerButtonGate? {
     val code = method.implementation?.instructions?.toList() ?: return null
@@ -367,9 +369,8 @@ internal fun pickerButtonGate(method: Method, opener: String, case: Int? = null)
         code[at].opcode == Opcode.IF_EQZ && address[at] + (code[at] as OffsetInstruction).codeOffset > address[tap]
     } ?: return null
     val register = (code[gate] as OneRegisterInstruction).registerA
-    val sets = (0 until gate).filter { at ->
-        code[at].opcode in LITERAL_CONSTS && (code[at] as OneRegisterInstruction).registerA == register &&
-            (code[at] as NarrowLiteralInstruction).narrowLiteral == 1
+    val sets = method.writersReaching(gate, register).filter { at ->
+        at >= 0 && code[at].opcode in LITERAL_CONSTS && (code[at] as NarrowLiteralInstruction).narrowLiteral == 1
     }
     return sets.singleOrNull()?.let { PickerButtonGate(method, it, gate, register) }
 }
