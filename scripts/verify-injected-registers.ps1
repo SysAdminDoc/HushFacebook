@@ -60,6 +60,10 @@
     it if it holds any of the bundle's code. Lite's patched APK is held to
     scripts/injected-mutation-contracts-lite.txt, not Facebook's contracts.
 
+    Facebook's build for Android 9 and 10 is patched from the bundle Hush Unpacker makes of it, which
+    carries no signature either. -UnpackedClean says the clean side is one: Meta's signer isn't asked
+    for, and the rest is checked as on any other build.
+
 .EXAMPLE
     scripts/verify-injected-registers.ps1 -PatchedApk C:\work\patched.apk
 
@@ -82,6 +86,7 @@
 param(
     [string]$CleanApk,
     [string]$CleanMerged,
+    [switch]$UnpackedClean,
     [string]$PatchedApk,
     [switch]$FromDevice,
     [string]$Serial,
@@ -94,6 +99,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($ReceiptPath -and $UnpackedClean) { throw '-ReceiptPath stands for a build signed by Meta, which -UnpackedClean says this clean side is not.' }
 # A receipt stands for the device half, so a run that can't take one writes none.
 if ($ReceiptPath -and -not $Serial) { throw '-ReceiptPath needs -Serial: the receipt is the device verifier''s word, and a run without a device has none.' }
 # A run that stops short leaves no receipt, so an older one at that path can't pass for this run's.
@@ -298,9 +304,11 @@ if ($isLite) {
     }
 }
 $signerSource = if ($isLite) { $signedApk } else { $cleanBase }
-$cleanSigners = @(Get-SignerDigests -Apk $signerSource)
-if (@($cleanSigners | Where-Object { $_ -in $metaSigners }).Count -eq 0) {
-    throw "The clean APK at $(if ($isLite) { $signedApk } else { $CleanApk }) is signed by $($cleanSigners -join ', '), not by Meta; it is not a vendor build."
+if ($isLite -or -not $UnpackedClean) {
+    $cleanSigners = @(Get-SignerDigests -Apk $signerSource)
+    if (@($cleanSigners | Where-Object { $_ -in $metaSigners }).Count -eq 0) {
+        throw "The clean APK at $(if ($isLite) { $signedApk } else { $CleanApk }) is signed by $($cleanSigners -join ', '), not by Meta; it is not a vendor build."
+    }
 }
 # The dex comparison's clean side: the whole bundle, merged as the CLI merged it before patching,
 # so a split's dex (580's in-app browser) is on both sides. DexDiff holds it to the signed base.apk's
@@ -317,6 +325,8 @@ if (-not (Test-Path -LiteralPath $CleanMerged -PathType Leaf)) { throw "No merge
 
 if ($isLite) {
     Write-Host "[registers] clean   $CleanApk (Facebook Lite $($clean.versionName), unpacked from $signedApk, signed by Meta)"
+} elseif ($UnpackedClean) {
+    Write-Host "[registers] clean   $CleanApk (Facebook $($clean.versionName), Hush Unpacker's unsigned copy)"
 } else {
     Write-Host "[registers] clean   $CleanApk (Facebook $($clean.versionName), signed by Meta)"
 }

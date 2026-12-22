@@ -26,7 +26,8 @@
 
     Last, verify-injected-registers.ps1 holds the patched dex to the stock dex: register counts,
     branch targets, invoke registers, parameter kinds, try ranges and the one feed guard. Its
-    report goes beside the result file too.
+    report goes beside the result file too. A forced -storeless.apkm, the bundle Hush Unpacker makes
+    of Facebook's build for Android 9 and 10, has no signature to hold to Meta's.
 
     The merge, the CLI and the checks on its output wait for a slot of the machine's build queue
     when BUILD_QUEUE_SCRIPT names one (Invoke-HeavyJob in common.ps1), and run straight away when
@@ -316,6 +317,7 @@ try {
                 $registerReport = Resolve-WithinRoot -Path (Join-Path $workRoot "verify-all-registers-$runId.txt") -Root $workRoot
                 $global:LASTEXITCODE = 0
                 & (Join-Path $PSScriptRoot 'verify-injected-registers.ps1') -CleanApk $stockApk -CleanMerged $patchInput `
+                    -UnpackedClean:($forced -and $Apk -like '*-storeless.apkm') `
                     -PatchedApk $out -ReportPath $registerReport -Java $Java -DesktopJar $DesktopJar -Aapt2 $Aapt2
                 $registerExitCode = $LASTEXITCODE
                 Write-Host "[verify] register report: $registerReport"
