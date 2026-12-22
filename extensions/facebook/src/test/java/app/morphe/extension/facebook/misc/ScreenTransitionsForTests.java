@@ -12,7 +12,8 @@ public final class ScreenTransitionsForTests {
     public static boolean blackPhotoBackground() {
         ScreenTransitions.inBuildForTests = true;
         try {
-            return !ScreenTransitions.blurAroundPhoto(true) && ScreenTransitions.photoBackground(0) == android.graphics.Color.BLACK;
+            return !ScreenTransitions.blurAroundPhoto(true) && !ScreenTransitions.blurBehindGallery(true)
+                    && ScreenTransitions.photoBackground(0) == android.graphics.Color.BLACK;
         } finally {
             ScreenTransitions.inBuildForTests = null;
         }

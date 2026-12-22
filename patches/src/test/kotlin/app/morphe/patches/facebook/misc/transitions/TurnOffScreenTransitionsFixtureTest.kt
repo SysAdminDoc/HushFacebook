@@ -173,7 +173,8 @@ class TurnOffScreenTransitionsFixtureTest {
 
     @Test
     fun `the extension has the hooks the patch calls`() {
-        for (hook in listOf(TAB_STYLE, PANEL_SLIDES, PHOTO_ZOOMS, FRAGMENT_ANIMATION, PHOTO_PAGE_ZOOM, PHOTO_PAGE_LENGTH, PHOTO_VIEWER_LENGTH)) {
+        for (hook in listOf(TAB_STYLE, PANEL_SLIDES, PHOTO_ZOOMS, FRAGMENT_ANIMATION, PHOTO_PAGE_ZOOM, PHOTO_PAGE_LENGTH, PHOTO_VIEWER_LENGTH,
+            PHOTO_BLUR, PHOTO_COLOR, GALLERY_BLUR)) {
             val type = hook.substringBefore("->")
             val hooks = ExtensionDex.classDef(type).methods.filter { method ->
                 "$type->${method.name}${method.parameterTypes.joinToString("", "(", ")")}${method.returnType}" == hook

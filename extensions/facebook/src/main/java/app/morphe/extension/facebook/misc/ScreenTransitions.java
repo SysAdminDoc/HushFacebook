@@ -269,22 +269,32 @@ public final class ScreenTransitions {
 
     /** Keep Facebook's plain layout and skip its blur work for the same photo. */
     public static boolean blurAroundPhoto(boolean blur) {
-        return blur && !blackAroundPhotos();
+        return blur && !blackAroundPhotos("photo background");
+    }
+
+    /**
+     * Whether the gallery inside either viewer blurs behind its photos. It lies over the viewer's
+     * own background and has a flag of its own, so black behind it takes a no here too. It's asked
+     * again on each frame of a swipe between photos.
+     */
+    public static boolean blurBehindGallery(boolean blur) {
+        return blur && !blackAroundPhotos("photo gallery background");
     }
 
     /** The plain viewer and the page opened from a group of photos both read their own color. */
     public static int photoBackground(int color) {
-        return blackAroundPhotos() ? android.graphics.Color.BLACK : color;
+        return blackAroundPhotos("photo background") ? android.graphics.Color.BLACK : color;
     }
 
-    private static boolean blackAroundPhotos() {
+    /** [part] is the background asking, as Copy diagnostics counts it. */
+    private static boolean blackAroundPhotos(String part) {
         try {
             if (!inBuild() || !Utils.settingsReady() || !Settings.BLACK_AROUND_PHOTOS.get()) return false;
             HookStatus.invoked(FAMILY);
-            HookStatus.bound(FAMILY, "photo background");
+            HookStatus.bound(FAMILY, part);
             return true;
         } catch (Throwable failure) {
-            HookStatus.threw(FAMILY, "photo background", failure);
+            HookStatus.threw(FAMILY, part, failure);
             return false;
         }
     }

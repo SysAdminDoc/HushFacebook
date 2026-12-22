@@ -8,6 +8,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.shared.redexOriginalName
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -78,8 +79,24 @@ class PhotoZoomFixtureTest {
         val checked = mutableSetOf<String>()
         for ((version, bundles) in declaredBundles()) for (bundle in bundles) {
             val classes = FixtureDex.classes(bundle, setOf(PHOTO_VIEWER, PHOTO_PAGE))
-            val context = PatchContexts.of(classes.values.toList())
+            val gallery = gallery(bundle)
+            val check = galleryBlurCheck(gallery)
+            val asked = FixtureDex.classes(bundle, setOf(check.definingClass)).getValue(check.definingClass)
+            val before = asked.methods.single { MethodUtil.methodSignaturesMatch(it, check) }.code()
+            val context = PatchContexts.of(classes.values + gallery + asked)
             with(context) { photoBackgrounds() }
+
+            // The gallery over either viewer answers its own flag through the extension, right before it returns.
+            val after = context.mutableClassDefBy(check.definingClass).methods.single { MethodUtil.methodSignaturesMatch(it, check) }.code()
+            assertEquals("${bundle.name}: ${check.key()}", before.map { it.opcode }.dropLast(1) +
+                listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN), after.map { it.opcode })
+            val asks = after[after.size - 3] as FiveRegisterInstruction
+            assertEquals("${bundle.name}: the gallery's blur never asks", GALLERY_BLUR, after[after.size - 3].call!!.key())
+            assertEquals(1, asks.registerCount)
+            for (at in listOf(after.size - 4, after.size - 2, after.size - 1)) {
+                assertEquals("${bundle.name}: the answer at $at", asks.registerC, (after[at] as OneRegisterInstruction).registerA)
+            }
+            println("${bundle.name}: ${gallery.type} asks ${check.key()} about its blur")
             for (type in listOf(PHOTO_VIEWER, PHOTO_PAGE)) {
                 val hooks = mutableListOf<String>()
                 val colors = mutableListOf<String>()
@@ -111,6 +128,32 @@ class PhotoZoomFixtureTest {
                     assertTrue(hooks.containsAll(listOf("onCreate", "onCreateView", "onViewCreated")))
                 } else assertTrue(hooks.isEmpty())
             }
+            checked += version
+        }
+        assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
+    }
+
+    private fun gallery(bundle: File) =
+        FixtureDex.classesHolding(bundle, GALLERY_CONFIG).single { redexOriginalName(it) == GALLERY }
+
+    /** On a no, the gallery goes past what drives its blur, which it makes and keeps right after asking. */
+    @Test
+    fun `each declared build's gallery sets up no blur when its check says no`() {
+        val checked = mutableSetOf<String>()
+        for ((version, bundles) in declaredBundles()) for (bundle in bundles) {
+            val gallery = gallery(bundle)
+            val check = galleryBlurCheck(gallery)
+            val context = PatchContexts.of(listOf(gallery))
+            val setup = context.mutableClassDefBy(gallery.type).methods.single { method ->
+                method.returnType == "V" && method.implementation != null && method.code().any { it.call?.key() == check.key() }
+            }
+            val code = setup.code()
+            val asks = code.indexOfFirst { it.call?.key() == check.key() }
+            val skip = (asks until code.size).first { code[it].opcode == Opcode.IF_EQZ }
+            val past = (code[skip] as BuilderOffsetInstruction).target.location.index
+            val made = code.withIndex().filter { (_, op) -> op.opcode == Opcode.IPUT_OBJECT && op.field?.definingClass == gallery.type }
+                .first { it.index > skip }
+            assertTrue("${bundle.name}: ${setup.name} keeps ${made.value.field!!.type} at ${made.index}, past its way out at $past", made.index in skip..past)
             checked += version
         }
         assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
@@ -244,6 +287,13 @@ class PhotoZoomFixtureTest {
             }
         }
         assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
+    }
+
+    @Test
+    fun `a gallery that picks no layout refuses, naming the class`() {
+        val gallery = ImmutableClassDef("LX/x;", AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, null)
+        val failure = assertThrows(PatchException::class.java) { galleryBlurCheck(gallery) }
+        assertEquals("$PATCH: LX/x; picks a layout in 0 methods and sets its view up in 0, expected one of each", failure.message)
     }
 
     @Test

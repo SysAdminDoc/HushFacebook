@@ -327,6 +327,27 @@ public class ScreenTransitionsTest {
         assertEquals(tint, ScreenTransitions.photoBackground(tint));
     }
 
+    /** The gallery inside either viewer blurs on a flag of its own, over the viewer's black (#721). */
+    @Test
+    public void theGalleryOverTheViewerDrawsNoBlurOfItsOwn() {
+        assertTrue("off, the gallery lost its blur", ScreenTransitions.blurBehindGallery(true));
+        assertFalse("a gallery with no blur got one", ScreenTransitions.blurBehindGallery(false));
+
+        Settings.TURN_OFF_SCREEN_TRANSITIONS.save(false);
+        Settings.BLACK_AROUND_PHOTOS.save(true);
+        assertFalse("the gallery still blurs over the black", ScreenTransitions.blurBehindGallery(true));
+        assertFalse(ScreenTransitions.blurBehindGallery(false));
+        assertEquals(FamilyNames.SCREEN_TRANSITIONS + ": invoked 1, 1 found, 0 missing", statusLine());
+
+        for (HushfacebookPause.Reason reason : PAUSES) {
+            PauseForTests.pause(reason);
+            assertTrue("paused by " + reason + ", the gallery lost its blur", ScreenTransitions.blurBehindGallery(true));
+            PauseForTests.resume();
+        }
+        ScreenTransitions.inBuildForTests = false;
+        assertTrue("without the patch, the gallery lost its blur", ScreenTransitions.blurBehindGallery(true));
+    }
+
     @Test
     public void offPausedOrWithoutThePatchFacebooksStay() {
         Settings.TURN_OFF_SCREEN_TRANSITIONS.save(false);
