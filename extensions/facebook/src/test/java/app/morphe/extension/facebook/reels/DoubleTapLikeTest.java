@@ -80,7 +80,7 @@ public class DoubleTapLikeTest {
         assertFalse("the switch starts off", Settings.TURN_OFF_DOUBLE_TAP_LIKE.defaultValue);
         assertNull("the player's double-tap handler was handed over", DoubleTapLike.handler(new Object()));
         assertNull("the heart found its handler", DoubleTapLike.heart(new Object()));
-        assertNull("the reel like's key was handed over", DoubleTapLike.likeKey("key"));
+        assertTrue("the reel like helper's double-tap like went ahead", DoubleTapLike.holdBackReelLike());
         assertTrue("a like from a double tap was sent", DoubleTapLike.holdBackLike(DoubleTapLike.DOUBLE_TAP));
         assertTrue("a feed attachment's double tap went ahead", DoubleTapLike.holdBackTap());
         // The heart's read comes before the handler's in the same double tap, so only the
@@ -94,8 +94,7 @@ public class DoubleTapLikeTest {
         Object handler = new Object();
         assertSame(handler, DoubleTapLike.handler(handler));
         assertSame(handler, DoubleTapLike.heart(handler));
-        String key = "key";
-        assertSame(key, DoubleTapLike.likeKey(key));
+        assertFalse(DoubleTapLike.holdBackReelLike());
         assertFalse(DoubleTapLike.holdBackLike(DoubleTapLike.DOUBLE_TAP));
         assertFalse(DoubleTapLike.holdBackTap());
         assertEquals(status(5, 0), statusLine());
@@ -109,7 +108,7 @@ public class DoubleTapLikeTest {
             Object handler = new Object();
             assertSame(reason.name(), handler, DoubleTapLike.handler(handler));
             assertSame(reason.name(), handler, DoubleTapLike.heart(handler));
-            assertSame(reason.name(), "key", DoubleTapLike.likeKey("key"));
+            assertFalse(reason.name(), DoubleTapLike.holdBackReelLike());
             assertFalse(reason.name(), DoubleTapLike.holdBackLike(DoubleTapLike.DOUBLE_TAP));
             assertFalse(reason.name(), DoubleTapLike.holdBackTap());
         }
@@ -126,7 +125,7 @@ public class DoubleTapLikeTest {
         try {
             Object handler = new Object();
             assertSame(handler, DoubleTapLike.handler(handler));
-            assertSame("key", DoubleTapLike.likeKey("key"));
+            assertFalse("the gesture patch never got the double tap", DoubleTapLike.holdBackReelLike());
             assertNull("the heart played", DoubleTapLike.heart(new Object()));
             assertTrue(DoubleTapLike.holdBackLike(DoubleTapLike.DOUBLE_TAP));
             assertFalse("a reaction was held back", DoubleTapLike.holdBackLike("REACT_BUTTON"));
@@ -153,13 +152,12 @@ public class DoubleTapLikeTest {
         assertEquals(status(7, 1), statusLine());
     }
 
-    /** No handler or no key is Facebook's own nothing-to-do, not a double tap held back. */
+    /** No handler is Facebook's own nothing-to-do, not a double tap held back. */
     @Test
     public void nothingToHandOverIsNotCounted() {
         assertNull(DoubleTapLike.handler(null));
         assertNull(DoubleTapLike.heart(null));
-        assertNull(DoubleTapLike.likeKey(null));
-        assertEquals(status(3, 0), statusLine());
+        assertEquals(status(2, 0), statusLine());
     }
 
     private static MotionEvent event(long down, long at, int action) {
@@ -264,7 +262,7 @@ public class DoubleTapLikeTest {
         }
         assertEquals(status(6, 3), statusLine());
         HookStatus.clear();
-        DoubleTapLike.likeKey("key");
+        DoubleTapLike.holdBackReelLike();
         assertEquals(status(1, 1), statusLine());
     }
 }

@@ -31,15 +31,17 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  *   source of its own, and the double-tap listeners of three players (photo reels with sound,
  *   native showreel ads and one more: 580 LX/RwN;, LX/RwK;, LX/BIF;, 577 LX/STt;, LX/STo;, LX/BDl;)
  *   pass the literal "DOUBLE_TAP", and so do the reel sidebars when a double tap reaches them.
- * - The helper's double-tap like, its one instance method taking two objects and a boolean (580 and
- *   577 A03). It asks the helper's static key maker, (object, boolean)String, for the reel's key
- *   and returns when there's none. With one it hands the double tap to the reel's sidebar, which
- *   likes the reel and animates its Like button, and on 580 it likes the reel itself, logging
- *   "like_double_tap", when no sidebar is listening. Every double-tap handler of the reel players
- *   ends here (580 has seven callers, 577 seven), and nothing but a double tap calls it. 588 adds a
- *   second method of that shape (arm64 `LX/09Qg;->A05`) where a sidebar registers its handler under
- *   the key, so the double-tap like is the one of the two logging "like_double_tap" (`A04`). It runs
- *   a registered handler and returns, which still comes after the key the hook takes away.
+ * - The helper's double-tap like, its one instance method taking objects and then a boolean (580 and
+ *   577 A03, two objects). It hands the double tap to the reel's sidebar, which likes the reel and
+ *   animates its Like button, and from 580 it likes the reel itself, logging "like_double_tap", when
+ *   no sidebar is listening. Every double-tap handler of the reel players ends here (580 has seven
+ *   callers, 577 seven), and nothing but a double tap calls it, so the hook goes first in it. 588
+ *   adds a second method of that shape (arm64 `LX/09Qg;->A05`) where a sidebar registers its
+ *   handler, so the double-tap like is the one of the two logging "like_double_tap" (`A04`). 591's
+ *   (`LX/0A8G;->A06`) takes four objects: the reel, another reel to like in its place when no
+ *   sidebar listens for the first, where that one's story is, and the session's surface. Its log
+ *   moved to a static of the helper only it calls (`A02`), and it no longer returns when the reel
+ *   has no key: it goes on to the other reel.
  * - GestureReactionComponent, the Litho component that lays a gesture view over nearly every reel
  *   and video player: the Reels tab, reels opened from the feed, Watch and the video viewer, photo
  *   reels and the ad players. It's the one class whose constructor holds that name (580 LX/88v;,
@@ -90,7 +92,7 @@ internal const val PATCH = "Turn off double tap to like"
 private const val DOUBLE_TAP_LIKE = "$EXTENSION_PACKAGE/reels/DoubleTapLike;"
 internal const val HANDLER = "$DOUBLE_TAP_LIKE->handler(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val HEART = "$DOUBLE_TAP_LIKE->heart(Ljava/lang/Object;)Ljava/lang/Object;"
-internal const val LIKE_KEY = "$DOUBLE_TAP_LIKE->likeKey(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val HOLD_BACK_REEL_LIKE = "$DOUBLE_TAP_LIKE->holdBackReelLike()Z"
 internal const val HOLD_BACK_LIKE = "$DOUBLE_TAP_LIKE->holdBackLike(Ljava/lang/String;)Z"
 internal const val HOLD_BACK_TAP = "$DOUBLE_TAP_LIKE->holdBackTap()Z"
 internal const val HOLD_BACK_FEED_TAP = "$DOUBLE_TAP_LIKE->holdBackFeedTap(Landroid/view/MotionEvent;)Z"
@@ -148,31 +150,23 @@ internal fun isReelLike(method: Method): Boolean =
     !method.isStatic() && method.returnType == "V" && method.parameters().firstOrNull() == FB_USER_SESSION &&
         likeSource(method) != null && holdsString(method, MUTATE_LIKE)
 
-/** [helper]'s double-tap likes: instance methods taking two objects and a boolean, returning nothing and logging [LIKE_DOUBLE_TAP]. */
-internal fun doubleTapLikes(helper: ClassDef): List<Method> = helper.methods.filter { method ->
-    !method.isStatic() && method.returnType == "V" && method.implementation != null && method.parameters().let {
-        it.size == 3 && it[0].startsWith("L") && it[1].startsWith("L") && it[2] == "Z"
-    } && holdsString(method, LIKE_DOUBLE_TAP)
-}
-
-/** Whether [call] asks [helper]'s static key maker, (object, boolean)String, for a reel's key. */
-private fun isKeyMaker(call: MethodReference, helper: String): Boolean =
-    call.definingClass == helper && call.returnType == STRING &&
-        call.parameterTypes.map(CharSequence::toString).let { it.size == 2 && it[0].startsWith("L") && it[1] == "Z" }
-
 /**
- * In [doubleTapLike], the index of the instruction that takes the reel's key from the first call
- * to the helper's key maker, when the next one returns on a null key; null otherwise. The hook goes
- * right after it, so a key that isn't there sends the method down Facebook's own return.
+ * [helper]'s double-tap likes: instance methods taking the reel first, more objects and then a
+ * boolean, returning nothing and logging [LIKE_DOUBLE_TAP], themselves or through a static of the
+ * helper they call.
  */
-internal fun likeKeyResult(doubleTapLike: Method): Int? {
-    val code = doubleTapLike.code()
-    val ask = code.indexOfFirst {
-        it.opcode == Opcode.INVOKE_STATIC && it.call?.let { call -> isKeyMaker(call, doubleTapLike.definingClass) } == true
+internal fun doubleTapLikes(helper: ClassDef): List<Method> {
+    val logs = helper.methods.filter { it.isStatic() && holdsString(it, LIKE_DOUBLE_TAP) }
+    return helper.methods.filter { method ->
+        !method.isStatic() && method.returnType == "V" && method.implementation != null && method.parameters().let {
+            it.size >= 3 && it.last() == "Z" && it.dropLast(1).all { parameter -> parameter.startsWith("L") }
+        } && (holdsString(method, LIKE_DOUBLE_TAP) || method.code().any { instruction ->
+            instruction.opcode == Opcode.INVOKE_STATIC && instruction.call?.let { call ->
+                call.definingClass == helper.type &&
+                    logs.any { it.name == call.name && it.parameters() == call.parameterTypes.map(CharSequence::toString) }
+            } == true
+        })
     }
-    if (ask < 0 || code.getOrNull(ask + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return null
-    val key = (code[ask + 1] as OneRegisterInstruction).registerA
-    return (ask + 1).takeIf { returnsOnNull(doubleTapLike, ask + 2, key) }
 }
 
 /** Whether [owner] is GestureReactionComponent: a constructor of it holds [GESTURE_REACTION]. */
@@ -228,19 +222,6 @@ internal fun isCheckedRead(method: Method, read: Int): Boolean {
     val check = code.getOrNull(read + 1) ?: return false
     return (check.opcode == Opcode.IF_EQZ || check.opcode == Opcode.IF_NEZ) &&
         (check as OneRegisterInstruction).registerA == register && reachedOnlyFrom(method, read + 1, read)
-}
-
-/**
- * Whether [method] returns on a null [register] at [check]: an if-eqz there going straight to a
- * return-void, which only [check] - 1 falls into.
- */
-private fun returnsOnNull(method: Method, check: Int, register: Int): Boolean {
-    val code = method.code()
-    val branch = code.getOrNull(check) ?: return false
-    if (branch.opcode != Opcode.IF_EQZ || (branch as OneRegisterInstruction).registerA != register) return false
-    val flow = ControlFlow.of(method)
-    val target = flow.normal[check].firstOrNull { it != check + 1 } ?: return false
-    return code[target].opcode == Opcode.RETURN_VOID && reachedOnlyFrom(method, check, check - 1)
 }
 
 /** Whether no branch, switch or handler in [method] lands on [target], so only [from] falls into it. */

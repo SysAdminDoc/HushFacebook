@@ -27,8 +27,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * handler work as before, and so does a single tap.
  *
  * <p>Every double-tap like of a reel or a video ends in Facebook's reel like helper, which the
- * patch reaches twice as well. Its double-tap like looks up a key for the reel and does nothing
- * without one; {@link #likeKey} answers that there's none. Its like itself takes a source, and
+ * patch reaches twice as well. Its double-tap like, which tells the reel's sidebar or likes the
+ * reel itself, returns while {@link #holdBackReelLike} says so. Its like itself takes a source, and
  * {@link #holdBackLike} holds back the ones whose source is a double tap, the way three players
  * with a double-tap listener of their own send it. A feed attachment that chains into Reels plays
  * its own heart after its double tap asks the helper, so {@link #holdBackTap} leaves that double
@@ -76,14 +76,12 @@ public final class DoubleTapLike {
     }
 
     /**
-     * Injection point, after the reel like helper's double-tap like looks up its key for the reel.
-     * Null while the switch is on, so it returns before telling the reel's sidebar or liking the
-     * reel itself.
+     * Injection point, first thing in the reel like helper's double-tap like. True while the
+     * switch is on, so it returns before telling the reel's sidebar or liking the reel itself.
      */
-    @Nullable
-    public static Object likeKey(@Nullable Object key) {
+    public static boolean holdBackReelLike() {
         HookStatus.invoked(FamilyNames.DOUBLE_TAP_LIKE);
-        return key != null && holdingBack("double tap like", true) ? null : key;
+        return holdingBack("double tap like", true);
     }
 
     /**
@@ -142,8 +140,8 @@ public final class DoubleTapLike {
     /**
      * Whether a double tap must not like or show a heart here: the switch holds it back, or
      * Double tap opens comments is on and {@link ReelGestures} takes the double tap instead. The
-     * handler and the reel like's key stay on the first switch alone, so that a double tap still
-     * reaches the reel like helper's double-tap like, where ReelGestures takes it.
+     * handler and the helper's double-tap like stay on the first switch alone, so that a double tap
+     * still reaches that like, where ReelGestures takes it.
      */
     private static boolean noLike(String where, boolean count) {
         if (holdingBack(where, count)) return true;
