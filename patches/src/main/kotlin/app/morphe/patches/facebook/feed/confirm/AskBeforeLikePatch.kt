@@ -118,9 +118,10 @@ internal val COMMENT_REACTION_TRACES = listOf(COMMENT_REACTION_TRACE, SHEET_REAC
 /** What the comment sheet's reaction sender logs when the reaction picked is the one already there. */
 internal const val REACTION_MUTATE = ".ReactionMutateListener.onReactionMutate"
 
-/** The sender's cast of the action it sends a comment's reaction through. */
+/** The sender's cast of the action it sends a comment's reaction through, on the builds that keep it. */
 internal const val COMMENT_REACTION_ACTION =
     "null cannot be cast to non-null type com.facebook.feedback.comments.actionhandlers.api.ICommentReactionSelectedAction"
+private const val GRAPHQL_COMMENT = "Lcom/facebook/graphql/model/GraphQLComment;"
 internal const val REEL_FOLLOW_LOG = "Missing ShortFormVideoContext. Cannot follow profile."
 internal const val POST_FOLLOW_EVENT = "story_header_follow_profile"
 internal const val FOLLOW_LINK = "FollowProfileActionLink"
@@ -285,7 +286,7 @@ internal fun isLikeSender(method: Method): Boolean {
 }
 
 /** Whether this instruction calls [method]. */
-private fun Instruction.calls(method: Method): Boolean {
+internal fun Instruction.calls(method: Method): Boolean {
     val reference = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
     return reference.definingClass == method.definingClass && reference.name == method.name &&
         reference.returnType == method.returnType &&
@@ -314,6 +315,10 @@ internal fun indexOfAddress(code: List<Instruction>): Map<Int, Int> =
  */
 internal fun armOf(method: Method, marker: String): Arm = switchArmOf(method, marker, parameter = null)
 
+/** [armOf] for the arm [marker] is reached from at index [markerAt], where the lambda calls what holds it. */
+internal fun armOf(method: Method, marker: String, markerAt: Int): Arm =
+    switchArmOf(method, marker, parameter = null, markerAt = markerAt)
+
 /**
  * [armOf] for a lambda that may have a class of its own: with no int field in its class nothing
  * picks an arm, so the whole lambda is [marker]'s and it needs no guard.
@@ -334,10 +339,14 @@ internal fun eventArmOf(method: Method, marker: String): Arm = switchArmOf(metho
  * [armOf] reading the arm number from `this` when [parameter] is null, else from that declared
  * parameter, an instance of its declared type.
  */
-private fun switchArmOf(method: Method, marker: String, parameter: Int?): Arm {
+private fun switchArmOf(
+    method: Method,
+    marker: String,
+    parameter: Int?,
+    markerAt: Int = method.code().indexOfFirst { it.loads(marker) },
+): Arm {
     val what = if (parameter == null) "the merged lambda ${method.definingClass}" else "the event dispatcher ${method.definingClass}"
     val code = method.code()
-    val markerAt = code.indexOfFirst { it.loads(marker) }
     if (markerAt < 0) refuse("${method.definingClass}->${method.name} doesn't load \"$marker\"")
     val owner = if (parameter == null) method.definingClass else method.parameterTypes[parameter].toString()
     val ownerRegister = if (parameter == null) method.localRegisterCount() else method.parameterRegisterNumber(parameter)
@@ -517,17 +526,25 @@ internal fun askBeforeCommentReaction(trace: String) = hookAll(listOf(commentRea
  * The sender a reaction picked on a reel's comment sheet reaches (#443, 588 LX/05J0;->Jsu): the
  * tray held over a comment there hands its pick straight to it from an animation frame, past both
  * reaction lambdas. It takes the tray, the logger and the reaction, and sends the reaction for its
- * comment through the comment reaction action. The group comment sheet's lambda calls it too, so
- * a Continue there replays the lambda and the sender lets it through.
+ * comment through the comment reaction action. It casts the action by name up to 590, and 591
+ * (`LX/05CB;->Kbb`) keeps it in a field of its own type, so there it's the call that hands the
+ * comment over and gets it back. The group comment sheet's lambda calls it too, so a Continue there
+ * replays the lambda and the sender lets it through.
  */
 internal fun commentReactionSender(): LikeHandler {
     val found = methodsHolding(REACTION_MUTATE).filter { method ->
         method.returnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) && isReactionSenderShape(method) &&
-            holdsString(method, COMMENT_REACTION_ACTION)
+            (holdsString(method, COMMENT_REACTION_ACTION) || method.code().any(::sendsCommentReaction))
     }
     val method = found.singleOrNull()
         ?: refuse("expected one comment reaction sender holding \"$REACTION_MUTATE\", found ${found.size}")
     return LikeHandler(COMMENT_REACTION, method).also { checkHandler(it, "the comment sheet's reaction sender") }
+}
+
+/** A comment reaction action's send: it takes the comment reacted to and hands it back. */
+private fun sendsCommentReaction(instruction: Instruction): Boolean {
+    val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return call.returnType == GRAPHQL_COMMENT && call.parameterTypes.any { it.toString() == GRAPHQL_COMMENT }
 }
 
 /**

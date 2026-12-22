@@ -15,6 +15,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.feed.refresh.enumConstant
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.stories.taps.PAUSE_BUTTON
 import app.morphe.util.classDefForEachReferencing
@@ -27,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
@@ -94,6 +96,38 @@ internal fun isOneArgLambda(method: Method) =
         method.parameterTypes.map(Any::toString) == listOf(LAMBDA_OBJECT)
 
 /**
+ * The lambda [holder] sends the single reaction in, and the index that arm reaches the send at. The
+ * lambda holds the name itself, or as on 591 (`LX/0cKH;->invoke`) each arm of the merged lambda is a
+ * static of its own class, (the lambda, what it was invoked with), and [holder] is one of those. Null
+ * when [holder] is neither, or another call reaches it too.
+ */
+internal fun singleReactionLambda(holder: Method): Pair<Method, Int>? {
+    if (isOneArgLambda(holder)) {
+        return holder to holder.code().indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == SINGLE_REACTION
+        }
+    }
+    val takes = holder.parameterTypes.map(Any::toString)
+    if (!AccessFlags.STATIC.isSet(holder.accessFlags) || holder.returnType != LAMBDA_OBJECT ||
+        takes != listOf(LAMBDA_OBJECT, LAMBDA_OBJECT)
+    ) {
+        return null
+    }
+    val lambda = classDefByOrNull(holder.definingClass)?.methods?.singleOrNull(::isOneArgLambda) ?: return null
+    val self = lambda.localRegisterCount()
+    val code = lambda.code()
+    val sendsAt = code.indices.filter { at -> code[at].calls(holder) }.singleOrNull() ?: return null
+    // The lambda hands itself and what it was given over, and returns what the static answers.
+    val call = code[sendsAt] as? FiveRegisterInstruction ?: return null
+    val answer = code.getOrNull(sendsAt + 1) as? OneRegisterInstruction ?: return null
+    val returned = code.getOrNull(sendsAt + 2) as? OneRegisterInstruction ?: return null
+    val handsOver = call.registerCount == 2 && call.registerC == self && call.registerD == self + 1
+    val returns = answer.opcode == Opcode.MOVE_RESULT_OBJECT && returned.opcode == Opcode.RETURN_OBJECT &&
+        answer.registerA == returned.registerA
+    return if (handsOver && returns) lambda to sendsAt else null
+}
+
+/**
  * Both story reaction handlers, found and checked before anything changes. 588's store-less build
  * moved "story_reaction" into a string table (`LX/0Det;->A00`, index 0x48f), which its bar handler
  * (`LX/0BJa;->Jjk`) asks, so the bar is any bar-shaped method naming it ([methodsNaming]).
@@ -103,12 +137,12 @@ internal fun storyReactionHandlers(): List<LikeHandler> {
         .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }
     val bar = bars.singleOrNull()
         ?: refuse("expected one story reaction bar handler holding \"$STORY_REACTION_NAME\", found ${bars.size}")
-    val singles = methodsHolding(SINGLE_REACTION).filter(::isOneArgLambda)
-    val single = singles.singleOrNull()
+    val singles = methodsHolding(SINGLE_REACTION).mapNotNull(::singleReactionLambda)
+    val (single, sendsAt) = singles.singleOrNull()
         ?: refuse("expected one lambda holding \"$SINGLE_REACTION\", found ${singles.size}")
     val handlers = listOf(
         LikeHandler(STORY_REACTION, bar),
-        LikeHandler(STORY_SINGLE_REACTION, single, armOf(single, SINGLE_REACTION)),
+        LikeHandler(STORY_SINGLE_REACTION, single, armOf(single, SINGLE_REACTION, sendsAt)),
     )
     handlers.forEach { checkHandler(it, "the story reaction handler of kind ${it.kind}") }
     if (handlers.map { descriptorOf(it.method) }.toSet().size != handlers.size) refuse("the two story reaction handlers are one")
