@@ -311,18 +311,39 @@ public final class ReelDeclutter {
     static final String SPEAKER_MOVED = "speaker kept above the three dots";
     /** How many reels the side column's speaker is remembered for, far past what a viewer keeps built. */
     static final int MOVED_SPEAKERS_KEPT = 24;
-    /** Reels whose speaker goes to their side column, oldest first, by identity: nothing's asked of Facebook's objects. */
+    /** Reels whose speaker goes to their side column, last built last, by identity: nothing's asked of Facebook's objects. */
     private static final ArrayList<MovedSpeaker> MOVED_SPEAKERS = new ArrayList<>();
+    /** How many of a reel's corners are remembered. More than one so a layout Facebook drops takes only its own. */
+    private static final int CORNERS_KEPT = 4;
+    /** The mark whose reel this thread is building, from its side column until its corner. */
+    private static final ThreadLocal<MovedSpeaker> CORNER_COMING = new ThreadLocal<>();
     /** Set while the side column asks Facebook's builder for the speaker, on the thread that asks. */
     private static final ThreadLocal<Boolean> BUILDING_SIDE_SPEAKER = new ThreadLocal<>();
 
-    /** A reel whose speaker goes to its side column, and the corner to build it from once there is one. */
+    /** A reel whose speaker goes to its side column, and the corners to build it from, newest last. */
     private static final class MovedSpeaker {
         final WeakReference<Object> reel;
-        WeakReference<Object> corner;
+        final ArrayList<WeakReference<Object>> corners = new ArrayList<>();
 
         MovedSpeaker(Object reel) {
             this.reel = new WeakReference<>(reel);
+        }
+
+        void remember(Object corner) {
+            for (int i = corners.size() - 1; i >= 0; i--) {
+                if (corners.get(i).get() == null) corners.remove(i);
+            }
+            if (corners.size() >= CORNERS_KEPT) corners.remove(0);
+            corners.add(new WeakReference<>(corner));
+        }
+
+        /** The newest corner still around, or null. */
+        Object corner() {
+            for (int i = corners.size() - 1; i >= 0; i--) {
+                Object corner = corners.get(i).get();
+                if (corner != null) return corner;
+            }
+            return null;
         }
     }
 
@@ -1827,11 +1848,20 @@ public final class ReelDeclutter {
         return null;
     }
 
-    /** The corner remembered for the reel, while the reel's speaker goes to its side column, or null. */
+    /**
+     * The corner remembered for the reel, while the reel's speaker goes to its side column, or null.
+     * A reel this thread built without getting to a corner has none from here on, whatever it had before:
+     * its side column and corner are drawn on the thread that built them, right after.
+     */
     private static Object rememberedCorner(Object reel) {
         synchronized (MOVED_SPEAKERS) {
             MovedSpeaker mark = movedSpeaker(reel);
-            return mark == null || mark.corner == null ? null : mark.corner.get();
+            if (mark == null) return null;
+            if (CORNER_COMING.get() == mark) {
+                CORNER_COMING.remove();
+                mark.corners.clear();
+            }
+            return mark.corner();
         }
     }
 
@@ -1840,19 +1870,27 @@ public final class ReelDeclutter {
      * (#331): this reel's side column is one that can take the speaker. A reel the builder gives
      * another column never gets here, and stays as Facebook has it. Never throws.
      *
+     * <p>A reel already on screen is built again on every change, and Clean mode going off is two of
+     * them (the viewer's and the footer's own), which layout threads can work out side by side. The
+     * corner it had stays until the new one is here. Without that, a layout drawing meanwhile finds none
+     * and puts the speaker back in the corner, past the end of a column measured without it.
+     *
      * @param reel the reel.
      */
     public static void sideColumnComing(Object reel) {
         try {
+            CORNER_COMING.remove();
             if (reel == null || !movesSpeaker()) return;
             synchronized (MOVED_SPEAKERS) {
                 MovedSpeaker mark = movedSpeaker(reel);
-                if (mark != null) {
-                    mark.corner = null;
-                    return;
+                if (mark == null) {
+                    if (MOVED_SPEAKERS.size() >= MOVED_SPEAKERS_KEPT) MOVED_SPEAKERS.remove(0);
+                    mark = new MovedSpeaker(reel);
+                } else {
+                    MOVED_SPEAKERS.remove(mark);
                 }
-                if (MOVED_SPEAKERS.size() >= MOVED_SPEAKERS_KEPT) MOVED_SPEAKERS.remove(0);
-                MOVED_SPEAKERS.add(new MovedSpeaker(reel));
+                MOVED_SPEAKERS.add(mark);
+                CORNER_COMING.set(mark);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, SPEAKER_MOVED, failure);
@@ -1872,7 +1910,9 @@ public final class ReelDeclutter {
             if (reel == null) return;
             synchronized (MOVED_SPEAKERS) {
                 MovedSpeaker mark = movedSpeaker(reel);
-                if (mark != null) mark.corner = new WeakReference<>(corner);
+                if (mark == null) return;
+                if (CORNER_COMING.get() == mark) CORNER_COMING.remove();
+                mark.remember(corner);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, SPEAKER_MOVED, failure);

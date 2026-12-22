@@ -90,6 +90,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* `Move the speaker above the three dots` keeps the speaker there after you turn Clean mode off. Facebook draws the reel again at that point, and the speaker could drop back under the three dots, where only a sliver of it took a tap. (#331)
 * With `See-through bars` or `Rounded tab bar` on, the first reels after you open the Reels tab fill the screen again. Some came out short by the height of the tab bar, so the next reel showed under it, and the last one loaded could sit that much too low with the reel before it peeking in at the top.
 * `Hide post cards between reels` takes out a second kind of card too, the one that lines up posts from your groups on one topic. It has its own type in Facebook, so it stayed between the reels with the switch on.
 * `Tap to play` now holds the song on a photo or text post even when you touched the screen just before it scrolled in or opened the photo. Tap the post's sound button to hear it. Reports count the songs it held.

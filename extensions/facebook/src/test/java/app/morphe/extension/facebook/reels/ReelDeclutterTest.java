@@ -22,6 +22,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.lang.ref.WeakReference;
 import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -2092,6 +2093,100 @@ public class ReelDeclutterTest {
         assertSame(button, ReelDeclutter.speakerStays(button, null));
         ReelDeclutter.sideColumnComing(null);
         ReelDeclutter.rememberCorner(null, corner);
+    }
+
+    /**
+     * Clean mode going off builds the reel more than once, and layouts can run side by side. One drawing
+     * while another build is between its side column and its corner keeps the speaker in the side column.
+     */
+    @Test
+    public void aReelBuiltAgainOnAnotherThreadKeepsItsSpeakerInTheSideColumn() throws Exception {
+        Object reel = new Object();
+        Object corner = new Object();
+        Object button = new Object();
+        Settings.REEL_SPEAKER_ABOVE_MENU.save(true);
+        ReelDeclutter.sideColumnComing(reel);
+        ReelDeclutter.rememberCorner(reel, corner);
+
+        Object newer = new Object();
+        ReelDeclutter.sideColumnComing(reel);
+        Object[] drawn = drawnOnAnotherThread(reel, button);
+        assertSame("the side column lost its speaker while the reel was built again", corner, drawn[0]);
+        assertNull("the corner took the speaker back while the reel was built again", drawn[1]);
+
+        ReelDeclutter.rememberCorner(reel, newer);
+        drawn = drawnOnAnotherThread(reel, button);
+        assertSame("the new corner wasn't the one asked", newer, drawn[0]);
+        assertNull(drawn[1]);
+
+        // A build that ends with no corner of its own keeps Facebook's speaker, on every thread.
+        ReelDeclutter.sideColumnComing(reel);
+        assertSame("an old corner took the speaker of a reel built without one", button, ReelDeclutter.speakerStays(button, reel));
+        assertNull(ReelDeclutter.cornerForSide(reel));
+        drawn = drawnOnAnotherThread(reel, button);
+        assertNull(drawn[0]);
+        assertSame(button, drawn[1]);
+    }
+
+    /** What the side column and the corner get on a thread that isn't building the reel. */
+    private static Object[] drawnOnAnotherThread(Object reel, Object button) throws InterruptedException {
+        Object[] drawn = new Object[2];
+        Thread layout = new Thread(() -> {
+            drawn[0] = ReelDeclutter.cornerForSide(reel);
+            ReelDeclutter.sideSpeaker(null);
+            drawn[1] = ReelDeclutter.speakerStays(button, reel);
+        });
+        layout.start();
+        layout.join();
+        return drawn;
+    }
+
+    /** Facebook drops a layout a newer one overtook, and its corner with it. The one on screen still answers. */
+    @Test
+    public void aDroppedLayoutsCornerDoesntTakeTheSpeakerWithIt() throws Exception {
+        Object reel = new Object();
+        Object onScreen = new Object();
+        Object button = new Object();
+        Settings.REEL_SPEAKER_ABOVE_MENU.save(true);
+        ReelDeclutter.sideColumnComing(reel);
+        ReelDeclutter.rememberCorner(reel, onScreen);
+        WeakReference<Object> dropped = droppedCorner(reel);
+        for (int i = 0; i < 100 && dropped.get() != null; i++) {
+            System.gc();
+            Thread.sleep(10);
+        }
+        assertNull("the dropped corner is still held", dropped.get());
+        assertNull("the corner took the speaker back", ReelDeclutter.speakerStays(button, reel));
+        assertSame(onScreen, ReelDeclutter.cornerForSide(reel));
+        ReelDeclutter.sideSpeaker(null);
+    }
+
+    private static WeakReference<Object> droppedCorner(Object reel) {
+        Object corner = new Object();
+        ReelDeclutter.sideColumnComing(reel);
+        ReelDeclutter.rememberCorner(reel, corner);
+        return new WeakReference<>(corner);
+    }
+
+    /** A reel being watched is built again as others load, so its mark is never the oldest. */
+    @Test
+    public void aReelBuiltAgainKeepsItsMarkPastTheBound() {
+        Object watched = new Object();
+        Object corner = new Object();
+        Settings.REEL_SPEAKER_ABOVE_MENU.save(true);
+        Object[] others = new Object[ReelDeclutter.MOVED_SPEAKERS_KEPT];
+        ReelDeclutter.sideColumnComing(watched);
+        ReelDeclutter.rememberCorner(watched, corner);
+        for (int i = 0; i < others.length; i++) {
+            others[i] = new Object();
+            ReelDeclutter.sideColumnComing(others[i]);
+            if (i == 0) {
+                ReelDeclutter.sideColumnComing(watched);
+                ReelDeclutter.rememberCorner(watched, corner);
+            }
+        }
+        assertSame(corner, ReelDeclutter.cornerForSide(watched));
+        ReelDeclutter.sideSpeaker(null);
     }
 
     @Test
