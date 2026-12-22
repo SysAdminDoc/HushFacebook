@@ -114,8 +114,8 @@ public class ReelBarRedrawTest {
 
         ProgressBar.registryAsks(false, 1);
         ProgressBar.noScrubber();
-        idle(0);
-        assertEquals("the scrubber wasn't drawn again right away", 1, state.writes.size());
+        idle(ReelBarRedraw.AGAIN_AFTER_MS[0]);
+        assertEquals("the scrubber wasn't drawn again", 1, state.writes.size());
         idle(5000);
         assertEquals("nor again while none loaded", ReelBarRedraw.AGAIN_AFTER_MS.length, state.writes.size());
         // Litho drops an update to the value it already holds.
@@ -131,12 +131,28 @@ public class ReelBarRedrawTest {
         assertTrue("the last redraw leaves no time for a load", after[after.length - 1] < ProgressBar.MISSED_HAND_OVER_MS);
     }
 
+    /**
+     * After a refresh of the Reels tab the registry finds no scrubber while Facebook still sets the new
+     * reel up, and Facebook's own loads in a moment. Two reels redrawn in that time stayed black at 0:00.
+     */
+    @Test
+    public void aReelFacebookIsStillSettingUpIsLeftAlone() {
+        State state = new State("scrubber", 0);
+        drawsNothing(state, null);
+        ReelBarRedraw.noScrubber();
+        idle(500);
+        assertEquals("a reel still being set up was drawn again", 0, state.writes.size());
+        ProgressBar.loads(new LinearLayout(RuntimeEnvironment.getApplication()), new Object(), "a");
+        idle(5000);
+        assertEquals("a scrubber Facebook loaded by itself was drawn again", 0, state.writes.size());
+    }
+
     @Test
     public void aLoadedScrubberEndsTheRedraws() {
         State state = new State("scrubber", 0);
         drawsNothing(state, null);
         ReelBarRedraw.noScrubber();
-        idle(0);
+        idle(ReelBarRedraw.AGAIN_AFTER_MS[0]);
         ProgressBar.loads(new LinearLayout(RuntimeEnvironment.getApplication()), new Object(), "a");
         idle(5000);
         assertEquals("the redraws ran on past the load", 1, state.writes.size());
@@ -147,7 +163,7 @@ public class ReelBarRedrawTest {
         State state = new State("scrubber", 0);
         drawsNothing(state, null);
         ReelBarRedraw.noScrubber();
-        idle(0);
+        idle(ReelBarRedraw.AGAIN_AFTER_MS[0]);
         ReelBarRedraw.noScrubber();
         idle(5000);
         assertEquals(1 + ReelBarRedraw.AGAIN_AFTER_MS.length, state.writes.size());
@@ -172,7 +188,7 @@ public class ReelBarRedrawTest {
         drawsNothing(first, null);
         drawsNothing(second, null);
         ReelBarRedraw.noScrubber();
-        idle(0);
+        idle(ReelBarRedraw.AGAIN_AFTER_MS[0]);
         assertEquals("the older draw's state was used", 0, first.writes.size());
         assertEquals("the count didn't go up from what it was", Arrays.asList((Object) 4), second.writes);
     }
@@ -226,7 +242,7 @@ public class ReelBarRedrawTest {
             collect();
             assertTrue("the count of an open screen's scrubber was let go", state.get() != null);
             ReelBarRedraw.noScrubber();
-            idle(0);
+            idle(ReelBarRedraw.AGAIN_AFTER_MS[0]);
             assertEquals("the scrubber wasn't drawn again", 1, written.size());
 
             controller.pause().stop().destroy();

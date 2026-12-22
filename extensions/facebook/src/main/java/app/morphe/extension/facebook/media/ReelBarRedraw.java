@@ -36,6 +36,12 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * registry asks for a scrubber that isn't there, the counts of the empty draws go up here, a few
  * times over about two seconds, until a scrubber loads. That load then runs the hand-over the
  * registry gave up on ({@link ProgressBar#missesHandOver}).
+ *
+ * <p>Never right away: the registry also finds none for a moment after the Reels tab is refreshed,
+ * while Facebook is still setting the new reel up, and its own scrubber then loads within about
+ * 0.15 s. A redraw in that time isn't needed, and it's the likely cause of reels that stayed black at
+ * 0:00 after a refresh: 2 of the 5 refreshes with a redraw did, both with no video data yet, and none
+ * of the 14 without one (S22 591, 2026-12-22).
  */
 public final class ReelBarRedraw {
     static final String FAMILY = FamilyNames.PROGRESS_BAR;
@@ -44,10 +50,11 @@ public final class ReelBarRedraw {
     static final String DRAWN_AGAIN = "Reel scrubber drawn again after an empty draw";
 
     /**
-     * When the empty draws are run again after the registry finds no scrubber, in ms. The last leaves
+     * When the empty draws are run again after the registry finds no scrubber, in ms. The first leaves
+     * Facebook the time to set the reel up and load a scrubber of its own, and the last leaves
      * the scrubber time to load before {@link ProgressBar#MISSED_HAND_OVER_MS} lets the hand-over go.
      */
-    static final long[] AGAIN_AFTER_MS = {0, 250, 700, 1400, 2200};
+    static final long[] AGAIN_AFTER_MS = {700, 1400, 2200};
 
     /** The most empty draws remembered. A viewer has one scrubber, and few viewers are alive at once. */
     private static final int MAX_EMPTY = 4;
