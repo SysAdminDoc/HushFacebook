@@ -13,6 +13,8 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
+import app.morphe.patches.facebook.feed.namesString
+import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.menu.passListThrough
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -53,7 +55,9 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * (LX/0ArH, naming itself "BasePaginableListSection") loads page after page under a spinner. The
  * section builds it from getCachedPaginableTreeList("dynamic_friending_tab_paginating", ...), a
  * PaginableList it stores in the paging section's field, so that list goes through the extension
- * first, which stops it at the suggestions. And when its own pass kept no rows, the section tells the
+ * first, which stops it at the suggestions. 591's paging section (LX/0CUO) asks a string table for its
+ * name, and its field is typed as PaginableList's superclass (LX/03BF, final hasNextPage and all).
+ * And when its own pass kept no rows, the section tells the
  * tab's screen through its callback (LX/0DEx.Jbj, String, String, int, int, then four booleans, the
  * first the state's "has rows" flag LX/0Aqu.A0N, which the rows method sets), and the screen draws
  * its empty screen with Upload Contacts. That boolean goes through the extension too.
@@ -148,8 +152,9 @@ internal class FriendsTabPagingSite(val method: Method, val index: Int, val regi
 /**
  * Each place, in a method of the tab's section that names [FRIENDS_TAB_LIST], where a call answering a
  * PaginableList is kept and stored, before anything writes its register again, in a field of a class
- * naming itself [FRIENDS_TAB_PAGING_SECTION]. Nothing may jump to the instruction after it, where the
- * hook goes. The same key's list read only to check it's empty is no site.
+ * naming itself [FRIENDS_TAB_PAGING_SECTION], by a literal of its own or a string table's. Nothing may
+ * jump to the instruction after it, where the hook goes. The same key's list read only to check it's
+ * empty is no site.
  */
 internal fun friendsTabPagingSites(): List<FriendsTabPagingSite> =
     friendsTabSections()
@@ -171,7 +176,12 @@ private fun pagingSites(method: Method): List<FriendsTabPagingSite> {
         if (at + 2 !in code.indices || at + 2 in targets) return@mapNotNull null
         val stored = storedIn(code, at + 2, list) ?: return@mapNotNull null
         val owner = classDefByOrNull(stored.definingClass) ?: return@mapNotNull null
-        if (methodsHolding(owner, FRIENDS_TAB_PAGING_SECTION).isEmpty()) return@mapNotNull null
+        val named = owner.methods.any { member ->
+            namesString(member, FRIENDS_TAB_PAGING_SECTION) { table ->
+                classDefByOrNull(table.definingClass)?.let { resolveStatic(it, table) }
+            }
+        }
+        if (!named) return@mapNotNull null
         FriendsTabPagingSite(method, at + 1, list, ref.returnType)
     }
 }

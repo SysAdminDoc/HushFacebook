@@ -20,7 +20,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * "ProfileSection". Only when the profile's id is the viewer's (the profile root's check reads the
  * kept `profileId` and `viewerId` fields), and a server-side switch agrees, does the root add a
  * section that names itself "ProfilePeopleYouMayKnowSection": straight after the header, or inside
- * one named "ProfilePeopleYouMayKnowBelowIntrocardSection" that holds nothing else. That section's
+ * one named "ProfilePeopleYouMayKnowBelowIntrocardSection" that holds nothing else (591 only does the
+ * second). That section's
  * children builder draws the suggestions the root already fetched, or adds a section that fetches
  * them and draws them when they arrive. Either way it draws one row: the title with its close
  * button, the cards in a horizontal scroll (PeopleYouMayKnowHScrollComponent, friending location
