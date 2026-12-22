@@ -4,7 +4,11 @@
  */
 package app.morphe.extension.facebook.reels;
 
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.Nullable;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -32,6 +36,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * which keeps it hidden while Hide the skip seconds is on (#476), whichever of the two turned the
  * skip on.
  *
+ * <p>Facebook 591 has none of this left: no test, no skip and no label. There the patch hands each
+ * double tap on the player's gesture view to {@link #takes} before the heart and the like, and the
+ * skip, its sides, its seconds and their label are all done here, the same way.
+ *
  * <p>Off, paused, settings that aren't ready yet or a failure in here, and Facebook's own answer
  * goes on.
  */
@@ -45,8 +53,14 @@ public final class DoubleTapSkip {
     /** Counted each time a double tap's edge is widened from the narrower one Facebook gave. */
     static final String EDGE_WIDENED = "double-tap skip edge widened";
 
+    /** Counted each time a double tap skipped where Facebook has no skip of its own. */
+    static final String SKIPPED = "double tap skipped";
+
     /** How much of the player's width, on the left and on the right, a double tap skips from while the switch is on. */
     static final float EDGE = 1f / 3f;
+
+    /** How far a skip of ours goes, and how far on a video shorter than {@link #SHORT_UNDER_MS}, as Facebook's did. */
+    static final int LONG_SKIP_MS = 10_000, SHORT_SKIP_MS = 5_000, SHORT_UNDER_MS = 30_000;
 
     private DoubleTapSkip() {
     }
@@ -107,5 +121,76 @@ public final class DoubleTapSkip {
             shown = visibility;
         }
         label.setVisibility(shown);
+    }
+
+    /**
+     * Injection point, on a build whose player has no double-tap skip of its own (591): first in what
+     * a double tap on the gesture view [over] a reel or video does, before the heart and the like.
+     * True when the tap skipped, and Facebook then takes the tap as it did for its own skip, so no
+     * heart or like follows and a third tap on that side doesn't pause. False in the middle, on an ad,
+     * on photos, with the switch off, and when anything in here fails. Never throws.
+     */
+    public static boolean takes(@Nullable View over, @Nullable MotionEvent event) {
+        try {
+            HookStatus.invoked(FamilyNames.DOUBLE_TAP_SKIP);
+            HookStatus.bound(FamilyNames.DOUBLE_TAP_SKIP, "double tap on a player");
+            if (over == null || event == null || !Utils.settingsReady() || !Settings.DOUBLE_TAP_SKIP.get()) return false;
+            int side = side(over, event.getRawX());
+            if (side == 0) return false;
+            Object player = playerUnder(over);
+            if (player == null) return false;
+            int length = FeedVideoControls.lengthOf(player);
+            int by = length < SHORT_UNDER_MS ? SHORT_SKIP_MS : LONG_SKIP_MS;
+            if (length == 0 || !FeedVideoControls.jump(player, side * by)) return false;
+            HookStatus.counted(FamilyNames.DOUBLE_TAP_SKIP, SKIPPED);
+            if (Settings.HIDE_SKIP_SECONDS.get()) {
+                HookStatus.counted(FamilyNames.DOUBLE_TAP_SKIP, SECONDS_HIDDEN);
+            } else {
+                ViewGroup host = over instanceof ViewGroup ? (ViewGroup) over : FeedVideoControls.access.view(player);
+                SkipLabel.jumped(host, side, by, FamilyNames.DOUBLE_TAP_SKIP);
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.DOUBLE_TAP_SKIP, "double tap on a player", failure);
+            return false;
+        }
+    }
+
+    /** -1 for a tap at screen x [x] on [over]'s left {@link #EDGE}, 1 on its right one, 0 between them. */
+    private static int side(View over, float x) {
+        if (over.getWidth() <= 0) return 0;
+        int[] at = new int[2];
+        over.getLocationOnScreen(at);
+        float across = (x - at[0]) / over.getWidth();
+        return across < EDGE ? -1 : across >= 1f - EDGE ? 1 : 0;
+    }
+
+    /**
+     * The player playing under the gesture view [over]: of the players shown in its window, not an ad
+     * nor photos with sound, the one covering the most of it. The gesture view fills the reel's page,
+     * where the video can be shorter, so the tap itself may land above or below the video. Null when
+     * none is there.
+     */
+    @Nullable
+    private static Object playerUnder(View over) {
+        FeedVideoControls.Players read = FeedVideoControls.access;
+        int[] at = new int[2];
+        over.getLocationOnScreen(at);
+        Object found = null;
+        long most = 0;
+        for (Object player : FeedVideoControls.knownPlayers()) {
+            ViewGroup view = read.view(player);
+            if (view == null || !view.isAttachedToWindow() || !view.isShown() || view.getRootView() != over.getRootView()) continue;
+            Object params = read.params(player);
+            if (params == null || !read.eligible(params)) continue;
+            int[] spot = new int[2];
+            view.getLocationOnScreen(spot);
+            long wide = Math.min(at[0] + over.getWidth(), spot[0] + view.getWidth()) - Math.max(at[0], spot[0]);
+            long high = Math.min(at[1] + over.getHeight(), spot[1] + view.getHeight()) - Math.max(at[1], spot[1]);
+            if (wide <= 0 || high <= 0 || wide * high <= most) continue;
+            most = wide * high;
+            found = player;
+        }
+        return found;
     }
 }

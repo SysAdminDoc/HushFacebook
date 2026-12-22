@@ -1283,8 +1283,9 @@ public final class FeedVideoControls {
      * Moves [player] [by] milliseconds, kept inside the video. A tap before the last skip landed
      * counts from where that one asked for, since the player reports its old spot until then, so
      * three quick taps jump 30 seconds. False when the player gives no length to keep it inside.
+     * Counted as [what], unless it's null and the caller counts it.
      */
-    private static boolean skip(Control control, Object player, @Nullable Object params, int by, String what) {
+    private static boolean skip(Control control, Object player, @Nullable Object params, int by, @Nullable String what) {
         int length = params == null ? 0 : access.length(player, params);
         if (length <= 0) return false;
         long now = SystemClock.uptimeMillis();
@@ -1303,7 +1304,7 @@ public final class FeedVideoControls {
             bar.setProgress(to);
         }
         control.wake();
-        HookStatus.counted(FAMILY, what);
+        if (what != null) HookStatus.counted(FAMILY, what);
         return true;
     }
 
@@ -1323,6 +1324,21 @@ public final class FeedVideoControls {
     static boolean skippable(Object player) {
         Object params = access.params(player);
         return params != null && access.length(player, params) > 0;
+    }
+
+    /** How long [player]'s video is in milliseconds, or 0 when it gives no length to skip in. */
+    static int lengthOf(Object player) {
+        Object params = access.params(player);
+        return params == null ? 0 : Math.max(0, access.length(player, params));
+    }
+
+    /** Jumps [player] [by] milliseconds for Double tap to skip, which counts it under its own name. */
+    static boolean jump(Object player, int by) {
+        Control control;
+        synchronized (players) {
+            control = players.get(player);
+        }
+        return control != null && skip(control, player, access.params(player), by, null);
     }
 
     /** Jumps [player] [by] milliseconds for a double tap, as the skip buttons do, live videos included (#432). */

@@ -4,30 +4,50 @@
  */
 package app.morphe.patches.facebook.reels.doubletapskip
 
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.media.taptoplay.MOTION_EVENT
+import app.morphe.patches.facebook.media.taptoplay.playerControlsPatch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
+import app.morphe.patches.facebook.misc.extension.freeLocalsAt
+import app.morphe.patches.facebook.misc.extension.parameterRegister
+import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.patchLog
+import app.morphe.patches.facebook.misc.extension.requireParameterIntact
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
+import app.morphe.patches.facebook.reels.doubletap.GESTURE_LISTENER
+import app.morphe.patches.facebook.reels.doubletap.GESTURE_REACTION
+import app.morphe.patches.facebook.reels.doubletap.isGestureReactionComponent
+import app.morphe.patches.facebook.reels.doubletap.mountedView
+import app.morphe.patches.facebook.reels.doubletap.typesMadeBy
 import app.morphe.patches.facebook.shared.MOBILE_CONFIG
 import app.morphe.patches.facebook.shared.readsMobileConfig
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.ControlFlow
+import app.morphe.util.RegisterLiveness
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.namedRegisters
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -87,6 +107,25 @@ import java.util.EnumSet
  * setVisibility on the label, from its read of the field to the next write of that register, for
  * the extension's label(View, int), which passes Facebook's visibility through unless the switch is
  * on. When the label can't be found, it warns and the skip still works.
+ *
+ * 591 (read 2026-12-22) has none of it: no lambda, no flag, no overlay. Its gesture view still asks an
+ * interceptor before the heart and the like, but the only one it's given always says no (arm64
+ * LX/09nd;->invoke). So there the extension does the whole skip. The view's gesture listener
+ * (LX/0AGx;->onDoubleTap) reads the interceptor, and with none or a no goes on to the heart:
+ *
+ *     iget-object vAsk, vView, <the view's interceptor>
+ *     if-eqz vAsk, :not_taken
+ *     invoke-static {pEvent, vView, vAsk}, <asks it and unboxes the answer>
+ *     move-result vTaken
+ *     if-eqz vTaken, :not_taken
+ *     <notes when, for the taps that follow>
+ *     return true
+ *     :not_taken
+ *
+ * The patch puts the extension's takes(View, MotionEvent)Z at :not_taken, and a yes goes to the code
+ * after the interceptor's yes. That note of the time is what makes Facebook drop single taps and long
+ * presses at the sides for the next second, so a third tap doesn't pause. The extension finds the player
+ * under the view and seeks it with what Tap to play's player controls bring ([playerControlsPatch]).
  */
 
 internal const val SKIP_PATCH = "Double tap to skip"
@@ -174,15 +213,20 @@ internal fun skipFlag(lambda: ClassDef): Long {
     return code[read.load].wideLiteral()!!
 }
 
-/** Every read of the skip flag, the lambda's first, found before anything changes. */
-internal fun findSkipFlagReads(): List<FlagRead> {
+/** Facebook's double-tap skip lambda, or null on a build without one. More than one is refused. */
+internal fun findSkipLambda(): ClassDef? {
     val lambdas = mutableListOf<ClassDef>()
     classDefForEachReferencing(names = SKIP_FIELDS.keys) { classDef ->
         if (!classDef.type.startsWith(EXTENSION_CLASSES) && isDoubleTapSkip(classDef)) lambdas += classDef
     }
-    val lambda = lambdas.singleOrNull()
-        ?: refuse("expected one lambda holding ${SKIP_FIELDS.keys.joinToString()}, found " +
-            lambdas.joinToString { it.type }.ifEmpty { "none" })
+    if (lambdas.size > 1) {
+        refuse("expected one lambda holding ${SKIP_FIELDS.keys.joinToString()}, found ${lambdas.joinToString { it.type }}")
+    }
+    return lambdas.singleOrNull()
+}
+
+/** Every read of the skip flag, [lambda]'s first, found before anything changes. */
+internal fun findSkipFlagReads(lambda: ClassDef): List<FlagRead> {
     val flag = skipFlag(lambda)
 
     val reads = mutableListOf<FlagRead>()
@@ -363,6 +407,94 @@ internal fun askBeforeShowingSkipLabel(shows: List<LabelShow>) {
     }
 }
 
+internal const val SKIP_TAKES_CALL = "$EXTENSION_PACKAGE/reels/DoubleTapSkip;->takes($VIEW$MOTION_EVENT)Z"
+
+/**
+ * Where [method], the gesture listener's onDoubleTap, goes on when no interceptor took the tap
+ * ([insertAt]), where it goes when one did ([taken]), and the register holding the gesture [view].
+ */
+internal class OwnSkip(val method: Method, val insertAt: Int, val taken: Int, val view: Int)
+
+/** Whether [type] is Kotlin's function of two arguments, whatever Redex calls it: an interface with invoke(Object, Object)Object. */
+internal fun isTwoArgumentFunction(type: ClassDef?): Boolean = type != null && AccessFlags.INTERFACE.isSet(type.accessFlags) &&
+    type.methods.any {
+        it.name == "invoke" && it.returnType == OBJECT && it.parameterTypes.map(CharSequence::toString) == listOf(OBJECT, OBJECT)
+    }
+
+/**
+ * The [OwnSkip] in [doubleTap], an onDoubleTap of the gesture view [view]: it reads one of the view's
+ * fields holding a function ([isFunction]), a null check and the check of its answer both leave for the
+ * same place, and what's between the second check and there returns true. Null unless there's exactly
+ * one, with the view and all that the way out reads still in their registers where the two checks meet.
+ */
+internal fun ownSkip(doubleTap: Method, view: String, isFunction: (String) -> Boolean): OwnSkip? {
+    val flow = ControlFlow.of(doubleTap)
+    val code = flow.instructions
+    // The first instruction from [from] on that can go anywhere but the next one.
+    fun leaves(from: Int): Int? = (from until code.size).firstOrNull { flow.normal[it] != listOf(it + 1) }
+    fun skipsTo(branch: Int): Int? = if (code[branch].opcode != Opcode.IF_EQZ) null else flow.normal[branch].singleOrNull { it != branch + 1 }
+    fun same(register: Int, at: Int, other: Int) =
+        doubleTap.writersReaching(at, register).toSet() == doubleTap.writersReaching(other, register).toSet()
+
+    val liveness by lazy { RegisterLiveness.of(doubleTap) }
+    return code.indices.mapNotNull { read ->
+        val field = (code[read] as? ReferenceInstruction)?.reference as? FieldReference
+        if (code[read].opcode != Opcode.IGET_OBJECT || field?.definingClass != view || !isFunction(field.type)) return@mapNotNull null
+        val interceptor = (code[read] as TwoRegisterInstruction).registerA
+        val missing = leaves(read + 1) ?: return@mapNotNull null
+        val on = skipsTo(missing) ?: return@mapNotNull null
+        if ((code[missing] as OneRegisterInstruction).registerA != interceptor) return@mapNotNull null
+        val declined = leaves(missing + 1) ?: return@mapNotNull null
+        val asked = code.subList(missing + 1, declined).any {
+            (it as? ReferenceInstruction)?.reference is MethodReference && interceptor in it.namedRegisters()
+        }
+        if (!asked || skipsTo(declined) != on) return@mapNotNull null
+        val taken = declined + 1
+        val answer = leaves(taken)?.takeIf { code[it].opcode == Opcode.RETURN } ?: return@mapNotNull null
+        val yes = doubleTap.writersReaching(answer, (code[answer] as OneRegisterInstruction).registerA)
+        if (yes.isEmpty() || !yes.all { it >= 0 && (code[it] as? NarrowLiteralInstruction)?.narrowLiteral == 1 }) return@mapNotNull null
+        val holder = (code[read] as TwoRegisterInstruction).registerB
+        if (!same(holder, on, read) || !liveness.liveInto(taken).all { same(it, on, taken) }) return@mapNotNull null
+        OwnSkip(doubleTap, on, taken, holder)
+    }.singleOrNull()
+}
+
+/** The [ownSkip] of GestureReactionComponent's view, found before anything changes. */
+internal fun findOwnSkip(): OwnSkip {
+    val component = classDefByStrings(GESTURE_REACTION, StringComparisonType.EQUALS).filter(::isGestureReactionComponent).singleOrNull()
+        ?: refuse("this build has no skip of Facebook's, nor one class whose constructor holds \"$GESTURE_REACTION\"")
+    val view = mountedView(component)?.let { classDefByOrNull(it) }
+        ?: refuse("$GESTURE_REACTION's onCreateMountContent doesn't make one view")
+    val skips = typesMadeBy(view).mapNotNull { classDefByOrNull(it) }.filter { it.superclass == GESTURE_LISTENER }
+        .flatMap { listener ->
+            listener.methods.filter {
+                it.name == "onDoubleTap" && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf(MOTION_EVENT)
+            }
+        }.mapNotNull { doubleTap -> ownSkip(doubleTap, view.type) { isTwoArgumentFunction(classDefByOrNull(it)) } }
+    return skips.singleOrNull()
+        ?: refuse("expected one onDoubleTap of ${view.type}'s listener asking an interceptor of the view first, found ${skips.size}")
+}
+
+/** Asks the extension where [skip]'s double tap would go on to the heart and the like, and leaves as a taken one on a yes. */
+internal fun askBeforeHeart(skip: OwnSkip) {
+    val method = skip.method
+    method.requireParameterIntact(SKIP_PATCH, 0, listOf(skip.insertAt))
+    val free = method.freeLocalsAt(SKIP_PATCH, skip.insertAt, 1, targets = listOf(skip.taken)).single()
+    if (skip.view > 15 || method.parameterRegisterNumber(0) > 15) {
+        refuse("${method.definingClass}->${method.name} keeps its view or its event past v15")
+    }
+    val mutable = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
+    mutable.addInstructionsAtControlFlowLabel(
+        skip.insertAt,
+        """
+            invoke-static { v${skip.view}, ${method.parameterRegister(0)} }, $SKIP_TAKES_CALL
+            move-result v$free
+            if-nez v$free, :taken
+        """,
+        ExternalLabel("taken", mutable.getInstruction(skip.taken)),
+    )
+}
+
 /**
  * A double tap on the left or right edge of a reel or video skips back or forward. See the notes
  * above for where, and the extension's DoubleTapSkip for when.
@@ -377,12 +509,18 @@ val doubleTapSkipPatch = patch(
         "seconds there, also off, keeps the +5s or -10s off the screen while the skip still works.",
 ) {
     category("Reels")
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, playerControlsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     execute {
         requireStatusMethod("doubleTapSkip")
-        val reads = findSkipFlagReads()
+        val lambda = findSkipLambda()
+        if (lambda == null) {
+            askBeforeHeart(findOwnSkip())
+            enableStatus("doubleTapSkip")
+            return@execute
+        }
+        val reads = findSkipFlagReads(lambda)
         val invoke = reads.first().method
         val labelShows = try {
             findSkipLabelShows(invoke)

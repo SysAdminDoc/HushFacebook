@@ -35,7 +35,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * How far a double tap on a feed video jumped, shown over the side that was tapped (#432): +10s on
  * the right, -10s on the left, adding up while the taps keep coming, so three quick taps read +30s.
  * It fades out a moment after the last one. It's drawn in the video's own overlay, so it moves with
- * the video and leaves Facebook's views and touches alone. Main thread only.
+ * the video and leaves Facebook's views and touches alone. {@link DoubleTapSkip} shows it over a
+ * reel too, on builds where Facebook has no skip of its own. Main thread only.
  */
 final class SkipLabel extends Drawable {
     /** How long the label stays fully drawn after the last jump. */
@@ -103,6 +104,11 @@ final class SkipLabel extends Drawable {
      * Never throws.
      */
     static void jumped(@Nullable ViewGroup video, int side, int by) {
+        jumped(video, side, by, FAMILY);
+    }
+
+    /** {@link #jumped(ViewGroup, int, int)}, counted under [family]'s name. */
+    static void jumped(@Nullable ViewGroup video, int side, int by, String family) {
         if (video == null || side == 0 || by <= 0) return;
         try {
             SkipLabel label = showing;
@@ -113,9 +119,9 @@ final class SkipLabel extends Drawable {
                 showing = label;
             }
             label.add(by);
-            HookStatus.counted(FAMILY, "double tap skip, amount shown");
+            HookStatus.counted(family, "double tap skip, amount shown");
         } catch (Throwable failure) {
-            HookStatus.threw(FAMILY, "double tap skip, amount shown", failure);
+            HookStatus.threw(family, "double tap skip, amount shown", failure);
             clear();
         }
     }
