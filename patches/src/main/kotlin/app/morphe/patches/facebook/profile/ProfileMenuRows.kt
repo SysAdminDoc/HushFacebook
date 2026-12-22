@@ -84,6 +84,15 @@ internal data class ProfileMenuRoute(
     val unwrappers: List<MethodReference>,
 )
 
+/** The static that reads a row's type within [READ_WINDOW] instructions before [copy], or null. */
+private fun readerBefore(code: List<Instruction>, copy: Int): MethodReference? =
+    (maxOf(0, copy - READ_WINDOW) until copy).reversed().firstNotNullOfOrNull { index ->
+        code[index].method()?.takeIf {
+            code[index].opcode == Opcode.INVOKE_STATIC && it.returnType == STRING && it.parameterTypes.size == 1 &&
+                it.parameterTypes[0].startsWith("L")
+        }
+    }
+
 /** The menu's build and how it reads a row's type, found and checked before anything changes. */
 internal fun profileMenuRoute(): ProfileMenuRoute {
     val sections = methodsHolding(PROFILE_MENU_SPEC).map { it.definingClass }.toSet()
@@ -116,15 +125,14 @@ internal fun profileMenuRoute(): ProfileMenuRoute {
     }
     if (calls.none { it < flat }) refuseMenu("$name hands no category's list to $setter")
 
-    // The row type reader, the static Facebook asks right before it looks for Copy link.
-    val copy = code.indexOfFirst { it.loads(COPY_PROFILE_LINK) }
-    if (copy < 0) refuseMenu("$name never looks for $COPY_PROFILE_LINK")
-    val reader = (maxOf(0, copy - READ_WINDOW) until copy).reversed().firstNotNullOfOrNull { index ->
-        code[index].method()?.takeIf {
-            code[index].opcode == Opcode.INVOKE_STATIC && it.returnType == STRING && it.parameterTypes.size == 1 &&
-                it.parameterTypes[0].startsWith("L")
-        }
-    } ?: refuseMenu("$name reads a row's type with no static before $COPY_PROFILE_LINK")
+    // The row type reader, the static Facebook asks right before it looks for Copy link. 591 runs
+    // the menu's taps in this method too and they name Copy link for their own log, with no row
+    // read before it, so every place that names it is asked and the ones that read a row agree.
+    val copies = code.indices.filter { code[it].loads(COPY_PROFILE_LINK) }
+    if (copies.isEmpty()) refuseMenu("$name never looks for $COPY_PROFILE_LINK")
+    val readers = copies.mapNotNull { copy -> readerBefore(code, copy) }.distinctBy { it.toString() }
+    val reader = readers.singleOrNull()
+        ?: refuseMenu("$name reads a row's type with ${readers.size} statics before $COPY_PROFILE_LINK, not one")
     val row = reader.parameterTypes[0].toString()
     val unwrappers = code.mapNotNull { instruction ->
         instruction.method()?.takeIf {
