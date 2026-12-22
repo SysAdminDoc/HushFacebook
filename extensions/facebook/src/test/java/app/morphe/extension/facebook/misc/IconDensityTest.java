@@ -56,6 +56,9 @@ public class IconDensityTest {
         assertFalse("its own density", IconDensity.soft(320, 320));
         assertFalse("a sixth larger doesn't show", IconDensity.soft(480, 560));
         assertFalse("finer than the screen", IconDensity.soft(640, 480));
+        assertFalse("589's 64-bit download on a 600 dpi screen (#691)", IconDensity.soft(480, 600));
+        assertFalse("and on a 640 dpi one", IconDensity.soft(480, 640));
+        assertTrue("the 32-bit download there", IconDensity.soft(320, 640));
         assertFalse("no probe image", IconDensity.soft(0, 480));
         assertFalse("an image made for no density", IconDensity.soft(0xffff, 480));
     }
@@ -84,11 +87,24 @@ public class IconDensityTest {
         assertFalse("a 32-bit phone has nothing sharper to take", IconDensity.patchSharper(app));
     }
 
+    /** #691: 589's 64-bit download has nothing finer than xxhdpi, so the line named the download that was patched. */
+    @Test
+    @Config(qualifiers = "xxxhdpi")
+    public void the64BitDownloadIsNeverToldToPatchItselfAgain() {
+        Context app = RuntimeEnvironment.getApplication();
+        assertEquals(640, app.getResources().getDisplayMetrics().densityDpi);
+        ReflectionHelpers.setStaticField(Build.class, "SUPPORTED_64_BIT_ABIS", new String[] {"arm64-v8a"});
+        IconDensity.imagesForTests = 480;
+        assertFalse(IconDensity.patchSharper(app));
+        IconDensity.imagesForTests = 320;
+        assertTrue("the 32-bit download still is", IconDensity.patchSharper(app));
+    }
+
     @Test
     public void theNoteShowsOncePerInstall() {
         assertTrue(IconDensity.note(1_000L));
         Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertEquals("Icons look soft. Repatch with the 120-480dpi bundle.",
+        assertEquals("Icons look soft. Repatch with the arm64-v8a bundle.",
                 ShadowToast.getTextOfLatestToast());
         assertEquals(1_000L, (long) IconDensity.Stored.NOTED_FOR.savedValue());
 

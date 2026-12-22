@@ -2870,9 +2870,9 @@ Blocked accounts	차단한 계정
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Facebook 설정의 차단 페이지에서 차단한 사람이 프로필 사진 없이 표시돼요. 이미 열려 있으면 페이지를 다시 여세요.
 Hide Up next on videos	동영상의 다음 동영상 숨기기
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	피드에서 연 동영상 하단의 다음 동영상(UP NEXT) 바와 그 자리를 위한 빈 공간을 없애서 탐색 막대가 맨 아래에 있도록 해요. 변경 사항은 다음에 여는 동영상부터 적용돼요.
-Icons look soft. Repatch with the 120-480dpi bundle.	아이콘이 흐려요. 120-480dpi 번들로 다시 패치하세요.
+Icons look soft. Repatch with the arm64-v8a bundle.	아이콘이 흐려요. arm64-v8a 번들로 다시 패치하세요.
 Icons look soft on this screen	이 화면에서 아이콘이 흐릿하게 보임
-The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.	패치한 Facebook에 이 화면용 이미지가 없어서 일부 아이콘이 확대되어 있어요. 모든 화면용 이미지가 있는 APKMirror의 (arm64-v8a) (120-480dpi) 번들로 Facebook을 다시 패치하세요.
+The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every screen.	패치한 Facebook에 이 화면용 이미지가 없어서 일부 아이콘이 확대되어 있어요. 모든 화면용 이미지가 있는 APKMirror의 arm64-v8a 번들로 Facebook을 다시 패치하세요.
 Let each post come back once	각 게시물 한 번 더 표시
 A post you scrolled past shows up one more time, and scrolling past it again hides it. Fewer posts go missing after a quick scroll.	스크롤하며 지나간 게시물이 한 번 더 표시되고, 다시 지나가면 숨겨져요. 빠르게 스크롤해도 놓치는 게시물이 줄어요.
 There's no Facebook link in what you shared.	공유한 내용에 Facebook 링크가 없어요.

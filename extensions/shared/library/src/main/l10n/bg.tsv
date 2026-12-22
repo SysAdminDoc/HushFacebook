@@ -2870,9 +2870,9 @@ Blocked accounts	Блокирани акаунти
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Блокираните от теб хора се показват без профилните си снимки на страницата „Блокиране“ в настройките на Facebook. Отвори страницата отново, ако вече е отворена.
 Hide Up next on videos	Скриване на „Следва“ във видеата
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Маха лентата „Следва“ със следващото видео от долната част на видеото, което отвориш от новините, както и празното място, оставено за нея, така че лентата за превъртане остава най-долу. Промяната се вижда от следващото видео, което отвориш.
-Icons look soft. Repatch with the 120-480dpi bundle.	Иконите са размазани. Пачни пак със 120-480dpi.
+Icons look soft. Repatch with the arm64-v8a bundle.	Иконите са размазани. Пачни пак със arm64-v8a.
 Icons look soft on this screen	Иконите изглеждат размазани на този екран
-The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.	Facebook, който си пачнал, няма изображения за този екран, затова някои икони са увеличени. Пачни Facebook отново от пакета (arm64-v8a) (120-480dpi) в APKMirror, който има изображения за всеки екран.
+The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every screen.	Facebook, който си пачнал, няма изображения за този екран, затова някои икони са увеличени. Пачни Facebook отново от пакета arm64-v8a в APKMirror, който има изображения за всеки екран.
 Let each post come back once	Всяка публикация може да се върне веднъж
 A post you scrolled past shows up one more time, and scrolling past it again hides it. Fewer posts go missing after a quick scroll.	Публикация, която си подминал при превъртане, се показва още веднъж, а като я подминеш отново, се скрива. След бързо превъртане се губят по-малко публикации.
 There's no Facebook link in what you shared.	В споделеното няма връзка към Facebook.

@@ -2460,8 +2460,8 @@ final class L10nTableIt {
                 "Hushfacebook bianco su nero");
         table.put("Icons look soft on this screen",
                 "Le icone sembrano sfocate su questo schermo");
-        table.put("Icons look soft. Repatch with the 120-480dpi bundle.",
-                "Icone sfocate. Ripatcha con il bundle 120-480dpi.");
+        table.put("Icons look soft. Repatch with the arm64-v8a bundle.",
+                "Icone sfocate. Ripatcha con il bundle arm64-v8a.");
         table.put("If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.",
                 "Se qualcuno ti ha inviato un APK gi\u00e0 modificato, applica tu le patch a Facebook con Morphe Manager prima di accedere.");
         table.put("If your account gets suspended",
@@ -4589,8 +4589,8 @@ final class L10nTableIt {
                 "Il logo di Facebook in cima alla Home \u00e8 %1$s. Riavvia Facebook per vedere la modifica.");
         table.put("The Facebook logo keeps its blue. Type a color code to change it.",
                 "Il logo di Facebook mantiene il suo blu. Scrivi un codice colore per cambiarlo.");
-        table.put("The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.",
-                "Il Facebook su cui hai applicato le patch non ha immagini fatte per questo schermo, quindi alcune icone sono ingrandite. Applica di nuovo le patch a Facebook partendo dal bundle (arm64-v8a) (120-480dpi) su APKMirror, che ha immagini per ogni schermo.");
+        table.put("The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every screen.",
+                "Il Facebook su cui hai applicato le patch non ha immagini fatte per questo schermo, quindi alcune icone sono ingrandite. Applica di nuovo le patch a Facebook partendo dal bundle arm64-v8a su APKMirror, che ha immagini per ogni schermo.");
         table.put("The Feeds tab will open on %1$s.",
                 "La scheda Feed si aprir\u00e0 su %1$s.");
         table.put("The Feeds tab will open on the filter Facebook picks.",

@@ -2460,8 +2460,8 @@ final class L10nTableFr {
                 "Hushfacebook blanc sur noir");
         table.put("Icons look soft on this screen",
                 "Les ic\u00f4nes paraissent floues sur cet \u00e9cran");
-        table.put("Icons look soft. Repatch with the 120-480dpi bundle.",
-                "Ic\u00f4nes floues. Repatchez avec le bundle 120-480dpi.");
+        table.put("Icons look soft. Repatch with the arm64-v8a bundle.",
+                "Ic\u00f4nes floues. Repatchez avec le bundle arm64-v8a.");
         table.put("If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.",
                 "Si vous avez re\u00e7u un APK d\u00e9j\u00e0 modifi\u00e9, appliquez vous-m\u00eame les correctifs \u00e0 Facebook avec Morphe Manager avant de vous connecter.");
         table.put("If your account gets suspended",
@@ -4589,8 +4589,8 @@ final class L10nTableFr {
                 "Le logo Facebook en haut de l'Accueil est en %1$s. Red\u00e9marrez Facebook pour voir le changement.");
         table.put("The Facebook logo keeps its blue. Type a color code to change it.",
                 "Le logo Facebook garde son bleu. Saisissez un code couleur pour le changer.");
-        table.put("The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.",
-                "Le Facebook que vous avez patch\u00e9 n'a pas d'images con\u00e7ues pour cet \u00e9cran, donc certaines ic\u00f4nes sont agrandies. Patchez \u00e0 nouveau Facebook \u00e0 partir du bundle (arm64-v8a) (120-480dpi) sur APKMirror, qui contient des images pour tous les \u00e9crans.");
+        table.put("The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every screen.",
+                "Le Facebook que vous avez patch\u00e9 n'a pas d'images con\u00e7ues pour cet \u00e9cran, donc certaines ic\u00f4nes sont agrandies. Patchez \u00e0 nouveau Facebook \u00e0 partir du bundle arm64-v8a sur APKMirror, qui contient des images pour tous les \u00e9crans.");
         table.put("The Feeds tab will open on %1$s.",
                 "L'onglet Fils s'ouvrira sur %1$s.");
         table.put("The Feeds tab will open on the filter Facebook picks.",

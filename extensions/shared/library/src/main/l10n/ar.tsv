@@ -1041,7 +1041,7 @@ Can't open here. Long-press the Facebook logo instead.	لا يُفتح هنا. �
 Hushfacebook settings couldn't open	تعذّر فتح إعدادات Hushfacebook
 Hushfacebook turns back on when Facebook restarts.	Hushfacebook يعمل مجددًا عندما يُعاد تشغيل فيسبوك.
 Icons look soft on this screen	الأيقونات تبدو ناعمة على هذه الشاشة
-Icons look soft. Repatch with the 120-480dpi bundle.	الأيقونات ضبابية. أعد التعديل بحزمة 120-480dpi.
+Icons look soft. Repatch with the arm64-v8a bundle.	الأيقونات ضبابية. أعد التعديل بحزمة arm64-v8a.
 If your patched Facebook includes Accent color, Facebook's blue will be %1$s.	إذا كان فيسبوك المعدّل لديك يتضمن لون التمييز، فسيكون أزرق فيسبوك %1$s.
 If your patched Facebook includes Accent color, the Custom choice will be %1$s.	إذا كان فيسبوك المعدّل لديك يتضمن لون التمييز، فسيكون خيار التخصيص %1$s.
 If your patched Facebook includes Accent color, the Custom choice will keep Facebook's blue.	إذا كان فيسبوك المعدّل لديك يتضمن لون التمييز، فسيحتفظ خيار التخصيص بأزرق فيسبوك.
@@ -1944,7 +1944,7 @@ The report couldn't be saved yet. Try again soon.	لم يُحفظ التقرير
 The download was cut short. Try again.	انقطع التنزيل. حاول مرة أخرى.
 The Facebook logo at the top of Home is %1$s. Restart Facebook to see the change.	شعار فيسبوك في أعلى الرئيسية هو %1$s. أعد تشغيل فيسبوك لترى التغيير.
 The Facebook logo keeps its blue. Type a color code to change it.	شعار فيسبوك يحتفظ بأزرقه. اكتب رمز لون لتغييره.
-The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.	فيسبوك الذي عدّلته ليس به صور مصنوعة لهذه الشاشة، لذلك بعض الأيقونات مكبرة. عدّل فيسبوك مرة أخرى من حزمة (arm64-v8a) (120-480dpi) على APKMirror، التي بها صور لكل شاشة.
+The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every screen.	فيسبوك الذي عدّلته ليس به صور مصنوعة لهذه الشاشة، لذلك بعض الأيقونات مكبرة. عدّل فيسبوك مرة أخرى من حزمة arm64-v8a على APKMirror، التي بها صور لكل شاشة.
 The feed will hide posts with more than %1$s reactions.	ستخفي الخلاصة المنشورات التي عليها تفاعلات أكثر من %1$s.
 The feed won't hide posts for how many reactions they have.	لن تخفي الخلاصة المنشورات لعدد تفاعلاتها.
 The Feeds tab will open on %1$s.	تبويب الخلاصات سيُفتح على %1$s.

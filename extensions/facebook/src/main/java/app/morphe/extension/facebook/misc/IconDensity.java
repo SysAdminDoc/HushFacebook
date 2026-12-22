@@ -31,8 +31,8 @@ import app.morphe.extension.shared.settings.Setting;
  * any install missing the screen's split, Facebook draws its bitmap icons (Home, the bell, Profile,
  * Search, Messenger) from images made for a coarser screen and Android scales them up, so they
  * look soft while the vector ones (Video, Groups, Feeds) stay sharp. Nothing in the app can bring
- * the missing images back. A phone that can run the 64-bit download, which carries every density,
- * is told once per install to patch that one, and the settings say so under the status card for
+ * the missing images back. A phone that can run the 64-bit download, which carries xxhdpi images and
+ * on some versions xxxhdpi ones, is told once per install to patch that one, and the settings say so under the status card for
  * as long as it holds. A 32-bit phone has no sharper download to take, so it only gets a log line.
  */
 public final class IconDensity {
@@ -69,11 +69,13 @@ public final class IconDensity {
     /**
      * Whether images made for [imageDpi] look soft on a [screenDpi] screen: drawn a quarter larger
      * or more. The 32-bit download's xhdpi images on a 480 dpi screen are half again as large, and
-     * xxhdpi ones on a 560 dpi screen only a sixth, which doesn't show. No image (0) or one made for
-     * no density at all says no.
+     * xxhdpi ones on a 560 dpi screen only a sixth, which doesn't show. Images made for xxhdpi or
+     * finer are never soft, however dense the screen: 589's 64-bit download stops at xxhdpi, so on a
+     * 600 or 640 dpi screen, or with Display size turned up that far, this told people to patch the
+     * very download they had patched (#691). No image (0) or one made for no density at all says no.
      */
     static boolean soft(int imageDpi, int screenDpi) {
-        if (imageDpi <= 0 || imageDpi >= TypedValue.DENSITY_NONE) return false;
+        if (imageDpi <= 0 || imageDpi >= DisplayMetrics.DENSITY_XXHIGH) return false;
         return screenDpi * 4L >= imageDpi * 5L;
     }
 
@@ -125,7 +127,7 @@ public final class IconDensity {
     static boolean note(long installed) {
         if (HushfacebookPause.isPaused() || Stored.NOTED_FOR.savedValue() == installed) return false;
         Stored.NOTED_FOR.save(installed);
-        Utils.showToastLong(L10n.t("Icons look soft. Repatch with the 120-480dpi bundle."));
+        Utils.showToastLong(L10n.t("Icons look soft. Repatch with the arm64-v8a bundle."));
         return true;
     }
 
