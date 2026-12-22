@@ -93,14 +93,17 @@ class HeldInsertsFixtureTest {
 
                 // #755: Litho can attach the same row after its media fetcher has closed.
                 // Of the two attach callbacks, only one checked for CLOSED before subscribing.
-                val fetchers = FixtureDex.classesHolding(bundle, "Calling method of closed() fetcher")
-                val register = fetchers.flatMap { it.methods }.single { method ->
+                // 591's Android 9 fetcher asks a string table for its message.
+                val message = "Calling method of closed() fetcher"
+                val register = FixtureDex.methodsNaming(bundle, message) { method ->
                     method.parameterTypes.size == 1 && method.returnType == "V" &&
                         method.implementation?.instructions?.any {
                             it.call() == "Ljava/util/concurrent/CopyOnWriteArrayList;->add(Ljava/lang/Object;)Z"
                         } == true
-                }
-                val close = fetchers.single { it.type == register.definingClass }.methods.single { m ->
+                }.single()
+                val fetchers = FixtureDex.classesHolding(bundle, message) +
+                    FixtureDex.classes(bundle, setOf(register.definingClass)).values
+                val close = fetchers.last().methods.single { m ->
                     m.parameterTypes.isEmpty() && m.returnType == "V" && m.implementation?.instructions?.any {
                         it.call() == "Ljava/util/concurrent/CopyOnWriteArrayList;->clear()V"
                     } == true

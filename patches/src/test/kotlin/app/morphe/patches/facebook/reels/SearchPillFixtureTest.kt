@@ -37,11 +37,11 @@ import org.junit.Test
 class SearchPillFixtureTest {
     private fun Method.code() = implementation!!.instructions.toList()
 
-    /** Whether the build makes the empty answer with a constructor, 591's the component class's own. */
-    private val emptyConstructed = mapOf("589.0.0.103.55" to false, "591.1.0.61.56" to true)
+    /** Whether the bundle [name] makes the empty answer with a constructor: 591's phone builds, with the component class's own. */
+    private fun emptyConstructed(name: String) = name.contains("-591.") && !name.contains("-minapi")
 
-    /** Callers of the comment pill builder that are handed the prompt rather than reading it (590 arm64 read 2026-12-13). */
-    private val pillRows = mapOf("589.0.0.103.55" to 1, "591.1.0.61.56" to 1)
+    /** Callers of the comment pill builder that are handed the prompt rather than reading it: none in 591's Android 9 build. */
+    private fun pillRows(name: String) = if (name.contains("-591.") && name.contains("-minapi")) 0 else 1
 
     /** The builds whose search bar wrappers are asked by two Reels headers (590 arm64 `LX/06s2;->A16` and `LX/0vTL;->render`). */
     private val twoHeaderBuilds = setOf("591.1.0.61.56")
@@ -83,7 +83,7 @@ class SearchPillFixtureTest {
                 val empty = emptyComponentCall(builder)
                 assertNotNull("$name: the builder ends in no empty answer", empty)
                 val constructed = empty!!.made != null
-                assertEquals("$name: the empty answer is a constructor", emptyConstructed.getValue(version), constructed)
+                assertEquals("$name: the empty answer is a constructor", emptyConstructed(name), constructed)
                 val owner = FixtureDex.classes(bundle, setOf(builder.definingClass)).getValue(builder.definingClass)
 
                 val context = PatchContexts.of((listOf(component, owner) + tables.values).distinctBy { it.type })
@@ -134,7 +134,7 @@ class SearchPillFixtureTest {
                 assertEquals("$name: callers of the comment pill builder reading the prompt", 1, callers.size)
                 val caller = callers.single()
                 // 589's row of pills (arm64 `LX/09x3;->A00`) builds from the prompt the reading caller hands it.
-                assertEquals("$name: other callers of the comment pill builder", pillRows[version] ?: 0, handedTo.size)
+                assertEquals("$name: other callers of the comment pill builder", pillRows(name), handedTo.size)
                 handedTo.forEach { other ->
                     assertTrue("$name: ${other.name} gets its prompt from the hooked caller", takesPromptFrom(other, caller))
                 }

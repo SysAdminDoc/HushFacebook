@@ -108,13 +108,6 @@ private val EXPAND_INLINED = setOf(
 private fun expandInlined(name: String) = name.removePrefix("facebook-") in EXPAND_INLINED
 
 /**
- * The bundles whose reply sender makes the update in the lambda's own register right before it builds
- * it, so the Hide replies hook goes in front of that new-instance: 590's Android 9 build
- * (`LX/0GhO;->A0H`, read 2026-12-13).
- */
-private val LAMBDA_OVERWRITTEN = setOf("facebook-591.1.0.61.56-arm64-v8a-minapi28-storeless.apkm")
-
-/**
  * The builds whose comment draw makes the reply sender with a static factory. None of the declared
  * bundles does; 589's 707827143 probe build did (arm64 `LX/07cI;->A0y`).
  */
@@ -597,20 +590,11 @@ class CommentSheetOptionsFixtureTest {
         val update = filter.queue.parameterTypes.first().toString()
         assertEquals("$name: the queue takes the update and its name", listOf(update, "Ljava/lang/String;"),
             filter.queue.parameterTypes.map { it.toString() })
-        // 590's pager hands its value alone to a factory that wraps it (`LX/03bv;->A0M`, read
-        // 2026-12-13), so the filter builds the update with its constructor. 590's Android 9 build
-        // still hands the value and the number to one (`LX/04w3;->A0H`), as 589 does.
-        val constructed = filter.factory.name == "<init>"
-        assertEquals("$name: the update is built with its constructor", name.contains("-590.") && !name.contains("-minapi"), constructed)
-        if (constructed) {
-            assertEquals("$name: the constructor takes the values and a number", listOf("[Ljava/lang/Object;", "I"),
-                filter.factory.parameterTypes.map { it.toString() })
-            assertEquals("$name: and is the update's", update, filter.factory.definingClass)
-        } else {
-            assertEquals("$name: the factory takes a value and a number", listOf("Ljava/lang/Object;", "I"),
-                filter.factory.parameterTypes.map { it.toString() })
-            assertEquals("$name: and builds the update", update, filter.factory.returnType)
-        }
+        // 590's phone builds handed the value alone to a factory that wraps it, so the filter built the
+        // update with its constructor there. Every declared build hands over the value and the number.
+        assertEquals("$name: the factory takes a value and a number", listOf("Ljava/lang/Object;", "I"),
+            filter.factory.parameterTypes.map { it.toString() })
+        assertEquals("$name: and builds the update", update, filter.factory.returnType)
         assertEquals("$name: the state applies the update", listOf(update), filter.apply.parameterTypes.map { it.toString() })
         assertEquals("$name: by its int", listOf(update, "I"), listOf(filter.number.definingClass, filter.number.type))
         assertEquals("$name: the list's equality is the list's", build.definingClass, filter.listEqual.definingClass)
@@ -1169,13 +1153,8 @@ class CommentSheetOptionsFixtureTest {
         val sentNumber = (toUpdate[3] as OneRegisterInstruction).registerA
         if (!inlined) {
             val after = built.indexOf(toUpdate[3]) + 1
-            // 590's Android 9 sender makes the update in the lambda's register right before the build,
-            // so the hook sits in front of that new-instance, while the lambda is still there.
-            val overwritten = name in LAMBDA_OVERWRITTEN
-            assertEquals("$senderWhere: the hook sits in front of the lambda's overwrite", overwritten,
-                built[after].opcode == Opcode.NEW_INSTANCE && (built[after] as OneRegisterInstruction).registerA == (toUpdate[0] as TwoRegisterInstruction).registerB)
-            val builds = if (overwritten) after + 1 else after
-            assertEquals("$senderWhere: into the register the update is built from", sentNumber, built[builds].namedRegisters().last())
+            // 590's Android 9 sender made the update in the lambda's register right before the build. No declared one does.
+            assertEquals("$senderWhere: into the register the update is built from", sentNumber, built[after].namedRegisters().last())
         } else {
             // The factory took the Object[] alone, so the update is made again just past it, the way
             // the factory makes it, over the register Facebook keeps it in.

@@ -815,6 +815,7 @@ class SharedPermissionsFixtureTest {
             "591.1.0.61.56" to mapOf(
                 "arm64-v8a" to 14,
                 "armeabi-v7a" to 14,
+                "arm64-v8a-minapi28-storeless" to 1,
             ),
         )
 
@@ -833,6 +834,7 @@ class SharedPermissionsFixtureTest {
             "591.1.0.61.56" to mapOf(
                 "arm64-v8a" to 13,
                 "armeabi-v7a" to 13,
+                "arm64-v8a-minapi28-storeless" to 27,
             ),
         )
 
@@ -854,6 +856,7 @@ class SharedPermissionsFixtureTest {
             "591.1.0.61.56" to mapOf(
                 "arm64-v8a" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
                 "armeabi-v7a" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
+                "arm64-v8a-minapi28-storeless" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
             ),
         )
 
@@ -867,6 +870,7 @@ class SharedPermissionsFixtureTest {
             "591.1.0.61.56" to mapOf(
                 "arm64-v8a" to 4,
                 "armeabi-v7a" to 4,
+                "arm64-v8a-minapi28-storeless" to 4,
             ),
         )
 
@@ -892,6 +896,7 @@ class SharedPermissionsFixtureTest {
             "591.1.0.61.56" to mapOf(
                 "arm64-v8a" to 18,
                 "armeabi-v7a" to 18,
+                "arm64-v8a-minapi28-storeless" to 18,
             ),
         )
 
@@ -972,6 +977,10 @@ class SharedPermissionsFixtureTest {
                     "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@139:",
                     "LX/0Xu7;->A00@590:", "LX/11Ud;->A00@42:", "LX/10r0;->A00@40:", "LX/10xR;->openForumShareLink\$${FORUM_LINK}@22:",
                 ),
+                "arm64-v8a-minapi28-storeless" to listOf(
+                    "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@131:",
+                    "LX/0Tem;->A00@591:", "LX/0H1T;->A01@22:", "LX/0h0d;->A00@40:", "LX/0JNd;->openForumShareLink\$${FORUM_LINK}@21:",
+                ),
             ),
         )
 
@@ -996,6 +1005,7 @@ class SharedPermissionsFixtureTest {
             "591.1.0.61.56" to mapOf(
                 "arm64-v8a" to 1,
                 "armeabi-v7a" to 1,
+                "arm64-v8a-minapi28-storeless" to 1,
             ),
         )
     }

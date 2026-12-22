@@ -58,6 +58,7 @@ class TranslatePostsFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to (3 to listOf("Z")),
             "armeabi-v7a" to (3 to listOf("Z")),
+            "arm64-v8a-minapi28-storeless" to (3 to listOf("Z")),
         ),
     )
 

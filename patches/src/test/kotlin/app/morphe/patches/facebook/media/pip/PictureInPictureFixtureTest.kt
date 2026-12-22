@@ -234,14 +234,16 @@ class PictureInPictureFixtureTest {
                 assertTrue("$name: the gate fetches no settings", gateFetch > 0)
                 val settings = gate.code()[gateFetch].call.toString()
                 val (gateAnswer, gateCases) = gateRead(gate.code(), gateFetch)
-                if (version in caselessGate) {
+                // 591's Android 9 gate loads two, where its phone builds load none.
+                val caseless = version in caselessGate && !(version.startsWith("591.") && name.contains("-minapi28-"))
+                if (caseless) {
                     assertTrue("$name: the gate loads lambda cases $gateCases", gateCases.isEmpty())
                 } else {
                     assertTrue("$name: the gate loads no lambda cases", gateCases.size >= 2)
                 }
                 val copyFetch = (copyAt downTo 0).first { originalHome[it].call?.toString() == settings }
                 assertEquals("$name: the copy loads the gate's lambda cases", copyAt - 1 to gateCases, gateRead(originalHome, copyFetch))
-                if (version in caselessGate) {
+                if (caseless) {
                     assertEquals("$name: the copy asks what the gate asks",
                         gate.code()[gateAnswer].call.toString(), originalHome[copyAt - 1].call.toString())
                 }

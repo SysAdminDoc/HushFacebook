@@ -75,6 +75,7 @@ class ReturnRefreshFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to emptyList(),
             "armeabi-v7a" to emptyList(),
+            "arm64-v8a-minapi28-storeless" to emptyList(),
         ),
     )
 

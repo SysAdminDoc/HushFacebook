@@ -244,6 +244,7 @@ class PreSearchSectionsFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to listOf(1),
             "armeabi-v7a" to listOf(1),
+            "arm64-v8a-minapi28-storeless" to listOf(1),
         ),
     )
 

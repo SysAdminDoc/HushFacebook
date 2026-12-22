@@ -73,6 +73,7 @@ class TopBarButtonsFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to setOf("LX/0CZx;->A05"),
             "armeabi-v7a" to setOf("LX/0CZx;->A05"),
+            "arm64-v8a-minapi28-storeless" to setOf("LX/0CtH;->A05"),
         ),
     )
 

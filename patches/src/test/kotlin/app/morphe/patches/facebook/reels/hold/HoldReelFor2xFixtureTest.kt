@@ -91,11 +91,13 @@ class HoldReelFor2xFixtureTest {
      */
     private val fixedHoldSpeedBuilds = setOf(
         "589.0.0.103.55-arm64-v8a", "589.0.0.103.55-armeabi-v7a", "589.0.0.103.55-arm64-v8a-minapi28-storeless",
-        "591.1.0.61.56-arm64-v8a", "591.1.0.61.56-armeabi-v7a",
+        "591.1.0.61.56-arm64-v8a", "591.1.0.61.56-armeabi-v7a", "591.1.0.61.56-arm64-v8a-minapi28-storeless",
     )
 
     /** The builds whose speed-up is a static the Reels controls hand the press to (591: LX/15ml;->A00). */
-    private val handedSpeedUpBuilds = setOf("591.1.0.61.56-arm64-v8a", "591.1.0.61.56-armeabi-v7a")
+    private val handedSpeedUpBuilds = setOf(
+        "591.1.0.61.56-arm64-v8a", "591.1.0.61.56-armeabi-v7a", "591.1.0.61.56-arm64-v8a-minapi28-storeless",
+    )
 
     /**
      * The phone builds that inline the feed video 2x tip's check into the player's setup, as 586's
@@ -109,7 +111,7 @@ class HoldReelFor2xFixtureTest {
      * The Android 9 builds whose release listeners ask the flags themselves, as the phone builds' do,
      * instead of handing their work to the reel lock gesture (588's `LX/0C5r;->A03`).
      */
-    private val selfReleasingAndroid9 = setOf("589.0.0.103.55")
+    private val selfReleasingAndroid9 = setOf("589.0.0.103.55", "591.1.0.61.56")
 
     /** Builds whose feed video hold makes its state update through a static taking the array alone (589: LX/0Ame;->A0T; 590 makes it in the lambda again, read 2026-12-13). */
     private val arrayFactoryHolds = setOf("589.0.0.103.55")

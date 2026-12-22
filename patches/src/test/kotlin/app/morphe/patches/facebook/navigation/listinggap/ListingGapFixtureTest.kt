@@ -71,11 +71,12 @@ class ListingGapFixtureTest {
                 val manager = FixtureDex.classes(bundle, setOf(SAFE_AREA_VIEW_MANAGER))[SAFE_AREA_VIEW_MANAGER]
                 assertNotNull("${bundle.name}: $SAFE_AREA_VIEW_MANAGER", manager)
                 val viewType = safeAreaViewType(manager!!)
-                // 590's Android 9 build makes the view in React Native's shared ViewManager (read
-                // 2026-12-13), so its manager only casts to it; every other build's makes it too.
+                // 590's and 591's Android 9 builds make the view in React Native's shared ViewManager
+                // (read 2026-12-13 and 2026-12-22), so their manager only casts to it; every other
+                // build's makes it too.
                 val managerMakes = manager.methods.filter { it.returnType == "Landroid/view/View;" }.flatMap(::madeBy).distinct()
                 assertEquals("${bundle.name}: the view $SAFE_AREA_VIEW_MANAGER makes itself",
-                    if (bundle.name.contains("-590.") && bundle.name.contains("-minapi")) emptyList() else listOf(viewType), managerMakes)
+                    if (bundle.name.contains("-591.") && bundle.name.contains("-minapi")) emptyList() else listOf(viewType), managerMakes)
                 val safeAreaView = FixtureDex.classes(bundle, setOf(viewType))[viewType]
                 assertNotNull("${bundle.name}: $viewType", safeAreaView)
                 val attached = safeAreaView!!.methods.single { it.name == "onAttachedToWindow" && it.implementation != null }

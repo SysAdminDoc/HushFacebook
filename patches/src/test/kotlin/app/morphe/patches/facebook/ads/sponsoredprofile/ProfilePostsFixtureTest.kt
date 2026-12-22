@@ -48,6 +48,7 @@ class ProfilePostsFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to (41 to null),
             "armeabi-v7a" to (41 to null),
+            "arm64-v8a-minapi28-storeless" to (43 to null),
         ),
     )
 

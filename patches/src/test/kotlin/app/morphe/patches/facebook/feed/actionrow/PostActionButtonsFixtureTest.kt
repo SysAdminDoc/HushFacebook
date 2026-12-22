@@ -62,6 +62,7 @@ class PostActionButtonsFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to 18,
             "armeabi-v7a" to 18,
+            "arm64-v8a-minapi28-storeless" to 18,
         ),
     )
 

@@ -45,6 +45,7 @@ class TrayPagingFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to listOf("LX/02fi;", "KB3", "LX/0465;->Kyr"),
             "armeabi-v7a" to listOf("LX/02fi;", "KB3", "LX/0465;->Kyr"),
+            "arm64-v8a-minapi28-storeless" to listOf("LX/02gT;", "KBw", "LX/0482;->Kzm"),
         ),
     )
 

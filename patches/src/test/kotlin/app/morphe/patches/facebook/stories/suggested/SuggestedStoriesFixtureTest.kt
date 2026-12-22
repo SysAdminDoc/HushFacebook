@@ -64,6 +64,7 @@ class SuggestedStoriesFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to ("HNv" to "LX/02Wt;"),
             "armeabi-v7a" to ("HNv" to "LX/02Wt;"),
+            "arm64-v8a-minapi28-storeless" to ("HOX" to "LX/02Xe;"),
         ),
     )
 
@@ -80,6 +81,7 @@ class SuggestedStoriesFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to Triple("Er7", "HNk", "LX/03Up;"),
             "armeabi-v7a" to Triple("Er7", "HNk", "LX/03Up;"),
+            "arm64-v8a-minapi28-storeless" to Triple("ErT", "HOM", "LX/03Wj;"),
         ),
     )
 
@@ -96,6 +98,7 @@ class SuggestedStoriesFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to "DoD",
             "armeabi-v7a" to "DoD",
+            "arm64-v8a-minapi28-storeless" to "DoX",
         ),
     )
 
@@ -112,6 +115,7 @@ class SuggestedStoriesFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to (7 to 5),
             "armeabi-v7a" to (7 to 5),
+            "arm64-v8a-minapi28-storeless" to (8 to 6),
         ),
     )
 
@@ -125,6 +129,7 @@ class SuggestedStoriesFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to setOf("LX/029c;->A03", "LX/029c;->A08"),
             "armeabi-v7a" to setOf("LX/029c;->A03", "LX/029c;->A08"),
+            "arm64-v8a-minapi28-storeless" to setOf("LX/02AN;->A02", "LX/02AN;->A07"),
         ),
     )
 

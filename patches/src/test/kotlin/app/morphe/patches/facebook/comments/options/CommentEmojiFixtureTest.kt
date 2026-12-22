@@ -46,6 +46,7 @@ class CommentEmojiFixtureTest {
         // 590 read 2026-12-13, armv7 the same as arm64.
         "facebook-591.1.0.61.56-arm64-v8a.apkm" to "LX/08nE;->A00@5/v0, box LX/08nE;->A08:Landroid/view/View;",
         "facebook-591.1.0.61.56-armeabi-v7a.apkm" to "LX/08nE;->A00@5/v0, box LX/08nE;->A08:Landroid/view/View;",
+        "facebook-591.1.0.61.56-arm64-v8a-minapi28-storeless.apkm" to "LX/094r;->A00@5/v0, box LX/094r;->A08:Landroid/view/View;",
     )
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()

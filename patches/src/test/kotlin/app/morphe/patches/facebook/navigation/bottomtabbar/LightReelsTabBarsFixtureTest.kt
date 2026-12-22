@@ -58,6 +58,7 @@ class LightReelsTabBarsFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to (setOf(DarkPaint.TOP_BAR, DarkPaint.STATUS_BAR) to true),
             "armeabi-v7a" to (setOf(DarkPaint.TOP_BAR, DarkPaint.STATUS_BAR) to true),
+            "arm64-v8a-minapi28-storeless" to (setOf(DarkPaint.TOP_BAR, DarkPaint.STATUS_BAR) to true),
         ),
     )
 

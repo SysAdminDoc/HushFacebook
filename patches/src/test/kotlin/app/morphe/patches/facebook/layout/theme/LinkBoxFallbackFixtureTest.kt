@@ -62,6 +62,7 @@ class LinkBoxFallbackFixtureTest {
     private val unboxingsAndroid9 = mapOf(
         // 589's (`LX/08OR;->A00` and `LX/0ZFw;->render`), as 588's.
         "589.0.0.103.55" to listOf("intValue", "static (Number, int)"),
+        "591.1.0.61.56" to listOf("intValue", "intValue"),
         "586.0.0.52.53" to listOf("intValue", "static (Number, int)"),
     )
 

@@ -56,6 +56,7 @@ class ReelsAdPoolTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to ("LX/06jo;" to listOf("A0S", "A0U")),
             "armeabi-v7a" to ("LX/06jo;" to listOf("A0S", "A0U")),
+            "arm64-v8a-minapi28-storeless" to ("LX/06nZ;" to listOf("A0S", "A0U")),
         ),
     )
 
@@ -137,6 +138,7 @@ class ReelsAdPoolTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to Triple("LX/05xD;", "LX/038k;", setOf("A0U")),
             "armeabi-v7a" to Triple("LX/05xD;", "LX/038k;", setOf("A0U")),
+            "arm64-v8a-minapi28-storeless" to Triple("LX/061s;", "LX/039J;", setOf("A0U")),
         ),
     )
 

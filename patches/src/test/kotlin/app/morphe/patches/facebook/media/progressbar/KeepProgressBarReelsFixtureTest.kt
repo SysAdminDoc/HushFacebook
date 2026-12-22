@@ -372,8 +372,8 @@ class KeepProgressBarReelsFixtureTest {
         val patched = method.code()
         val local = method.localRegisterCount()
         assertEquals("$where gains nine instructions", original.size + 9, patched.size)
-        assertEquals("$where: Facebook's code up to the drag check stays", original.take(at).map { it.opcode },
-            patched.take(at).map { it.opcode })
+        assertEquals("$where: Facebook's code up to the drag check stays", original.take(at).map(::kind),
+            patched.take(at).map(::kind))
         assertEquals("$where: the scrubber moves into a local through the wide form", Opcode.MOVE_OBJECT_FROM16, patched[at].opcode)
         val register = (patched[at] as TwoRegisterInstruction).registerA
         val bar = (patched[at + 3] as TwoRegisterInstruction).registerA
@@ -398,8 +398,8 @@ class KeepProgressBarReelsFixtureTest {
             patched[at + 8].reference())
         val call = patched[at + 8] as RegisterRangeInstruction
         assertEquals("$where: on this scrubber", listOf(local, 1), listOf(call.startRegister, call.registerCount))
-        assertEquals("$where: Facebook's drag check and the rest stay", original.drop(at).map { it.opcode },
-            patched.drop(at + 9).map { it.opcode })
+        assertEquals("$where: Facebook's drag check and the rest stay", original.drop(at).map(::kind),
+            patched.drop(at + 9).map(::kind))
         assertEquals("$where: the drag check comes right after the hook", Opcode.SGET_OBJECT, patched[at + 9].opcode)
         val flow = ControlFlow.of(method)
         assertEquals("$where: a missing holder lands on the drag check", setOf(at + 3, at + 9), flow.normal[at + 2].toSet())

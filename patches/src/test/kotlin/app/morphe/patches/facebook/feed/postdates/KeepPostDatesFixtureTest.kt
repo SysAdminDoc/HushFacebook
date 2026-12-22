@@ -43,6 +43,7 @@ class KeepPostDatesFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to ("LX/03ud;" to 13),
             "armeabi-v7a" to ("LX/03ud;" to 13),
+            "arm64-v8a-minapi28-storeless" to ("LX/03wZ;" to 13),
         ),
     )
 

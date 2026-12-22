@@ -61,6 +61,7 @@ class ReelPagesFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to listOf(6 to 5, 7 to 6, 11 to 10),
             "armeabi-v7a" to listOf(6 to 5, 7 to 6, 11 to 10),
+            "arm64-v8a-minapi28-storeless" to listOf(7 to 6, 7 to 6, 11 to 10),
         ),
     )
 
@@ -203,6 +204,7 @@ class ReelPagesFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to listOf(6 to 4, null),
             "armeabi-v7a" to listOf(6 to 4, null),
+            "arm64-v8a-minapi28-storeless" to listOf(6 to 4, null),
         ),
     )
 
@@ -279,6 +281,7 @@ class ReelPagesFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to ((7 to 4) to setOf(9 to 6, 7 to 4)),
             "armeabi-v7a" to ((7 to 4) to setOf(9 to 6, 7 to 4)),
+            "arm64-v8a-minapi28-storeless" to ((7 to 4) to setOf(9 to 6, 7 to 4)),
         ),
     )
 

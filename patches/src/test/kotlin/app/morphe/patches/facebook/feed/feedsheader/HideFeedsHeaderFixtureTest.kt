@@ -53,6 +53,7 @@ class HideFeedsHeaderFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to Triple("LX/01ok;", "LX/10mh;", 5 to 10),
             "armeabi-v7a" to Triple("LX/01ok;", "LX/10mh;", 5 to 10),
+            "arm64-v8a-minapi28-storeless" to Triple("LX/01pV;", "LX/0kyk;", 5 to 10),
         ),
     )
 
@@ -67,6 +68,7 @@ class HideFeedsHeaderFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to ("LX/11D1;" to "LX/0T9b;"),
             "armeabi-v7a" to ("LX/11D1;" to "LX/0T9b;"),
+            "arm64-v8a-minapi28-storeless" to ("LX/0lIO;" to "LX/0lRS;"),
         ),
     )
 
@@ -85,6 +87,7 @@ class HideFeedsHeaderFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to (4 to 0),
             "armeabi-v7a" to (4 to 0),
+            "arm64-v8a-minapi28-storeless" to (4 to 0),
         ),
     )
 

@@ -52,7 +52,8 @@ class SettingsRowFixtureTest {
      * 589 does both again: folded on the phones, in the tap class on its Android 9 build. 590's
      * phone builds kept both in the tap class again, as 587's did, and folded none. 591 inlines the
      * tap into a lambda, as 585 did, and keeps both loggers in the row component that lambda reads
-     * the row from (`LX/0ZZN;->A09` and `A0A`, read 2026-12-22).
+     * the row from (`LX/0ZZN;->A09` and `A0A`, read 2026-12-22). Its Android 9 build folds them
+     * into that lambda, as 588's phones did.
      */
     private val loggerCount = mapOf(
         "585.0.0.47.54" to mapOf("arm64-v8a" to 0, "armeabi-v7a" to 0, "arm64-v8a-minapi28-storeless" to 0),
@@ -62,7 +63,7 @@ class SettingsRowFixtureTest {
             "armeabi-v7a" to 0,
             "arm64-v8a-minapi28-storeless" to 2,
         ),
-        "591.1.0.61.56" to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2),
+        "591.1.0.61.56" to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2, "arm64-v8a-minapi28-storeless" to 0),
     )
 
     /**
@@ -76,6 +77,8 @@ class SettingsRowFixtureTest {
             "armeabi-v7a" to 2,
             "arm64-v8a-minapi28-storeless" to 0,
         ),
+        // Its Android 9 build's lambda hands the id to `LX/0CB6;->A02` and `A01` (read 2026-12-22).
+        "591.1.0.61.56" to mapOf("arm64-v8a" to 0, "armeabi-v7a" to 0, "arm64-v8a-minapi28-storeless" to 2),
     )
 
     private fun Method.instructionList() = implementation?.instructions?.toList().orEmpty()

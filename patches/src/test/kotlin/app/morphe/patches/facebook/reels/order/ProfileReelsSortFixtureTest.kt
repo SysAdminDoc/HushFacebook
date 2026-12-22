@@ -61,6 +61,7 @@ class ProfileReelsSortFixtureTest {
         "facebook-589.0.0.103.55-arm64-v8a.apkm", "facebook-589.0.0.103.55-armeabi-v7a.apkm",
         "facebook-589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm",
         "facebook-591.1.0.61.56-arm64-v8a.apkm", "facebook-591.1.0.61.56-armeabi-v7a.apkm",
+        "facebook-591.1.0.61.56-arm64-v8a-minapi28-storeless.apkm",
     )
 
     /** Whether [getter] is `this` handed to [reader] and its answer returned, and nothing else. */

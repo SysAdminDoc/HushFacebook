@@ -309,6 +309,14 @@ class MaterialYouTokenFixtureTest {
                 "L?;->?(L?;)V@78" to "L?;->?(L?;)V@79", "L?;->?(L?;)V@111" to "L?;->?(L?;)V@110",
                 "L?;->?(L?;)V@152" to "L?;->?(L?;)V@150", "L?;->?(L?;)V@166" to "L?;->?(L?;)V@162")[it] ?: it
         }
+        /** Its Android 9 build lacks that read too, against 588's: the other 16 moved by up to four instructions (2026-12-22, from this test's output). */
+        private val SHAPES_591_ANDROID_9 = SHAPES_588_ANDROID_9.filter { it != "L?;->?(Ljava/lang/Integer;)V@16" }.map { shape ->
+            mapOf("L?;->?(L?;I)V@171" to "L?;->?(L?;I)V@168", "L?;->?(L?;I)V@228" to "L?;->?(L?;I)V@225",
+                "L?;->?(L?;I)V@33" to "L?;->?(L?;I)V@32", "L?;->?(L?;L?;)V@11" to "L?;->?(L?;L?;)V@9",
+                "L?;-><init>(Landroid/content/Context;)V@114" to "L?;-><init>(Landroid/content/Context;)V@111",
+                "L?;->?()V@36" to "L?;->?()V@35")[shape]
+                ?: if (shape.startsWith("L?;->?(L?;)V@")) "L?;->?(L?;)V@${shape.substringAfterLast('@').toInt() + 4}" else shape
+        }
         val UNRESOLVED = mapOf(
             "585.0.0.47.54" to mapOf("arm64-v8a" to SHAPES_585, "armeabi-v7a" to SHAPES_585),
             "586.0.0.52.53" to mapOf("arm64-v8a" to SHAPES_586, "armeabi-v7a" to SHAPES_586,
@@ -318,7 +326,8 @@ class MaterialYouTokenFixtureTest {
                 "armeabi-v7a" to SHAPES_589,
                 "arm64-v8a-minapi28-storeless" to SHAPES_589_ANDROID_9,
             ),
-            "591.1.0.61.56" to mapOf("arm64-v8a" to SHAPES_591, "armeabi-v7a" to SHAPES_591),
+            "591.1.0.61.56" to mapOf("arm64-v8a" to SHAPES_591, "armeabi-v7a" to SHAPES_591,
+                "arm64-v8a-minapi28-storeless" to SHAPES_591_ANDROID_9),
         )
 
         /** A class name Redex made up for one build, or a merged lambda group's. */

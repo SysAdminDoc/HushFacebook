@@ -414,6 +414,7 @@ class LogoLongPressTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to Pin(159, listOf(5, 3), 164, listOf(5, 7), listOf(118)),
             "armeabi-v7a" to Pin(159, listOf(5, 3), 164, listOf(5, 7), listOf(118)),
+            "arm64-v8a-minapi28-storeless" to Pin(159, listOf(6, 1), 164, listOf(6, 7), listOf(118)),
         ),
     )
 

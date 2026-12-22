@@ -66,9 +66,11 @@ class ReelsShelfCardsFixtureTest {
         val parameters = shelfBuilders.flatMap { method -> shelfBuilderTypes(method) }.toSet()
         val cardSizes = FixtureDex.classes(bundle, parameters).values.filter(::isCardSize)
         // Probed on 589 (2026-12-09): LX/05t0;->A08 takes LX/05t8;, its A01 the width and A00 the height in dp.
-        // 591 takes it the same way (LX/05z2;->A09 taking LX/08oQ;, read 2026-12-22).
+        // 591's phone builds take it the same way (LX/05z2;->A09 taking LX/08oQ;, read 2026-12-22). Both Android 9
+        // builds' renderers build the shelf themselves and cast the size out of their state.
         assertEquals("${bundle.name}: card size types the shelf builder takes", 1, cardSizes.size)
-        assertTrue("${bundle.name}: the shelf builder doesn't take the size as a parameter",
+        assertEquals("${bundle.name}: the shelf builder takes the size as a parameter",
+            !bundle.name.contains("-minapi"),
             shelfBuilders.any { method -> method.parameterTypes.any { it.toString() == cardSizes.single().type } })
         val cardSize = cardSizes.single().type
         val makers = mutableListOf<ClassDef>()

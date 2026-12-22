@@ -74,6 +74,7 @@ class EmojiProviderFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to listOf("LX/01bL;->A09(Ljava/lang/Object;)V"),
             "armeabi-v7a" to listOf("LX/01bL;->A09(Ljava/lang/Object;)V"),
+            "arm64-v8a-minapi28-storeless" to listOf("LX/01c6;->A09(Ljava/lang/Object;)V"),
         ),
     )
 

@@ -54,6 +54,7 @@ class ReelItemStoryFixtureTest {
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to ("LX/0DUs;" to "EFX"),
             "armeabi-v7a" to ("LX/0DUs;" to "EFX"),
+            "arm64-v8a-minapi28-storeless" to ("LX/0Dqa;" to "EFs"),
         ),
     )
 

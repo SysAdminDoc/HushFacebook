@@ -173,12 +173,6 @@ class KeepProgressBarFixtureTest {
     private val maxHeightInHelper = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to true)
 
     /**
-     * The bundles whose passive look fades the time label out rather than making it INVISIBLE: 589's
-     * Android 9 build, where `LX/0A6Z;->A05` hands it to `LX/09Wz;->A00(View, LX/08nS;, Function0, F)`.
-     */
-    private val labelFades = setOf("facebook-589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm")
-
-    /**
      * The static helpers [look] calls on [scrubber], or, as on 589, on the class extending it that
      * the look casts itself to.
      */
@@ -533,17 +527,9 @@ class KeepProgressBarFixtureTest {
         val read = code.indexOfFirst { it.reference() == looks.labelField }
         assertTrue("$name: the passive look doesn't read ${looks.labelField}", read > 0)
         assertEquals("$name: the views holder is read first", looks.viewsField, code[read - 1].reference())
-        if (name in labelFades) {
-            assertTrue("$name: the passive look doesn't fade the label", code.drop(read).take(16).any { instruction ->
-                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { call ->
-                    instruction.opcode == Opcode.INVOKE_STATIC && call.returnType == "Landroid/animation/ValueAnimator;" &&
-                        call.parameterTypes.firstOrNull()?.toString() == "Landroid/view/View;"
-                } == true
-            })
-        } else {
-            assertTrue("$name: the passive look doesn't make the label invisible",
-                code.drop(read).take(8).any { (it as? WideLiteralInstruction)?.wideLiteral == 4L })
-        }
+        // 589's Android 9 build does it two helpers down (`LX/0A6Z;->A06`, then `A03`), beside a third that fades it.
+        assertTrue("$name: the passive look doesn't make the label invisible",
+            code.drop(read).take(8).any { (it as? WideLiteralInstruction)?.wideLiteral == 4L })
         // The active look reads the same label field to show it, itself or from 588 in a static helper of the scrubber.
         val scrubber = holders.single { it.type == looks.type }
         val helpers = lookHelpers(bundle, scrubber, looks.active)

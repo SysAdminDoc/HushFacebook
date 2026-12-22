@@ -11,6 +11,7 @@ import app.morphe.patches.facebook.downloads.video.GRAPHQL_STORY_ATTACHMENT
 import app.morphe.patches.facebook.downloads.video.IMMUTABLE_LIST
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.resolveStatic
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -265,12 +266,16 @@ class AlbumPagesFixtureTest {
                 val bridge = kept.getValue(PAGINATED_MEDIA_QUERY).methods.filter { it.implementation != null }.map { it.code() }
                     .singleOrNull { code -> code.any { it.field()?.let { f -> f.definingClass == PAGE_RESULT && f.name == info.name } == true } }
                 assertNotNull("$name: one paged query method reads the page info", bridge)
-                val cursor = bridge!!.indexOfFirst { it.literal() == "end_cursor".hashCode() }
-                assertTrue("$name: the page info's end_cursor", cursor >= 0)
-                assertEquals("$name: end_cursor is read as a string", "Ljava/lang/String;", bridge[cursor + 1].called()?.returnType)
-                val more = bridge.indexOfFirst { it.literal() == "has_next_page".hashCode() }
-                assertTrue("$name: the page info's has_next_page", more >= 0)
-                assertEquals("$name: has_next_page is read as a boolean", "getBooleanValue", bridge[more + 1].called()?.name)
+                // 589's Android 9 build reads each through a one-call static (`LX/0Tgh;->A10` and `A1V`).
+                val statics = bridge!!.filter { it.opcode == Opcode.INVOKE_STATIC }.mapNotNull { it.called() }
+                val owners = FixtureDex.classes(bundle, statics.map { it.definingClass }.toSet())
+                val reads = listOf(bridge) + statics.mapNotNull { call -> owners[call.definingClass]?.let { resolveStatic(it, call) } }
+                    .filter { it.implementation != null }.map { it.code() }
+                fun readBy(key: String) = reads.firstNotNullOfOrNull { code ->
+                    code.indexOfFirst { it.literal() == key.hashCode() }.takeIf { it >= 0 }?.let { code[it + 1].called() }
+                }
+                assertEquals("$name: end_cursor is read as a string", "Ljava/lang/String;", readBy("end_cursor")?.returnType)
+                assertEquals("$name: has_next_page is read as a boolean", "getBooleanValue", readBy("has_next_page")?.name)
 
                 assertSession(name, kept.getValue(FB_FRAGMENT_ACTIVITY))
                 checked += version

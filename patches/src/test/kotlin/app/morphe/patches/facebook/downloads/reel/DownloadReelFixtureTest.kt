@@ -80,6 +80,7 @@ class DownloadReelFixtureTest {
         // the player comes from its field copy at 66 and the layout flag meets at 218 in v9.
         "591.1.0.61.56 arm64-v8a" to "before=43 scratch=0 sources=[66, 8, 44, 13, 21, 19] layout=218 v9",
         "591.1.0.61.56 armeabi-v7a" to "before=43 scratch=0 sources=[66, 8, 44, 13, 21, 19] layout=218 v9",
+        "591.1.0.61.56 arm64-v8a-minapi28-storeless" to "before=43 scratch=0 sources=[66, 8, 44, 13, 21, 19] layout=218 v9",
     )
 
     /** How many values the More sheet's builder hands its row helper first thing: 589's lookup takes the user session too. */

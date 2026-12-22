@@ -200,6 +200,7 @@ class ReelAnchorsFixtureTest {
                         // 591 too (read 2026-12-21, armv7 the same as arm64).
                         "591.1.0.61.56 arm64-v8a" to "LX/0AEO;:53:A0M LX/0AEO;:54:A0L",
                         "591.1.0.61.56 armeabi-v7a" to "LX/0AEO;:53:A0M LX/0AEO;:54:A0L",
+                        "591.1.0.61.56 arm64-v8a-minapi28-storeless" to "LX/0AVx;:126:invoke LX/0AVx;:127:invoke",
                     )["$version $abi"]
                     assertEquals(name, pinned, follow.flags.joinToString(" ") { "${it.lambda}:${it.key}:${it.reader.name}" })
                 } else {
@@ -601,10 +602,10 @@ class ReelAnchorsFixtureTest {
                 val resolve = { call: MethodReference -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
                 val rows = renders.filter { isFeedChipRow(it, resolve) }
                 assertEquals("$name: $rows", 1, rows.size)
-                // The reel rows load the Remix chip and the sound's too, up to 589. 590's reel row
-                // (read 2026-12-13) loads neither, so the feed row is the one render left loading both.
+                // The reel rows load the Remix chip and the sound's too, up to 589 and on 591's Android 9 build.
+                // 591's phone builds' reel row loads neither, so the feed row is the one render left loading both.
                 val lookalikes = renders.count { holdsString(it, CHIP_ANCHOR) && holdsString(it, SOUNDTRACK_CHIP) }
-                if (version.startsWith("591.")) {
+                if (version.startsWith("591.") && !name.contains("-minapi")) {
                     assertEquals("$name: renders loading the Remix chip and the sound's", rows.size, lookalikes)
                 } else {
                     assertTrue("$name: only $lookalikes renders load the Remix chip and the sound's", lookalikes > rows.size)

@@ -76,6 +76,12 @@ class OwnFontFixtureTest {
             "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
             "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
         ),
+        "591.1.0.61.56-arm64-v8a-minapi28-storeless" to sortedSetOf(
+            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
+            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
+            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
+            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
+        ),
     )
 
     /**
@@ -89,6 +95,8 @@ class OwnFontFixtureTest {
             listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
         "591.1.0.61.56-arm64-v8a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
         "591.1.0.61.56-armeabi-v7a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
+        "591.1.0.61.56-arm64-v8a-minapi28-storeless" to
+            listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
     )
 
     /**
@@ -99,13 +107,13 @@ class OwnFontFixtureTest {
         "589.0.0.103.55-arm64-v8a" to 2, "589.0.0.103.55-armeabi-v7a" to 2, "589.0.0.103.55-arm64-v8a-minapi28-storeless" to 1,
         // 590 keeps one maker taking the family (LX/05Rk;->A08) and makes the badge view's builder
         // inline in its constructor (LX/10J5;-><init>), for one constant of the family (2026-12-12).
-        "591.1.0.61.56-arm64-v8a" to 3, "591.1.0.61.56-armeabi-v7a" to 3,
+        "591.1.0.61.56-arm64-v8a" to 3, "591.1.0.61.56-armeabi-v7a" to 3, "591.1.0.61.56-arm64-v8a-minapi28-storeless" to 2,
     )
 
     /** How many of those makers take no family but make their builder inline for a constant of it. */
     private val inlineMakerCount = mapOf(
         "589.0.0.103.55-arm64-v8a" to 0, "589.0.0.103.55-armeabi-v7a" to 0, "589.0.0.103.55-arm64-v8a-minapi28-storeless" to 0,
-        "591.1.0.61.56-arm64-v8a" to 1, "591.1.0.61.56-armeabi-v7a" to 1,
+        "591.1.0.61.56-arm64-v8a" to 1, "591.1.0.61.56-armeabi-v7a" to 1, "591.1.0.61.56-arm64-v8a-minapi28-storeless" to 1,
     )
 
     /** [bundle]'s declared build: its version and ABI. */
