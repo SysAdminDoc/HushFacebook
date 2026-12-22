@@ -216,6 +216,48 @@ public class ReelBarFollowTest {
         assertFalse(HookStatus.report().toString().contains("swiped away from"));
     }
 
+    /**
+     * Not interested, or a refresh, puts the next reel where the last one sat. Facebook hands the
+     * scrubber over while the old page is still there, so that page took it, and the new reel's own
+     * bar went away a moment later (S22, 2026-12-22).
+     */
+    @Test
+    public void aReelPutInPlaceOfAnotherKeepsTheBarFacebookHandedItJustBefore() {
+        ReelBarFollow.updated(label);
+        frame();
+        ReelBarFollow.handedOver(label, false);
+        frame();
+        replaceInPlace();
+        idle(3000);
+        frame();
+        assertEquals("the bar of the reel that came in went away", View.VISIBLE, line.getVisibility());
+        assertFalse(HookStatus.report().toString().contains("swiped away from"));
+    }
+
+    @Test
+    public void aReelPutInPlaceOfAnotherWithNoHandOverHidesTheOldOnesBar() {
+        ReelBarFollow.updated(label);
+        frame();
+        ReelBarFollow.handedOver(label, false);
+        idle(2000);
+        frame();
+        replaceInPlace();
+        idle(1600);
+        assertEquals(View.INVISIBLE, line.getVisibility());
+    }
+
+    /** #738 again, with the hand-over of the first reel only a moment before the swipe. */
+    @Test
+    public void aHandOverForTheReelSwipedAwayFromIsNotTakenForTheNextOnes() {
+        ReelBarFollow.updated(label);
+        frame();
+        ReelBarFollow.handedOver(label, false);
+        frame();
+        drag(-PAGE_HEIGHT);
+        idle(1600);
+        assertEquals(View.INVISIBLE, line.getVisibility());
+    }
+
     @Test
     public void aLoadAfterTheBarWasHiddenShowsItAgain() {
         ReelBarFollow.updated(label);
@@ -1154,6 +1196,15 @@ public class ReelBarFollowTest {
         tabBar = new TabBarContainerLayout(activity);
         place(screen, tabBar, 0, top, 1080, top + 200);
         layOut();
+    }
+
+    /** The next reel lands where [leaving] sat, which never moved. */
+    private void replaceInPlace() {
+        pager.removeView(leaving);
+        ((FrameLayout.LayoutParams) coming.getLayoutParams()).topMargin = 0;
+        layOut();
+        frame();
+        assertEquals(0, coming.getTop());
     }
 
     private void drag(int by) {

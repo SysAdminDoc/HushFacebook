@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.facebook.media;
 
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -77,7 +78,9 @@ import app.morphe.extension.shared.settings.Setting;
  * while a press previewed the reel swiped away from (#738). So each reel that settles in place gets
  * {@link #STRANDED_MS} for Facebook's registry, a load or a mount of the scrubber, and with none the
  * bar and its time are hidden ({@link ProgressBar#strandedOn}) until one comes or the bar's own reel
- * is back in place.
+ * is back in place. After Not interested or a refresh the next reel takes the place of one that never
+ * moved, and Facebook hands the scrubber over while the old page still sits there, so a hand-over
+ * from just before counts for the new one.
  *
  * <p>From 591 the host is a Litho ComponentHost around the scrubber. Litho gives it back its own
  * translation as it binds it for each reel, and the see-through bars' {@code ControlsLift} moves it
@@ -178,6 +181,7 @@ final class ReelBarFollow {
         Follow follow = follows.get(label);
         if (follow == null) return;
         follow.handed = true;
+        follow.handedUntil = SystemClock.uptimeMillis() + STRANDED_MS;
         follow.taken();
     }
 
@@ -394,6 +398,10 @@ final class ReelBarFollow {
         /** How many times Facebook did something with the scrubber, and how many of those the own page has seen. */
         private int takes;
         private int takesSeen;
+        /** Until when a hand-over also counts for a reel that takes the settled page's place, in uptime. */
+        private long handedUntil;
+        /** Whether the page settled last has been out of its place since, as in a swipe. */
+        private boolean left;
         /** Whether this follow had the bar hidden for holding a reel swiped away from. */
         private boolean stranded;
 
@@ -567,6 +575,8 @@ final class ReelBarFollow {
         /** How far the page the bar belongs to is from its place, and 0 once a reel has settled. */
         private int offsetIn(ViewGroup pager) {
             View followed = heldPage == null ? null : heldPage.get();
+            View settled = settledPage == null ? null : settledPage.get();
+            if (settled != null && settled.getParent() == pager && Math.abs(pageOffset(settled, pager)) > 1) left = true;
             boolean followedThere = false;
             View nearest = null;
             for (int index = 0; index < pager.getChildCount(); index++) {
@@ -599,14 +609,17 @@ final class ReelBarFollow {
         /**
          * [page] sits in place this frame. A reel newly settled there with no take since the last one
          * settled gets {@link #STRANDED_MS} for one before {@link #strandCheck}. The own page back in
-         * place brings a bar hidden for that back. A take during the swipe makes the page its own.
+         * place brings a bar hidden for that back. A take during the swipe makes the page its own, and
+         * so does a hand-over just before it replaced a page that never moved.
          */
         private void settledOn(View page) {
             View before = settledPage == null ? null : settledPage.get();
+            boolean replaced = before != null && !left;
+            left = false;
             if (page == before) return;
             settledPage = new WeakReference<>(page);
             View own = ownPage == null ? null : ownPage.get();
-            if (own == null || takes != takesSeen) {
+            if (own == null || takes != takesSeen || replaced && SystemClock.uptimeMillis() < handedUntil) {
                 own(page);
                 return;
             }
