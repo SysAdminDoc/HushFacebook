@@ -111,13 +111,16 @@ final class MarketplaceResponseDiagnostics {
     // answer, its highlights and its themed row name theirs too (#643), so a capture shows which
     // field still carries the listings that stand over Today's picks. Round 3 adds the feed's own
     // answer and the client cache check, which Facebook sent only with the feed hidden, since four
-    // listings stayed under Today's picks with every other home answer emptied.
+    // listings stayed under Today's picks with every other home answer emptied. Search names its
+    // keys as well: a picked seller's listings stayed in the S22's results on 591 because the answer
+    // had neither seller field the hide list reads, and the capture couldn't say what it had instead.
     private static final Set<String> NAMED_KEY_QUERIES = new HashSet<>(Arrays.asList(
             "MarketplacePDPSurfaceQuery", "MarketplaceProductDetailsPageAppQuery",
             "MarketplacePlainHomeAppQuery", "MarketplacePlainHomeAppCsbRefetchQuery",
             "MarketplaceSurfaceHighlightsSurfaceQuery", "MarketplaceSurfaceHighlightsRefetchQuery",
             "MarketplaceHomeFeedOrganicThemedQuery", "MarketplaceHomeFeedQueryRendererQuery",
-            "MarketplaceClientCacheInvalidationQuery"));
+            "MarketplaceClientCacheInvalidationQuery",
+            "MarketplaceSearchApp_MarketplaceSearchFeedHeadQuery", "MarketplaceSearchFeedPaginationQuery"));
     private static final int MAX_KEY_CHARS = 48;
     private static final Map<Object, Observer> observers = new WeakHashMap<>();
     private static final Map<String, Set<String>> shapes = new HashMap<>();

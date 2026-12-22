@@ -170,6 +170,33 @@ public class MarketplaceResponseDiagnosticsTest {
         }
     }
 
+    /**
+     * A search on the S22 (591, 2026-12-22) kept a picked seller's listings: the answer had neither
+     * seller field the hide list reads, and its capture only counted the keys it did have.
+     */
+    @Test
+    public void aSearchNamesTheKeysOfAListingWithNoSellerButNoValue() {
+        String response = "{\"data\":{\"marketplace_search\":{\"feed_units\":{\"edges\":[{\"node\":{"
+                + "\"__typename\":\"MarketplaceFeedGeneralListingObject\",\"tile_owner_info\":{\"owner_key\":\"SensitiveOwner\"},"
+                + "\"Weird Key\":\"SensitiveWeird\",\"listing\":{\"__typename\":\"GroupCommerceProductItem\","
+                + "\"id\":\"987654321012345\",\"listing_badge\":\"SensitiveBadge\"}}}]}}}}";
+        String[] queries = {SEARCH, "MarketplaceSearchFeedPaginationQuery"};
+        for (String query : queries) {
+            assertSame(response, MarketplaceAdFilterForTests.responseWhole(query, response));
+        }
+        String report = LogBufferManager.buildExportText();
+        for (String query : queries) {
+            String node = SHAPE + query + " response.data.marketplace_search.feed_units.edges[].node";
+            assertTrue(report, report.contains(node + " model=MarketplaceFeedGeneralListingObject"
+                    + " fields={__typename:string,listing:object,other_string:1,tile_owner_info:object}"));
+            assertTrue(report, report.contains(node + ".tile_owner_info model=none fields={owner_key:string}"));
+            assertTrue(report, report.contains("listing_badge:string"));
+        }
+        for (String privateText : new String[] {"Sensitive", "987654321012345", "Weird"}) {
+            assertFalse(privateText + " reached the diagnostic report", report.contains(privateText));
+        }
+    }
+
     @Test
     public void webListingNamesAreCandidatesAndTheirValuesStayPrivate() {
         String response = "{\"data\":{\"edges\":[{\"node\":{\"__typename\":\"MarketplaceFeedGeneralListingObject\","
@@ -411,7 +438,8 @@ public class MarketplaceResponseDiagnosticsTest {
     public void searchShapeTrafficCannotUseUpEitherMissingQuerysEvidenceBudget() {
         Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS.save(false);
         for (int count = 1; count <= MarketplaceResponseDiagnostics.MAX_SHAPES + 20; count++) {
-            String data = "\"private_field\":null,".repeat(count);
+            // Not a schema name, so search still counts it and every answer has a shape of its own.
+            String data = "\"Private Field\":null,".repeat(count);
             String response = "{\"data\":{" + data + "\"tail\":null}}";
             assertSame(response, MarketplaceAdFilterForTests.responseWhole(SEARCH, response));
         }
@@ -421,7 +449,7 @@ public class MarketplaceResponseDiagnosticsTest {
         String report = LogBufferManager.buildExportText();
         assertTrue(report, report.contains(SHAPE + THEMED));
         assertTrue(report, report.contains(SHAPE + RELATED));
-        assertFalse(report.contains("private_field"));
+        assertFalse(report.contains("Private Field"));
         int lines = report.split(java.util.regex.Pattern.quote(SHAPE + SEARCH), -1).length - 1;
         assertTrue("unbounded diagnostic output: " + lines, lines <= MarketplaceResponseDiagnostics.MAX_SHAPES + 8);
     }
