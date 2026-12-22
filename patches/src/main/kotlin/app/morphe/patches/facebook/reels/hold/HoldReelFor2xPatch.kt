@@ -573,8 +573,10 @@ internal fun findReelHoldAnchors(): ReelHoldAnchors {
     val speedUpComponents = SPEED_UP_COMPONENTS.flatMap { classDefByStrings(it, StringComparisonType.EQUALS) }.distinctBy { it.type }
     val speedReads = speedUpComponents.flatMap { component -> component.methods.flatMap { holdSpeedReads(it, setterKey, configAnswers) } }
     val speedKey = speedReads.map { it.key }.toSet().singleOrNull()
+    val handedSpeedUps = speedUpComponents.flatMap(::speedUpsHandedTo).distinctBy { it.toString() }
+        .mapNotNull { call -> classDefByOrNull(call.definingClass)?.methods?.singleOrNull { isMethod(it, call) } }
     val fixedSpeed = speedReads.isEmpty() &&
-        speedUpComponents.sumOf { component -> component.methods.sumOf { fixedHoldSpeeds(it, setterKey).size } } == SPEED_UP_COMPONENTS.size
+        (speedUpComponents.flatMap { it.methods } + handedSpeedUps).sumOf { fixedHoldSpeeds(it, setterKey).size } == SPEED_UP_COMPONENTS.size
     if (speedKey == null && !fixedSpeed) {
         refuseGuard("expected the speed-ups to set the speed from one read of the config or a fixed 2x, found ${speedReads.map { it.key }.toSet()}")
     }

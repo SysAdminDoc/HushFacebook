@@ -78,7 +78,8 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  *   (LX/08kZ;->A0X) makes the same choice inline three times, handing the object's A0h a lambda
  *   reading the config (LX/0CxW;, case 8) and one answering 2.0 (LX/0A5F;, case 0x74) and reading
  *   the Number it answers as a double, for the set and for the two compares of the inlined helper.
- *   No other method of that build reads that config value.
+ *   No other method of that build reads that config value. 588 sets a fixed 2x ([fixedHoldSpeeds]),
+ *   and 591 does it in a static the component hands the press to ([speedUpsHandedTo]).
  * - The speed to put back: the speed-up asks a helper (580 LX/B1k;->A00) for it, which answers the
  *   player's speed through its getter (580 Brl, 577 BtK) but normal speed when that already is the
  *   hold speed and MobileConfig 0x101055200213585 says so, and keeps it in the component's state, from
@@ -350,6 +351,17 @@ internal fun fixedHoldSpeeds(method: Method, setter: String): List<Int> {
         (load as OneRegisterInstruction).registerA == speed && (load as NarrowLiteralInstruction).narrowLiteral == TWO_X_BITS
     }
 }
+
+/**
+ * The statics [component]'s methods hand a long press's MotionEvent and View first. 591 moved the
+ * speed-up out of the component into one (LX/15ml;->A00, called by LX/09Kx;->A0V and the long-press
+ * handler), with the fixed 2x in it.
+ */
+internal fun speedUpsHandedTo(component: ClassDef): List<MethodReference> = component.methods.flatMap { it.code }.mapNotNull {
+    if (it.opcode != Opcode.INVOKE_STATIC && it.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapNotNull null
+    val call = (it as ReferenceInstruction).reference as? MethodReference ?: return@mapNotNull null
+    call.takeIf { call.definingClass != component.type && call.parameterTypes.take(2).map(CharSequence::toString) == listOf(MOTION_EVENT, VIEW) }
+}.distinctBy { it.toString() }
 
 /**
  * Every double [method] reads from one of [configAnswers] through a method of its own handing back
