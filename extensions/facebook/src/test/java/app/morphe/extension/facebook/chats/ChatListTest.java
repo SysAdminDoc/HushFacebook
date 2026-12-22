@@ -32,9 +32,9 @@ import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
- * The five hooks of Clean up Facebook's chat list: with a switch on, the notes tiles and the row
+ * The seven hooks of Clean up Facebook's chat list: with a switch on, the notes tiles and the row
  * drawing them go, a promotion banner answers no, the search row's Meta AI button is handed back as none or the search
- * screen's row is told not to show its button, and with it off, paused, not ready or failing,
+ * screen's row is told not to show its button, Muse's button and row stay out, and with it off, paused, not ready or failing,
  * Facebook gets what it would have built.
  */
 @RunWith(RobolectricTestRunner.class)
@@ -334,6 +334,42 @@ public class ChatListTest {
         SettingsContextRule.withoutContext(() -> shown[0] = ChatList.showsSearchMetaAiButton(true));
         assertTrue(shown[0]);
         assertFalse(ChatList.showsSearchMetaAiButton(true));
+    }
+
+    /** #715: Chats gives an account with Muse a floating button or a row of its own. */
+    @Test
+    public void museGoesWithTheMetaAiSwitch() {
+        Object row = new Object();
+        assertFalse(ChatList.hidesMuseButton());
+        assertFalse(ChatList.hidesMuseRow(row));
+        assertEquals(ChatList.MUSE_BUTTON_ROUTE + ": 1 lists, 1 items, 0 removed", counterLine(ChatList.MUSE_BUTTON_ROUTE));
+        assertEquals(ChatList.MUSE_ROW_ROUTE + ": 1 lists, 1 items, 0 removed", counterLine(ChatList.MUSE_ROW_ROUTE));
+
+        Settings.HIDE_CHAT_META_AI_BUTTON.save(true);
+        assertTrue(ChatList.hidesMuseButton());
+        assertTrue(ChatList.hidesMuseRow(row));
+        assertEquals(ChatList.MUSE_BUTTON_ROUTE + ": 2 lists, 2 items, 1 removed. Last reason: " + ChatList.META_AI_HIDDEN
+                + ". Removed: " + ChatList.META_AI_HIDDEN + " 1", counterLine(ChatList.MUSE_BUTTON_ROUTE));
+        assertEquals(ChatList.MUSE_ROW_ROUTE + ": 2 lists, 2 items, 1 removed. Last reason: " + ChatList.META_AI_HIDDEN
+                + ". Removed: " + ChatList.META_AI_HIDDEN + " 1", counterLine(ChatList.MUSE_ROW_ROUTE));
+        assertFalse("an account with no row keeps its list", ChatList.hidesMuseRow(null));
+    }
+
+    @Test
+    public void pausedOrNotReadyMuseIsFacebooks() {
+        Settings.HIDE_CHAT_META_AI_BUTTON.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(ChatList.hidesMuseButton());
+        assertFalse(ChatList.hidesMuseRow(new Object()));
+        PauseForTests.resume();
+        boolean[] hidden = {true, true};
+        SettingsContextRule.withoutContext(() -> {
+            hidden[0] = ChatList.hidesMuseButton();
+            hidden[1] = ChatList.hidesMuseRow(new Object());
+        });
+        assertFalse(hidden[0]);
+        assertFalse(hidden[1]);
+        assertTrue(ChatList.hidesMuseButton());
     }
 
     @Test

@@ -64,6 +64,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Changed
 
+* `Hide the Meta AI button in Chats` under Chats and Messenger takes Muse out too, both the round Muse button floating over the chat list and the Muse chat in it. The switch is off by default. (#715)
 * Group view diagnostics distinguish native logging from stream attempts. Neither count confirms delivery.
 * Debug reports now show how many group views reach the local queue after sampling. This count doesn’t tell you who appears in Seen by.
 * With debug logging on and Hold back analytics uploads off, reports show when Facebook asks to retry an upload. They list upload callbacks and job results separately.

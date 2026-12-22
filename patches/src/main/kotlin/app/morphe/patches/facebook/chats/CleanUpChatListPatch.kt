@@ -23,7 +23,9 @@ import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.cloneMutableAndPreserveParameters
+import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -35,13 +37,15 @@ internal const val HIDES_NOTES_ROW = "$CHAT_LIST->hidesNotesRow(Ljava/lang/Objec
 internal const val HIDES_PROMOTION = "$CHAT_LIST->hidesPromotion()Z"
 internal const val META_AI_BUTTON_HOOK = "$CHAT_LIST->metaAiButton(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val PICKER_META_AI_HOOK = "$CHAT_LIST->showsSearchMetaAiButton(Z)Z"
+internal const val MUSE_BUTTON_HOOK = "$CHAT_LIST->hidesMuseButton()Z"
+internal const val MUSE_ROW_HOOK = "$CHAT_LIST->hidesMuseRow(Ljava/lang/Object;)Z"
 internal const val IMMUTABLE_COPY_OF = "$IMMUTABLE_LIST_TYPE->copyOf(Ljava/util/Collection;)$IMMUTABLE_LIST_TYPE"
 
 /**
  * Three switches for the list inside Facebook's own Chats: the row of notes and active friends
- * above the chats (its tiles and the section drawing it), the promotion banners at the top, and the Meta AI button in the search row and
- * on the search screen. See
- * ChatListAnchors.kt for what each hook sits on and why only these pieces are here.
+ * above the chats (its tiles and the section drawing it), the promotion banners at the top, and Meta AI: its button in the search row and
+ * on the search screen, and Muse's floating button and row. See
+ * ChatListAnchors.kt and MuseEntryAnchors.kt for what each hook sits on and why only these pieces are here.
  *
  * Every hook asks its switch when Chats builds the piece, so the patch can stay in a build with
  * the switches off. Every anchor is found before the first edit.
@@ -52,7 +56,8 @@ val cleanUpChatListPatch = patch(
     name = "Clean up Facebook's chat list",
     description = "Tidies Chats inside Facebook. One switch empties the row of notes and who's active above your " +
         "chats, and another removes promotional banners like the one asking you to turn on notifications. A third " +
-        "takes the Meta AI button off the search row and the search screen. Your chats stay. Starts off. Turn on the parts you want in " +
+        "takes the Meta AI button off the search row and the search screen, along with the Muse button and chat. Your " +
+        "other chats stay. Starts off. Turn on the parts you want in " +
         "Hushfacebook settings > Chats and Messenger.",
     default = true,
 ) {
@@ -106,6 +111,21 @@ val cleanUpChatListPatch = patch(
             "$CHAT_LIST_PATCH: expected one method of $pickerRow that sets its Meta AI flag once and builds the " +
                 "button behind it, found ${gates.size}",
         )
+        val museButtons = mutableListOf<Method>()
+        classDefForEachReferencing(types = listOf(MUSE_BUTTON_HOST)) { owner -> museButtons += owner.methods.filter(::mountsMuseButton) }
+        val museButton = museButtons.singleOrNull() ?: throw PatchException(
+            "$CHAT_LIST_PATCH: expected one method of the chat list's controller that mounts Muse's button, found ${museButtons.size}",
+        )
+        val museHelpers = mutableSetOf<String>()
+        classDefForEachReferencing(names = listOf(MUSE_ROW_GATE)) { owner -> museHelpers += owner.methods.mapNotNull(::museRowHelper) }
+        val museHelper = museHelpers.singleOrNull() ?: throw PatchException(
+            "$CHAT_LIST_PATCH: expected one class with \"$MUSE_ROW_GATE\", found ${museHelpers.size}",
+        )
+        val museRows = mutableListOf<Method>()
+        classDefForEachReferencing(types = listOf(museHelper)) { owner -> museRows += owner.methods.filter { insertsMuseRow(it, museHelper) } }
+        val museRow = museRows.singleOrNull() ?: throw PatchException(
+            "$CHAT_LIST_PATCH: expected one method putting the Muse row among the chats, found ${museRows.size}",
+        )
         // Everything that edits needs room first, so a build without it is refused before any edit.
         val tray = mutableClassDefBy(store.method.definingClass).methods.single {
             it.name == store.method.name && it.parameterTypes.map(Any::toString) == store.method.parameterTypes.map(Any::toString)
@@ -125,10 +145,16 @@ val cleanUpChatListPatch = patch(
         val picker = mutableClassDefBy(gate.method.definingClass).methods.single {
             it.name == gate.method.name && it.parameterTypes.map(Any::toString) == gate.method.parameterTypes.map(Any::toString)
         }
+        val mount = mutableClassDefBy(museButton.definingClass).findMutableMethodOf(museButton)
+        val insert = mutableClassDefBy(museRow.definingClass).findMutableMethodOf(museRow)
+        mount.requireLocals(CHAT_LIST_PATCH, 1)
+        insert.requireLocals(CHAT_LIST_PATCH, 1)
         tray.emptyTilesWhileHidden(store.store, store.list)
         render.leaveNotesRowEmptyWhileHidden(section.exit, inbox)
         row.dropMetaAiButtonWhileHidden(button)
         picker.lowerMetaAiFlagWhileHidden(gate)
+        mount.leaveMuseButtonOutWhileHidden()
+        insert.leaveMuseRowOutWhileHidden()
         // 577's diode question has no local at all (it works in its parameter registers), so a
         // question without one is replaced by a copy with its parameters moved down, freeing v0.
         asks.forEach { ask ->
@@ -233,6 +259,47 @@ internal fun MutableMethod.lowerMetaAiFlagWhileHidden(gate: PickerButtonGate) {
             invoke-static/range { v$flag .. v$flag }, $PICKER_META_AI_HOOK
             move-result v$flag
         """,
+    )
+}
+
+/**
+ * First thing in the method that mounts Muse's floating button: ask the extension, and return while
+ * the switch is on, so the button is never built. Otherwise Facebook's method runs from its first
+ * instruction.
+ */
+internal fun MutableMethod.leaveMuseButtonOutWhileHidden() {
+    requireLocals(CHAT_LIST_PATCH, 1)
+    addInstructions(
+        0,
+        """
+            invoke-static { }, $MUSE_BUTTON_HOOK
+            move-result v0
+            if-eqz v0, :facebook
+            return-void
+        """,
+        ExternalLabel("facebook", getInstruction(0)),
+    )
+}
+
+/**
+ * First thing in the method that puts the Muse row among the chats: hand the extension the row, and
+ * while the switch is on, go on with no row and the flag that has Facebook take the server's Muse
+ * chats out as well, as it does when it shows the row. The parameters can sit past v15, so they are
+ * read and written through v0.
+ */
+internal fun MutableMethod.leaveMuseRowOutWhileHidden() {
+    requireLocals(CHAT_LIST_PATCH, 1)
+    addInstructions(
+        0,
+        """
+            invoke-static/range { p0 .. p0 }, $MUSE_ROW_HOOK
+            move-result v0
+            if-eqz v0, :facebook
+            move/from16 p2, v0
+            const/4 v0, 0x0
+            move-object/from16 p0, v0
+        """,
+        ExternalLabel("facebook", getInstruction(0)),
     )
 }
 

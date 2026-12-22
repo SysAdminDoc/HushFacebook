@@ -1365,7 +1365,10 @@ public class PausedHooksTest {
                 ChatListForTests::hidesAPromotion,
                 // The search row at the top of Chats loses its Meta AI button, and so does the search screen.
                 () -> ChatList.metaAiButton(new Object()) == null,
-                () -> !ChatList.showsSearchMetaAiButton(true)));
+                () -> !ChatList.showsSearchMetaAiButton(true),
+                // So do Muse's floating button and its row among the chats.
+                ChatList::hidesMuseButton,
+                () -> ChatList.hidesMuseRow(new Object())));
         // With Messenger installed, a tap on the top bar's Messenger icon opens Messenger instead of
         // Chats, and an incoming call's push, its ring and a new message, handed to the notifiers or
         // posted as a push, are left to Messenger.

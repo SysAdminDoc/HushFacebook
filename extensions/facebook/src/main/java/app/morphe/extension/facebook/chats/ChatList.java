@@ -22,7 +22,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 /**
  * What the Clean up Facebook's chat list patch asks while Facebook's own Chats builds its list.
  *
- * <p>Five hooks for three switches. {@link #notesTiles} sits where the state behind the row of notes and
+ * <p>Seven hooks for three switches. {@link #notesTiles} sits where the state behind the row of notes and
  * active friends above the chats stores its tiles, and hands back no tiles while Hide the notes and active now row
  * is on. {@link #hidesNotesRow} sits first in the section that draws that row, and answers yes with the same
  * switch, which the patch turns into the section's own empty result, so your own note tile goes too.
@@ -32,7 +32,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * top of Chats, and answers yes while Hide chat list promotions is on, which the patch turns into
  * a no for Facebook. {@link #metaAiButton} takes the Meta AI button the search row just built and
  * hands back none while Hide the Meta AI button in Chats is on, and {@link #showsSearchMetaAiButton}
- * does the same for the search screen's button by answering its row's flag. All of them fail open: with the
+ * does the same for the search screen's button by answering its row's flag. {@link #hidesMuseButton} and
+ * {@link #hidesMuseRow} go with that switch too: Muse is Meta's agent, and Chats gives it a floating
+ * button or a row of its own among the chats (#715). All of them fail open: with the
  * switch off, a pause, settings that aren't ready or any failure in here, Facebook gets exactly
  * what it would have built.
  */
@@ -42,6 +44,8 @@ public final class ChatList {
     static final String NOTES_ROW_ROUTE = "Chat notes row";
     static final String PROMOTIONS_ROUTE = "Chat list promotions";
     static final String META_AI_ROUTE = "Chats Meta AI button";
+    static final String MUSE_BUTTON_ROUTE = "Chats Muse button";
+    static final String MUSE_ROW_ROUTE = "Chats Muse row";
 
     /** What a hidden piece is counted under. */
     static final String NOTES_HIDDEN = "Hide the notes and active now row";
@@ -206,6 +210,45 @@ public final class ChatList {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.CHAT_LIST, "search screen Meta AI button", failure);
             return shows;
+        }
+    }
+
+    /**
+     * Injection point, first thing in the method that mounts Muse's floating button over the chats.
+     * Facebook runs it for every account and lets the button show itself where the account has Muse,
+     * so the count is of buttons Chats was about to mount, not of ones anybody would have seen. True
+     * leaves the method, so there is no button. Never throws.
+     */
+    public static boolean hidesMuseButton() {
+        try {
+            HookStatus.invoked(FamilyNames.CHAT_LIST);
+            FeedFilterCounters.sawList(MUSE_BUTTON_ROUTE, 1);
+            if (!Utils.settingsReady() || !Settings.HIDE_CHAT_META_AI_BUTTON.get()) return false;
+            FeedFilterCounters.removed(MUSE_BUTTON_ROUTE, 1, META_AI_HIDDEN);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CHAT_LIST, "Muse button", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Injection point, first thing in the method that puts Muse's row among the chats. True has
+     * Facebook go on as if there were no row and no Muse chat from the server. Never throws.
+     *
+     * @param row the row Facebook made, or null when the account has none, which stays Facebook's.
+     */
+    public static boolean hidesMuseRow(@Nullable Object row) {
+        try {
+            HookStatus.invoked(FamilyNames.CHAT_LIST);
+            if (row == null) return false;
+            FeedFilterCounters.sawList(MUSE_ROW_ROUTE, 1);
+            if (!Utils.settingsReady() || !Settings.HIDE_CHAT_META_AI_BUTTON.get()) return false;
+            FeedFilterCounters.removed(MUSE_ROW_ROUTE, 1, META_AI_HIDDEN);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CHAT_LIST, "Muse row", failure);
+            return false;
         }
     }
 }

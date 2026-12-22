@@ -442,8 +442,8 @@ Hide chat list promotions	隱藏聊天清單推廣
 Hides the banners at the top of Chats, like the one asking you to turn on notifications.	隱藏聊天頁面頂端的橫幅，例如要求開啟通知的提示。
 # context: switch title under Chats; Meta AI is Meta's assistant and keeps its name; the button sits beside the search box at the top of Chats and on Chats' search screen
 Hide the Meta AI button in Chats	隱藏聊天中的 Meta AI 按鈕
-# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list
-Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The search box stays, and so do your chats with Meta AI.	移除聊天清單頂端與搜尋畫面中，搜尋框旁的 Meta AI 按鈕。搜尋框與你和 Meta AI 的聊天仍會保留。
+# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list; Muse is Meta's agent, a brand name kept as is, with a round button and a chat of its own
+Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The Muse button and chat go too. The search box stays, and so do your chats with Meta AI.	移除聊天清單頂端與搜尋畫面中，搜尋框旁的 Meta AI 按鈕。Muse 按鈕與聊天也會移除。搜尋框與你和 Meta AI 的聊天仍會保留。
 # context: switch title under Chats; on, Facebook's Messenger icon opens the Messenger app
 Open the Messenger app	開啟 Messenger 應用程式
 # context: summary of that switch; Messenger is the app's name, Chats is Facebook's own chat screen as named above

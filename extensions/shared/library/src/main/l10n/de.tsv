@@ -438,8 +438,8 @@ Hide chat list promotions	Hinweisbanner in der Chatliste ausblenden
 Hides the banners at the top of Chats, like the one asking you to turn on notifications.	Blendet die Banner oben in den Chats aus, etwa das, das dich bittet, Benachrichtigungen einzuschalten.
 # context: switch title under Chats; Meta AI is Meta's assistant and keeps its name; the button sits beside the search box at the top of Chats and on Chats' search screen
 Hide the Meta AI button in Chats	Meta-AI-Schaltfläche in den Chats ausblenden
-# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list
-Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The search box stays, and so do your chats with Meta AI.	Entfernt die Meta-AI-Schaltfläche neben dem Suchfeld in den Chats, oben in der Liste und auf dem Suchbildschirm. Das Suchfeld bleibt, und deine Chats mit Meta AI auch.
+# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list; Muse is Meta's agent, a brand name kept as is, with a round button and a chat of its own
+Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The Muse button and chat go too. The search box stays, and so do your chats with Meta AI.	Entfernt die Meta-AI-Schaltfläche neben dem Suchfeld in den Chats, oben in der Liste und auf dem Suchbildschirm. Die Muse-Schaltfläche und der Muse-Chat verschwinden auch. Das Suchfeld bleibt, und deine Chats mit Meta AI auch.
 # context: switch title under Chats; on, Facebook's Messenger icon opens the Messenger app
 Open the Messenger app	Messenger-App öffnen
 # context: summary of that switch; Messenger is the app's name, Chats is Facebook's own chat screen as named above

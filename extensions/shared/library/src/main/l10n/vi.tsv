@@ -438,8 +438,8 @@ Hide chat list promotions	Ẩn quảng bá trong danh sách chat
 Hides the banners at the top of Chats, like the one asking you to turn on notifications.	Ẩn biểu ngữ ở đầu Đoạn chat, như biểu ngữ nhắc bạn bật thông báo.
 # context: switch title under Chats; Meta AI is Meta's assistant and keeps its name; the button sits beside the search box at the top of Chats and on Chats' search screen
 Hide the Meta AI button in Chats	Ẩn nút Meta AI trong Đoạn chat
-# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list
-Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The search box stays, and so do your chats with Meta AI.	Gỡ nút Meta AI cạnh ô tìm kiếm trong Đoạn chat, ở đầu danh sách và trên màn hình tìm kiếm. Ô tìm kiếm vẫn giữ nguyên, các đoạn chat với Meta AI cũng vậy.
+# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list; Muse is Meta's agent, a brand name kept as is, with a round button and a chat of its own
+Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The Muse button and chat go too. The search box stays, and so do your chats with Meta AI.	Gỡ nút Meta AI cạnh ô tìm kiếm trong Đoạn chat, ở đầu danh sách và trên màn hình tìm kiếm. Nút và đoạn chat Muse cũng biến mất. Ô tìm kiếm vẫn giữ nguyên, các đoạn chat với Meta AI cũng vậy.
 # context: switch title under Chats; on, Facebook's Messenger icon opens the Messenger app
 Open the Messenger app	Mở ứng dụng Messenger
 # context: summary of that switch; Messenger is the app's name, Chats is Facebook's own chat screen as named above

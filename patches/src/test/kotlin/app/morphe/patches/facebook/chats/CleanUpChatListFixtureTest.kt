@@ -224,7 +224,7 @@ class CleanUpChatListFixtureTest {
                 // The patch on those classes.
                 val context = PatchContexts.of(
                     (listOf(state) + sectionOwners + plugins + openers + rows + pickerOpeners + pickerRow +
-                        listOfNotNull(site.helper?.let { helpers.getValue(it.definingClass) })).distinctBy { it.type } +
+                        listOfNotNull(site.helper?.let { helpers.getValue(it.definingClass) }) + MuseEntries(bundle).classes).distinctBy { it.type } +
                         ExtensionDex.classDef(SETTINGS_STATUS),
                 )
                 val before = store.method.body()

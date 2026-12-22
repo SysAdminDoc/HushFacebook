@@ -438,8 +438,8 @@ Hide chat list promotions	Скриване на рекламите в списъ
 Hides the banners at the top of Chats, like the one asking you to turn on notifications.	Скрива банерите най-горе в „Чатове“, като този, който те подканва да включиш известията.
 # context: switch title under Chats; Meta AI is Meta's assistant and keeps its name; the button sits beside the search box at the top of Chats and on Chats' search screen
 Hide the Meta AI button in Chats	Скриване на бутона Meta AI в „Чатове“
-# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list
-Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The search box stays, and so do your chats with Meta AI.	Премахва бутона Meta AI до полето за търсене в „Чатове“, най-горе в списъка и на екрана за търсене. Полето за търсене остава, както и чатовете ти с Meta AI.
+# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list; Muse is Meta's agent, a brand name kept as is, with a round button and a chat of its own
+Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The Muse button and chat go too. The search box stays, and so do your chats with Meta AI.	Премахва бутона Meta AI до полето за търсене в „Чатове“, най-горе в списъка и на екрана за търсене. Бутонът и чатът на Muse също изчезват. Полето за търсене остава, както и чатовете ти с Meta AI.
 # context: switch title under Chats; on, Facebook's Messenger icon opens the Messenger app
 Open the Messenger app	Отваряне на приложението Messenger
 # context: summary of that switch; Messenger is the app's name, Chats is Facebook's own chat screen as named above
