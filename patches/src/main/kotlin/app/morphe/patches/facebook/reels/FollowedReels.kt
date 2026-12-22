@@ -151,11 +151,16 @@ internal fun keepFollowedReels() {
 }
 
 internal const val INJECTED_VIDEO = "$FOLLOWED_REELS->injectedVideo($COLLECTION)V"
+private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 
 /**
  * #715. The controller installs the launch items through a private helper it also calls on a
  * refresh. The helper passes them to the collection before ordinary paging begins. Mark the
  * collection argument at this call only, before the shared page filters see it.
+ *
+ * 591's update (arm64 `LX/062c;->MOX`) hands itself to a Function1 whose shared lambda calls the
+ * helper, by then a static one taking the controller too (`LX/062c;->A07`). There the helper is the
+ * controller's one static of that shape putting a collection into the page list.
  */
 internal fun markInjectedVideo(pages: ReelPages): MutableMethod {
     val controller = mutableClassDefBy(pages.addPage.definingClass)
@@ -164,20 +169,34 @@ internal fun markInjectedVideo(pages: ReelPages): MutableMethod {
             it.parameterTypes.size == 2 && it.parameterTypes.last().toString() == LIST
     }.singleOrPatchException("$PATCH: the controller's injected video update")
     val params = listOf(update.parameterTypes.first().toString())
-    val target = update.readOnly().implementation!!.instructions.mapNotNull {
+    val calls = update.readOnly().implementation!!.instructions.mapNotNull {
         (it as? ReferenceInstruction)?.reference as? MethodReference
-    }.filter {
+    }
+    val targets = calls.filter {
         it.definingClass == controller.type && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == params
-    }.singleOrPatchException("$PATCH: the injected video helper")
-    val helper = controller.methods.filter {
-        it.name == target.name && it.returnType == target.returnType && it.parameterTypes.map(CharSequence::toString) == params
-    }.singleOrPatchException("$PATCH: the injected video helper body")
+    }
+    fun inserts(method: Method): List<Int> {
+        val code = method.readOnly().implementation?.instructions?.toList() ?: return emptyList()
+        return code.indices.filter { i ->
+            val call = (code[i] as? ReferenceInstruction)?.reference as? MethodReference ?: return@filter false
+            code[i].opcode == Opcode.INVOKE_VIRTUAL && call.definingClass == pages.insertPage.definingClass &&
+                call.returnType == "Z" && call.parameterTypes.map(CharSequence::toString) == listOf(COLLECTION)
+        }
+    }
+    val lambda = targets.isEmpty() && calls.any { it.definingClass == FUNCTION1 && it.name == "invoke" }
+    val helper = if (lambda) {
+        controller.methods.filter {
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf(controller.type) + params && inserts(it).isNotEmpty()
+        }.singleOrPatchException("$PATCH: the injected video helper the update's lambda calls")
+    } else {
+        val target = targets.singleOrPatchException("$PATCH: the injected video helper")
+        controller.methods.filter {
+            it.name == target.name && it.returnType == target.returnType && it.parameterTypes.map(CharSequence::toString) == params
+        }.singleOrPatchException("$PATCH: the injected video helper body")
+    }
     val code = helper.implementation!!.instructions.toList()
-    val at = code.indices.filter { i ->
-        val call = (code[i] as? ReferenceInstruction)?.reference as? MethodReference ?: return@filter false
-        code[i].opcode == Opcode.INVOKE_VIRTUAL && call.definingClass == pages.insertPage.definingClass &&
-            call.returnType == "Z" && call.parameterTypes.map(CharSequence::toString) == listOf(COLLECTION)
-    }.singleOrPatchException("$PATCH: the injected videos' collection insert")
+    val at = inserts(helper).singleOrPatchException("$PATCH: the injected videos' collection insert")
     val page = code[at].namedRegisters()[1]
     helper.addInstruction(at, "invoke-static { v$page }, $INJECTED_VIDEO")
     return helper
