@@ -7863,7 +7863,7 @@ Assert-True ($gradleFile -match 'commandLine\("git", "--no-optional-locks", "sta
 
 # The patch tests run in two partitions. fixtureTest takes the classes whose source calls Fixtures
 # or FixtureDex and declares the fixture folder's files and SHA-256 digests as inputs; test runs the
-# rest without HUSHFACEBOOK_FIXTURE_DIR, after fixtureTest when it's asked for by name, and
+# rest without HUSHFACEBOOK_FIXTURE_DIR, with fixtureTest as its finalizer, and
 # verifyPatchTestSelection holds both result sets to every *Test.kt. The pick holds only while
 # Fixtures.kt is the one patch test source that reads the environment, so that's checked too.
 foreach ($wired in @(
@@ -7871,8 +7871,8 @@ foreach ($wired in @(
         @{ Pattern = 'Regex\("""\\b\(Fixtures\|FixtureDex\)\\\.\[A-Za-z\]"""\)'; What = 'picks fixture tests by another rule' },
         @{ Pattern = '(?s)register<Test>\("fixtureTest"\).*?include\(fixtureTestPatterns\).*?inputs\.files\(fixtureFiles\)\.withPropertyName\("fixtures"\).*?inputs\.property\("fixtureBytes"'
             What = 'does not give fixtureTest the fixture classes, files and digests' },
-        @{ Pattern = '(?s)\n    test \{\s*dependsOn\(fixtureTest\)\s*finalizedBy\(verifyPatchTestSelection\)\s*exclude\(fixtureTestPatterns\)\s*environment\.remove\("HUSHFACEBOOK_FIXTURE_DIR"\)'
-            What = 'does not run test after fixtureTest, without the fixture classes and the fixture folder' },
+        @{ Pattern = '(?s)\n    test \{\s*(?://[^\n]*\n\s*)*finalizedBy\(fixtureTest, verifyPatchTestSelection\)\s*exclude\(fixtureTestPatterns\)\s*environment\.remove\("HUSHFACEBOOK_FIXTURE_DIR"\)'
+            What = 'does not finalize test with fixtureTest, or gives it the fixture classes or the fixture folder' },
         @{ Pattern = 'check\(skipped\.getValue\("fixtureTest"\)\.isEmpty\(\)\)'; What = 'lets fixture tests skip with the folder set' })) {
     Assert-True ($gradleFile -match $wired.Pattern) "patches/build.gradle.kts $($wired.What)."
 }

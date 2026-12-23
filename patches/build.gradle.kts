@@ -1135,7 +1135,7 @@ dependencies {
 
 // The patch tests run in two parts. fixtureTest takes the ones that read the Facebook fixtures,
 // known by their source calling Fixtures or FixtureDex, the two helpers that open the fixture
-// folder, and :patches:test runs the rest once fixtureTest is done. :patches:test runs without
+// folder, and :patches:test runs the rest, with fixtureTest after it. :patches:test runs without
 // HUSHFACEBOOK_FIXTURE_DIR and without the fixtures among its inputs, so a fixture change reruns
 // only fixtureTest, a run with -x :patches:fixtureTest is the quick pass scripts/pre-push.ps1 makes
 // first, and a fixture reader that slipped into :patches:test skips there, which
@@ -1222,7 +1222,7 @@ val fixtureTest = tasks.register<Test>("fixtureTest") {
 }
 
 // Both partitions' results, against every patch test class there is. It finalizes :patches:test,
-// which runs after fixtureTest, and a finalizer also runs when a task is UP-TO-DATE or comes from
+// as fixtureTest does, and runs after both. A finalizer also runs when a task is UP-TO-DATE or comes from
 // the cache. fixtureTest run on its own is part of a run, and nothing here checks it.
 val verifyPatchTestSelection = tasks.register("verifyPatchTestSelection") {
     group = "verification"
@@ -1320,8 +1320,9 @@ tasks.withType<Test>().matching { it.name == "test" || it.name == "fixtureTest" 
 
 tasks {
     test {
-        dependsOn(fixtureTest)
-        finalizedBy(verifyPatchTestSelection)
+        // Finalizers, so :patches:test still runs both parts. As a dependency, one failing fixture test
+        // kept this task from starting, and its classes went missing from the run without a word.
+        finalizedBy(fixtureTest, verifyPatchTestSelection)
         exclude(fixtureTestPatterns)
         environment.remove("HUSHFACEBOOK_FIXTURE_DIR")
         // A --tests selection may belong to fixtureTest alone. The finalizer checks both result
