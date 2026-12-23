@@ -108,6 +108,7 @@ public class GenAiReelFilterTest {
         FollowedReelsForTests.forgetOpenings();
         PauseForTests.resume();
         Settings.HIDE_AI_DETECTED_REELS.resetToDefault();
+        Settings.HIDE_AI_LABELLED_POSTS.resetToDefault();
         StoryFlag.cachedMembers = null;
         GenAiReelFilter.READERS.clear();
         FeedFilterCounters.clear();
@@ -193,6 +194,26 @@ public class GenAiReelFilterTest {
                 + "was_detected_as_ai_generated. Removed: was_detected_as_ai_generated 1", line(GenAiReelFilter.PAGES_ROUTE));
         assertTrue(line(GenAiReelFilter.ITEMS_ROUTE), line(GenAiReelFilter.ITEMS_ROUTE).startsWith(
                 GenAiReelFilter.ITEMS_ROUTE + ": 2 lists, 2 items, 1 removed"));
+    }
+
+    /**
+     * A reel its creator labelled shows the same AI label, so it goes once posts labelled as AI do
+     * (#769). With that switch off it stays, and one labelled false stays either way.
+     */
+    @Test
+    public void aReelItsCreatorLabelledGoesWithTheLabelSwitch() {
+        Settings.HIDE_AI_DETECTED_REELS.save(true);
+        ReelItem labelled = reel(attribution(false).holding(GenAiLabel.SELF_DISCLOSED_FLAG, true));
+        ReelItem unlabelled = reel(attribution(false).holding(GenAiLabel.SELF_DISCLOSED_FLAG, false));
+        Collection<?> page = page(labelled, unlabelled);
+        assertSame(page, filter(page));
+
+        Settings.HIDE_AI_LABELLED_POSTS.save(true);
+        assertEquals(Collections.singletonList(unlabelled), new ArrayList<>(filter(page)));
+        assertTrue(line(GenAiReelFilter.ITEMS_ROUTE), line(GenAiReelFilter.ITEMS_ROUTE).contains("Removed: creator label 1"));
+
+        Settings.HIDE_AI_DETECTED_REELS.save(false);
+        assertSame("the label switch alone reached Reels", page, filter(page));
     }
 
     /** A one-item insert of a flagged reel comes back empty, which is what makes the patch skip the insert (#47). */

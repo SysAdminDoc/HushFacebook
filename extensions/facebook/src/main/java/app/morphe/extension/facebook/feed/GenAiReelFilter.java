@@ -56,7 +56,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>Only a definite true hides anything. A reel with no such attribution, one whose flag is unset
  * or false, an item holding neither a reel model nor a story nor a tree, and anything this can't
  * read all stay, each counted under its own reason so a report says why. A reel only its creator
- * labelled as AI has the attribution with the flag false, and stays too.
+ * labelled as AI has the attribution with the detected flag false and the creator's own flag true. It
+ * shows the same AI label, and goes while "Also hide posts labeled as AI" is on, as posts do (#769).
  */
 public final class GenAiReelFilter {
     /** The GraphQL type of the attribution the Reels viewer's AI label is built from. */
@@ -65,6 +66,10 @@ public final class GenAiReelFilter {
     /** The flag's GraphQL name, the same one the feed's model carries. A tree keys a field by its hash. */
     static final String DETECTED_FLAG = GenAiLabel.DETECTED_FLAG;
     static final int DETECTED_FLAG_KEY = DETECTED_FLAG.hashCode();
+
+    /** The creator's own flag on the same attribution, and the tree field and key it sits under on a story or model. */
+    static final int SELF_DISCLOSED_FLAG_KEY = GenAiLabel.SELF_DISCLOSED_FLAG.hashCode();
+    static final int SELF_DISCLOSURE_INFO_KEY = GenAiLabel.SELF_DISCLOSURE_INFO_FIELD.hashCode();
 
     /** The kept tree class every Facebook model extends, and the readers the flag is read through. */
     static final String TREE_CLASS = StoryFlag.TREE_CLASS;
@@ -99,8 +104,9 @@ public final class GenAiReelFilter {
      */
     static final String ANNOUNCED_ROUTE = "GenAI reel announcements";
 
-    /** What reading one item found. Only the two flagged kinds hide. */
+    /** What reading one item found. Only the flagged kinds and the creator's labels hide. */
     static final String FLAGGED = "flag true";
+    static final String LABELLED = GenAiLabel.CREATOR_LABEL;
     static final String NOT_FLAGGED = "flag false";
     static final String UNSET = "flag unset";
     static final String NO_ATTRIBUTION = "no AI attribution";
@@ -116,9 +122,11 @@ public final class GenAiReelFilter {
     /** A story-backed item's kinds are the feed rule's reasons behind this. */
     static final String STORY = "story ";
     static final String STORY_FLAGGED = STORY + "flag true";
+    static final String STORY_LABELLED = STORY + LABELLED;
     /** What the tree reader found on an item holding no model or story of its own. */
     static final String TREE = "tree ";
     static final String TREE_FLAGGED = TREE + "flag true";
+    static final String TREE_LABELLED = TREE + LABELLED;
     static final String TREE_NOT_FLAGGED = TREE + "flag false";
     static final String TREE_UNSET = TREE + "flag unset";
     static final String TREE_NO_INFO = TREE + "no AI info";
@@ -274,9 +282,15 @@ public final class GenAiReelFilter {
         return true;
     }
 
-    /** Whether a read's kind is one of the three that hide. */
+    /** Whether a read's kind is one of those that hide. The label kinds are only read with their switch on. */
     private static boolean flagged(String why) {
-        return FLAGGED.equals(why) || STORY_FLAGGED.equals(why) || TREE_FLAGGED.equals(why);
+        return FLAGGED.equals(why) || STORY_FLAGGED.equals(why) || TREE_FLAGGED.equals(why)
+                || LABELLED.equals(why) || STORY_LABELLED.equals(why) || TREE_LABELLED.equals(why);
+    }
+
+    /** Whether reels only their creator labelled go too, which is the feed's switch for posts (#769). */
+    private static boolean labelsToo() {
+        return Settings.HIDE_AI_LABELLED_POSTS.get();
     }
 
     /** What the rule makes of one item, as a kind for the report. Never throws. */
@@ -289,20 +303,24 @@ public final class GenAiReelFilter {
             Object model = readers.model == null ? null : held(item, readers.model);
             if (model != null) {
                 String kind = attributionKind(model, readers, finder);
-                if (FLAGGED.equals(kind) || !readers.tree.isInstance(model)) return kind;
+                if (flagged(kind) || !readers.tree.isInstance(model)) return kind;
                 String detected = treeKind(Collections.singletonList(model), readers);
-                return TREE_FLAGGED.equals(detected) ? detected : kind;
+                return flagged(detected) ? detected : kind;
             }
             Object story = readers.story == null ? null : held(item, readers.story);
             if (story != null) {
                 StoryFlag flag = GenAiLabel.FLAG;
-                return STORY + flag.reason(flag.read(story, storyAccessor));
+                StoryFlag.Outcome outcome = flag.read(story, storyAccessor);
+                if (!outcome.hides && labelsToo()
+                        && GenAiLabel.SELF_LABEL.read(story, GenAiLabel.SELF_LABEL_PATCHED).hides) return STORY_LABELLED;
+                return STORY + flag.reason(outcome);
             }
             List<Object> trees = trees(item, readers);
             if (!trees.isEmpty()) {
                 for (Object tree : trees) {
-                    if (readers.model != null && readers.model.isInstance(tree)
-                            && FLAGGED.equals(attributionKind(tree, readers, finder))) return FLAGGED;
+                    if (readers.model == null || !readers.model.isInstance(tree)) continue;
+                    String kind = attributionKind(tree, readers, finder);
+                    if (flagged(kind)) return kind;
                 }
                 return treeKind(trees, readers);
             }
@@ -335,6 +353,8 @@ public final class GenAiReelFilter {
             String type = FeedFilter.typeName(attribution);
             if (type == null) return TYPE_UNREADABLE;
             if (!ATTRIBUTION_TYPE.equals(type)) return OTHER_TYPE;
+            if (labelsToo() && isTrue(attribution, SELF_DISCLOSED_FLAG_KEY, readers)
+                    && !isTrue(attribution, DETECTED_FLAG_KEY, readers)) return LABELLED;
             if (readers.hasField != null && !Boolean.TRUE.equals(readers.hasField.invoke(attribution, DETECTED_FLAG_KEY))) {
                 return UNSET;
             }
@@ -350,6 +370,19 @@ public final class GenAiReelFilter {
         }
     }
 
+    /** Whether the tree carries the flag of [key], set and true. */
+    private static boolean isTrue(Object tree, int key, Readers readers) throws ReflectiveOperationException {
+        if (readers.hasField != null && !Boolean.TRUE.equals(readers.hasField.invoke(tree, key))) return false;
+        return Boolean.TRUE.equals(readers.booleanValue.invoke(tree, key));
+    }
+
+    /** Whether the tree's creator disclosure says the creator labelled it as AI. */
+    private static boolean labelled(Object tree, Readers readers) throws ReflectiveOperationException {
+        Object info = readers.treeValue.invoke(tree, SELF_DISCLOSURE_INFO_KEY);
+        return info != null && readers.tree.isInstance(info) && isLive(info, readers)
+                && isTrue(info, SELF_DISCLOSED_FLAG_KEY, readers);
+    }
+
     /**
      * What the trees of an item say, read by key: its detected info's flag on the first tree that
      * answers true, otherwise the most telling of what the others answered. A tree whose native side
@@ -357,6 +390,8 @@ public final class GenAiReelFilter {
      */
     private static String treeKind(List<Object> trees, Readers readers) {
         if (readers.treeValue == null) return TREE_NO_READER;
+        boolean labels = labelsToo();
+        boolean labelled = false;
         boolean live = false;
         boolean unset = false;
         boolean notFlagged = false;
@@ -365,6 +400,7 @@ public final class GenAiReelFilter {
             try {
                 if (!isLive(tree, readers)) continue;
                 live = true;
+                if (labels && !labelled) labelled = labelled(tree, readers);
                 Object info = readers.treeValue.invoke(tree, DETECTED_INFO_KEY);
                 if (info == null || !readers.tree.isInstance(info) || !isLive(info, readers)) continue;
                 if (readers.hasField != null && !Boolean.TRUE.equals(readers.hasField.invoke(info, DETECTED_FLAG_KEY))) {
@@ -387,6 +423,7 @@ public final class GenAiReelFilter {
                 failed = true;
             }
         }
+        if (labelled) return TREE_LABELLED;
         if (notFlagged) return TREE_NOT_FLAGGED;
         if (unset) return TREE_UNSET;
         if (failed) return TREE_READ_FAILED;

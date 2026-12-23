@@ -301,8 +301,9 @@ public class Settings extends BaseSettings {
 
     /**
      * Reels and Watch videos Facebook's own detection marked as made with AI, read off the
-     * attribution the Reels viewer draws its AI label from. Off until it has been checked on a
-     * signed-in Reels feed, like the feed switch above.
+     * attribution the Reels viewer draws its AI label from. Ones only their creator labelled go too
+     * while {@link #HIDE_AI_LABELLED_POSTS} is on. Off until it has been checked on a signed-in
+     * Reels feed, like the feed switch above.
      */
     public static final BooleanSetting HIDE_AI_DETECTED_REELS =
             new BooleanSetting("hushfacebook_hide_ai_detected_reels", FALSE);

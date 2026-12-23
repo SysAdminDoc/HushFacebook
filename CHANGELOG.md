@@ -2,6 +2,10 @@
 
 Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are in the [changelog archive](docs/changelog-archive.md).
 
+## Unreleased
+
+* With `Also hide posts labeled as AI` on, reels their creator labeled as AI go too, not just the ones Facebook's own detection marks. `Hide AI-detected reels and videos` still has to be on. (#769)
+
 ## 0.29.0 (2026-12-22)
 
 * Hushfacebook v0.29.0 has 139 patches for Facebook 591.1.0.61.56, and 589.0.0.103.55 still works too. It needs Morphe Manager 2.12.0 or newer, so update Manager first, then patch with the same signing key and your settings carry over. Facebook Lite is in for the first time, with its feed ads gone. You can delete your own posts in bulk, lay out Facebook's Menu your way, add the Search tab to the tab bar, and keep the older Home and Menu tabs if Facebook moved you to Reels first. Most settings that change how Facebook looks now show a small Off and On picture behind their `?`. Reels got a long list of fixes, and photos save at the full size Facebook has.

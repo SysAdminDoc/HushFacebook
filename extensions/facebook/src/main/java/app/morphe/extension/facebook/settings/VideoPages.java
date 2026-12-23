@@ -160,7 +160,7 @@ final class VideoPages {
         if (build.contains(PatchFamily.AI_DETECTED_POSTS)) {
             reels.addPreference(toggle(context, Settings.HIDE_AI_DETECTED_REELS,
                     L10n.t("Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled "
-                            + "stay. Off by default, since it hasn't been tried on a real account yet.")));
+                            + "stay, unless Also hide posts labeled as AI is on under News feed. Off by default, since it hasn't been tried on a real account yet.")));
         }
         subheading(reels, L10n.t("On reels and videos"));
         if (build.contains(PatchFamily.REEL_DECLUTTER)) {

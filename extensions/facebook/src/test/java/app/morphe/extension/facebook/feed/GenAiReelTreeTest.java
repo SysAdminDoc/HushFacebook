@@ -136,6 +136,7 @@ public class GenAiReelTreeTest {
     public void restore() {
         PauseForTests.resume();
         Settings.HIDE_AI_DETECTED_REELS.resetToDefault();
+        Settings.HIDE_AI_LABELLED_POSTS.resetToDefault();
         StoryFlag.cachedMembers = null;
         GenAiReelFilter.READERS.clear();
         FeedFilterCounters.clear();
@@ -183,6 +184,20 @@ public class GenAiReelTreeTest {
             if (row.startsWith(FamilyNames.AI_DETECTED_REELS + ": ")) return row;
         }
         return null;
+    }
+
+    /** The Reels tab's own item, labelled only by its creator, goes with the switch for labelled posts (#769). */
+    @Test
+    public void aTabReelItsCreatorLabelledGoesWithTheLabelSwitch() {
+        Settings.HIDE_AI_DETECTED_REELS.save(true);
+        PandoReel model = reel(info(false));
+        model.with(GenAiLabel.SELF_DISCLOSURE_INFO_FIELD, new TreeJNI().holding(GenAiLabel.SELF_DISCLOSED_FLAG, true));
+        TabItem labelled = item(model, null);
+        keeps("a creator's label with its switch off", labelled);
+
+        Settings.HIDE_AI_LABELLED_POSTS.save(true);
+        assertTrue(filter(labelled).isEmpty());
+        keeps("a reel with no label", item(reel(info(false)), null));
     }
 
     /** The field and the flag are keyed the way Facebook's Reels menu and feed label read them. */
