@@ -488,7 +488,7 @@ def index(root: Path, version: str, created: str, bundle_summary: str, readme_su
 
     # No "newest release" claim: Facebook can ship a newer build before the retarget does (590 did for 0.28.0).
     first = f"Hushfacebook v{version} targets Facebook {newest} ({PACKAGE})"
-    first += f", and {spoken(older)} still work." if older else "."
+    first += f", and {spoken(older)} still work{'s' if len(older) == 1 else ''}." if older else "."
     lite = lite_target(root)
     if lite:
         # "Facebook Lite <build>" stays out of facts_in, which reads "Facebook <build>" as the target.

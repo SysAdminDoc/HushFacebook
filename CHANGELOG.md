@@ -90,6 +90,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * A photo in a post can't draw over the profile picture and name above it anymore: each post's photo or video is cut at the edge of its own space. We couldn't make the overlap happen here, so this is checked in tests, not yet on a phone. (#698)
 * `Upload Story photos in HD` under Stories saves photos you post to your Story at full JPEG quality, 100 instead of Facebook's 90, before they go up. `Upload Stories in HD` only ever changed videos. Facebook's servers still compress photos again, so it isn't known yet whether this clears up the grey, over-sharpened look. It starts off. Checked in tests, not yet on a phone. (#659)
 * `Take breaks` has two new switches, both off to start. `Daily total` covers Home, Feeds, Video and Reels for the rest of the day once you've browsed them for the time you pick (30 minutes to 4 hours). The day's count stays on the phone through restarts and starts over at midnight. `Night hours` covers them between two hours you pick, 11 PM to 6 AM unless you pick others. It's the same plain break screen, and `Allow 5 more minutes` works once on it. Checked in tests, not yet on a phone.
+* **Tooling:** The phone walk tries again when the computer can't reach the phone's connection service for a moment. One such miss used to fail the whole walk.
+* **Tooling:** The text Morphe Manager shows for a release says one older Facebook version "still works".
 
 ## 0.29.0 (2026-12-22)
 

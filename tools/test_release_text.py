@@ -268,7 +268,7 @@ class IndexTest(Repo):
         self.assertEqual(bundle["download_url"],
                          "https://github.com/SysAdminDoc/Hushfacebook/releases/download/v0.2.0/patches-0.2.0.mpp")
         self.assertEqual(bundle["description"].split("\n\n"), [
-            "Hushfacebook v0.2.0 targets Facebook 581.0.0.45.58 (com.facebook.katana), and 580.0.0.51.74 still work.",
+            "Hushfacebook v0.2.0 targets Facebook 581.0.0.45.58 (com.facebook.katana), and 580.0.0.51.74 still works.",
             "Two new switches and faster Reels.",
             "Validation: 2276 runtime tests passed locally. All 820 patch tests passed too, along with both Android "
             "lints. All 3 patches applied to Facebook 581.0.0.45.58 and 580.0.0.51.74, and the resource and "

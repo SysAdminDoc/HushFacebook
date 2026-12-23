@@ -341,6 +341,13 @@ function Invoke-Adb {
         # ever matched (the S22 walks' notifications step, 2026-10-27).
         $output = @(Use-Utf8ConsoleOutput { & $adb -s $Serial @arguments 2>&1 | ForEach-Object { [string]$_ } })
         $code = $LASTEXITCODE
+        # On a busy PC the client can time out before it reaches the adb server (S22, 2026-12-22, 37
+        # minutes into a walk). Nothing was sent then, input included, so the same call goes again.
+        for ($again = 1; $again -le 5 -and $code -ne 0 -and ($output -join ' ') -match 'cannot connect to daemon'; $again++) {
+            Start-Sleep -Seconds (2 * $again)
+            $output = @(Use-Utf8ConsoleOutput { & $adb -s $Serial @arguments 2>&1 | ForEach-Object { [string]$_ } })
+            $code = $LASTEXITCODE
+        }
     } finally {
         $ErrorActionPreference = $preference
     }
