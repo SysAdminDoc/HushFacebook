@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Hush Unpacker</string>
-    <string name="intro">Facebook\'s builds for Android 9 and 10 pack most of their code into one store that Morphe Manager can\'t read. Pick the Facebook APK or .apkm you downloaded for this phone. Hush Unpacker opens the store with Facebook\'s own library, checks every file against the build\'s list, and hands the copy to Morphe Manager to patch.</string>
+    <string name="intro">Facebook Lite and Facebook\'s builds for Android 9 and 10 pack most of their code into one store that Morphe Manager can\'t read. Pick the Facebook APK or .apkm you downloaded for this phone. Hush Unpacker opens the store with Facebook\'s own library, checks every file against the build\'s list, and hands the copy to Morphe Manager to patch.</string>
     <string name="pick">Pick a Facebook APK or bundle</string>
     <string name="save">Save the unpacked copy</string>
     <string name="send">Open in Morphe Manager</string>
@@ -10,10 +10,10 @@
     <string name="status_reading">Reading %1$s</string>
     <string name="status_unpacking">Unpacking Facebook\'s code. This takes a minute or two.</string>
     <string name="status_writing">Writing the unpacked copy</string>
-    <string name="status_ready">Unpacked %1$s. Open it in Morphe Manager, or save a copy and pick it there under Other apps.</string>
-    <string name="status_sent">Sent to Morphe Manager. If it says that needs Expert mode, save a copy here instead and pick it under Other apps.</string>
+    <string name="status_ready">Unpacked %1$s. Open it in Morphe Manager, or save a copy and pick it there under Other apps. If Manager warns that it fails its signature check, tap Proceed anyway. Unpacking takes Facebook\'s signature off, so that warning is expected.</string>
+    <string name="status_sent">Sent to Morphe Manager. If it says that needs Expert mode, save a copy here instead and pick it under Other apps. If Manager warns that it fails its signature check, tap Proceed anyway. Unpacking takes Facebook\'s signature off, so that warning is expected.</string>
     <string name="status_saving">Saving %1$s</string>
-    <string name="status_saved">Saved %1$s. In Morphe Manager, tap Other apps, pick it and patch it.</string>
+    <string name="status_saved">Saved %1$s. In Morphe Manager, tap Other apps, pick it and patch it. If Manager warns that it fails its signature check, tap Proceed anyway. Unpacking takes Facebook\'s signature off, so that warning is expected.</string>
     <string name="status_not_saved">Not saved yet. Tap the button to choose a place for it.</string>
     <string name="status_failed">That didn\'t work. %1$s</string>
     <string name="failed_title">Couldn\'t unpack it</string>

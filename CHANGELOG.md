@@ -5,6 +5,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ## Unreleased
 
 * With `Also hide posts labeled as AI` on, reels their creator labeled as AI go too, not just the ones Facebook's own detection marks. `Hide AI-detected reels and videos` still has to be on. (#769)
+* Hush Unpacker says what to do when Morphe Manager warns that the unpacked APK fails its signature check. That warning is expected there, and Proceed anyway is the right button.
 
 ## 0.29.0 (2026-12-22)
 

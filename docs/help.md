@@ -6,6 +6,10 @@ Questions about setting up, or about whether a Facebook build works, go in [Disc
 
 Manager shows this before it patches, usually with "This is a different build of the same version". Facebook 591.1.0.61.56 comes in several builds, each compiled separately, and Hushfacebook declares only the two its patches are checked against, 708120120 for 64-bit phones and 708120119 for 32-bit ones. For 589.0.0.103.55, still supported, they're 707827137 and 707827136. Download one of those as [Install](../README.md#install) describes and the warning goes away. **Proceed anyway** patches the build you have, but other builds haven't been tried, and if a patch can't find what it changes, patching stops and names it. The same check is why Manager won't offer the Facebook you installed from Google Play unless it's that exact build.
 
+## Fails its signature check
+
+Manager 2.12.0 says this about an APK that Hush Unpacker saved, with "No valid signature" under **Certificate of the APK**. Unpacking changes the file, so Facebook's own signature comes off, and Manager signs the patched app with your key anyway. Tap **Proceed anyway** for that one. For an APK or bundle straight from APKMirror the same message means the download is broken, so download it again.
+
 ## Patching stops on one patch
 
 A patch couldn't find the code it changes. The log's `Source:` lines name each patch bundle and its version, and the error below them names the patch that stopped. When that patch belongs to another Facebook source, such as De-ReVanced, the two sources are usually patching the same thing. Turn on **Settings → Advanced → Expert mode**, open the supported bundle again, tap **Disable all** on every other Facebook source tab and pick what you want on the **Hushfacebook** tab. If your Facebook was patched with **Disable Play Store updates** before, keep it picked on one tab. Don't uninstall Facebook or replace your signing key to get past an error like this.
