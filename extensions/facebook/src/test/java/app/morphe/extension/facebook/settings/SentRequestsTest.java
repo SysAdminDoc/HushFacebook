@@ -11,15 +11,20 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.os.Looper;
 import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.recyclerview.widget.RecyclerView;
+
 import com.facebook.katana.immersiveactivity.ImmersiveActivity;
+import com.facebook.litho.ComponentHost;
 
 import org.junit.After;
 import org.junit.Before;
@@ -326,6 +331,55 @@ public class SentRequestsTest {
         screen("Sent requests");
         row("Search", "Cancel");
         assertNull(show());
+    }
+
+    /** A Litho host: it draws its text itself and lists it, with no TextView inside. */
+    public static final class DrawnHost extends ComponentHost {
+        List<Object> texts = new ArrayList<>();
+
+        public DrawnHost(Context context) {
+            super(context);
+        }
+
+        public List<Object> getTextContent() {
+            return texts;
+        }
+    }
+
+    private DrawnHost host(FrameLayout parent, int left, int top, int width, int height, Object... texts) {
+        DrawnHost host = new DrawnHost(activity);
+        host.texts.addAll(Arrays.asList(texts));
+        FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(width, height);
+        place.leftMargin = left;
+        place.topMargin = top;
+        parent.addView(host, place);
+        return host;
+    }
+
+    /** #772: 591's rows, drawn by Litho in a list, under a layer of Facebook's that shows nothing. */
+    @Test public void rowsFacebookDrawsItselfAreReviewedAndCanceled() {
+        screen("Sent requests");
+        activity.getIntent().removeExtra("route_name");
+        RecyclerView list = new RecyclerView(activity, true);
+        page.addView(list, new LinearLayout.LayoutParams(-1, 300));
+        int top = 0;
+        for (String name : new String[] {"Alpha", "Beta"}) {
+            DrawnHost row = host(list, 0, top, 300, 80);
+            top += 80;
+            row.setContentDescription("View " + name + "'s profile");
+            row.setOnClickListener(v -> taps.add("opened " + name));
+            host(row, 60, 5, 120, 20, name);
+            host(row, 60, 30, 120, 20, "3 mutual friends");
+            DrawnHost cancel = host(row, 200, 10, 90, 40, "Cancel");
+            cancel.setOnClickListener(v -> {
+                taps.add(name);
+                cancel.texts = Arrays.asList("Add friend");
+            });
+        }
+        activity.addContentView(new FrameLayout(activity), new FrameLayout.LayoutParams(-1, -1));
+        startAll();
+        waitMs(2 * BulkDelete.PACE_MS);
+        assertEquals(Arrays.asList("Alpha", "Beta"), taps);
     }
 
     @Test public void unknownCancelButtonsDoNotQualify() {
