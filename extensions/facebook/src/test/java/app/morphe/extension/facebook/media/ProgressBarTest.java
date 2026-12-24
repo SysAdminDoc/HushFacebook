@@ -1625,7 +1625,7 @@ public class ProgressBarTest {
     public void aReleaseWhoseUpdateDrawsNothingRunsItAgainUntilItDraws() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
-        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        SeekBar bar = barAt(182);
         scrubberViews(label, bar);
         Object scrubber = new Object();
         List<Object> runs = new ArrayList<>();
@@ -1702,7 +1702,39 @@ public class ProgressBarTest {
         ProgressBar.barReleased(scrubber, bar);
         ProgressBar.loads(label, scrubber, "b");
         idle(ProgressBar.BAR_RELEASE_MS + 10);
-        assertFalse("a new reel took the same bar", ProgressBar.checkReleasedBar(scrubber));
+        assertTrue(ProgressBar.checkReleasedBar(scrubber));
+        assertFalse("a new reel took the same bar", ProgressBar.movingAfterRelease(9000));
+    }
+
+    /** A reel only swiped to, whose player says not ready while it plays on (#575). */
+    @Test
+    public void aReelThatDrewOnlyItsStartKeepsGoingUntilItsBarMoves() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        SeekBar bar = barAt(0);
+        scrubberViews(label, bar);
+        Object scrubber = new Object();
+        int[] at = {0};
+        int[] runs = {0};
+        // Facebook's update as patched: the player is never ready, so only a moving position draws.
+        ProgressBar.updateAgainForTests = ran -> {
+            runs[0]++;
+            if (!ProgressBar.checkReleasedBar(ran) || !ProgressBar.movingAfterRelease(at[0])) return;
+            bar.setProgress(at[0] / 100);
+            ProgressBar.refreshesTime(label, bar);
+        };
+        ProgressBar.loads(label, scrubber, "a");
+        ProgressBar.refreshesTime(label, bar);
+        idle(4 * ProgressBar.UPDATE_CHECK_MS);
+        assertTrue("the watch ended on a draw at 0:00", runs[0] >= 2);
+        assertEquals("a reel that isn't playing moved", 0, bar.getProgress());
+
+        at[0] = 900;
+        idle(ProgressBar.UPDATE_CHECK_MS);
+        assertEquals("the bar didn't follow the playing reel", 9, bar.getProgress());
+        int drew = runs[0];
+        idle(10 * ProgressBar.UPDATE_CHECK_MS);
+        assertEquals("the update ran on after the bar moved", drew, runs[0]);
     }
 
     private static SeekBar barAt(int progress) {
@@ -1991,7 +2023,7 @@ public class ProgressBarTest {
     public void aReelNothingDrewSinceItsMountHasItsUpdateRunAgainUntilItDraws() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
-        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        SeekBar bar = barAt(182);
         scrubberViews(label, bar);
         Object scrubber = new Object();
         List<Object> runs = new ArrayList<>();
@@ -2222,7 +2254,7 @@ public class ProgressBarTest {
     public void aReelStillMarkedAsScrollingHasTheScrollEndedFromTheSecondCheck() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
-        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        SeekBar bar = barAt(182);
         scrubberViews(label, bar);
         Object scrubber = new Object();
         List<String> calls = new ArrayList<>();
@@ -2404,7 +2436,7 @@ public class ProgressBarTest {
     public void aRunThatDrawsEndsTheWatchAndAReelThatNeverDrawsIsLeftAfterTheLastCheck() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
-        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        SeekBar bar = barAt(182);
         scrubberViews(label, bar);
         Object scrubber = new Object();
         List<Object> runs = new ArrayList<>();
@@ -2428,7 +2460,7 @@ public class ProgressBarTest {
     @Test
     public void aReelThatDrawsOnItsOwnOrAMountWhileOffRunsNothingAgain() {
         LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
-        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        SeekBar bar = barAt(182);
         scrubberViews(label, bar);
         Object scrubber = new Object();
         List<Object> runs = new ArrayList<>();

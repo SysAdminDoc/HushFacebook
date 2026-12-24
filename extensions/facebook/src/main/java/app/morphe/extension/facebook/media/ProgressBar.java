@@ -401,6 +401,8 @@ public final class ProgressBar {
     static void forgetWatchesForTests() {
         watches.clear();
         releasedBar = null;
+        takenBars.clear();
+        checkedBar = null;
     }
 
     /** Facebook's footer lift in its place, for tests, where the stub has nothing behind it. */
@@ -455,8 +457,9 @@ public final class ProgressBar {
 
     /**
      * A scrubber Facebook's light mount just handed a reel, watched from the mount until its progress
-     * update first draws that reel ({@link #refreshesTime} is reached), the next mount, or {@link
-     * #UPDATE_CHECKS} checks.
+     * update draws that reel past its start ({@link #refreshesTime} is reached), the next mount, or
+     * {@link #UPDATE_CHECKS} checks. A draw at the start alone doesn't end it: a reel still loading
+     * draws once at 0:00, and an update that then finds the player not ready stops for good (#575).
      */
     private static final class Watch {
         final WeakReference<Object> scrubber;
@@ -469,6 +472,18 @@ public final class ProgressBar {
         boolean reloaded;
         /** Started as the bar was let go, by {@link #updateAfterRelease}, not by a reel taken (#575). */
         boolean released;
+        /** When the update last drew the reel with its bar still at the start, or 0. */
+        long drewStartAt;
+        /** The bar it drew then. */
+        @Nullable WeakReference<View> startBar;
+
+        /** Whether the update needs no help: it drew just now, or a finger is on the bar. */
+        boolean busy() {
+            if (drewStartAt == 0) return false;
+            if (SystemClock.uptimeMillis() - drewStartAt < UPDATE_CHECK_MS) return true;
+            View bar = startBar == null ? null : startBar.get();
+            return bar != null && bar.isPressed();
+        }
 
         Watch(Object scrubber, @Nullable String reel) {
             this.scrubber = new WeakReference<>(scrubber);
@@ -1518,18 +1533,21 @@ public final class ProgressBar {
                 return;
             }
             HandOver over = handOvers.get(label);
-            if (over == null || !over.hidden) {
+            if ((over == null || !over.hidden) && !watch.busy()) {
                 HookStatus.invoked(FAMILY);
                 HookStatus.bound(FAMILY, "reel bar update again");
                 watch.runs++;
-                if (watch.runs == HELD_HAND_OVER_RUN && watch.reloaded && over == null && label.isShown()) {
+                if (watch.runs == HELD_HAND_OVER_RUN && watch.reloaded && watch.drewStartAt == 0
+                        && over == null && label.isShown()) {
                     handOverHeldAgain(scrubber, watch.reel);
                     // A hand-over that went through ran the light mount, which started a watch of its own.
                     if (watches.get(label) != watch) return;
                 }
                 HookStatus.counted(FAMILY, UPDATE_AGAIN);
                 if (watch.runs == 1) {
-                    Logger.printDebug(() -> watch.released
+                    Logger.printDebug(() -> watch.drewStartAt != 0
+                            ? "Reel bar: " + watched(watch) + " drew only its start, so its update runs again"
+                            : watch.released
                             ? "Reel bar: nothing drew since the bar was let go, so its update runs again"
                             : "Reel bar: nothing drew " + reelName(watch.reel) + " since Facebook handed over the bar, so its update runs again");
                 }
@@ -1636,25 +1654,39 @@ public final class ProgressBar {
     }
 
     // Search can report playback not ready on every update after a seek until the video
-    // loops. Its own playback position still advances. Follow just the last released bar.
+    // loops. Its own playback position still advances. Follow the last released bar, and the
+    // bar of each reel just taken: one only swiped to can sit at 0:00 the same way (#575).
     private static final class ReleasedBar {
         final WeakReference<Object> scrubber;
-        final WeakReference<View> bar;
+        /** Null on a reel just taken, until its first draw. */
+        @Nullable WeakReference<View> bar;
         final long after = SystemClock.uptimeMillis() + BAR_RELEASE_MS;
         int previous = -1;
         long movedAt;
         boolean counted;
 
-        ReleasedBar(Object scrubber, View bar) {
+        ReleasedBar(Object scrubber, @Nullable View bar) {
             this.scrubber = new WeakReference<>(scrubber);
-            this.bar = new WeakReference<>(bar);
+            this.bar = bar == null ? null : new WeakReference<>(bar);
+        }
+
+        boolean isOf(View other) {
+            return bar != null && bar.get() == other;
         }
     }
 
+    /** Counted each time a reel only swiped to has its bar follow playback the player calls not ready. */
+    static final String TAKEN_FOLLOWED = "Reel bar followed playback on a new reel";
+
     @Nullable private static ReleasedBar releasedBar;
+    /** The reels just taken, by scrubber, until their bar is pressed. Main thread only. */
+    private static final Map<Object, ReleasedBar> takenBars = new WeakHashMap<>();
+    /** The one {@link #checkReleasedBar} last answered yes for, whose position comes next. */
+    @Nullable private static ReleasedBar checkedBar;
 
     static void barPressed(View bar) {
-        if (releasedBar != null && releasedBar.bar.get() == bar) releasedBar = null;
+        if (releasedBar != null && releasedBar.isOf(bar)) releasedBar = null;
+        takenBars.values().removeIf(taken -> taken.isOf(bar));
     }
 
     private static void takesReel(@Nullable ViewGroup label, @Nullable Object scrubber) {
@@ -1663,15 +1695,19 @@ public final class ProgressBar {
             queuedLoads.values().removeIf(load -> load.label.get() == label);
         }
         if (releasedBar != null && releasedBar.scrubber.get() == scrubber) releasedBar = null;
+        if (scrubber != null) takenBars.put(scrubber, new ReleasedBar(scrubber, null));
     }
 
     /** Called on the main thread after the scroll and visibility guards, before the player test. */
     public static boolean checkReleasedBar(Object scrubber) {
         try {
             ReleasedBar last = releasedBar;
-            if (last == null || last.scrubber.get() != scrubber) return false;
-            View bar = last.bar.get();
-            return bar != null && !bar.isPressed() && SystemClock.uptimeMillis() >= last.after
+            if (last == null || last.scrubber.get() != scrubber) last = takenBars.get(scrubber);
+            checkedBar = last;
+            if (last == null) return false;
+            View bar = last.bar == null ? null : last.bar.get();
+            if (last.bar != null && (bar == null || bar.isPressed())) return false;
+            return SystemClock.uptimeMillis() >= last.after
                     && Utils.settingsReady() && !HushfacebookPause.isPaused() && Settings.KEEP_PROGRESS_BAR.get();
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "released bar", failure);
@@ -1683,7 +1719,7 @@ public final class ProgressBar {
      * between ticks, but give a paused player its normal stop condition back. */
     public static boolean movingAfterRelease(int positionMs) {
         try {
-            ReleasedBar last = releasedBar;
+            ReleasedBar last = checkedBar;
             if (last == null) return false;
             int previous = last.previous;
             last.previous = positionMs;
@@ -1696,7 +1732,7 @@ public final class ProgressBar {
             last.movedAt = now;
             if (!last.counted) {
                 last.counted = true;
-                HookStatus.counted(FAMILY, "Reel bar followed playback after a seek");
+                HookStatus.counted(FAMILY, last == releasedBar ? "Reel bar followed playback after a seek" : TAKEN_FOLLOWED);
             }
             return true;
         } catch (Throwable failure) {
@@ -2175,9 +2211,20 @@ public final class ProgressBar {
             ReelBarFollow.updated(label);
             SeekPreviewRoom.updated(label, bar);
             // Facebook found the reel's position and length and moved the bar: the update draws.
-            Watch watch = watches.remove(label);
+            Watch watch = watches.get(label);
+            WeakReference<Object> on = scrubbers.get(label);
+            ReleasedBar taken = on == null ? null : takenBars.get(on.get());
+            if (taken != null && bar != null) taken.bar = new WeakReference<>(bar);
+            if (watch != null && bar instanceof SeekBar && ((SeekBar) bar).getProgress() == 0) {
+                watch.drewStartAt = SystemClock.uptimeMillis();
+                watch.startBar = new WeakReference<>(bar);
+                watch = null;
+            } else {
+                watches.remove(label);
+            }
             if (watch != null && watch.runs > 0) {
-                Logger.printDebug(() -> "Reel bar: " + watched(watch) + " drew after its update ran again " + watch.runs + " time(s)");
+                Watch drew = watch;
+                Logger.printDebug(() -> "Reel bar: " + watched(drew) + " drew after its update ran again " + drew.runs + " time(s)");
             }
             if (bar != null) {
                 sheetBars.put(bar, new WeakReference<>(label));
