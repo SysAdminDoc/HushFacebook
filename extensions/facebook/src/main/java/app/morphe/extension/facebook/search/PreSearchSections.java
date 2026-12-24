@@ -153,6 +153,10 @@ public final class PreSearchSections {
     private static final String HOOK = "search screen entry";
 
     private static final ConcurrentHashMap<Class<?>, Object> STRING_READERS = new ConcurrentHashMap<>();
+    /** How a node Facebook wraps instead of building as a tree is read, by class, or false. */
+    private static final ConcurrentHashMap<Class<?>, Object> LIGHT_READERS = new ConcurrentHashMap<>();
+    /** What the Debug log calls such a node, which has no type name of its own. */
+    static final String LIGHT_NODE = "wrapped";
     private static final Set<String> shapes = new HashSet<>();
     private static boolean budgetNoticed;
     /** Set once the budget is spent, so later entries aren't read at all. */
@@ -347,7 +351,10 @@ public final class PreSearchSections {
     @Nullable
     static String hidden(@Nullable Object node, boolean forYou, boolean people, boolean reels) {
         if (!forYou && !people && !reels) return null;
-        if (!NULL_STATE_NODE.equals(FeedFilter.typeName(node))) return null;
+        if (!NULL_STATE_NODE.equals(FeedFilter.typeName(node))) {
+            String light = lightModules(node);
+            return light == null ? null : byModules(light, forYou, people, reels);
+        }
         String rendered = renderedModules(node);
         if (rendered != null) return byModules(rendered, forYou, people, reels);
         String hidden;
@@ -435,7 +442,9 @@ public final class PreSearchSections {
         try {
             String nodeType = FeedFilter.typeName(node);
             // A node whose type can't be read may be released, and its strings aren't asked.
-            String modules = nodeType == null ? "unread" : modules(node);
+            String light = nodeType == null ? lightModules(node) : null;
+            if (light != null) nodeType = LIGHT_NODE;
+            String modules = light != null ? names(light) : nodeType == null ? "unread" : modules(node);
             String moduleName = !moduleRead ? "" : " module=" + (module == null ? "none" : name(FeedFilter.typeName(module)));
             String template = "";
             if (NULL_STATE_NODE.equals(nodeType) && renderedModules(node) == null) {
@@ -476,6 +485,46 @@ public final class PreSearchSections {
         }
         if (!(value instanceof String)) return "none";
         return names((String) value);
+    }
+
+    /**
+     * The {@code rendered_modules} string of a node Facebook wraps instead of building as a tree
+     * (#774). 591 can answer such a wrapper, picked by the server: it has no {@code getTypeName()} and
+     * no keyed readers, only the accessors of the interface it shares with the tree, and the one that
+     * answers a string is {@code rendered_modules} (arm64 and armv7 LX/0cEV;->GiI, the store-less
+     * build LX/10FM;->Gio). Null for a tree, or for a wrapper with no such accessor or several.
+     */
+    @Nullable
+    static String lightModules(@Nullable Object node) {
+        if (node == null) return null;
+        Object found = LIGHT_READERS.computeIfAbsent(node.getClass(), PreSearchSections::lightReader);
+        if (!(found instanceof Method)) return null;
+        try {
+            return (String) ((Method) found).invoke(node);
+        } catch (Throwable failure) {
+            return null;
+        }
+    }
+
+    /** The one string accessor {@code type}'s interfaces declare, or false for a tree, none or several. */
+    private static Object lightReader(Class<?> type) {
+        try {
+            type.getMethod("getTypeName");
+            return Boolean.FALSE;
+        } catch (NoSuchMethodException light) {
+            // Not a tree, so its interface is all there is to read it by.
+        }
+        Method only = null;
+        for (Class<?> from = type; from != null; from = from.getSuperclass()) {
+            for (Class<?> face : from.getInterfaces()) {
+                for (Method method : face.getMethods()) {
+                    if (method.getReturnType() != String.class || method.getParameterTypes().length != 0) continue;
+                    if (only != null && !only.getName().equals(method.getName())) return Boolean.FALSE;
+                    only = method;
+                }
+            }
+        }
+        return only == null ? Boolean.FALSE : only;
     }
 
     /** The node's {@code rendered_modules} string as Facebook stores it, null when it has none or can't be read. */
