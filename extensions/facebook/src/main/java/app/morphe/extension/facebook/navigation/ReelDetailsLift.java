@@ -658,11 +658,28 @@ public final class ReelDetailsLift {
         return null;
     }
 
-    /** Whether [part], a child of [branch], is details to lift: shown, with a small button and no video under it. */
+    /**
+     * Whether [part], a child of [branch], is details to lift: shown, with a small button and no video
+     * under it. A paused reel's play and skip buttons sit in the same host as the layer that takes the
+     * taps on the whole reel, so that host is never details (#776).
+     */
     public static boolean lifts(View part, ViewGroup branch) {
         if (part.getVisibility() != View.VISIBLE || part.getHeight() <= 0) return false;
-        long quarter = (long) branch.getWidth() * branch.getHeight() / 4;
-        return holdsButton(part, quarter, BUTTON_DEPTH) && !holdsVideo(part, VIDEO_DEPTH);
+        long row = (long) branch.getWidth() * branch.getHeight();
+        return holdsButton(part, row / 4, BUTTON_DEPTH) && !holdsVideo(part, VIDEO_DEPTH)
+                && !holdsTapLayer(part, row / 4 * 3, VIDEO_DEPTH);
+    }
+
+    /** Whether [view] is or holds, within [depth] levels, a shown clickable view of at least [area]. */
+    private static boolean holdsTapLayer(View view, long area, int depth) {
+        if (view.getVisibility() != View.VISIBLE) return false;
+        if (view.isClickable() && (long) view.getWidth() * view.getHeight() >= area) return true;
+        if (depth <= 0 || !(view instanceof ViewGroup)) return false;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            if (holdsTapLayer(group.getChildAt(i), area, depth - 1)) return true;
+        }
+        return false;
     }
 
     /** Whether [view] is or holds, within [depth] levels, a shown clickable view smaller than [area]. */

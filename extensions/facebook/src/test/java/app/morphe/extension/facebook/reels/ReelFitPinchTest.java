@@ -278,6 +278,28 @@ public class ReelFitPinchTest {
         assertEquals(MotionEvent.ACTION_MOVE, pinch(0.6f));
     }
 
+    /** #776: the play and skip buttons of a paused reel share the host of the layer that takes its taps. */
+    @Test
+    public void aPausedReelsPlayButtonAndTapsStay() {
+        reelWithDetails();
+        page.removeView(taps);
+        FrameLayout controls = new FrameLayout(activity);
+        controls.addView(taps);
+        page.addView(controls, 0);
+        layOut();
+        hideDetails.save(true);
+        assertEquals(MotionEvent.ACTION_CANCEL, pinch(1.6f));
+        assertFalse(details.isShown());
+        View play = new View(activity);
+        play.setClickable(true);
+        controls.addView(play, 180, 180);
+        layOut();
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertTrue(play.isShown());
+        assertTrue(taps.isShown());
+        assertFalse(details.isShown());
+    }
+
     @Test
     public void zoomAndFillKeepThePinchEvenWithHideDetailsOn() {
         reelWithDetails();
