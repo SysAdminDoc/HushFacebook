@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 
+import app.morphe.extension.facebook.media.PauseUnderComments;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.PatchFamily;
 import app.morphe.extension.facebook.settings.Settings;
@@ -295,6 +296,8 @@ public final class ReelCleanMode {
                     Logger.printInfo(() -> "Reel Clean mode: " + CHOICE_ENDED);
                 }
                 if (!clean && on()) state[0] = LEFT_CLEAN;
+                // Ahead of Facebook's own start of the reel, which this same update brings (#770).
+                if (!clean) PauseUnderComments.leftClean();
                 ReelCleanReturn.heard(clean);
             }
         } catch (Throwable failure) {

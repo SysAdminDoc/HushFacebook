@@ -29,6 +29,7 @@ public final class VideoStarts {
     static final String PLAYED = "played";
     static final String HELD_TAP = "held by Tap to play";
     static final String HELD_COMMENTS = "held while comments are open";
+    static final String HELD_CLEAN = "held as Clean mode ended";
     static final String OLDER_PLAYER = "older player";
 
     private static final ArrayDeque<Start> STARTS = new ArrayDeque<>();

@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
+import app.morphe.extension.facebook.reels.ReelCleanMode;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -59,7 +60,9 @@ public class PauseUnderCommentsTest {
         final Set<Object> reels = new HashSet<>();
         final Map<Object, View> views = new HashMap<>();
         final List<String> commands = new ArrayList<>();
+        int position = 8000;
 
+        public int position(Object player) { return position; }
         public List<Object> known() { return new ArrayList<>(known); }
         public boolean playing(Object player) { return playing.contains(player); }
         public boolean reel(Object player) { return reels.contains(player); }
@@ -257,6 +260,23 @@ public class PauseUnderCommentsTest {
         players.playing.remove(reel);
         assertTrue("no reel was found to play", PauseUnderComments.tapReel());
         assertEquals(Arrays.asList("play reel"), players.commands);
+    }
+
+    /** #770: Facebook starts the reel on screen again as Clean mode ends, a paused one too. */
+    @Test
+    public void aPausedReelStaysPausedAsCleanModeEnds() {
+        View reelView = new View(screen);
+        screen.setContentView(reelView);
+        shadowOf(Looper.getMainLooper()).idle();
+        players.views.put(reel, reelView);
+        players.playing.clear();
+        ReelCleanMode.markLeftClean(new Object[]{Boolean.FALSE});
+        assertFalse("the paused reel started", TapToPlay.allowStart(reel, Trigger.BY_USER));
+        assertTrue("the tap that plays it was held", TapToPlay.allowStart(reel, Trigger.BY_USER));
+
+        players.position = 0;
+        ReelCleanMode.markLeftClean(new Object[]{Boolean.FALSE});
+        assertTrue("a reel that hadn't played yet was held", TapToPlay.allowStart(reel, Trigger.BY_USER));
     }
 
     @Test
