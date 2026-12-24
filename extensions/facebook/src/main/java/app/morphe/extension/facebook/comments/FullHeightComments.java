@@ -403,6 +403,11 @@ public final class FullHeightComments {
             window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL);
             THROUGH.put(dialog, Boolean.TRUE);
             HookStatus.counted(FAMILY, TAPS_THROUGH);
+            View sheet = window.getDecorView();
+            // Once it has settled: a window as tall as the screen keeps every tap for itself (#731).
+            sheet.postDelayed(() -> Logger.printDebug(() -> "Tap a reel above its comments: the sheet's window is "
+                    + sheet.getWidth() + "x" + sheet.getHeight() + ", flags "
+                    + Integer.toHexString(window.getAttributes().flags)), 1000);
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, TAP_THROUGH, failure);
@@ -426,7 +431,11 @@ public final class FullHeightComments {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     aboveSheet = !THROUGH.isEmpty() && Utils.settingsReady() && Settings.TAP_REELS_ABOVE_COMMENTS.get()
-                            && sheetOver(activity) && !onButton(activity, event.getX(), event.getY());
+                            && sheetOver(activity);
+                    if (aboveSheet && onButton(activity, event.getX(), event.getY())) {
+                        aboveSheet = false;
+                        logButton(activity, event.getX(), event.getY());
+                    }
                     aboveX = event.getX();
                     aboveY = event.getY();
                     break;
@@ -436,7 +445,10 @@ public final class FullHeightComments {
                 case MotionEvent.ACTION_UP:
                     boolean tap = aboveSheet && !movedFrom(activity, event);
                     aboveSheet = false;
-                    if (tap && reelTap.getAsBoolean()) {
+                    if (!tap) break;
+                    if (!reelTap.getAsBoolean()) {
+                        Logger.printDebug(() -> "Tap a reel above its comments: a tap above a part-height sheet found no reel");
+                    } else {
                         HookStatus.counted(FAMILY, REEL_TAPPED);
                         event.setAction(MotionEvent.ACTION_CANCEL);
                         Logger.printDebug(() -> "Tap a reel above its comments: a tap above a part-height sheet went to the reel");
@@ -492,6 +504,17 @@ public final class FullHeightComments {
         if (root == null || root.getWidth() == 0 || root.getHeight() == 0) return true;
         View hit = clickableAt(root, x, y);
         return hit != null && (hit.getWidth() * 2 < root.getWidth() || hit.getHeight() * 2 < root.getHeight());
+    }
+
+    /** Names the view a tap above a sheet was left to (#731). */
+    private static void logButton(Activity activity, float x, float y) {
+        Logger.printDebug(() -> {
+            View root = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
+            View hit = root == null ? null : clickableAt(root, x, y);
+            return "Tap a reel above its comments: a tap above a part-height sheet was left to "
+                    + (hit == null ? "a screen with nothing laid out" : hit.getClass().getName() + " "
+                    + hit.getWidth() + "x" + hit.getHeight());
+        });
     }
 
     /** The topmost shown view under [x],[y], in [view]'s own coordinates, that takes taps, or null. */
