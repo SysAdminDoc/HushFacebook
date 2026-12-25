@@ -50,7 +50,8 @@ import java.io.File
  * sheet's eligibility check and the one place that asks for the label, the three avatar sticker
  * upsell components, Imagine's three (the post call-to-action selector's check, every question the
  * composer asks about its Imagine capability and Create story's tile builder) and the method that
- * picks the share sheet's items, with Guava's ImmutableList.copyOf beside it. Then the whole
+ * picks the share sheet's items, with Guava's ImmutableList.copyOf beside it, and the Facebook Plus
+ * entry point resolver's two answers for an entry point, whose enum names both places in stories. Then the whole
  * patch on those classes, with shareSheetHookPatch, its dependency, run first: each hook where it
  * belongs, on the anchor's own register, and nothing else moved. Reads the fixture bundles from
  * HUSHFACEBOOK_FIXTURE_DIR and skips without it.
@@ -125,8 +126,8 @@ class HideMetaUpsellsFixtureTest {
                 val name = bundle.name
                 val kept = FixtureDex.classes(bundle,
                     setOf(LANDING_SERIALIZER, VERIFIED_SHEET_HANDLER, VERIFIED_LABEL_PLUGIN, CAPTION_DEEP_DIVE_PLUGIN,
-                        FORUM_INTERSTITIAL))
-                assertEquals("$name: kept classes", 5, kept.size)
+                        FORUM_INTERSTITIAL, SUBS_RESOLVER))
+                assertEquals("$name: kept classes", 6, kept.size)
 
                 // Edits: both flags, read outside the configuration's own classes too.
                 val fields = editsFlagFields(kept.getValue(LANDING_SERIALIZER))
@@ -244,12 +245,21 @@ class HideMetaUpsellsFixtureTest {
                 }
                 assertEquals("$name: Litho components drawing a Bloks layout", 1, bloksComponents.size)
 
+                // Facebook Plus in stories (#773): the resolver's answers for an entry point, from the cache and
+                // from the server, both taking the enum that names the two places in stories.
+                val resolver = kept.getValue(SUBS_RESOLVER)
+                val entryEnums = FixtureDex.classes(bundle, setOfNotNull(subscriptionEntryType(resolver))).values.toList()
+                assertEquals("$name: the resolver's entry point enum", 1, entryEnums.size)
+                val offerAnswers = subscriptionOfferAnswers(resolver, entryEnums.single())
+                assertEquals("$name: the resolver's answers for an entry point", 2, offerAnswers.size)
+
                 val readerClasses = FixtureDex.classes(bundle,
                     (flagReaders + labelAskers + imagineAskers + storyBuilders + shareLists + gates.map { it.first } +
                         attributionGetters).map { it.definingClass }.toSet())
                 val pool = (kept.values + readerClasses.values + pillClasses + capabilities + components +
                     ctaTableHolders + ctaSocketHolders + listOfNotNull(calledClasses[ctaCheck.definingClass]) +
                     composerEnums + storyEnums + shareEnums + attributionEnums + pillSocketHolders + immutableList + bloksComponents +
+                    entryEnums +
                     ExtensionDex.classDef(SETTINGS_STATUS)).associateBy { it.type }.values
                 val context = PatchContexts.of(pool)
                 // execute() runs only the patch it's called on, so the shared share sheet hook goes first.
@@ -427,6 +437,25 @@ class HideMetaUpsellsFixtureTest {
                     assertEquals("$cardWhere: a no goes on to Facebook's code", 7, landing(drawn, 4))
                     assertEquals("$cardWhere: Facebook's code stays", stock.map { it.opcode }.filter { it != Opcode.NOP },
                         drawn.drop(7).map { it.opcode }.filter { it != Opcode.NOP })
+                }
+
+                // Facebook Plus in stories: each answer hands over the entry point first; a yes answers null, as for
+                // an entry point that offers nothing, and a no goes on to Facebook's own first instruction.
+                for (answer in offerAnswers) {
+                    val offerWhere = "$name: ${answer.descriptor()}"
+                    val stock = answer.code()
+                    val asked = patched(answer)
+                    val ins = 1 + answer.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+                    val entry = answer.implementation!!.registerCount - ins + 2
+                    assertEquals("$offerWhere asks first",
+                        listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN_OBJECT),
+                        asked.take(5).map { it.opcode })
+                    assertEquals("$offerWhere asks the extension", HIDES_SUBSCRIPTION_OFFER, asked[0].called())
+                    assertEquals("$offerWhere hands over the entry point", entry, (asked[0] as RegisterRangeInstruction).startRegister)
+                    assertEquals("$offerWhere hands over one register", 1, (asked[0] as RegisterRangeInstruction).registerCount)
+                    assertEquals("$offerWhere: a no goes on to Facebook's code", 5, landing(asked, 2))
+                    assertEquals("$offerWhere: Facebook's code stays", stock.map { it.opcode }.filter { it != Opcode.NOP },
+                        asked.drop(5).map { it.opcode }.filter { it != Opcode.NOP })
                 }
 
                 val status = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == "metaUpsells" }

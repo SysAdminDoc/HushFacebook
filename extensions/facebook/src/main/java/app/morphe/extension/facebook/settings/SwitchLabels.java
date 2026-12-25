@@ -519,6 +519,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_META_AI_IMAGINE) return L10n.t("Hide Meta AI's Imagine");
         if (setting == Settings.HIDE_META_AI_POST_BUTTONS) return L10n.t("Hide other Meta AI buttons under posts");
         if (setting == Settings.HIDE_FORUM_OFFER) return L10n.t("Skip the Forum app offer");
+        if (setting == Settings.HIDE_STORY_SUBSCRIPTION_OFFERS) return L10n.t("Hide Facebook Plus offers in stories");
         if (setting == Settings.HIDE_META_AI_IN_SEARCH) return L10n.t("Hide Meta AI in search");
         if (setting == Settings.DONT_SAVE_SEARCH_HISTORY) return L10n.t("Don't save search history");
         if (setting == Settings.DONT_SAVE_PROFILE_VISITS) return L10n.t("Don't save profile visits");

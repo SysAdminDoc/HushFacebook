@@ -355,6 +355,9 @@ public class PausedHooksTest {
     /** Stands in for Facebook's enum of share sheet items, named the same way. */
     private enum ShareItem { SHARE_NOW, SHARE_TO_HATCH, SHARE_TO_THREADS }
 
+    /** Stands in for Facebook's enum of Facebook Plus entry points, named the same way. */
+    private enum PlusEntry { FB_STORY_TRAY_LONG_PRESS_SHEET_UPSELL }
+
     /** Stands in for Facebook's Forum interstitial, which hands out its activity as androidx's Fragment does. */
     public static final class ForumScreen {
         private final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
@@ -1405,7 +1408,8 @@ public class PausedHooksTest {
         // Edits' header flag and both shapes of its pill request, the Threads cross-posting
         // onboarding and the share sheet's Threads and Muse items, the Meta Verified sheet and label, an avatar
         // sticker upsell, Imagine's post button, composer capability and Create story tile, and the
-        // other Meta AI post buttons, with the deep dive under a caption, and Forum's offer screen and cards.
+        // other Meta AI post buttons, with the deep dive under a caption, Forum's offer screen and cards, and
+        // Facebook Plus's offer as you hold a story.
         probes.put(PatchFamily.META_UPSELLS, Arrays.asList(
                 () -> !MetaUpsells.editsHeader(true),
                 () -> !MetaUpsells.fetchEditsPill(true),
@@ -1421,7 +1425,8 @@ public class PausedHooksTest {
                 () -> MetaUpsells.hidesImagineCta(MetaUpsells.META_AI_POST_PLUGINS.get(0)),
                 MetaUpsells::hidesDeepDiveBelowCaption,
                 PausedHooksTest::forumOfferSkipped,
-                () -> MetaUpsells.hidesForumCard(new ForumCard())));
+                () -> MetaUpsells.hidesForumCard(new ForumCard()),
+                () -> MetaUpsells.hidesSubscriptionOffer(PlusEntry.FB_STORY_TRAY_LONG_PRESS_SHEET_UPSELL)));
         // The share sheet's footer is built without Send to group, and a new-group entry answers off.
         probes.put(PatchFamily.SHARE_SHEET_ITEMS, Arrays.asList(
                 () -> ShareSheetGroups.sendToGroupButton(new Object()) == null,

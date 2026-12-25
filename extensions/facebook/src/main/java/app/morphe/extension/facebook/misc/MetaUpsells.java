@@ -33,7 +33,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 
 /**
  * What the Hide Meta upsells patch asks wherever Facebook pushes Meta's other products outside the
- * Menu. Nine switches, all off by default: Edits (the Reels composer header's button and badge, and
+ * Menu. Ten switches, all off by default: Edits (the Reels composer header's button and badge, and
  * the server's Edits pill under feed videos, which the feed's requests stop asking for), Threads
  * cross-posting (the composer's onboarding), Threads in the share sheet, Muse in the share sheet
  * (Meta's AI agent app; on 582 the share sheet component behind a reel's long-press share row reads
@@ -45,13 +45,14 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * (AI styles, Meta AI's deep dive and chat starter, a business's AI agent and visual search, from
  * the same post button selector as Imagine me, plus the deep dive Facebook puts under a caption),
  * and the Forum app's offer screen as you go into a group, with its cards in the Groups tab and at
- * the top of a group.
+ * the top of a group, and Facebook Plus's offer as you hold a story, with its row in the story
+ * viewer's menu (#773).
  *
  * <p>Off, paused, before the settings are ready, or when anything here fails, every answer is
  * Facebook's own.
  */
 public final class MetaUpsells {
-    /** Counted under the patch's name each time one of the nine is answered away. */
+    /** Counted under the patch's name each time one of the ten is answered away. */
     static final String EDITS_HIDDEN = "Edits promotion kept out";
     static final String EDITS_ATTRIBUTION_HIDDEN = "Made with Edits label over a feed video kept out";
     static final String EDITS_PILL_HIDDEN = "Made with Edits pill under a video kept out";
@@ -67,6 +68,15 @@ public final class MetaUpsells {
     static final String CAPTION_DEEP_DIVE_HIDDEN = "Meta AI deep dive under a caption kept out";
     static final String FORUM_HIDDEN = "Forum app offer kept out";
     static final String FORUM_CARD_HIDDEN = "Forum app card kept out";
+    static final String STORY_PLUS_HIDDEN = "Facebook Plus offer in stories kept out";
+
+    /**
+     * The places in stories that Facebook asks its Facebook Plus entry point resolver about,
+     * constants of Facebook's enum of entry points (#773): holding a story in the stories row or
+     * on a profile, and the story viewer's menu.
+     */
+    static final String STORY_TRAY_OFFER = "FB_STORY_TRAY_LONG_PRESS_SHEET_UPSELL";
+    static final String STORY_VIEWER_OFFER = "FB_STORY_VIEWER_SHEET_DIAMOND_UPSELL";
 
     /**
      * What only Forum's offer cards hold among a Bloks layout's strings (#636): the address its
@@ -402,6 +412,30 @@ public final class MetaUpsells {
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "Forum app card", failure);
+            return false;
+        }
+    }
+
+    /**
+     * The hook first thing in each of the Facebook Plus entry point resolver's answers for an entry
+     * point, handed the entry point, a constant of Facebook's enum (#773). True for the two places
+     * in stories while the switch is on, and the resolver answers null, as it does for an account
+     * that isn't offered anything there: holding a story opens Facebook's usual menu, without the
+     * blurred preview and its "Unlock story previews" row, and the story viewer's menu leaves its
+     * Facebook Plus row out. Every other entry point is left to Facebook. Nothing paid is unlocked:
+     * whether you have Facebook Plus is asked elsewhere, and that answer stays Facebook's.
+     */
+    public static boolean hidesSubscriptionOffer(@Nullable Object entry) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (!(entry instanceof Enum)) return false;
+            String name = ((Enum<?>) entry).name();
+            if (!STORY_TRAY_OFFER.equals(name) && !STORY_VIEWER_OFFER.equals(name)) return false;
+            if (!(Utils.settingsReady() && Settings.HIDE_STORY_SUBSCRIPTION_OFFERS.get())) return false;
+            hid("Facebook Plus offer in stories", STORY_PLUS_HIDDEN);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "Facebook Plus offer in stories", failure);
             return false;
         }
     }

@@ -708,6 +708,7 @@ public final class SettingsBackup {
             Settings.HIDE_META_AI_IMAGINE,
             Settings.HIDE_META_AI_POST_BUTTONS,
             Settings.HIDE_FORUM_OFFER,
+            Settings.HIDE_STORY_SUBSCRIPTION_OFFERS,
             Settings.HIDE_META_AI_IN_SEARCH,
             Settings.DONT_SAVE_SEARCH_HISTORY,
             Settings.DONT_SAVE_PROFILE_VISITS,

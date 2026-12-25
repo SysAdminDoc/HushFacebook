@@ -111,6 +111,19 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * into an empty node: the card draws nothing and leaves no gap. The render has no switch or
  * instance-of dispatch for Redex to have merged into it. With no such component the patch warns
  * and goes on without the cards.
+ *
+ * Facebook Plus in stories (#773, read from 591 on 2026-12-25). Holding a story in the stories row
+ * (591 LX/03eR;->A01) asks MetaSubsEntrypointExperienceResolver (kept), through a static wrapper,
+ * what FB_STORY_TRAY_LONG_PRESS_SHEET_UPSELL offers: on null it opens the usual long-press menu, on
+ * an offer a floating viewer with the story blurred under "Unlock story previews". The menu's own
+ * "Unlock story previews / Facebook Plus" row (LX/0fQW;->A00) is added only on an offer as well,
+ * after the menu checks the account doesn't have STORY_PREVIEW already, and the story viewer's menu
+ * asks about FB_STORY_VIEWER_SHEET_DIAMOND_UPSELL the same way. The resolver answers from its cache
+ * (A01) and, in a suspend method (A02), asks the server when the cache has nothing, so both are
+ * hooked; each takes a Context and then the entry point, on 589 and 591 alike. Each hands the entry
+ * point to the extension first and answers null on a yes, as for an account offered nothing.
+ * Whether the account has Facebook Plus is asked elsewhere and stays Facebook's, so nothing paid
+ * opens. With no such resolver the patch warns and goes on without it.
  */
 
 internal const val PATCH = "Hide Meta upsells"
@@ -128,6 +141,15 @@ internal const val HIDES_DEEP_DIVE_PILL = "$META_UPSELLS->hidesDeepDivePill(Ljav
 internal const val FORUM_OFFER_VIEW =
     "$META_UPSELLS->forumOfferView(Ljava/lang/Object;Landroid/view/LayoutInflater;)Landroid/view/View;"
 internal const val HIDES_FORUM_CARD = "$META_UPSELLS->hidesForumCard(Ljava/lang/Object;)Z"
+internal const val HIDES_SUBSCRIPTION_OFFER = "$META_UPSELLS->hidesSubscriptionOffer(Ljava/lang/Object;)Z"
+
+/** Facebook's resolver of what a Facebook Plus entry point offers (kept). */
+internal const val SUBS_RESOLVER = "Lcom/meta/foa/subs/entrypointexperience/MetaSubsEntrypointExperienceResolver;"
+
+/** The resolver's entry points in stories, constants of its enum: holding a story, and the story viewer's menu. */
+internal val STORY_SUBSCRIPTION_ENTRIES = listOf("FB_STORY_TRAY_LONG_PRESS_SHEET_UPSELL", "FB_STORY_VIEWER_SHEET_DIAMOND_UPSELL")
+
+private const val CONTEXT = "Landroid/content/Context;"
 
 /** What a Bloks layout parses into (kept), which the Litho component drawing the layout holds. */
 internal const val BLOKS_PARSE_RESULT = "Lcom/instagram/common/bloks/BloksParseResult;"
@@ -508,6 +530,45 @@ internal fun MutableMethod.drawNoForumCard(layout: FieldReference) {
     )
 }
 
+/** Whether [method] answers for an entry point: an instance method taking a Context, then an object, and answering one. */
+private fun answersForAnEntryPoint(method: Method) =
+    !AccessFlags.STATIC.isSet(method.accessFlags) && !method.name.startsWith("<") && method.implementation != null &&
+        method.returnType.startsWith("L") && method.parameterTypes.size >= 2 &&
+        method.parameterTypes[0].toString() == CONTEXT && method.parameterTypes[1].startsWith("L")
+
+/** The type [resolver]'s answers for an entry point take second, its enum of entry points, unless they differ. */
+internal fun subscriptionEntryType(resolver: ClassDef): String? =
+    resolver.methods.filter(::answersForAnEntryPoint).map { it.parameterTypes[1].toString() }.distinct().singleOrNull()
+
+/**
+ * [resolver]'s answers for an entry point of [entries]: each instance method taking a Context and then one of
+ * [entries], answering an object (591 A01 from the cache, and A02, the suspend one that asks the server when the
+ * cache has nothing). None unless [entries] is the enum naming both of [STORY_SUBSCRIPTION_ENTRIES].
+ */
+internal fun subscriptionOfferAnswers(resolver: ClassDef, entries: ClassDef): List<Method> {
+    if (!isEnumNaming(entries, STORY_SUBSCRIPTION_ENTRIES)) return emptyList()
+    return resolver.methods.filter { answersForAnEntryPoint(it) && it.parameterTypes[1].toString() == entries.type }
+}
+
+/**
+ * Hands [HIDES_SUBSCRIPTION_OFFER] the entry point first thing, the second parameter (p2, after this and the
+ * Context), and on a yes answers null, as the resolver does for an entry point that offers nothing.
+ */
+internal fun MutableMethod.offerNothingWhenHidden() {
+    if (localRegisterCount() < 1) refuse("$definingClass->$name has no local register")
+    addInstructions(
+        0,
+        """
+            invoke-static/range { p2 .. p2 }, $HIDES_SUBSCRIPTION_OFFER
+            move-result v0
+            if-eqz v0, :offer
+            const/4 v0, 0x0
+            return-object v0
+        """,
+        ExternalLabel("offer", getInstruction(0)),
+    )
+}
+
 private fun holders(string: String) =
     classDefByStrings(string, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
 
@@ -517,7 +578,14 @@ private fun enumNaming(names: List<String>): ClassDef {
     return enums.singleOrNull() ?: refuse("expected one enum naming ${names.joinToString()}, found ${enums.size}")
 }
 
-/** Every hook of the patch. Refuses unless each part's anchor is found. */
+/** The resolver's answers for an entry point in this build: none without the resolver or an enum naming both places. */
+private fun storyOfferAnswers(): List<Method> {
+    val resolver = classDefByOrNull(SUBS_RESOLVER) ?: return emptyList()
+    val entries = subscriptionEntryType(resolver)?.let { classDefByOrNull(it) } ?: return emptyList()
+    return subscriptionOfferAnswers(resolver, entries)
+}
+
+/** Every hook of the patch. Refuses unless each part's anchor is found, but Forum's cards and Facebook Plus in stories. */
 internal fun hideMetaUpsells() {
     // Imagine, all found before anything changes: the CTA selector's check, the composer's
     // capability and Create story's tools.
@@ -540,6 +608,16 @@ internal fun hideMetaUpsells() {
     if (bloksRenders.isEmpty()) {
         patchLog.warning("$PATCH: found no Litho component drawing a Bloks layout ($BLOKS_PARSE_RESULT), so Forum's cards stay.")
     }
+    // Facebook Plus in stories: the entry point resolver's answers, each taking a local register. Optional, the
+    // offers stay without them.
+    val offerAnswers = storyOfferAnswers()
+    if (offerAnswers.isEmpty()) {
+        patchLog.warning(
+            "$PATCH: found no $SUBS_RESOLVER answering for ${STORY_SUBSCRIPTION_ENTRIES.joinToString()}, so Facebook " +
+                "Plus offers in stories stay.",
+        )
+    }
+    offerAnswers.forEach { if (it.localRegisterCount() < 1) refuse("${it.definingClass}->${it.name} has no local register") }
 
     // Guava's copy Create story's tools hand back through. The share sheet's Threads button is
     // shareSheetHookPatch's, a dependency, which finds its own.
@@ -654,4 +732,6 @@ internal fun hideMetaUpsells() {
     mutableClassDefBy(FORUM_INTERSTITIAL).findMutableMethodOf(forumOffer).skipForumOfferWhenHidden()
     // Forum's cards: a layout the extension calls one of them draws nothing.
     bloksRenders.forEach { mutableClassDefBy(it.type).findMutableMethodOf(it.render).drawNoForumCard(it.layout) }
+    // Facebook Plus in stories: no offer on a yes.
+    offerAnswers.forEach { mutableClassDefBy(SUBS_RESOLVER).findMutableMethodOf(it).offerNothingWhenHidden() }
 }

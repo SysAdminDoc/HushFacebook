@@ -3535,6 +3535,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_forum_offer", FALSE);
 
     /**
+     * Facebook Plus offers in stories (#773): holding a story in the stories row or on a profile
+     * opens Facebook's usual menu, without the blurred preview asking you to unlock story
+     * previews, and the story viewer's menu leaves out its Facebook Plus row. The entry point
+     * resolver answers "no offer" for those two places, as it does for an account that isn't
+     * offered one; nothing paid is unlocked. Off until it's turned on.
+     */
+    public static final BooleanSetting HIDE_STORY_SUBSCRIPTION_OFFERS =
+            new BooleanSetting("hushfacebook_hide_story_subscription_offers", FALSE);
+
+    /**
      * Meta AI in Facebook's search: the answer a results page adds on top, the Meta AI modules and
      * "Ask Meta AI" prompts among the results, and the suggestions Facebook's server sets to open in
      * Meta AI. People, groups, pages and posts stay, and so do the Meta AI button and the results

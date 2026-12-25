@@ -299,6 +299,9 @@ final class AppPages {
                     L10n.t("Closes Facebook's offer to install the Forum app when you go into a group, the way its close "
                             + "button would, and hides the Forum cards in the Groups tab and at the top of a group. "
                             + "Groups work as before.")));
+            upsells.addPreference(toggle(context, Settings.HIDE_STORY_SUBSCRIPTION_OFFERS,
+                    L10n.t("Holding a story opens Facebook's usual menu, without the Facebook Plus offer to unlock story "
+                            + "previews. Stories work as before.")));
         }
     }
 

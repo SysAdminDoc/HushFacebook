@@ -38,7 +38,7 @@ import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
- * Hide Meta upsells: each of the nine switches starts off, and on it answers away only its own
+ * Hide Meta upsells: each of the ten switches starts off, and on it answers away only its own
  * promotions, counted. A no stays a no, Kotlin's suspend marker passes the Meta Verified hook
  * untouched, other post buttons, story tools and share targets stay in order, and off or paused every
  * answer is Facebook's.
@@ -49,7 +49,7 @@ public class MetaUpsellsTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
     /**
-     * The nine switches, filled in once the rule has set the context: naming Settings in a static
+     * The ten switches, filled in once the rule has set the context: naming Settings in a static
      * field loads it at class init, before any context, and leaves BaseSettings broken for every
      * test that runs after it in this sandbox.
      */
@@ -67,6 +67,11 @@ public class MetaUpsellsTest {
     private enum ShareItem { SHARE_NOW, SHARE_TO_HATCH, SHARE_TO_THREADS, OFF_PLATFORM_WHATSAPP, COPY_LINK }
 
     private static final List<ShareItem> SHARE_ITEMS = Arrays.asList(ShareItem.values());
+
+    /** Stands in for Facebook's enum of Facebook Plus entry points, which names its constants the same way. */
+    private enum Entry {
+        FB_POST_REELS_UPSELL, FB_STORY_TRAY_LONG_PRESS_SHEET_UPSELL, FB_STORY_VIEWER_SHEET_DIAMOND_UPSELL, MSGR_MENU
+    }
 
     /**
      * Stands in for Facebook's Forum interstitial fragment: androidx's Fragment hands out its
@@ -154,7 +159,7 @@ public class MetaUpsellsTest {
         switches = new BooleanSetting[] {Settings.HIDE_EDITS_UPSELLS, Settings.HIDE_THREADS_CROSS_POSTING,
                 Settings.HIDE_THREADS_SHARE_BUTTON, Settings.HIDE_MUSE_SHARE_BUTTON, Settings.HIDE_META_VERIFIED_UPSELLS,
                 Settings.HIDE_AVATAR_UPSELLS, Settings.HIDE_META_AI_IMAGINE,
-                Settings.HIDE_META_AI_POST_BUTTONS, Settings.HIDE_FORUM_OFFER};
+                Settings.HIDE_META_AI_POST_BUTTONS, Settings.HIDE_FORUM_OFFER, Settings.HIDE_STORY_SUBSCRIPTION_OFFERS};
         HookStatus.clear();
     }
 
@@ -175,7 +180,7 @@ public class MetaUpsellsTest {
     /**
      * Whether each part hides, in the switches' order: Edits, Threads cross-posting, Threads in the
      * share sheet, Muse in the share sheet, Meta Verified, avatar stickers, Imagine, the other Meta AI
-     * post buttons, the Forum app offer.
+     * post buttons, the Forum app offer, Facebook Plus in stories.
      */
     private static boolean[] hiding() {
         boolean edits = !MetaUpsells.editsHeader(true) && !MetaUpsells.fetchEditsPill(true)
@@ -196,13 +201,16 @@ public class MetaUpsellsTest {
         ForumScreen screen = new ForumScreen();
         boolean forum = MetaUpsells.forumOfferView(screen, LayoutInflater.from(screen.getActivity())) != null
                 & screen.getActivity().isFinishing() & MetaUpsells.hidesForumCard(tabCard());
-        return new boolean[] {edits, threads, threadsShare, museShare, verified, avatar, imagine, metaAiButtons, forum};
+        boolean storyPlus = MetaUpsells.hidesSubscriptionOffer(Entry.FB_STORY_TRAY_LONG_PRESS_SHEET_UPSELL)
+                & MetaUpsells.hidesSubscriptionOffer(Entry.FB_STORY_VIEWER_SHEET_DIAMOND_UPSELL);
+        return new boolean[] {edits, threads, threadsShare, museShare, verified, avatar, imagine, metaAiButtons, forum,
+                storyPlus};
     }
 
     @Test
     public void everySwitchStartsOffAndFacebookDecides() {
         for (BooleanSetting setting : switches) assertFalse(setting.key + " starts on", setting.get());
-        assertTrue(Arrays.toString(hiding()), Arrays.equals(new boolean[9], hiding()));
+        assertTrue(Arrays.toString(hiding()), Arrays.equals(new boolean[10], hiding()));
         assertSame("Create story's tools were copied with the switch off", TOOLS, MetaUpsells.storyTools(TOOLS));
         assertSame("the share sheet's items were copied with the switch off", SHARE_ITEMS, MetaUpsells.shareTargets(SHARE_ITEMS));
         assertEquals("Meta Verified", MetaUpsells.metaVerifiedLabel("Meta Verified"));
@@ -213,7 +221,7 @@ public class MetaUpsellsTest {
     public void eachSwitchHidesOnlyItsOwnAndIsCounted() {
         for (int on = 0; on < switches.length; on++) {
             for (BooleanSetting setting : switches) setting.save(setting == switches[on]);
-            boolean[] expected = new boolean[9];
+            boolean[] expected = new boolean[10];
             expected[on] = true;
             // Asked once per switch: each ask counts, so the counts below are one round of asks.
             boolean[] hid = hiding();
@@ -231,6 +239,25 @@ public class MetaUpsellsTest {
         assertTrue(line, line.contains(MetaUpsells.CAPTION_DEEP_DIVE_HIDDEN + " 1"));
         assertTrue(line, line.contains(MetaUpsells.FORUM_HIDDEN + " 1"));
         assertTrue(line, line.contains(MetaUpsells.FORUM_CARD_HIDDEN + " 1"));
+        assertTrue(line, line.contains(MetaUpsells.STORY_PLUS_HIDDEN + " 2"));
+    }
+
+    /**
+     * Facebook Plus (#773): only the two places in stories get "no offer". Every other entry point,
+     * and anything that isn't one, is left to Facebook's resolver.
+     */
+    @Test
+    public void facebookPlusLeavesOnlyTheOffersInStories() {
+        Settings.HIDE_STORY_SUBSCRIPTION_OFFERS.save(true);
+        assertTrue(MetaUpsells.hidesSubscriptionOffer(Entry.FB_STORY_TRAY_LONG_PRESS_SHEET_UPSELL));
+        assertTrue(MetaUpsells.hidesSubscriptionOffer(Entry.FB_STORY_VIEWER_SHEET_DIAMOND_UPSELL));
+        assertFalse(MetaUpsells.hidesSubscriptionOffer(Entry.FB_POST_REELS_UPSELL));
+        assertFalse(MetaUpsells.hidesSubscriptionOffer(Entry.MSGR_MENU));
+        assertFalse("a name that isn't an entry point went",
+                MetaUpsells.hidesSubscriptionOffer("FB_STORY_TRAY_LONG_PRESS_SHEET_UPSELL"));
+        assertFalse(MetaUpsells.hidesSubscriptionOffer(null));
+        String line = statusLine();
+        assertTrue(line, line.contains(MetaUpsells.STORY_PLUS_HIDDEN + " 2"));
     }
 
     /**
@@ -476,7 +503,7 @@ public class MetaUpsellsTest {
                 HushfacebookPause.Reason.SWITCH, HushfacebookPause.Reason.CRASH_LOOP}) {
             PauseForTests.pause(reason);
             assertTrue("a Hushfacebook paused by " + reason + " hid " + Arrays.toString(hiding()),
-                    Arrays.equals(new boolean[9], hiding()));
+                    Arrays.equals(new boolean[10], hiding()));
             PauseForTests.resume();
         }
     }
