@@ -452,7 +452,7 @@ try {
                     throw ("The whole-app walk doesn't back the staged $($builtNames[0]), so nothing was tagged: $($walked.Reason). " +
                         'Patch an APK from this bundle, run scripts/device-audit.ps1 on a release phone or an emulator, and pass its walk-receipt.json as -Walk.')
                 }
-                Step "walked on $($walked.Receipt.device): $($walked.Receipt.familiesRan) of $($walked.Receipt.families) hook families ran, no crash"
+                Step "walked on $($walked.Receipt.device): $($walked.Receipt.familiesRan) of $($walked.Receipt.families) hook families ran, no crash; $($walked.Receipt.power.verdict)"
                 # Nor anything the Android verifier rejects. A method that fails it assembles and
                 # applies without a word and breaks whichever screen reaches its class first.
                 $verified = Test-VerifierReceipt -Path $Verifier -PatchBuild $bundleBuild

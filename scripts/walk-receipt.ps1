@@ -13,6 +13,11 @@
     "sha256=...; source=clean:...; tree=...; inputs=..."), and publish works out the same string
     from the bundle it's about to upload. A walk of any other build can't stand in for this one.
 
+    It also carries the power step's readings (New-WalkPower): CPU time, wakeups and janky frames of
+    the patched app and of a baseline over the same route, and the share the patched CPU time may
+    pass the baseline's by. The release receipt is cut when the bundle is built, before any walk, so
+    the power numbers a release went out on are the ones here.
+
     Publish holds the device half of the register check to the bundle the same way
     (Test-VerifierReceipt): the receipt verify-injected-registers.ps1 -Serial -ReceiptPath leaves
     carries the identity read out of the verified APK's dex.
@@ -20,6 +25,9 @@
 
 # The phones release walks run on, by ro.product.model. An emulator passes by its serial.
 $WalkReceiptPhones = @('SM-S908U1', 'SM-S938B')
+# The power step's full route in seconds (device-audit.ps1's -PowerFeedSeconds, -PowerReelsSeconds
+# and -PowerIdleSeconds). A shorter run is a smoke run and never backs a release.
+$WalkPowerFullRoute = @{ Feed = 120; Reels = 120; Idle = 300 }
 
 function New-WalkReceipt {
     <#
@@ -39,7 +47,9 @@ function New-WalkReceipt {
         [int]$FamiliesRan,
         [int]$Families,
         [int]$Crashes,
-        [string[]]$Problems = @()
+        [string[]]$Problems = @(),
+        # The power step's block (New-WalkPower), or nothing when it didn't run.
+        [Collections.IDictionary]$Power
     )
     return [ordered]@{
         schema = 1; result = $Result; full = $Full
@@ -47,7 +57,95 @@ function New-WalkReceipt {
         facebook = $Facebook; patchBuild = $PatchBuild; installedApkSha256 = $InstalledApkSha256
         started = $Started.UtcDateTime.ToString('yyyy-MM-ddTHH:mm:ssZ'); finished = $Finished.UtcDateTime.ToString('yyyy-MM-ddTHH:mm:ssZ')
         familiesRan = $FamiliesRan; families = $Families; crashes = $Crashes; problems = @($Problems)
+        power = $Power
     }
+}
+
+function New-WalkPower {
+    <#
+    .SYNOPSIS
+        The power step's block for the walk receipt: both runs' readings, the share patched CPU time
+        passed the baseline's by, and the verdict. PASS, FAIL, or SHORT for a route shorter than
+        $WalkPowerFullRoute, which is never held to the threshold.
+    #>
+    param(
+        [Parameter(Mandatory = $true)][ValidateSet('stock', 'paused')][string]$Baseline,
+        [Parameter(Mandatory = $true)][string]$BaselineReason,
+        [Parameter(Mandatory = $true)][int]$FeedSeconds,
+        [Parameter(Mandatory = $true)][int]$ReelsSeconds,
+        [Parameter(Mandatory = $true)][int]$IdleSeconds,
+        [Parameter(Mandatory = $true)][bool]$FullRoute,
+        [Parameter(Mandatory = $true)][double]$CpuShareAllowed,
+        [Parameter(Mandatory = $true)][Collections.IDictionary]$BaselineRun,
+        [Parameter(Mandatory = $true)][Collections.IDictionary]$PatchedRun
+    )
+    $share = Get-WalkPowerShare $BaselineRun.cpuMs $PatchedRun.cpuMs
+    $verdict = if ($null -eq $share) { "the $Baseline baseline recorded no CPU time, so there's nothing to compare" }
+        else { Get-WalkPowerVerdict $share $Baseline $CpuShareAllowed }
+    $result = if ($null -eq $share) { 'FAIL' } elseif (-not $FullRoute) { 'SHORT' } elseif ($share -gt $CpuShareAllowed) { 'FAIL' } else { 'PASS' }
+    return [ordered]@{
+        schema = 1; result = $result; baseline = $Baseline; baselineReason = $BaselineReason; profile = 'defaults'
+        feedSeconds = $FeedSeconds; reelsSeconds = $ReelsSeconds; idleSeconds = $IdleSeconds; fullRoute = $FullRoute
+        cpuShareAllowed = $CpuShareAllowed; cpuShare = $share
+        method = 'cpu: /proc/<pid>/stat utime+stime of every Facebook process; wakeups and alarms: dumpsys alarm; frames: dumpsys gfxinfo'
+        verdict = $verdict; baselineRun = $BaselineRun; patchedRun = $PatchedRun
+    }
+}
+
+# The share patched CPU time passed the baseline's by, to four places, or $null with no baseline time.
+function Get-WalkPowerShare($BaselineMs, $PatchedMs) {
+    if (($BaselineMs -isnot [int] -and $BaselineMs -isnot [long]) -or $BaselineMs -le 0) { return $null }
+    return [Math]::Round([double]$PatchedMs / $BaselineMs - 1, 4)
+}
+
+function Get-WalkPowerVerdict([double]$Share, [string]$Baseline, [double]$Allowed) {
+    $culture = [Globalization.CultureInfo]::InvariantCulture
+    $amount = [string]::Format($culture, '{0:0.0}% {1}', [Math]::Abs($Share) * 100, $(if ($Share -lt 0) { 'less' } else { 'more' }))
+    $limit = [string]::Format($culture, '{0:0.##}%', $Allowed * 100)
+    if ($Share -gt $Allowed) { return "patched Facebook used $amount CPU time than the $Baseline baseline, over the $limit allowed" }
+    return "patched Facebook used $amount CPU time than the $Baseline baseline ($limit allowed)"
+}
+
+function Test-WalkPower($Power) {
+    <#
+    .SYNOPSIS
+        Whether the receipt's power block is a full, passing run of the power step, its share worked
+        out again from its own readings. Answers @{ Valid; Reason }.
+    #>
+    function Fail([string]$Reason) { return [pscustomobject]@{ Valid = $false; Reason = $Reason } }
+    function Test-Count($Value) { return ($Value -is [int] -or $Value -is [long]) -and $Value -ge 0 }
+    if ($null -eq $Power) { return Fail 'the walk receipt has no power step (a run with -SkipPower, or one from before the step)' }
+    if (($Power.schema -isnot [int] -and $Power.schema -isnot [long]) -or $Power.schema -ne 1) { return Fail "the power block isn't schema 1" }
+    if ($Power.baseline -isnot [string] -or $Power.baseline -cnotin @('stock', 'paused')) { return Fail "the power block doesn't say which baseline it ran against" }
+    if ($Power.fullRoute -isnot [bool] -or -not $Power.fullRoute -or -not (Test-Count $Power.feedSeconds) -or
+            -not (Test-Count $Power.reelsSeconds) -or -not (Test-Count $Power.idleSeconds) -or
+            $Power.feedSeconds -lt $WalkPowerFullRoute.Feed -or $Power.reelsSeconds -lt $WalkPowerFullRoute.Reels -or
+            $Power.idleSeconds -lt $WalkPowerFullRoute.Idle) {
+        return Fail ("the power step ran a short route ($($Power.feedSeconds) s feed, $($Power.reelsSeconds) s Reels, " +
+            "$($Power.idleSeconds) s idle), not the full $($WalkPowerFullRoute.Feed), $($WalkPowerFullRoute.Reels) and $($WalkPowerFullRoute.Idle)")
+    }
+    $allowed = $Power.cpuShareAllowed
+    if (($allowed -isnot [int] -and $allowed -isnot [long] -and $allowed -isnot [double] -and $allowed -isnot [decimal]) -or $allowed -le 0) {
+        return Fail "the power block's allowed CPU share isn't a number above 0"
+    }
+    foreach ($run in @(@{ Name = 'baseline'; Run = $Power.baselineRun }, @{ Name = 'patched'; Run = $Power.patchedRun })) {
+        if ($null -eq $run.Run) { return Fail "the power block has no $($run.Name) run" }
+        foreach ($field in @('cpuMs', 'processes', 'wakeups', 'alarms', 'frames', 'jankyFrames')) {
+            if (-not (Test-Count $run.Run.$field)) { return Fail "the power block's $($run.Name) run has no $field count" }
+        }
+    }
+    $expectedState = if ($Power.baseline -ceq 'stock') { 'stock' } else { 'paused (marker_file)' }
+    if ($Power.baselineRun.hushfacebook -cne $expectedState) {
+        return Fail "the power baseline ran $($Power.baselineRun.hushfacebook), not $expectedState"
+    }
+    if ($Power.patchedRun.hushfacebook -cne 'running') { return Fail "the power step's patched run ran $($Power.patchedRun.hushfacebook), not running" }
+    $share = Get-WalkPowerShare $Power.baselineRun.cpuMs $Power.patchedRun.cpuMs
+    if ($null -eq $share) { return Fail 'the power baseline recorded no CPU time' }
+    if ($share -gt $allowed) { return Fail (Get-WalkPowerVerdict $share $Power.baseline $allowed) }
+    if ($Power.result -isnot [string] -or $Power.result -cne 'PASS') {
+        return Fail "the power step ended $(if ($Power.result -is [string] -and $Power.result) { $Power.result } else { 'with no result' }), not PASS"
+    }
+    return [pscustomobject]@{ Valid = $true; Reason = $null }
 }
 
 function Get-BundlePatchBuild {
@@ -70,7 +168,8 @@ function Test-WalkReceipt {
     <#
     .SYNOPSIS
         Whether the receipt at -Path is a full, passing walk of the build -PatchBuild names, on a
-        release phone or an emulator. Answers @{ Valid; Reason; Receipt }.
+        release phone or an emulator, with a full, passing power step (Test-WalkPower). Answers
+        @{ Valid; Reason; Receipt }.
     #>
     param([Parameter(Mandatory = $true)][string]$Path, [AllowEmptyString()][string]$PatchBuild)
     function Fail([string]$Reason) { return [pscustomobject]@{ Valid = $false; Reason = $Reason; Receipt = $null } }
@@ -100,6 +199,8 @@ function Test-WalkReceipt {
     if ($receipt.patchBuild -isnot [string] -or $receipt.patchBuild -cne $PatchBuild) {
         return Fail "the walked app reported patch build '$($receipt.patchBuild)', and this bundle is '$PatchBuild'"
     }
+    $power = Test-WalkPower $receipt.power
+    if (-not $power.Valid) { return Fail $power.Reason }
     return [pscustomobject]@{ Valid = $true; Reason = $null; Receipt = $receipt }
 }
 

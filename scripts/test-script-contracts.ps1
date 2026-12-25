@@ -8460,14 +8460,24 @@ try {
     # The walk publish holds the bundle to: a full PASS on a release phone, written the way
     # device-audit writes it, naming the identity the staged bundle carries. -Change bends one field.
     $flowWalk = Join-Path $releaseFlow 'walk-receipt.json'
+    # The power step's block, as device-audit writes it: a paused baseline, then the patched run.
+    function New-FlowPower([long]$PatchedMs = 44000, [bool]$Full = $true) {
+        $run = { param([string]$State, [long]$CpuMs) [ordered]@{ device = 'SM-S908U1'; serial = 'TESTPHONE01'; install = 'patched'
+            hushfacebook = $State; cpuMs = $CpuMs; processes = 3; processesLost = 0; wakeups = 12; alarms = 18; frames = 5000
+            jankyFrames = 300; jankyShare = 0.06; feedSwipes = 24; reelSwipes = 12; seconds = 560 } }
+        $seconds = if ($Full) { @(120, 120, 300) } else { @(10, 10, 30) }
+        return New-WalkPower -Baseline paused -BaselineReason 'the audit runs on a phone (TESTPHONE01)' -FeedSeconds $seconds[0] `
+            -ReelsSeconds $seconds[1] -IdleSeconds $seconds[2] -FullRoute $Full -CpuShareAllowed 0.25 `
+            -BaselineRun (& $run 'paused (marker_file)' 40000) -PatchedRun (& $run 'running' $PatchedMs)
+    }
     function Write-FlowWalk([hashtable]$Change = @{}) {
         $walkIdentity = 'sha256=' + (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $flowAssets 'patches-1.2.3.mpp')).Hash.ToLowerInvariant() +
             '; source=clean:' + ('1' * 40) + '; tree=' + ('2' * 40) + '; inputs=' + ('3' * 64)
         $walkReceipt = New-WalkReceipt -Result PASS -Full $true -Serial 'TESTPHONE01' -Device 'SM-S908U1' -Facebook '589.0.0.103.55' `
             -PatchBuild $walkIdentity -InstalledApkSha256 ('4' * 64) -Started '2026-10-21T16:00:00Z' -Finished '2026-10-21T16:30:00Z' `
-            -FamiliesRan 120 -Families 160 -Crashes 0
+            -FamiliesRan 120 -Families 160 -Crashes 0 -Power (New-FlowPower)
         foreach ($key in $Change.Keys) { $walkReceipt[$key] = $Change[$key] }
-        Set-Content -LiteralPath $flowWalk -Value ($walkReceipt | ConvertTo-Json -Depth 4) -Encoding ASCII
+        Set-Content -LiteralPath $flowWalk -Value ($walkReceipt | ConvertTo-Json -Depth 6) -Encoding ASCII
     }
     Write-FlowWalk
     # Nor without the device register check's receipt, written the way verify-injected-registers.ps1
@@ -8647,7 +8657,13 @@ try {
             @{ Why = 'another phone'; Change = @{ device = 'Pixel 9' }; Pattern = "*Pixel 9 isn't one of the release walk phones*" },
             @{ Why = 'a phone posing as an emulator'; Change = @{ device = 'Pixel 9'; emulator = $true }; Pattern = "*Pixel 9 isn't one of the release walk phones*" },
             @{ Why = 'another bundle'; Change = @{ patchBuild = 'sha256=' + ('9' * 64) + '; source=clean:' + ('1' * 40) }; Pattern = '*walked app reported patch build*' },
-            @{ Why = 'another schema'; Change = @{ schema = 2 }; Pattern = "*walk receipt isn't schema 1*" })) {
+            @{ Why = 'another schema'; Change = @{ schema = 2 }; Pattern = "*walk receipt isn't schema 1*" },
+            # Nor a walk whose power step didn't run, ran short, or found the patched app costing a
+            # third more CPU time than the baseline over the same route.
+            @{ Why = 'no power step'; Change = @{ power = $null }; Pattern = '*walk receipt has no power step*' },
+            @{ Why = 'a short power route'; Change = @{ power = (New-FlowPower 41000 $false) }; Pattern = '*power step ran a short route*' },
+            @{ Why = 'too much CPU'; Change = @{ power = (New-FlowPower 53000) }
+                Pattern = '*patched Facebook used 32.5% more CPU time than the paused baseline, over the 25% allowed*' })) {
         Write-FlowWalk $badWalk.Change
         Assert-Throws { & $flowScript -Stage publish -Version 1.2.3 -Walk $flowWalk -Verifier $flowVerifier 6> $null 3> $null } $badWalk.Pattern `
             "Publish went ahead on $($badWalk.Why)."

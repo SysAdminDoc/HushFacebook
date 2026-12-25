@@ -8,7 +8,11 @@ if ($parseErrors.Count) { throw ($parseErrors -join "`n") }
 $testFunctions = @('Assert-AuditLease', 'Assert-AuditSteps', 'Assert-AuditForeground', 'Invoke-Adb',
     'Get-AuditLocales', 'Get-AuditNightMode', 'Restore-AuditState', 'Format-Shell',
     'New-AuditBaseline', 'Get-AuditOff', 'Compare-AuditWalk', 'Test-AuditBaseline', 'Publish-AuditBaseline', 'Save-SettingsPages', 'Get-SettingsPages', 'Test-AuditSectionShown', 'Test-SettingsScreen', 'Get-AuditLocaleTable', 'Write-Step', 'Test-AuditDestination', 'Test-AuditNodeHolds', 'Test-AuditTapCovered', 'Select-AuditTapNode', 'Select-AuditQueryField', 'Find-AuditTapNode', 'Get-UiNodes', 'Send-Profile', 'Test-AuditLocaleList', 'Get-AuditLauncher', 'Get-Report',
-    'Test-AuditReelViewer', 'Get-AuditReelProof', 'Close-AuditHoldCover', 'Get-AuditCoverWords', 'Test-AuditNewWords', 'Open-AuditRoute', 'Test-AuditKeyboard', 'Test-AuditSettingsRestored', 'ConvertFrom-AuditJsonTable', 'Resolve-AuditStateBefore', 'Get-AuditCrashes')
+    'Test-AuditReelViewer', 'Get-AuditReelProof', 'Close-AuditHoldCover', 'Get-AuditCoverWords', 'Test-AuditNewWords', 'Open-AuditRoute', 'Test-AuditKeyboard', 'Test-AuditSettingsRestored', 'ConvertFrom-AuditJsonTable', 'Resolve-AuditStateBefore', 'Get-AuditCrashes',
+    'Read-AuditProcStat', 'Measure-AuditPowerCpu', 'Read-AuditAlarmStats', 'Read-AuditGfxInfo', 'Read-AuditPackageSigners',
+    'Get-AuditPauseState', 'Get-AuditPowerShare', 'New-AuditPowerDevice', 'Select-AuditPowerBaseline', 'Get-AuditPowerSample',
+    'Wait-AuditPowerUntil', 'Assert-AuditPowerLeases', 'Add-AuditPowerSample', 'Invoke-AuditPowerStage', 'Invoke-AuditPowerRun',
+    'Set-AuditPowerScreenTimeout', 'Test-AuditPowerMarker', 'Restore-AuditPower', 'Invoke-AuditPowerStep', 'Format-AuditPowerSummary')
 foreach ($functionName in $testFunctions) {
     $definition = $auditAst.Find({ param($node)
         $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $functionName
@@ -25,6 +29,8 @@ $smokeAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path
     $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Read-CrashBuffer' }, $true).Extent.Text))
 
 . (Join-Path $PSScriptRoot 'device-install.ps1')
+# The receipt the audit writes, and the power block in it (New-WalkPower, Test-WalkPower).
+. (Join-Path $PSScriptRoot 'walk-receipt.ps1')
 $failures = [Collections.Generic.List[string]]::new()
 $checks = 0
 function Assert-That([bool]$Condition, [string]$Message) {
@@ -59,6 +65,13 @@ function Invoke-FakeAdb {
     $script:adbCalls.Add($command)
     $global:LASTEXITCODE = 0
     if ($script:disconnected) { throw 'Mock disconnect' }
+    # The power step's tests answer by rule: the first whose pattern matches, a value or a block.
+    foreach ($rule in @($script:fakeRules)) {
+        if ($rule -and $command -clike $rule.Like) {
+            if ($rule.Answer -is [scriptblock]) { return & $rule.Answer $command }
+            return $rule.Answer
+        }
+    }
     if ($command -like '*logcat -b crash -d -v epoch') {
         if ($script:offlineCrashRead) {
             # Host logcat waits for a missing transport. Model its wait response without hanging the suite.
@@ -1182,6 +1195,464 @@ try {
             Assert-That ($script:holdScreens.Count -eq 0) "Close-AuditHoldCover skipped a look for $($case.Name)."
         }
     }
+
+    # --- The power step (D#719) ---------------------------------------------------------------
+    # The step's constants, as the script sets them.
+    foreach ($constant in @('PowerFullRoute', 'PowerPace', 'PowerMarker', 'PowerMediaMarker', 'MetaSignatureHashes', 'PowerDefaultShare', 'PowerCulture')) {
+        $assignment = $auditAst.Find({ param($node)
+            $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -ceq "`$$constant" }, $false)
+        if (-not $assignment) { throw "Missing audit constant $constant" }
+        . ([scriptblock]::Create($assignment.Extent.Text))
+    }
+    # The pause marker is the file HushfacebookPause looks for in Facebook's external files folder.
+    $pauseSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\extensions\shared\library\src\main\java\app\morphe\extension\shared\settings\HushfacebookPause.java'))
+    $markerName = [regex]::Match($pauseSource, 'MARKER_FILE_NAME = "([^"]+)"').Groups[1].Value
+    Assert-That ($markerName -and $PowerMarker -ceq "/sdcard/Android/data/$Package/files/$markerName" -and
+        $PowerMediaMarker -ceq "/sdcard/Android/media/$Package/$markerName") "The audit's pause marker isn't the file HushfacebookPause reads ($markerName)."
+    Assert-That ($PowerFullRoute.Feed -eq 120 -and $PowerFullRoute.Reels -eq 120 -and $PowerFullRoute.Idle -eq 300) 'The full power route is not 2 min of feed, 2 of Reels and 5 idle.'
+
+    # CPU time: the shell loop prints each process's name, then its /proc/<pid>/stat line. One that
+    # ended between ps and cat prints its name alone.
+    $statTail = '0 0 10 -10 182 0 {0} 17856102400 98213 18446744073709551615 1 1 0 0 0 0 4612 1 1073775864 0 0 0 17 5 0 0 0 0 0'
+    function New-StatLine([string]$Name, [int]$Id, [string]$Comm, [long]$User, [long]$System, [long]$Start) {
+        return "$Name $Id ($Comm) S 1029 1029 0 0 -1 1077952832 245321 0 1234 0 $User $System " + ($statTail -f $Start)
+    }
+    $procLines = @('  PID NAME',
+        (New-StatLine $Package 12345 'acebook.katana' 8123 2210 4512345),
+        (New-StatLine "${Package}:videoplayer" 12399 'a:videoplayer' 650 120 4512901),
+        (New-StatLine "${Package}:browser" 12410 'br (x) owser' 40 10 4513004),
+        "${Package}:push",
+        (New-StatLine "$Package.morphe" 13000 'katana.morphe' 9000 900 4513100),
+        (New-StatLine 'com.facebook.orca' 13001 'facebook.orca' 7000 700 4513200))
+    $stats = @(Read-AuditProcStat $procLines $Package)
+    Assert-That ($stats.Count -eq 3) "The CPU reading took $($stats.Count) processes, not Facebook's three (a clone, Messenger and a process gone before its read aren't)."
+    $mainStat = @($stats | Where-Object { $_.Pid -eq 12345 })
+    Assert-That ($mainStat.Count -eq 1 -and $mainStat[0].Ticks -eq 10333 -and $mainStat[0].Start -eq 4512345) 'utime + stime or the start time of the main process was misread.'
+    Assert-That (@($stats | Where-Object { $_.Pid -eq 12410 -and $_.Ticks -eq 50 -and $_.Start -eq 4513004 }).Count -eq 1) 'A command name holding brackets and spaces moved the stat fields.'
+    function New-TestProc([int]$Id, [long]$Start, [long]$Ticks) { return [pscustomobject]@{ Name = $Package; Pid = $Id; Start = $Start; Ticks = $Ticks } }
+    function New-TestSample([object[]]$Processes) { return [pscustomobject]@{ Processes = @($Processes) } }
+    # A process the zero sample held counts from there, one that ended counts to its last sighting,
+    # and a pid taken again by a new process is another process.
+    $cpu = Measure-AuditPowerCpu @(New-TestProc 12345 4512345 100) @(
+        (New-TestSample @((New-TestProc 12345 4512345 5000), (New-TestProc 12399 4512901 300))),
+        (New-TestSample @((New-TestProc 12345 4512345 8000), (New-TestProc 12399 4519999 70))))
+    Assert-That ($cpu.CpuMs -eq 82700 -and $cpu.Processes -eq 3 -and $cpu.Lost -eq 1) `
+        "The CPU time came to $($cpu.CpuMs) ms over $($cpu.Processes) processes ($($cpu.Lost) lost), not 82700 ms over 3 (1 lost)."
+    $cpu = Measure-AuditPowerCpu @() @(New-TestSample @(New-TestProc 1 1 250)) 250
+    Assert-That ($cpu.CpuMs -eq 1000 -and $cpu.Lost -eq 0) 'The clock tick rate was not applied.'
+
+    # Wakeups: dumpsys alarm's Alarm Stats, as Android 14 prints it, and as Android 16 indents it.
+    $alarmDump = @'
+Current Alarm Manager state:
+  nowRTC=1766700000000=2026-12-25 22:00:00.000 nowELAPSED=912345678
+  Top Alarms:
+    +2s17ms running, 14 wakeups, 20 alarms: u0a245:com.facebook.katana
+      *walarm*:com.facebook.push.fbns.FbnsAlarmReceiver
+    +1m3s running, 1203 wakeups, 1203 alarms: 1000:android
+      *walarm*:com.android.server.action.NETWORK_STATS_POLL
+
+  Alarm Stats:
+  1000:android +1m42s116ms running, 1187 wakeups:
+    +1m1s484ms 384 wakes 384 alarms, last -4m43s658ms:
+      *walarm*:com.android.server.action.NETWORK_STATS_POLL
+  u0a245:com.facebook.katana +2s17ms running, 14 wakeups:
+    *ACTIVE* +1s3ms 9 wakes 9 alarms, last -1m20s14ms:
+      *walarm*:com.facebook.push.fbns.FbnsAlarmReceiver
+    +412ms 5 wakes 11 alarms, last -3m2s:
+      *alarm*:com.facebook.analytics.ACTION_FLUSH
+  u0a250:com.facebook.katana.morphe +10ms running, 3 wakeups:
+    +10ms 3 wakes 3 alarms, last -10s:
+      *walarm*:com.facebook.katana.morphe/.Sync
+'@ -split "`n"
+    $alarmDump16 = @'
+Current Alarm Manager state:
+  Alarm Stats:
+    u0a245:com.facebook.katana +2s17ms running, 14 wakeups:
+      +1s3ms 9 wakes 9 alarms, last -1m20s14ms:
+        *walarm*:com.facebook.push.fbns.FbnsAlarmReceiver
+      +412ms 5 wakes 11 alarms, last -3m2s:
+        *alarm*:com.facebook.analytics.ACTION_FLUSH
+    1000:android +1m42s116ms running, 1187 wakeups:
+      +1m1s484ms 384 wakes 384 alarms, last -4m43s658ms:
+        *walarm*:com.android.server.action.NETWORK_STATS_POLL
+
+  Pending alarms per uid: [
+    u0a245:1
+  ]
+  u0a245:com.facebook.katana +9s running, 99 wakeups:
+'@ -split "`n"
+    $alarmQuiet = @'
+  Alarm Stats:
+  1000:android +1m42s116ms running, 1187 wakeups:
+    +1m1s484ms 384 wakes 384 alarms, last -4m43s658ms:
+      *walarm*:com.android.server.action.NETWORK_STATS_POLL
+'@ -split "`n"
+    foreach ($dump in @(@{ Lines = $alarmDump; Name = 'Android 14' }, @{ Lines = $alarmDump16; Name = 'Android 16' })) {
+        $alarms = Read-AuditAlarmStats $dump.Lines $Package
+        Assert-That ($alarms.Found -and $alarms.Wakeups -eq 14 -and $alarms.Alarms -eq 20) `
+            "The $($dump.Name) alarm dump read as $($alarms.Wakeups) wakeups and $($alarms.Alarms) alarms, not 14 and 20."
+    }
+    $alarms = Read-AuditAlarmStats $alarmQuiet $Package
+    Assert-That (-not $alarms.Found -and $alarms.Wakeups -eq 0 -and $alarms.Alarms -eq 0) 'A package with no alarm stats read as having some.'
+    Assert-Throws { Read-AuditAlarmStats @('Current Alarm Manager state:', '  Top Alarms:') $Package } 'A dump with no Alarm Stats section read as no alarms.'
+
+    # Janky frames: every Facebook process's block, the new count and not the legacy one.
+    $gfxDump = @'
+Applications Graphics Acceleration Info:
+Uptime: 912345678 Realtime: 912345678
+
+** Graphics info for pid 12345 [com.facebook.katana] **
+
+Stats since: 912000000000ns
+Total frames rendered: 4821
+Janky frames: 312 (6.47%)
+Janky frames (legacy): 801 (16.61%)
+50th percentile: 9ms
+90th percentile: 19ms
+95th percentile: 27ms
+99th percentile: 61ms
+Number Missed Vsync: 88
+Number High input latency: 1203
+Number Slow UI thread: 190
+Number Slow bitmap uploads: 12
+Number Slow issue draw commands: 140
+Number Frame deadline missed: 312
+Number Frame deadline missed (legacy): 301
+HISTOGRAM: 5ms=1520 6ms=410 7ms=380 8ms=301
+50th gpu percentile: 4ms
+90th gpu percentile: 9ms
+Pipeline=Skia (Vulkan)
+Profile data in ms:
+
+	com.facebook.katana/com.facebook.katana.activity.FbMainTabActivity/android.view.ViewRootImpl@3b1e2c9 (visibility=0)
+View hierarchy:
+
+  com.facebook.katana/com.facebook.katana.activity.FbMainTabActivity/android.view.ViewRootImpl@3b1e2c9
+  2514 views, 2398.12 kB of render nodes
+
+Total ViewRootImpl   : 1
+Total attached Views : 2514
+Total RenderNode     : 2398.12 kB (used) / 4096.00 kB (capacity)
+
+** Graphics info for pid 12399 [com.facebook.katana:videoplayer] **
+
+Stats since: 912100000000ns
+Total frames rendered: 179
+Janky frames: 8 (4.47%)
+Janky frames (legacy): 21 (11.73%)
+'@ -split "`n"
+    $gfx = Read-AuditGfxInfo $gfxDump $Package
+    Assert-That ($gfx.Processes -eq 2 -and $gfx.Frames -eq 5000 -and $gfx.Janky -eq 320 -and [Math]::Abs($gfx.Share - 0.064) -lt 1e-9) `
+        "gfxinfo read as $($gfx.Janky) janky of $($gfx.Frames) frames over $($gfx.Processes) processes, not 320 of 5000 over 2."
+    $gfx = Read-AuditGfxInfo @('** Graphics info for pid 4001 [com.facebook.katana] **', '', 'Total frames rendered: 200', 'Janky frames: 30 (15.00%)') $Package
+    Assert-That ($gfx.Frames -eq 200 -and $gfx.Janky -eq 30) 'An Android 11 gfxinfo block, with no legacy line, was misread.'
+    $gfx = Read-AuditGfxInfo @('Applications Graphics Acceleration Info:', 'Uptime: 1 Realtime: 1') $Package
+    Assert-That ($gfx.Processes -eq 0 -and $gfx.Frames -eq 0 -and $null -eq $gfx.Share) 'A dump with no Facebook process read as frames.'
+    Assert-Throws { Read-AuditGfxInfo @('** Graphics info for pid 4001 [com.facebook.katana] **', 'Stats since: 1ns') $Package } 'A Facebook block with no frame counts read as none.'
+
+    # The signers dumpsys package lists: Meta's two hash codes, and a resigned build's.
+    $stockPackageDump = @'
+Packages:
+  Package [com.facebook.katana] (8d5e0f1):
+    userId=10245
+    pkg=Package{1c2b7a6 com.facebook.katana}
+    primaryCpuAbi=arm64-v8a
+    versionCode=708120120 minSdk=28 targetSdk=36
+    versionName=591.1.0.61.56
+    signatures=PackageSignatures{a3f1c02 version:3, signatures:[1177bafe], past signatures:[c412e90e flags: 17, 1177bafe flags: 17]}
+'@
+    $resignedPackageDump = $stockPackageDump.Replace('version:3, signatures:[1177bafe], past signatures:[c412e90e flags: 17, 1177bafe flags: 17]', 'version:2, signatures:[5e2f0c71], past signatures:[]')
+    Assert-That ((@(Read-AuditPackageSigners @($stockPackageDump)) -join ',') -ceq '1177bafe') 'The current signer of a rotated Meta build was misread.'
+    Assert-That ((@(Read-AuditPackageSigners @($resignedPackageDump)) -join ',') -ceq '5e2f0c71') "A resigned build's signer was misread."
+    Assert-That (@(Read-AuditPackageSigners @('Unable to find package: com.facebook.katana')).Count -eq 0) 'A missing package read as signed.'
+    Assert-That ($MetaSignatureHashes -ccontains 'c412e90e' -and $MetaSignatureHashes -ccontains '1177bafe' -and $MetaSignatureHashes.Count -eq 2) "Meta's signer hash codes changed."
+
+    # Which way the app ran, from the report's own line.
+    function New-PowerReport([bool]$Paused) {
+        $state = if ($Paused) { "hushfacebook: paused (marker_file), every hook a setting controls takes Facebook's own path, and what was set when patching stays in" } else { 'hushfacebook: running' }
+        return "MORPHE DIAGNOSTIC REPORT`nschema: 1`napp: $Package 591.1.0.61.56 (708120120)`n$state`ndebug_logging: off`n"
+    }
+    Assert-That ((Get-AuditPauseState (New-PowerReport $true)) -ceq 'paused (marker_file)') 'A report paused by the marker was misread.'
+    Assert-That ((Get-AuditPauseState (New-PowerReport $false)) -ceq 'running') 'A running report was misread.'
+    Assert-That ((Get-AuditPauseState "hushfacebook: paused (switch), every hook`n") -ceq 'paused (switch)') 'A report paused by the switch was misread.'
+    Assert-That ($null -eq (Get-AuditPauseState "MORPHE DIAGNOSTIC REPORT`nschema: 1`n")) 'A report with no state line read as one.'
+
+    # The share patched CPU time may pass the baseline by: the expectations' own, or the default.
+    Assert-That ((Get-AuditPowerShare $null) -eq $PowerDefaultShare -and $PowerDefaultShare -eq 0.25) 'Expectations with no power block did not take the 25% default.'
+    Assert-That ((Get-AuditPowerShare ('{"cpuShare":0.4}' | ConvertFrom-Json)) -eq 0.4) "The expectations' own share was not taken."
+    foreach ($badShare in @('{"cpuShare":0}', '{"cpuShare":-0.1}', '{"cpuShare":"25%"}', '{"cpuShare":6}', '{"cpuShare":[0.25]}')) {
+        Assert-Throws { Get-AuditPowerShare ($badShare | ConvertFrom-Json) } "A power share of $badShare was accepted."
+    }
+    $s22Expectations = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'device-audit-expectations-s22.json') | ConvertFrom-Json
+    Assert-That ((Get-AuditPowerShare $s22Expectations.power) -eq 0.25 -and $s22Expectations.power.note -like '*25*') `
+        "The S22 expectations don't hold the 25% CPU share and the note saying why."
+
+    # The verdict and the receipt's power block.
+    function New-TestPowerRun([long]$CpuMs, [string]$State = 'running') {
+        return [ordered]@{ device = 'Audit_AVD'; serial = 'emulator-5554'; install = 'patched'; hushfacebook = $State; cpuMs = $CpuMs
+            processes = 3; processesLost = 0; wakeups = 14; alarms = 20; frames = 5000; jankyFrames = 320; jankyShare = 0.064
+            feedSwipes = 24; reelSwipes = 12; seconds = 560 }
+    }
+    function New-TestPower([long]$Patched, [long]$Baseline = 40000, [bool]$Full = $true) {
+        return New-WalkPower -Baseline paused -BaselineReason 'no stock AVD was named (-PowerStockSerial)' -FeedSeconds 120 -ReelsSeconds 120 `
+            -IdleSeconds 300 -FullRoute $Full -CpuShareAllowed 0.25 -BaselineRun (New-TestPowerRun $Baseline 'paused (marker_file)') `
+            -PatchedRun (New-TestPowerRun $Patched)
+    }
+    $passPower = New-TestPower 44000
+    Assert-That ($passPower.result -ceq 'PASS' -and $passPower.cpuShare -eq 0.1 -and $passPower.baseline -ceq 'paused') `
+        "10% more CPU than the baseline came out $($passPower.result) at $($passPower.cpuShare)."
+    Assert-That ((New-TestPower 50000).result -ceq 'PASS') 'Exactly the allowed share failed.'
+    $failPower = New-TestPower 52000
+    Assert-That ($failPower.result -ceq 'FAIL' -and $failPower.cpuShare -eq 0.3 -and $failPower.verdict -like '*30*more CPU*paused*25*') `
+        "30% more CPU than the baseline came out $($failPower.result): $($failPower.verdict)"
+    Assert-That ((New-TestPower 44000 0).result -ceq 'FAIL') 'A baseline that used no CPU passed.'
+    Assert-That ((New-TestPower 90000 40000 $false).result -ceq 'SHORT') 'A short route was held to the threshold.'
+    Assert-That ((New-TestPower 41000 40000 $true).profile -ceq 'defaults') 'The power block does not say the patched run used the default switches.'
+    $walkPath = Join-Path $testRoot 'walk-receipt-power.json'
+    $walkIdentity = 'sha256=' + ('a' * 64) + '; source=clean:' + ('1' * 40) + '; tree=' + ('2' * 40) + '; inputs=' + ('3' * 64)
+    function Write-TestWalk($Power) {
+        $receipt = New-WalkReceipt -Result PASS -Full $true -Serial 'emulator-5554' -Device 'Audit_AVD' -Facebook '591.1.0.61.56' `
+            -PatchBuild $walkIdentity -InstalledApkSha256 ('4' * 64) -Started '2026-12-25T10:00:00Z' -Finished '2026-12-25T11:00:00Z' `
+            -FamiliesRan 120 -Families 160 -Crashes 0 -Power $Power
+        [IO.File]::WriteAllText($walkPath, ($receipt | ConvertTo-Json -Depth 6))
+    }
+    Write-TestWalk $passPower
+    $walked = Test-WalkReceipt -Path $walkPath -PatchBuild $walkIdentity
+    Assert-That $walked.Valid "A walk with a passing power step was refused: $($walked.Reason)"
+    $readBack = (Get-Content -Raw -LiteralPath $walkPath | ConvertFrom-Json).power
+    Assert-That ($readBack.baseline -ceq 'paused' -and $readBack.baselineReason -like '*-PowerStockSerial*' -and $readBack.cpuShareAllowed -eq 0.25 -and
+        $readBack.baselineRun.cpuMs -eq 40000 -and $readBack.patchedRun.cpuMs -eq 44000 -and $readBack.patchedRun.wakeups -eq 14 -and
+        $readBack.patchedRun.jankyShare -eq 0.064 -and $readBack.baselineRun.hushfacebook -ceq 'paused (marker_file)' -and
+        $readBack.feedSeconds -eq 120 -and $readBack.idleSeconds -eq 300 -and $readBack.method -like '*/proc/<pid>/stat*dumpsys alarm*dumpsys gfxinfo*') `
+        'The walk receipt lost a power field.'
+    $tampered = New-TestPower 44000
+    $tampered.patchedRun.cpuMs = 60000
+    foreach ($badPower in @(@{ Power = $null; Says = '*power*' }, @{ Power = $failPower; Says = '*30*more CPU*' },
+            @{ Power = (New-TestPower 41000 40000 $false); Says = '*short*' }, @{ Power = $tampered; Says = '*50*more CPU*' })) {
+        Write-TestWalk $badPower.Power
+        $walked = Test-WalkReceipt -Path $walkPath -PatchBuild $walkIdentity
+        Assert-That (-not $walked.Valid -and $walked.Reason -like $badPower.Says) "A walk receipt with a bad power block was taken: $($walked.Reason)"
+    }
+    $summaryLines = @(Format-AuditPowerSummary $passPower)
+    Assert-That (($summaryLines -join ' | ') -like '*baseline: paused*-PowerStockSerial*40000 ms*44000 ms*+10.0%*25% allowed*14*14*6.4%*6.4%*') `
+        "The power summary didn't say the baseline and the numbers: $($summaryLines -join ' | ')"
+
+    # The baseline the step picks.
+    Write-TestLease
+    $stockSerial = 'emulator-5556'
+    $stockToken = [Guid]::NewGuid().ToString()
+    $stockTokenFile = Join-Path $testRoot 'stock-owner.txt'
+    [IO.File]::WriteAllText($stockTokenFile, $stockToken)
+    function Write-StockLease([string]$Owner = $stockToken) {
+        $body = [ordered]@{ schemaVersion = 1; serial = $stockSerial; project = 'Hushfacebook'; chatIdentity = 'audit-tests'
+            ownershipToken = $Owner; acquiredUtc = [DateTime]::UtcNow.ToString('o'); expiresUtc = [DateTime]::UtcNow.AddMinutes(25).ToString('o') }
+        [IO.File]::WriteAllText((Join-Path $testRoot "$stockSerial.json"), ($body | ConvertTo-Json))
+    }
+    Write-StockLease
+    $facebookForeground = "topResumedActivity=ActivityRecord{1 u0 $Package/.Main t1}"
+    $launcherForeground = 'topResumedActivity=ActivityRecord{9 u0 com.sec.android.app.launcher/.activities.LauncherActivity t2}'
+    $feedDump = "<?xml version=`"1.0`"?><hierarchy><node package=`"$Package`" text=`"`" content-desc=`"Facebook logo`" bounds=`"[0,0][300,120]`" /><node package=`"$Package`" text=`"What's on your mind?`" content-desc=`"`" bounds=`"[0,200][1080,320]`" /></hierarchy>"
+    $loginDump = "<?xml version=`"1.0`"?><hierarchy><node package=`"$Package`" text=`"Log in`" content-desc=`"Log in`" bounds=`"[0,900][1080,1020]`" /></hierarchy>"
+    $script:stockPackageAnswer = $stockPackageDump
+    $stockRules = @(
+        @{ Like = "-s $stockSerial get-state"; Answer = 'device' },
+        @{ Like = "-s $stockSerial emu avd name"; Answer = @('Stock_AVD', 'OK') },
+        @{ Like = "-s $stockSerial shell getprop ro.build.version.sdk"; Answer = '36' },
+        @{ Like = "-s $stockSerial shell dumpsys package $Package"; Answer = { $script:stockPackageAnswer } },
+        @{ Like = "-s $stockSerial shell wm size"; Answer = 'Physical size: 1080x2400' },
+        @{ Like = '* shell cmd package query-activities *'; Answer = @('1 activities found:', "  $Package/.LoginActivity") },
+        @{ Like = '* shell am start *'; Answer = { $script:foreground = $facebookForeground; 'Status: ok' } },
+        @{ Like = "-s $stockSerial shell dumpsys activity '*'"; Answer = { $script:topDump } })
+    $mainDevice = New-AuditPowerDevice -Serial $Serial -LeaseTokenFile $LeaseTokenFile -Identity 'Audit_AVD' -Entry "$Package/.LoginActivity" `
+        -Sdk 36 -Abi 'arm64-v8a' -Version '591.1.0.61.56' -Width 1080 -Height 2400 -Stock $false
+    Assert-That ($mainDevice.Emulator -and $mainDevice.SwipeX -eq 540 -and $mainDevice.SwipeFrom -eq 1800 -and $mainDevice.SwipeTo -eq 720) `
+        "The power route's swipe band isn't the walk's (the middle line, from 3/4 down to 3/10)."
+    $script:foreground = $facebookForeground
+    $script:focusedWindow = "mCurrentFocus=Window{1 u0 $Package/$Package.Main}"
+    $script:imeState = '  mInputShown=false'
+    $script:uiDump = $feedDump
+    $PowerStockDevice = 'Stock_AVD'
+    $PowerStockLeaseTokenFile = $stockTokenFile
+    $SettleSeconds = 0
+    $baselineCases = @(
+        @{ Name = 'no stock AVD named'; Stock = ''; Kind = 'paused'; Says = '*-PowerStockSerial*' },
+        @{ Name = 'a stock AVD'; Stock = $stockSerial; Kind = 'stock'; Says = '*stock Facebook 591.1.0.61.56 on Stock_AVD*' },
+        @{ Name = 'a phone under audit'; Stock = $stockSerial; Phone = $true; Kind = 'paused'; Says = '*phone*' },
+        @{ Name = 'another AVD'; Stock = $stockSerial; Avd = 'Other_AVD'; Kind = 'paused'; Says = '*Other_AVD*' },
+        @{ Name = 'a resigned install'; Stock = $stockSerial; Package = $resignedPackageDump; Kind = 'paused'; Says = "*isn't signed by Meta*5e2f0c71*" },
+        @{ Name = 'another build'; Stock = $stockSerial; Package = $stockPackageDump.Replace('591.1.0.61.56', '589.0.0.103.55'); Kind = 'paused'; Says = '*589.0.0.103.55*591.1.0.61.56*' },
+        @{ Name = 'no Facebook'; Stock = $stockSerial; Package = 'Unable to find package: com.facebook.katana'; Kind = 'paused'; Says = '*no Facebook*' },
+        @{ Name = 'a signed-out stock install'; Stock = $stockSerial; Dump = $loginDump; Kind = 'paused'; Says = '*signed-in Home*' },
+        @{ Name = "another session's AVD"; Stock = $stockSerial; Owner = 'someone-else'; Kind = 'paused'; Says = '*could not be checked*' })
+    foreach ($case in $baselineCases) {
+        $PowerStockSerial = $case.Stock
+        $script:stockPackageAnswer = if ($case.Package) { $case.Package } else { $stockPackageDump }
+        $script:uiDump = if ($case.Dump) { $case.Dump } else { $feedDump }
+        Write-StockLease $(if ($case.Owner) { $case.Owner } else { $stockToken })
+        $rules = @($stockRules)
+        if ($case.Avd) { $rules = @(@{ Like = "-s $stockSerial emu avd name"; Answer = @($case.Avd, 'OK') }) + $rules }
+        $script:fakeRules = $rules
+        $under = if ($case.Phone) { New-AuditPowerDevice -Serial 'TESTPHONE01' -LeaseTokenFile $LeaseTokenFile -Identity 'SM-S908U1' -Entry "$Package/.LoginActivity" `
+                -Sdk 36 -Abi 'arm64-v8a' -Version '591.1.0.61.56' -Width 1080 -Height 2400 -Stock $false } else { $mainDevice }
+        $script:adbCalls.Clear()
+        $choice = Select-AuditPowerBaseline $under
+        Assert-That ($choice.Kind -ceq $case.Kind -and $choice.Reason -like $case.Says) "With $($case.Name) the baseline was $($choice.Kind): $($choice.Reason)"
+        if ($case.Kind -ceq 'stock') {
+            Assert-That ($choice.Device.Stock -and $choice.Device.Serial -ceq $stockSerial -and $choice.Device.Entry -ceq "$Package/$Package.LoginActivity" -and
+                $choice.Device.LeaseTokenFile -ceq $stockTokenFile -and $choice.Device.Identity -ceq 'Stock_AVD') 'The stock AVD came back without its own serial, lease, launcher or name.'
+        } else {
+            Assert-That ($null -eq $choice.Device) 'A paused baseline named a second device.'
+        }
+        if (-not $case.Stock -or $case.Phone) {
+            Assert-That (-not @($script:adbCalls | Where-Object { $_ -like "*$stockSerial*" }).Count) "With $($case.Name) the stock AVD was asked anything."
+        }
+        if ($case.Owner) {
+            Assert-That (-not @($script:adbCalls | Where-Object { $_ -like "-s $stockSerial*" }).Count) "Another session's AVD was driven without its lease."
+        }
+        Assert-That (-not @($script:adbCalls | Where-Object { $_ -like "-s $stockSerial shell input *" -and $_ -notlike '* input keyevent KEYCODE_WAKEUP' -and $_ -notlike '* input keyevent KEYCODE_BACK' }).Count) `
+            "With $($case.Name) the stock AVD got input other than a wake or a Back."
+    }
+    $PowerStockSerial = ''
+    $script:fakeRules = $null
+    $script:uiDump = $feedDump
+    Write-StockLease
+
+    # The whole step: the defaults profile, the baseline, the patched run, the all-on profile again,
+    # and every change put back. Reels and the feed are proved as the walk proves them.
+    $script:topComponent = "$Package/.Main"
+    $script:topDump = (New-TopDump) -join "`n"
+    $powerOut = Join-Path $testRoot 'power'
+    New-Item -ItemType Directory -Path $powerOut | Out-Null
+    function New-PowerRules([long[]]$Ticks) {
+        $script:pw = @{ Marker = $false; Run = 0; Armed = $false; Timeout = '30000'; Ticks = $Ticks }
+        return @(
+            @{ Like = '* shell ls *hushfacebook-safe-mode*'; Answer = { if ($script:pw.Marker) { $PowerMarker } } },
+            @{ Like = '* shell touch */hushfacebook-safe-mode'; Answer = { $script:pw.Marker = $true } },
+            @{ Like = '* shell rm -f */hushfacebook-safe-mode'; Answer = { $script:pw.Marker = $false } },
+            @{ Like = '* shell getconf CLK_TCK'; Answer = '100' },
+            @{ Like = '* shell settings get system screen_off_timeout'; Answer = { $script:pw.Timeout } },
+            @{ Like = '* shell settings put system screen_off_timeout *'; Answer = { param($c) $script:pw.Timeout = ($c -split ' ')[-1] } },
+            @{ Like = '* shell am force-stop *'; Answer = { $script:pw.Armed = $false } },
+            @{ Like = "* shell dumpsys gfxinfo $Package reset"; Answer = { $script:pw.Armed = $true; $script:pw.Run++ } },
+            @{ Like = "* shell dumpsys gfxinfo $Package"; Answer = $gfxDump },
+            @{ Like = '* shell ps -A -o PID,NAME*'; Answer = { if ($script:pw.Armed) { New-StatLine $Package 12345 'acebook.katana' $script:pw.Ticks[$script:pw.Run - 1] 0 4512345 } } },
+            @{ Like = '* shell dumpsys alarm'; Answer = { if ($script:pw.Armed) { $alarmDump } else { $alarmQuiet } } },
+            @{ Like = '* shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME'; Answer = { $script:foreground = $launcherForeground; 'Status: ok' } },
+            @{ Like = '* shell am start *'; Answer = { $script:foreground = $facebookForeground; 'Status: ok' } },
+            @{ Like = '* shell ls */report.txt*'; Answer = "$AuditDir/report.txt" },
+            @{ Like = '* pull */report.txt *'; Answer = { param($c) [IO.File]::WriteAllText(($c -split ' ')[-1], (New-PowerReport $script:pw.Marker)) } })
+    }
+    & {
+        $OutDir = $powerOut
+        $deviceIdentity = 'Audit_AVD'; $sdk = 36; $width = 1080; $height = 2400; $installedAbi = 'arm64-v8a'; $version = '591.1.0.61.56'
+        $Entry = "$Package/.LoginActivity"
+        $allOn = [ordered]@{ format = 'hushfacebook-audit'; profile = 'all-on'; on = @(); off = @('hushfacebook_classic_tabs') }
+        $powerExpectations = '{"cpuShare":0.25,"note":"25%"}' | ConvertFrom-Json
+        $PowerFeedSeconds = 120; $PowerReelsSeconds = 120; $PowerIdleSeconds = 300
+        $script:sentProfiles = [Collections.Generic.List[string]]::new()
+        function Send-Profile([string]$Json) { $script:sentProfiles.Add($Json); return 'applied 4' }
+        $script:powerMarkerMade = $false
+        $script:powerRestores = [Collections.Generic.List[object]]::new()
+
+        $script:fakeRules = New-PowerRules @(4000, 4400)
+        $script:foreground = $facebookForeground
+        $script:adbCalls.Clear()
+        $power = Invoke-AuditPowerStep
+        $calls = @($script:adbCalls)
+        Assert-That ($power.result -ceq 'PASS' -and $power.baseline -ceq 'paused' -and $power.cpuShare -eq 0.1) `
+            "The paused-baseline step came out $($power.result) on $($power.baseline) at $($power.cpuShare)."
+        Assert-That ($power.baselineRun.cpuMs -eq 40000 -and $power.patchedRun.cpuMs -eq 44000 -and $power.baselineRun.wakeups -eq 14 -and
+            $power.baselineRun.alarms -eq 20 -and $power.patchedRun.frames -eq 5000 -and $power.patchedRun.jankyFrames -eq 320) 'The step misread its own readings.'
+        Assert-That ($power.baselineRun.hushfacebook -ceq 'paused (marker_file)' -and $power.patchedRun.hushfacebook -ceq 'running') `
+            "The runs didn't record how the app ran: $($power.baselineRun.hushfacebook) / $($power.patchedRun.hushfacebook)"
+        Assert-That ($power.baselineRun.feedSwipes -eq 24 -and $power.baselineRun.reelSwipes -eq 12 -and $power.patchedRun.feedSwipes -eq 24) `
+            "The route sent $($power.baselineRun.feedSwipes) feed and $($power.baselineRun.reelSwipes) reel swipes, not 24 and 12."
+        $resets = @(for ($i = 0; $i -lt $calls.Count; $i++) { if ($calls[$i] -like "* dumpsys gfxinfo $Package reset") { $i } })
+        $touchAt = [Array]::FindIndex($calls, [Predicate[string]]{ param($line) $line -like '* shell touch */hushfacebook-safe-mode' })
+        $removeAt = [Array]::FindIndex($calls, [Predicate[string]]{ param($line) $line -like '* shell rm -f */hushfacebook-safe-mode' })
+        Assert-That ($resets.Count -eq 2 -and $touchAt -ge 0 -and $touchAt -lt $resets[0] -and $removeAt -gt $resets[0] -and $removeAt -lt $resets[1]) `
+            'The pause marker was not on for the baseline alone.'
+        Assert-That (-not $script:pw.Marker -and -not $script:powerMarkerMade) 'The pause marker was left on the phone.'
+        Assert-That ($script:sentProfiles.Count -eq 2 -and $script:sentProfiles[0] -like '*"profile":"defaults"*' -and $script:sentProfiles[1] -like '*"profile":"all-on"*') `
+            "The step didn't run at the default switches and go back to all-on: $($script:sentProfiles -join ' | ')"
+        Assert-That ($script:pw.Timeout -ceq '30000' -and @($calls | Where-Object { $_ -like '* settings put system screen_off_timeout 420000' }).Count -eq 1) `
+            'The screen timeout was not raised for the idle stage and put back.'
+        Assert-That (@($calls | Where-Object { $_ -like '* shell input *' -and $_ -notlike '* input swipe 540 1800 540 720 300' -and $_ -notlike '* input keyevent KEYCODE_WAKEUP' }).Count -eq 0) `
+            'The power route sent input other than a swipe in the walk band or a wake.'
+        Assert-That (@($calls | Where-Object { $_ -like '* am start -W -a android.intent.action.MAIN -c android.intent.category.HOME' }).Count -eq 2) 'Facebook was not sent to the background once a run.'
+        Assert-That (@($calls | Where-Object { $_ -like '*batterystats*' -or $_ -like '* uninstall *' -or $_ -like '* pm clear *' }).Count -eq 0) 'The step reset battery stats, uninstalled or cleared data.'
+        Assert-That ((Test-Path -LiteralPath (Join-Path $powerOut 'power-patched-gfxinfo.txt')) -and (Test-Path -LiteralPath (Join-Path $powerOut 'power-baseline-alarm.txt'))) 'The raw readings were not kept.'
+
+        # Patched Facebook a third over the baseline fails the step.
+        $script:sentProfiles.Clear()
+        $script:fakeRules = New-PowerRules @(4000, 5300)
+        $power = Invoke-AuditPowerStep
+        Assert-That ($power.result -ceq 'FAIL' -and $power.verdict -like '*32.5*more CPU*') "A third more CPU came out $($power.result): $($power.verdict)"
+
+        # A baseline the marker didn't pause measures nothing: the step stops, and puts things back.
+        $script:sentProfiles.Clear()
+        $script:fakeRules = @(@{ Like = '* shell ls *hushfacebook-safe-mode*'; Answer = { $PowerMarker } }) + @(New-PowerRules @(4000, 4400))
+        $stopped = $null
+        try { Invoke-AuditPowerStep | Out-Null } catch { $stopped = $_.Exception.Message }
+        Assert-That ($stopped -like '*pause marker*') "A pause marker already on the phone didn't stop the step: $stopped"
+        Assert-That ($script:sentProfiles.Count -eq 0) 'The step changed the profile with a pause marker already on the phone.'
+
+        $script:fakeRules = @(@{ Like = '* pull */report.txt *'; Answer = { param($c) [IO.File]::WriteAllText(($c -split ' ')[-1], (New-PowerReport $false)) } }) +
+            @(New-PowerRules @(4000, 4400))
+        $stopped = $null
+        try { Invoke-AuditPowerStep | Out-Null } catch { $stopped = $_.Exception.Message }
+        Assert-That ($stopped -like '*baseline ran running*') "A baseline that wasn't paused was compared: $stopped"
+        Assert-That (-not $script:pw.Marker -and -not $script:powerMarkerMade -and $script:pw.Timeout -ceq '30000') 'A stopped step left the marker or the screen timeout behind.'
+        Assert-That ($script:sentProfiles[-1] -like '*"profile":"all-on"*') 'A stopped step left the default switches on for the rest of the audit.'
+
+        # A stock AVD: the baseline runs there, nothing is paused, and only the patched run asks for a report.
+        $script:sentProfiles.Clear()
+        $PowerStockSerial = $stockSerial
+        $script:stockPackageAnswer = $stockPackageDump
+        $script:fakeRules = @(New-PowerRules @(4100, 4400)) + @($stockRules)
+        $script:adbCalls.Clear()
+        $power = Invoke-AuditPowerStep
+        $calls = @($script:adbCalls)
+        Assert-That ($power.result -ceq 'PASS' -and $power.baseline -ceq 'stock' -and $power.baselineRun.install -ceq 'stock' -and
+            $power.baselineRun.hushfacebook -ceq 'stock' -and $power.baselineRun.serial -ceq $stockSerial) "The stock baseline came out $($power.baseline) on $($power.baselineRun.serial)."
+        $firstReset = [Array]::FindIndex($calls, [Predicate[string]]{ param($line) $line -like "* dumpsys gfxinfo $Package reset" })
+        Assert-That ($firstReset -ge 0 -and $calls[$firstReset] -like "-s $stockSerial *") 'The stock baseline did not run on the stock AVD.'
+        Assert-That (-not @($calls | Where-Object { $_ -like '*hushfacebook-safe-mode*' -and $_ -notlike '* ls *' }).Count) 'A stock baseline paused the patched app.'
+        Assert-That (-not @($calls | Where-Object { $_ -like "-s $stockSerial *AUDIT_REPORT*" -or $_ -like "-s $stockSerial push *" -or $_ -like "-s $stockSerial *mkdir*" }).Count) `
+            'The stock AVD was sent an audit file or report request.'
+        Assert-That (@($calls | Where-Object { $_ -like "-s $stockSerial shell settings put system screen_off_timeout 30000" }).Count -eq 1) "The stock AVD's screen timeout was not put back."
+        $PowerStockSerial = ''
+
+        # The marker a run left behind comes off in the audit's restore, before the settings.
+        $script:fakeRules = New-PowerRules @(1, 1)
+        $script:pw.Marker = $true
+        $script:powerMarkerMade = $true
+        $KeepSettings = $true
+        $stateBefore = @{ night = 'auto'; locales = $null }
+        $problems = [Collections.Generic.List[string]]::new()
+        $script:adbCalls.Clear()
+        Assert-That (Restore-AuditState) "The audit's restore failed with a marker left: $($problems -join '; ')"
+        $calls = @($script:adbCalls)
+        $removeAt = [Array]::FindIndex($calls, [Predicate[string]]{ param($line) $line -like '* shell rm -f */hushfacebook-safe-mode' })
+        $nightAt = [Array]::FindIndex($calls, [Predicate[string]]{ param($line) $line -like '* cmd uimode night auto' })
+        Assert-That (-not $script:pw.Marker -and -not $script:powerMarkerMade -and $removeAt -ge 0 -and $removeAt -lt $nightAt) "The audit's restore left the pause marker on the phone."
+        $script:fakeRules = @(@{ Like = '* shell ls *hushfacebook-safe-mode*'; Answer = { $PowerMarker } }) + @(New-PowerRules @(1, 1))
+        $script:powerMarkerMade = $true
+        $problems.Clear()
+        Assert-That (-not (Restore-AuditState) -and @($problems | Where-Object { $_ -like '*pause marker*' }).Count -eq 1) 'A marker that would not come off passed the restore.'
+        $script:powerMarkerMade = $false
+    }
+    $script:fakeRules = $null
+
+    # The expectations' power block goes into a promoted baseline, so -WriteBaseline keeps it.
+    $powerExpectations = $s22Expectations.power
+    $carried = New-AuditBaseline $report @('family') @('other')
+    Assert-That ($carried.power.cpuShare -eq 0.25 -and $carried.power.note -ceq $s22Expectations.power.note) 'A new baseline dropped the power block.'
+    $powerExpectations = $null
+    Assert-That (-not (New-AuditBaseline $report @('family') @('other')).Contains('power')) 'A baseline without a power block grew one.'
+    $refusal = ''
+    try { & $auditPath -Serial $Serial -ExpectedDevice 'Audit_AVD' -OutDir $testRoot -LeaseDirectory $LeaseDirectory -LeaseTokenFile $LeaseTokenFile -PowerStockSerial 'emulator-5556' } catch { $refusal = $_.Exception.Message }
+    Assert-That ($refusal -like '*-PowerStockDevice*') "A stock AVD without its name was not refused first: $refusal"
 } finally {
     # Only the exact uniquely-created test directory is removed.
     if ([IO.Path]::GetDirectoryName($testRoot.TrimEnd('\')) -ne [IO.Path]::GetTempPath().TrimEnd('\')) {
