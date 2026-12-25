@@ -69,7 +69,8 @@ val hideProfileNotesPatch = patch(
     name = "Hide profile notes",
     description = "Hides the note bubble on profile pictures, the Drop a thought prompt on your own profile " +
         "included, and with switches of their own the Send a gift button on other people's profiles, the Message, " +
-        "Add friend and Follow buttons at the top of profiles and Pages, and the Show your profile is verified " +
+        "Add friend and Follow buttons at the top of profiles and Pages (Add friend and Follow on people in search " +
+        "results too), and the Show your profile is verified " +
         "and Turn on professional mode rows in your own profile's three-dot menu. " +
         "All start off. Turn them on in Hushfacebook settings > News feed.",
 ) {
@@ -97,6 +98,12 @@ val hideProfileNotesPatch = patch(
             hideProfileButtons()
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Message, Add friend and Follow stay at the top of profiles.")
+        }
+        // #778: people in search results, drawn by a row of their own.
+        try {
+            hideSearchRowButtons()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so people in search results keep Add friend and Follow.")
         }
         enableStatus("profileNotes")
     }

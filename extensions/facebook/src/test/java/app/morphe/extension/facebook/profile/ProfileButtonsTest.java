@@ -620,4 +620,37 @@ public class ProfileButtonsTest {
         List<Node> nodes = Collections.singletonList(button("first"));
         assertSame(nodes, ProfileNotes.children(nodes));
     }
+
+    /**
+     * A person in search results (#778): the row's Add friend and its Follow or Following button go
+     * to null, the row's own no-button, while their switch is on, and each is counted. The other
+     * switch, every switch off, a paused Hushfacebook or settings not yet ready keep the button.
+     */
+    @Test
+    public void searchResultButtonsGoWithTheirSwitch() {
+        Object addFriend = new Object();
+        Object follow = new Object();
+        assertSame("Add friend went with every switch off", addFriend, ProfileButtons.searchAddFriend(addFriend));
+        assertSame("Follow went with every switch off", follow, ProfileButtons.searchFollow(follow));
+        assertNull("no button at all came back as one", ProfileButtons.searchAddFriend(null));
+
+        switches(true, false, true);
+        assertSame("the Follow or Message switch hid Add friend", addFriend, ProfileButtons.searchAddFriend(addFriend));
+        assertNull("Follow stayed with its switch on", ProfileButtons.searchFollow(follow));
+        switches(true, true, false);
+        assertSame("the Add friend or Message switch hid Follow", follow, ProfileButtons.searchFollow(follow));
+        assertNull("Add friend stayed with its switch on", ProfileButtons.searchAddFriend(addFriend));
+        assertEquals(ProfileButtons.ROUTE + ": 0 lists, 0 items, 2 removed. Last reason: "
+                + ProfileButtons.SEARCH_ADD_FRIEND_REASON + ". Removed: " + ProfileButtons.SEARCH_ADD_FRIEND_REASON
+                + " 1, " + ProfileButtons.SEARCH_FOLLOW_REASON + " 1", counterLine());
+
+        switches(false, true, true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame("a paused Hushfacebook hid Add friend", addFriend, ProfileButtons.searchAddFriend(addFriend));
+        assertSame("a paused Hushfacebook hid Follow", follow, ProfileButtons.searchFollow(follow));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() ->
+                assertSame("before the settings were ready, Follow went", follow, ProfileButtons.searchFollow(follow)));
+        assertNull("resumed, Follow didn't go again", ProfileButtons.searchFollow(follow));
+    }
 }

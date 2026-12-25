@@ -3448,9 +3448,9 @@ No dot or count on this tab, or by the arrow next to your name at the top of Men
 Hide Message on profiles	프로필에서 메시지 숨기기
 Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	프로필과 페이지 상단에서 메시지 버튼을 없애요. 메시지 보내기도 포함돼요. 다음에 프로필을 열 때부터 적용돼요.
 Hide Add friend on profiles	프로필에서 친구 추가 숨기기
-Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	친구 요청을 보낼 수 있는 사람의 프로필 상단에서 친구 추가를 없애요. 친구, 요청됨, 응답하기는 그대로 있어요. 다음에 프로필을 열 때부터 적용돼요.
+Takes Add friend off the top of profiles of people you can send a request to, and off those people in search results. Friends, Requested and Respond stay. Applies the next time you open a profile or search.	친구 요청을 보낼 수 있는 사람의 프로필 상단과 검색 결과의 해당 사람에게서 친구 추가를 없애요. 친구, 요청됨, 응답하기는 그대로 있어요. 다음에 프로필을 열거나 검색할 때부터 적용돼요.
 Hide Follow on profiles and Pages	프로필과 페이지에서 팔로우 숨기기
-Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	프로필과 페이지 상단에서 팔로우 버튼을 없애요. 팔로잉도 포함돼요. 페이지의 좋아요는 그대로 있어요. 다음에 프로필을 열 때부터 적용돼요.
+Takes the Follow button off the top of profiles and Pages and off people in search results, Following included. A Page's Like stays. Applies the next time you open a profile or search.	프로필과 페이지 상단, 그리고 검색 결과의 사람에게서 팔로우 버튼을 없애요. 팔로잉도 포함돼요. 페이지의 좋아요는 그대로 있어요. 다음에 프로필을 열거나 검색할 때부터 적용돼요.
 # context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
 Picture size on posts	게시물 사진 크기
 The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	게시물 위쪽의 프로필 사진 크기예요. 단위는 dp이고 %1$s부터 %2$s까지예요. Facebook은 자체 크기 중 하나로 그리기 때문에 그 사이의 크기는 가장 가까운 크기로 맞춰져요. %3$s로 두려면 비워 두세요.

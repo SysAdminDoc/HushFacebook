@@ -838,7 +838,10 @@ public class PausedHooksTest {
         probes.put(PatchFamily.SPONSORED_PROFILE_POSTS,
                 Collections.singletonList(ProfileAdFilterForTests::hidesASponsoredStory));
         // The note bubble over a profile picture is left out of its Bloks children.
-        probes.put(PatchFamily.PROFILE_NOTES, Collections.singletonList(ProfileNotesForTests::hidesANote));
+        // So are Add friend and Follow on a person in search results.
+        probes.put(PatchFamily.PROFILE_NOTES, Arrays.asList(ProfileNotesForTests::hidesANote,
+                () -> app.morphe.extension.facebook.profile.ProfileButtons.searchAddFriend(new Object()) == null,
+                () -> app.morphe.extension.facebook.profile.ProfileButtons.searchFollow(new Object()) == null));
         // Your own profile's count line shows the number you typed.
         probes.put(PatchFamily.LOCAL_PROFILE_COUNTS,
                 Collections.singletonList(app.morphe.extension.facebook.profile.LocalProfileCountsForTests::swapsAFriendsCount));

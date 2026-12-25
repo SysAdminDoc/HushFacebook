@@ -3452,9 +3452,9 @@ No dot or count on this tab, or by the arrow next to your name at the top of Men
 Hide Message on profiles	隱藏個人檔案上的訊息
 Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	從個人檔案和粉絲專頁頂端移除訊息按鈕，包括傳送訊息。從下次開啟個人檔案起生效。
 Hide Add friend on profiles	隱藏個人檔案上的加朋友
-Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	從可以傳送交友邀請的對象的個人檔案頂端移除加朋友。朋友、已送出邀請和回覆保留。從下次開啟個人檔案起生效。
+Takes Add friend off the top of profiles of people you can send a request to, and off those people in search results. Friends, Requested and Respond stay. Applies the next time you open a profile or search.	從可以傳送交友邀請的對象的個人檔案頂端，以及搜尋結果中的這些對象旁邊，移除加朋友。朋友、已送出邀請和回覆保留。從下次開啟個人檔案或搜尋起生效。
 Hide Follow on profiles and Pages	隱藏個人檔案和粉絲專頁上的追蹤
-Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	從個人檔案和粉絲專頁頂端移除追蹤按鈕，包括追蹤中。粉絲專頁的讚保留。從下次開啟個人檔案起生效。
+Takes the Follow button off the top of profiles and Pages and off people in search results, Following included. A Page's Like stays. Applies the next time you open a profile or search.	從個人檔案和粉絲專頁頂端以及搜尋結果中的用戶旁邊移除追蹤按鈕，包括追蹤中。粉絲專頁的讚保留。從下次開啟個人檔案或搜尋起生效。
 # context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
 Picture size on posts	貼文大頭貼大小
 The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	貼文頂端的大頭貼大小，單位為 dp，範圍 %1$s 到 %2$s。Facebook 只按自己的幾種尺寸繪製，所以介於中間的大小會取最接近的一種。留空則使用 %3$s.

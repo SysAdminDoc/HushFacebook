@@ -24,7 +24,9 @@ import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BooleanSetting;
 
 /**
  * Hide Message, Add friend and Follow at the top of profiles and Pages (#564).
@@ -190,6 +192,52 @@ public final class ProfileButtons {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.PROFILE_NOTES, "GraphQL attributes", failure);
             Logger.printException(() -> "Profile buttons: could not read the GraphQL attributes", failure);
+        }
+    }
+
+    /** What a button left out of a person's row in search results is counted under (#778). */
+    static final String SEARCH_ADD_FRIEND_REASON = "Add friend in search results";
+    static final String SEARCH_FOLLOW_REASON = "Follow in search results";
+
+    private static volatile boolean searchLogged;
+
+    /**
+     * The hook, in the row search results draw a person with, right after the row builds its Add
+     * friend button, which it does only while a request can go out (#778). With the Add friend switch
+     * on it answers null, the button the row has when the server sends none, so the row is drawn
+     * without one. Friends, Requested and Respond are other buttons and never come here. Otherwise
+     * the button comes back.
+     */
+    @Nullable
+    public static Object searchAddFriend(@Nullable Object button) {
+        return searchButton(button, Settings.HIDE_PROFILE_ADD_FRIEND, SEARCH_ADD_FRIEND_REASON);
+    }
+
+    /**
+     * The hook, in the same row, right after it builds its Follow or its Following button. With the
+     * Follow switch on it answers null, as {@link #searchAddFriend} does.
+     */
+    @Nullable
+    public static Object searchFollow(@Nullable Object button) {
+        return searchButton(button, Settings.HIDE_PROFILE_FOLLOW, SEARCH_FOLLOW_REASON);
+    }
+
+    @Nullable
+    private static Object searchButton(@Nullable Object button, BooleanSetting setting, String reason) {
+        try {
+            if (button == null) return null;
+            HookStatus.invoked(FamilyNames.PROFILE_NOTES);
+            HookStatus.bound(FamilyNames.PROFILE_NOTES, "search result buttons");
+            if (!Utils.settingsReady() || !setting.get()) return button;
+            FeedFilterCounters.removed(ROUTE, 1, reason);
+            if (!searchLogged) {
+                searchLogged = true;
+                Logger.printDebug(() -> "Profile buttons: left a button out of a person in search results (" + reason + ")");
+            }
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_NOTES, "search result buttons", failure);
+            return button;
         }
     }
 
@@ -485,5 +533,6 @@ public final class ProfileButtons {
         IMPRESSIONS.clear();
         ITEMS_SEEN.set(0);
         GENERATION.set(0);
+        searchLogged = false;
     }
 }
