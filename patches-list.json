@@ -1806,7 +1806,7 @@
     },
     {
       "name": "GmsCore support",
-      "description": "For phones that run microG-RE instead of Google Play services. Facebook asks microG-RE for its push notifications, and microG-RE gets the signature of Meta's own Facebook for the Google services that check one. Install microG-RE first. It isn't selected by default because Facebook then stops asking Google Play services, so on a phone without microG-RE push notifications stop and Google shows a notice asking you to get Play services. Turn on Expert mode in Manager to pick it. Works as soon as you patch it in, with no switch.",
+      "description": "For phones that run MicroG instead of Google Play services. Facebook asks MicroG for its push notifications, and MicroG gets the signature of Meta's own Facebook for the Google services that check one. It talks to Morphe MicroG (MicroG 8) unless you pick microG-RE (MicroG 7) under MicroG, so install that one first. It isn't selected by default because Facebook then stops asking Google Play services, so on a phone without that MicroG push notifications stop and Google shows a notice asking you to get Play services. Turn on Expert mode in Manager to pick it. Works as soon as you patch it in, with no switch.",
       "category": "Fixes",
       "use": false,
       "dependencies": [
@@ -1849,7 +1849,20 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "MicroG",
+          "description": "Which MicroG the phone has. Morphe MicroG (app.morphe.android.gms) is MicroG 8 and newer. microG-RE (app.revanced.android.gms) is MicroG 7 and older. Morphe MicroG installs beside microG-RE instead of updating it, so patch again if you move from one to the other.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe",
+          "values": {
+            "Morphe MicroG (MicroG 8)": "app.morphe",
+            "microG-RE (MicroG 7)": "app.revanced"
+          }
+        }
+      ]
     },
     {
       "name": "Hide AI-detected posts",

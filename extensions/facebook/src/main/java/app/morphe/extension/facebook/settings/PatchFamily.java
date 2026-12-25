@@ -16,6 +16,7 @@ import java.util.Set;
 import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.media.VideoStarts;
 import app.morphe.extension.facebook.misc.AppLock;
+import app.morphe.extension.facebook.misc.GmsCore;
 import app.morphe.extension.facebook.notifications.PushDiagnostics;
 import app.morphe.extension.facebook.reels.BurnInGuard;
 import app.morphe.extension.facebook.reels.BurnInMode;
@@ -23,6 +24,7 @@ import app.morphe.extension.facebook.reels.ReelLikes;
 import app.morphe.extension.facebook.theme.MaterialYouTheme;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.HushfacebookPause;
@@ -698,7 +700,12 @@ public enum PatchFamily {
                     .toString();
         }
         if (switches.isEmpty()) {
-            return line.append("no switch, stays in while paused: ").append(staysWhilePaused).toString();
+            line.append("no switch, stays in while paused: ").append(staysWhilePaused);
+            // Which MicroG the build talks to, and whether the phone has it (#782).
+            if (this == GMS_CORE) {
+                line.append("; ").append(GmsCore.readiness(Utils.settingsReady() ? Utils.getContext() : null));
+            }
+            return line.toString();
         }
         boolean anyOn = false;
         for (BooleanSetting setting : switches) anyOn |= setting.savedValue();

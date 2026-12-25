@@ -54,6 +54,14 @@ class GmsCoreSupportFixtureTest {
                 assertEquals("${bundle.name}: the indexed plan's fields", plan.fields, indexed.fields)
                 assertEquals("${bundle.name}: the indexed plan's checks",
                     listOf(plan.availability.at(), plan.frameworkProvider.at()), listOf(indexed.availability.at(), indexed.frameworkProvider.at()))
+                // MicroG 7 (#782) rewrites the same sites and fields, each under app.revanced where the default has app.morphe.
+                val microG7 = planGmsCore(classes, MICROG_RE_VENDOR)
+                assertEquals("${bundle.name}: MicroG 7's texts",
+                    plan.texts.map { Triple(it.method.at(), it.index, it.text.replaceFirst(MORPHE_MICROG_VENDOR, MICROG_RE_VENDOR)) },
+                    microG7.texts.map { Triple(it.method.at(), it.index, it.text) })
+                assertEquals("${bundle.name}: MicroG 7's fields",
+                    plan.fields.map { it.copy(text = it.text.replaceFirst(MORPHE_MICROG_VENDOR, MICROG_RE_VENDOR)) }, microG7.fields)
+                assertTrue("${bundle.name}: the default names Morphe MicroG only", plan.texts.none { MICROG_RE_VENDOR in it.text })
                 checked += version
             }
         }

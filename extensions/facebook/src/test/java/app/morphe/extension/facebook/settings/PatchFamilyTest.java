@@ -488,6 +488,15 @@ public class PatchFamilyTest {
         }
     }
 
+    /** #782: GmsCore support's line says which MicroG the build talks to and whether the phone has it. */
+    @Test
+    public void theGmsCoreLineSaysWhichMicroGTheBuildTalksTo() {
+        assertEquals("GmsCore support: no switch, stays in while paused: GmsCore support; talks to Morphe MicroG "
+                        + "(MicroG 8), app.morphe.android.gms, not installed: install Morphe MicroG (MicroG 8) for push "
+                        + "notifications",
+                PatchFamily.reportLines(EnumSet.of(PatchFamily.GMS_CORE), false).get(0));
+    }
+
     @Test
     public void theReportSaysWhatASwitchRunsAndWhatStaysIn() {
         Set<PatchFamily> build = EnumSet.of(PatchFamily.SPONSORED_POSTS, PatchFamily.SPONSORED_REELS,

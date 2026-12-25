@@ -28,13 +28,19 @@ public class GmsCoreTest {
     private final Context context = RuntimeEnvironment.getApplication();
 
     @After public void removeMicroG() {
-        shadowOf(context.getPackageManager()).removePackage(GmsCore.PACKAGE);
+        GmsCore.vendorForTests = null;
+        shadowOf(context.getPackageManager()).removePackage(GmsCore.MORPHE_PACKAGE);
+        shadowOf(context.getPackageManager()).removePackage(GmsCore.MICROG_RE_PACKAGE);
+    }
+
+    private void install(String packageName) {
+        PackageInfo microG = new PackageInfo();
+        microG.packageName = packageName;
+        shadowOf(context.getPackageManager()).installPackage(microG);
     }
 
     private void installMicroG() {
-        PackageInfo microG = new PackageInfo();
-        microG.packageName = GmsCore.PACKAGE;
-        shadowOf(context.getPackageManager()).installPackage(microG);
+        install(GmsCore.MORPHE_PACKAGE);
     }
 
     @Test public void withMicroGTheCheckPassesSoFacebookUsesIt() {
@@ -44,7 +50,7 @@ public class GmsCoreTest {
 
     @Test public void withMicroGTheFrameworkProviderStepsAsideForIt() {
         installMicroG();
-        assertTrue("sign-in goes to microG-RE's provider", GmsCore.signsInThroughMicroG());
+        assertTrue("sign-in goes to MicroG's provider", GmsCore.signsInThroughMicroG());
     }
 
     @Test public void withoutMicroGTheFrameworkProviderAnswersForItself() {
@@ -61,13 +67,55 @@ public class GmsCoreTest {
     }
 
     @Test public void realPlayServicesAloneDoesNotCount() {
-        PackageInfo google = new PackageInfo();
-        google.packageName = "com.google.android.gms";
-        shadowOf(context.getPackageManager()).installPackage(google);
+        install("com.google.android.gms");
         try {
-            assertEquals("the reroute only talks to microG-RE", 1, GmsCore.availability(context));
+            assertEquals("the reroute only talks to MicroG", 1, GmsCore.availability(context));
         } finally {
-            shadowOf(context.getPackageManager()).removePackage(google.packageName);
+            shadowOf(context.getPackageManager()).removePackage("com.google.android.gms");
         }
+    }
+
+    /** #782: as built, the extension talks to Morphe MicroG, MicroG 8's app.morphe package, and microG-RE doesn't count. */
+    @Test public void asBuiltOnlyMorpheMicroGCounts() {
+        assertEquals("app.morphe", GmsCore.vendor());
+        install(GmsCore.MICROG_RE_PACKAGE);
+        assertEquals("microG-RE doesn't stand in for Morphe MicroG", 1, GmsCore.availability(context));
+        install("app.morphe.android.gms");
+        assertEquals(0, GmsCore.availability(context));
+    }
+
+    /** #782: patched for microG-RE (MicroG 7), only its app.revanced package counts. */
+    @Test public void patchedForMicroG7OnlyMicroGReCounts() {
+        GmsCore.vendorForTests = GmsCore.MICROG_RE_VENDOR;
+        install(GmsCore.MORPHE_PACKAGE);
+        assertEquals(1, GmsCore.availability(context));
+        assertFalse(GmsCore.signsInThroughMicroG());
+        install("app.revanced.android.gms");
+        assertEquals(0, GmsCore.availability(context));
+        assertTrue(GmsCore.signsInThroughMicroG());
+    }
+
+    /** #782: the report names the MicroG the build talks to, and what to install when the phone lacks it. */
+    @Test public void readinessNamesTheMicroGAndWhatToInstall() {
+        assertEquals("talks to Morphe MicroG (MicroG 8), app.morphe.android.gms, not installed: install Morphe MicroG "
+                + "(MicroG 8) for push notifications", GmsCore.readiness(context));
+        install(GmsCore.MICROG_RE_PACKAGE);
+        assertEquals("talks to Morphe MicroG (MicroG 8), app.morphe.android.gms, not installed: install Morphe MicroG "
+                + "(MicroG 8) for push notifications, or patch again with GmsCore support's MicroG option on microG-RE "
+                + "(MicroG 7), which this phone has", GmsCore.readiness(context));
+        install(GmsCore.MORPHE_PACKAGE);
+        assertEquals("talks to Morphe MicroG (MicroG 8), app.morphe.android.gms, installed", GmsCore.readiness(context));
+        assertEquals("talks to Morphe MicroG (MicroG 8), app.morphe.android.gms", GmsCore.readiness(null));
+    }
+
+    /** #782: a MicroG 7 build says so, and points at Morphe MicroG when that's what the phone has. */
+    @Test public void readinessOfAMicroG7Build() {
+        GmsCore.vendorForTests = GmsCore.MICROG_RE_VENDOR;
+        install(GmsCore.MORPHE_PACKAGE);
+        assertEquals("talks to microG-RE (MicroG 7), app.revanced.android.gms, not installed: install microG-RE "
+                + "(MicroG 7) for push notifications, or patch again with GmsCore support's MicroG option on Morphe "
+                + "MicroG (MicroG 8), which this phone has", GmsCore.readiness(context));
+        install(GmsCore.MICROG_RE_PACKAGE);
+        assertEquals("talks to microG-RE (MicroG 7), app.revanced.android.gms, installed", GmsCore.readiness(context));
     }
 }

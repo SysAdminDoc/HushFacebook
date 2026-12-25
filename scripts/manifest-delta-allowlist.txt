@@ -56,10 +56,11 @@ exported-added activity-alias:com.facebook.katana.LoginActivity.hushfacebook_bla
 exported-added activity-alias:com.facebook.katana.LoginActivity.hushfacebook_hushfacebook_white_on_black
 exported-added activity-alias:com.facebook.katana.LoginActivity.hushfacebook_hushfacebook_black_on_white
 
-# GmsCore support, for phones without Google Play services. Push comes from microG-RE there, which
-# sends under its own app.revanced.android.c2dm names, so Facebook asks for that RECEIVE permission
-# in place of Google's. Nothing is granted that Google's name didn't grant, to a different sender.
-permission-added app.revanced.android.c2dm.permission.RECEIVE
+# GmsCore support, for phones without Google Play services. Push comes from MicroG there, which
+# sends under its own vendor's c2dm names (Morphe MicroG's app.morphe.android.c2dm by default, #782),
+# so Facebook asks for that RECEIVE permission in place of Google's. Nothing is granted that Google's
+# name didn't grant, to a different sender.
+permission-added app.morphe.android.c2dm.permission.RECEIVE
 permission-removed com.google.android.c2dm.permission.RECEIVE
 
 # Clone install (#417), opt-in, for phones whose preinstalled Facebook refuses a re-signed

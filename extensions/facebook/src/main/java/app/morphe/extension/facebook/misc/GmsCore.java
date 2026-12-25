@@ -7,45 +7,106 @@ package app.morphe.extension.facebook.misc;
 import android.content.Context;
 import android.content.pm.PackageManager;
 
+import androidx.annotation.Nullable;
+
 import app.morphe.extension.shared.Utils;
 
 /**
  * GmsCore support's answers to Play services' availability check and to androidx Credential
- * Manager's framework provider. The patch points every Play services name at microG-RE, so the
- * check passes only while microG-RE is installed. Without it Facebook carries on the way it does on
- * a phone with no Play services at all, instead of going on to ask the package manager for
- * microG-RE's version, which closed the signed-out login screen.
+ * Manager's framework provider. The patch points every Play services name at the MicroG its option
+ * picked, so the check passes only while that MicroG is installed. Without it Facebook carries on
+ * the way it does on a phone with no Play services at all, instead of going on to ask the package
+ * manager for MicroG's version, which closed the signed-out login screen.
  */
 public final class GmsCore {
-    /** microG-RE's package. The patch leaves Hushfacebook's own classes alone, so this stays as written. */
-    static final String PACKAGE = "app.revanced.android.gms";
+    /**
+     * Morphe MicroG's vendor, MicroG 8 and newer, which installs beside microG-RE instead of updating
+     * it (#782). The patch leaves Hushfacebook's own classes alone, so these stay as written.
+     */
+    static final String MORPHE_VENDOR = "app.morphe";
+    /** microG-RE's vendor, MicroG 7 and older. */
+    static final String MICROG_RE_VENDOR = "app.revanced";
+    /** Morphe MicroG's package. */
+    static final String MORPHE_PACKAGE = MORPHE_VENDOR + ".android.gms";
+    /** microG-RE's package. */
+    static final String MICROG_RE_PACKAGE = MICROG_RE_VENDOR + ".android.gms";
     /** Play services' ConnectionResult.SUCCESS. */
     static final int SUCCESS = 0;
     /** Play services' ConnectionResult.SERVICE_MISSING. */
     static final int SERVICE_MISSING = 1;
 
+    /** Stands in for the patch's MicroG choice in tests. */
+    @Nullable
+    static volatile String vendorForTests;
+
     private GmsCore() {
     }
 
-    /** Runs in place of Play services' availability check: success with microG-RE, missing without. */
-    public static int availability(Context context) {
+    /**
+     * The vendor of the MicroG this build talks to: Morphe MicroG's as built. GmsCore support
+     * rewrites this text to the vendor its MicroG option picked, so it has to stay a single
+     * {@code return} of a literal.
+     */
+    public static String vendor() {
+        return "app.morphe";
+    }
+
+    private static String chosenVendor() {
+        String forced = vendorForTests;
+        return forced != null ? forced : vendor();
+    }
+
+    /** The package of the MicroG this build talks to. */
+    static String microG() {
+        return chosenVendor() + ".android.gms";
+    }
+
+    /** That MicroG's name, the one Manager's MicroG option lists. */
+    static String microGName() {
+        return MORPHE_VENDOR.equals(chosenVendor()) ? "Morphe MicroG (MicroG 8)" : "microG-RE (MicroG 7)";
+    }
+
+    private static boolean installed(Context context, String packageName) {
         try {
-            context.getPackageManager().getPackageInfo(PACKAGE, 0);
-            return SUCCESS;
+            context.getPackageManager().getPackageInfo(packageName, 0);
+            return true;
         } catch (PackageManager.NameNotFoundException missing) {
-            return SERVICE_MISSING;
+            return false;
         }
     }
 
+    /** Runs in place of Play services' availability check: success with this build's MicroG, missing without. */
+    public static int availability(Context context) {
+        return installed(context, microG()) ? SUCCESS : SERVICE_MISSING;
+    }
+
     /**
-     * Runs first in androidx Credential Manager's framework provider. True while microG-RE is
-     * installed: the provider then answers unavailable, because Android hands Google's requests to
+     * Runs first in androidx Credential Manager's framework provider. True while this build's MicroG
+     * is installed: the provider then answers unavailable, because Android hands Google's requests to
      * Google's own Play services, and androidx falls back to the Play services provider the patch
-     * points at microG-RE. False without microG-RE, so the provider answers for itself and a
-     * password manager can still offer a saved login. The provider is handed no Context, so this
-     * reads the application's, and answers false before the application has set it.
+     * points at MicroG. False without it, so the provider answers for itself and a password manager
+     * can still offer a saved login. The provider is handed no Context, so this reads the
+     * application's, and answers false before the application has set it.
      */
     public static boolean signsInThroughMicroG() {
         return Utils.settingsReady() && availability(Utils.getContext()) == SUCCESS;
+    }
+
+    /**
+     * The diagnostic report's readiness line: which MicroG this build talks to, whether the phone has
+     * it, and what to install when it doesn't. The two install side by side and a build answers to
+     * one of them, so a phone with only the other one is also told it can patch again for that one.
+     */
+    public static String readiness(@Nullable Context context) {
+        String name = microGName();
+        String line = "talks to " + name + ", " + microG();
+        if (context == null) return line;
+        if (installed(context, microG())) return line + ", installed";
+        line += ", not installed: install " + name + " for push notifications";
+        boolean morphe = MORPHE_VENDOR.equals(chosenVendor());
+        String other = morphe ? MICROG_RE_PACKAGE : MORPHE_PACKAGE;
+        if (!installed(context, other)) return line;
+        String otherName = morphe ? "microG-RE (MicroG 7)" : "Morphe MicroG (MicroG 8)";
+        return line + ", or patch again with GmsCore support's MicroG option on " + otherName + ", which this phone has";
     }
 }

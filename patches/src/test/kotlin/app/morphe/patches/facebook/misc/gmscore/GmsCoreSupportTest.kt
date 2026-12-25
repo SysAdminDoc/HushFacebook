@@ -95,6 +95,10 @@ class GmsCoreSupportTest {
 
     private fun supported(): List<ClassDef> = listOf(availability(), provider(), registration())
 
+    /** The extension's GmsCore class, which holds the vendor mark the patch rewrites. */
+    private val markOwner = GMS_CORE_VENDOR_MARK.substringBefore("->")
+    private fun mark(): ClassDef = ExtensionDex.classDef(markOwner)
+
     private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
     private fun Instruction.text() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
@@ -103,15 +107,103 @@ class GmsCoreSupportTest {
 
     @Test
     fun namesMoveToMicrogsVendorAndEverythingElseStays() {
-        assertEquals("app.revanced.android.gms", gmsCoreText("com.google.android.gms"))
-        assertEquals("app.revanced", gmsCoreText("com.google"))
-        assertEquals("app.revanced.android.c2dm.intent.REGISTER", gmsCoreText("com.google.android.c2dm.intent.REGISTER"))
-        assertEquals("app.revanced.iid.TOKEN_REQUEST", gmsCoreText("com.google.iid.TOKEN_REQUEST"))
-        assertEquals("content://app.revanced.android.gsf.gservices/prefix", gmsCoreText("content://com.google.android.gsf.gservices/prefix"))
-        assertEquals("content://app.revanced.settings", gmsCoreText("content://com.google.settings"))
+        assertEquals("app.morphe.android.gms", gmsCoreText("com.google.android.gms"))
+        assertEquals("app.morphe", gmsCoreText("com.google"))
+        assertEquals("app.morphe.android.c2dm.intent.REGISTER", gmsCoreText("com.google.android.c2dm.intent.REGISTER"))
+        assertEquals("app.morphe.iid.TOKEN_REQUEST", gmsCoreText("com.google.iid.TOKEN_REQUEST"))
+        assertEquals("content://app.morphe.android.gsf.gservices/prefix", gmsCoreText("content://com.google.android.gsf.gservices/prefix"))
+        assertEquals("content://app.morphe.settings", gmsCoreText("content://com.google.settings"))
         // The version key and the ad ID service keep Google's names: microG-RE answers to both as they are.
         for (kept in listOf("com.google.android.gms.version", "com.google.android.gms.ads.identifier.service.START",
             "content://com.google.settingsx", "com.google.android.gmsx", "com.facebook.katana")) assertNull(kept, gmsCoreText(kept))
+    }
+
+    /** #782: MicroG 7 (microG-RE) keeps app.morphe for every name, content addresses included, when the option picks it. */
+    @Test
+    fun microG7NamesTakeAppRevancedWhenTheOptionPicksIt() {
+        assertEquals("app.revanced.android.gms", gmsCoreText("com.google.android.gms", MICROG_RE_VENDOR))
+        assertEquals("the account type", "app.revanced", gmsCoreText("com.google", MICROG_RE_VENDOR))
+        assertEquals("app.revanced.android.c2dm.intent.REGISTER", gmsCoreText("com.google.android.c2dm.intent.REGISTER", MICROG_RE_VENDOR))
+        assertEquals("app.revanced.android.c2dm.permission.RECEIVE",
+            gmsCoreText("com.google.android.c2dm.permission.RECEIVE", MICROG_RE_VENDOR))
+        assertEquals("app.revanced.iid.TOKEN_REQUEST", gmsCoreText("com.google.iid.TOKEN_REQUEST", MICROG_RE_VENDOR))
+        assertEquals("content://app.revanced.android.gsf.gservices/prefix",
+            gmsCoreText("content://com.google.android.gsf.gservices/prefix", MICROG_RE_VENDOR))
+        assertNull(gmsCoreText("com.facebook.katana", MICROG_RE_VENDOR))
+        assertEquals("app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE", spoofedSignatureMetadata(MICROG_RE_VENDOR))
+        // Morphe MicroG is the default since 8.0 went stable.
+        assertEquals("app.morphe.android.gms", GMS_CORE_PACKAGE)
+        assertEquals("app.morphe.android.c2dm.", GMS_CORE_C2DM)
+        assertEquals("app.morphe.android.gms.SPOOFED_PACKAGE_SIGNATURE", SPOOFED_SIGNATURE_METADATA)
+    }
+
+    /** #782: the option Manager shows, Morphe MicroG first and by default, microG-RE beside it, and nothing else accepted. */
+    @Test
+    fun theMicrogOptionDefaultsToMicroG8AndOffersMicroG7() {
+        val option = gmsCoreSupportPatch.options[GMS_CORE_VENDOR_OPTION]
+        assertEquals("app.morphe", option.default)
+        assertEquals(listOf("Morphe MicroG (MicroG 8)" to "app.morphe", "microG-RE (MicroG 7)" to "app.revanced"),
+            option.values!!.toList())
+        assertTrue(option.required)
+        assertEquals("app.morphe", chosenGmsCoreVendor())
+        try {
+            gmsCoreSupportPatch.options.set(GMS_CORE_VENDOR_OPTION, MICROG_RE_VENDOR)
+            assertEquals(MICROG_RE_VENDOR, chosenGmsCoreVendor())
+            assertThrows(Exception::class.java) { gmsCoreSupportPatch.options.set(GMS_CORE_VENDOR_OPTION, "com.example") }
+        } finally {
+            gmsCoreSupportPatch.options.set(GMS_CORE_VENDOR_OPTION, GMS_CORE_VENDOR)
+        }
+    }
+
+    /**
+     * #782: with microG-RE picked, every planned text and field says app.revanced at the same sites the default plan
+     * has, and the extension's own mark is rewritten so its availability check asks for microG-RE too.
+     */
+    @Test
+    fun microG7CarriesItsVendorThroughEveryEditAndTheExtensionsMark() {
+        val classes = supported() + mark()
+        val microG8 = planGmsCore(classes)
+        val plan = planGmsCore(classes, MICROG_RE_VENDOR)
+        assertEquals(MICROG_RE_VENDOR, plan.vendor)
+        assertEquals(listOf("app.revanced.android.gms", "app.revanced.android.c2dm.intent.REGISTER", "app.revanced.iid.TOKEN_REQUEST"),
+            plan.texts.map { it.text })
+        fun GmsCorePlan.sites() = texts.map { "${it.method.definingClass}->${it.method.name}@${it.index}" }
+        assertEquals("the same sites as MicroG 8's", microG8.sites(), plan.sites())
+        assertEquals(listOf(GmsCoreField(registrationOwner, "A01", "app.revanced.android.gms")), plan.fields)
+
+        val context = PatchContexts.of(classes)
+        applyGmsCore(plan)
+        val loads = context.mutableClassDefBy(registrationOwner).methods.single().instructions().mapNotNull { it.text() }
+        assertEquals(listOf("app.revanced.android.c2dm.intent.REGISTER", "app.revanced.iid.TOKEN_REQUEST", "com.facebook.katana"), loads)
+        val answer = context.mutableClassDefBy(markOwner).methods.single { it.name == "vendor" }.instructions()
+        assertEquals(Opcode.CONST_STRING, answer[0].opcode)
+        assertEquals("the extension asks for microG-RE", MICROG_RE_VENDOR, answer[0].text())
+        assertEquals(Opcode.RETURN_OBJECT, answer[1].opcode)
+        assertEquals(2, answer.size)
+    }
+
+    /** The default build's mark says Morphe MicroG, the vendor the extension was built with and the reroute names. */
+    @Test
+    fun theDefaultMarkSaysMorpheMicrog() {
+        assertEquals("the extension as built", MORPHE_MICROG_VENDOR,
+            ExtensionDex.classDef(markOwner).methods.single { it.name == "vendor" }.instructions()[0].text())
+        val classes = supported() + mark()
+        val context = PatchContexts.of(classes)
+        applyGmsCore(planGmsCore(classes))
+        assertEquals(MORPHE_MICROG_VENDOR, context.mutableClassDefBy(markOwner).methods.single { it.name == "vendor" }.instructions()[0].text())
+    }
+
+    /** A mark that isn't `return "app.morphe"` refuses, and the preflight asks before the manifest changes. */
+    @Test
+    fun aMarkOfAnotherShapeRefuses() {
+        val flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
+        for (body in listOf(listOf(load(0, MICROG_RE_VENDOR), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)),
+            listOf(load(0, MORPHE_MICROG_VENDOR), load(0, MORPHE_MICROG_VENDOR), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)))) {
+            val wrong = classDef(markOwner, listOf(method(markOwner, "vendor", emptyList(), "Ljava/lang/String;", flags, 1, *body.toTypedArray())))
+            PatchContexts.of(supported() + wrong)
+            val message = assertThrows(PatchException::class.java) { gmsCoreVendorMark() }.message!!
+            assertTrue(message, message.contains("MicroG mark differs"))
+        }
     }
 
     @Test
@@ -119,19 +211,19 @@ class GmsCoreSupportTest {
         val plan = planGmsCore(supported())
         assertEquals(availabilityOwner, plan.availability.definingClass)
         assertEquals(providerOwner, plan.frameworkProvider.definingClass)
-        assertEquals(listOf("app.revanced.android.gms", "app.revanced.android.c2dm.intent.REGISTER", "app.revanced.iid.TOKEN_REQUEST"),
+        assertEquals(listOf("app.morphe.android.gms", "app.morphe.android.c2dm.intent.REGISTER", "app.morphe.iid.TOKEN_REQUEST"),
             plan.texts.map { it.text })
-        assertEquals(listOf(GmsCoreField(registrationOwner, "A01", "app.revanced.android.gms")), plan.fields)
+        assertEquals(listOf(GmsCoreField(registrationOwner, "A01", "app.morphe.android.gms")), plan.fields)
 
-        val context = PatchContexts.of(supported())
+        val context = PatchContexts.of(supported() + mark())
         applyGmsCore(plan)
         val registered = context.mutableClassDefBy(registrationOwner)
         val loads = registered.methods.single().instructions()
-        assertEquals(listOf("app.revanced.android.c2dm.intent.REGISTER", "app.revanced.iid.TOKEN_REQUEST", "com.facebook.katana"),
+        assertEquals(listOf("app.morphe.android.c2dm.intent.REGISTER", "app.morphe.iid.TOKEN_REQUEST", "com.facebook.katana"),
             loads.mapNotNull { it.text() })
         assertEquals("the jumbo load stays jumbo, in its register", Opcode.CONST_STRING_JUMBO to 17,
             loads[1].opcode to (loads[1] as OneRegisterInstruction).registerA)
-        assertEquals("app.revanced.android.gms", (registered.staticFields.single().initialValue as StringEncodedValue).value)
+        assertEquals("app.morphe.android.gms", (registered.staticFields.single().initialValue as StringEncodedValue).value)
         val checked = context.mutableClassDefBy(availabilityOwner).methods.single().instructions()
         // A static check of four registers holds its Context in v2 (p0).
         assertAsksTheExtension(checked, contextRegister = 2)
@@ -151,12 +243,12 @@ class GmsCoreSupportTest {
         assertEquals("the provider's own answer is still there", 1, (provider[5] as NarrowLiteralInstruction).narrowLiteral)
         assertEquals(Opcode.RETURN, provider[6].opcode)
         assertEquals(7, provider.size)
-        assertEquals("the check's own texts move too", "app.revanced.android.gms", checked[3].text())
+        assertEquals("the check's own texts move too", "app.morphe.android.gms", checked[3].text())
     }
 
     @Test
     fun anInstanceCheckHandsTheExtensionItsContextNotItself() {
-        val classes = listOf(availability(flags = AccessFlags.PUBLIC.value, registers = 5), provider(), registration())
+        val classes = listOf(availability(flags = AccessFlags.PUBLIC.value, registers = 5), provider(), registration(), mark())
         val context = PatchContexts.of(classes)
         applyGmsCore(planGmsCore(classes))
         // Five registers with this, a Context and an int as parameters: this is v2 (p0) and the Context v3 (p1).
@@ -260,9 +352,9 @@ class GmsCoreSupportTest {
         }
         assertTrue(document.text(), names.none { it.startsWith("com.google.android.c2dm.") })
         for (moved in listOf("permission.RECEIVE", "permission.SEND", "intent.RECEIVE")) {
-            assertTrue(moved, "app.revanced.android.c2dm.$moved" in names)
+            assertTrue(moved, "app.morphe.android.c2dm.$moved" in names)
         }
-        // Only Cloud Messaging's names move in the manifest: microG-RE reads the version key and AD_ID as Google's.
+        // Only Cloud Messaging's names move in the manifest: MicroG reads the version key and AD_ID as Google's.
         assertTrue("com.google.android.gms.version" in names)
         assertTrue("com.google.android.gms.permission.AD_ID" in names)
         val queries = document.elements("queries").single()
@@ -282,6 +374,21 @@ class GmsCoreSupportTest {
         assertEquals(GMS_CORE_PACKAGE, (queries.firstChild as Element).getAttribute("android:name"))
     }
 
+    /** #782: with microG-RE picked, the manifest takes its app.revanced names, and none of Morphe MicroG's. */
+    @Test
+    fun manifestSendsCloudMessagingToMicroG7WhenPicked() {
+        val document = xml(manifest)
+        rerouteManifestToGmsCore(document, MICROG_RE_VENDOR)
+        val names = document.elements("*").flatMap { element ->
+            (0 until element.attributes.length).map { element.attributes.item(it).nodeValue }
+        }
+        for (name in listOf("app.revanced.android.c2dm.permission.RECEIVE", "app.revanced.android.c2dm.permission.SEND",
+            "app.revanced.android.c2dm.intent.RECEIVE", "app.revanced.android.gms", "app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE")) {
+            assertTrue(name, name in names)
+        }
+        assertTrue(document.text(), names.none { it.startsWith("app.morphe.android.") || it.startsWith("com.google.android.c2dm.") })
+    }
+
     @Test
     fun manifestRefusesUnchangedWhenItCantBeRerouted() {
         val cases = mapOf(
@@ -292,6 +399,10 @@ class GmsCoreSupportTest {
                 """<application><meta-data android:name="$SPOOFED_SIGNATURE_METADATA" android:value="00"/>"""),
             "already names app.revanced.android.c2dm.intent.RECEIVE" to manifest.replace(
                 "</intent-filter>", """<action android:name="app.revanced.android.c2dm.intent.RECEIVE"/></intent-filter>"""),
+            // One already pointed at either MicroG refuses, so no build names both (#782).
+            "already names app.revanced.android.gms" to manifest.replace("<queries>", """<queries><package android:name="app.revanced.android.gms"/>"""),
+            "already names app.morphe.android.c2dm.intent.RECEIVE" to manifest.replace(
+                "</intent-filter>", """<action android:name="app.morphe.android.c2dm.intent.RECEIVE"/></intent-filter>"""),
         )
         for ((reason, text) in cases) {
             val document = xml(text)

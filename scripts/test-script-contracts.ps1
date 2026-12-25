@@ -654,7 +654,7 @@ Assert-True (@(ConvertTo-ManifestDeltaEntries -Delta $unchanged).Count -eq 0) `
 # apps renames the two permissions Facebook shares with Messenger, Lite, Business Suite and
 # Workplace, which the receipt reads as the two new names asked for and the two old ones no longer
 # asked for. Open in Facebook and Share to Facebook chats (#568) each export a share target,
-# GmsCore support swaps Google's push RECEIVE permission for microG-RE's, Clone install (#417)
+# GmsCore support swaps Google's push RECEIVE permission for Morphe MicroG's, Clone install (#417)
 # moves Facebook's own five permissions to the copy's package, and Pick the app icon adds an off
 # copy of Facebook's launcher alias per Icon style.
 $checkedInAllowlist = @(Read-ManifestDeltaAllowlist -Path (Join-Path $PSScriptRoot 'manifest-delta-allowlist.txt') |
@@ -672,7 +672,7 @@ $reviewedEntries = @(
     'permission-removed com.facebook.receiver.permission.ACCESS',
     'exported-added activity:app.morphe.extension.facebook.misc.OpenInFacebook',
     'exported-added activity:app.morphe.extension.facebook.chats.ShareToChats',
-    'permission-added app.revanced.android.c2dm.permission.RECEIVE',
+    'permission-added app.morphe.android.c2dm.permission.RECEIVE',
     'permission-removed com.google.android.c2dm.permission.RECEIVE') +
     @($clonePermissionsAdded | ForEach-Object { "permission-added $_" }) +
     @($clonePermissionsRemoved | ForEach-Object { "permission-removed $_" }) +
@@ -1227,7 +1227,7 @@ try {
         param($r)
         foreach ($target in $r.targets) {
             $target.manifestDelta.permissionsAdded = @('app.hushfacebook.permission.prod.FB_APP_COMMUNICATION',
-                'app.hushfacebook.receiver.permission.ACCESS', 'app.revanced.android.c2dm.permission.RECEIVE') +
+                'app.hushfacebook.receiver.permission.ACCESS', 'app.morphe.android.c2dm.permission.RECEIVE') +
                 $clonePermissionsAdded
             $target.manifestDelta.permissionsRemoved = @('com.facebook.permission.prod.FB_APP_COMMUNICATION',
                 'com.facebook.receiver.permission.ACCESS', 'com.google.android.c2dm.permission.RECEIVE') +
@@ -1263,7 +1263,7 @@ try {
         & $withRename $r
         foreach ($target in $r.targets) {
             $target.manifestDelta.permissionsAdded = @('app.hushfacebook.permission.prod.FB_APP_COMMUNICATION',
-                'app.revanced.android.c2dm.permission.RECEIVE') + $clonePermissionsAdded
+                'app.morphe.android.c2dm.permission.RECEIVE') + $clonePermissionsAdded
             $target.manifestDelta.permissionsRemoved = @('com.facebook.permission.prod.FB_APP_COMMUNICATION',
                 'com.google.android.c2dm.permission.RECEIVE') + $clonePermissionsRemoved
         }
@@ -5842,14 +5842,14 @@ try {
     $androidExported = '          A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true'
     # Facebook asks for the two permissions it shares with Meta's other apps, for Google's push and
     # for five of its own, and the patched build asks for the two under the names Install beside
-    # Meta's apps gives them, for microG-RE's push in place of Google's and for its own five under
+    # Meta's apps gives them, for Morphe MicroG's push in place of Google's and for its own five under
     # the copy's package (Clone install), and exports the share targets of Open in Facebook and
     # Share to Facebook chats and the launcher aliases of Pick the app icon: the changes the
     # checked-in allowlist approves, and the only ones the patches make here.
     function Get-FixtureManifest([string]$Build, [string]$Code, [switch]$WithSplit, [switch]$Renamed,
             [string]$Package = $releaseTarget.PackageName) {
         $prefix = if ($Renamed) { 'app.hushfacebook.' } else { 'com.facebook.' }
-        $push = if ($Renamed) { 'app.revanced.android.c2dm.' } else { 'com.google.android.c2dm.' }
+        $push = if ($Renamed) { 'app.morphe.android.c2dm.' } else { 'com.google.android.c2dm.' }
         $own = if ($Renamed) { 'com.facebook.katana.hush.' } else { 'com.facebook.katana.' }
         $ownLines = @($clonePermissionNames | ForEach-Object {
             '      E: uses-permission (line=14)'
