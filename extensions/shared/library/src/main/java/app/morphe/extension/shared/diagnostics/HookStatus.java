@@ -13,6 +13,7 @@ import app.morphe.extension.shared.settings.preference.LogBufferManager;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -571,6 +572,30 @@ public final class HookStatus {
                 if (!SEEN.contains(name)) SEEN.add(name);
             }
         }
+    }
+
+    /**
+     * Whether a hook of [family] ran this session: one was reached ({@link #invoked}) or counted a
+     * decision ({@link #counted}), under the family's own name or a longer name of its own,
+     * "[family] (…)", as "Download any story (player sources)" is. A lookup that found what it
+     * wanted, or one that missed, is not a run. Never throws.
+     */
+    public static boolean ran(@Nullable String family) {
+        if (family == null) return false;
+        try {
+            for (Map.Entry<String, Family> entry : FAMILIES.entrySet()) {
+                String name = entry.getKey();
+                if (!name.equals(family) && !(name.startsWith(family) && name.startsWith(" (", family.length()))) continue;
+                Family state = entry.getValue();
+                if (state.invoked.get() > 0) return true;
+                for (AtomicLong count : state.counts.values()) {
+                    if (count.get() > 0) return true;
+                }
+            }
+        } catch (Throwable ignored) {
+            // A family that can't be read is said not to have run, which a report then shows.
+        }
+        return false;
     }
 
     /** Forgets everything, which is what clearing the diagnostic data does. */

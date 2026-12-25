@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import app.morphe.extension.facebook.feed.SeenPosts;
@@ -707,6 +708,76 @@ public enum PatchFamily {
             }
             return line.toString();
         }
+        boolean anyOn = anySwitchOn();
+        // The theme runs while paused and with its other switches off: they only flatten the cards and
+        // draw the lines. Its own switch gives Facebook's dark gray back, paused or not (#704).
+        if (this == AMOLED_THEME) {
+            line.append(!Settings.AMOLED_BLACK.savedValue() ? "disabled by its switch ("
+                    : paused ? "on, its other switches off while paused (saved " : "on (");
+        } else {
+            line.append(paused ? "disabled while paused (saved " : anyOn ? "on (" : "disabled by its switch (");
+        }
+        for (int i = 0; i < switches.size(); i++) {
+            if (i > 0) line.append(", ");
+            BooleanSetting setting = switches.get(i);
+            // Burn-in guard's two lists and its Dim to percent, which no switch holds, sit before its switch (#288, #523).
+            if (setting == Settings.BURN_IN_STAY_DIM) {
+                line.append(Settings.BURN_IN_GUARD.key).append('=').append(Settings.BURN_IN_GUARD.savedValue()).append(", ")
+                        .append(Settings.BURN_IN_WAIT.key).append('=').append(Settings.BURN_IN_WAIT.savedValue()).append(", ")
+                        .append(Settings.BURN_IN_LEVEL.key).append('=')
+                        .append(BurnInGuard.levelPercent(Settings.BURN_IN_LEVEL.savedValue())).append(", ");
+            }
+            line.append(setting.key).append(setting.savedValue() ? "=on" : "=off");
+            // How the post date is worded follows its switch (#357).
+            if (setting == Settings.SHOW_REEL_POST_DATE) {
+                line.append(", ").append(Settings.REEL_POST_DATE_STYLE.key).append('=')
+                        .append(Settings.REEL_POST_DATE_STYLE.savedValue());
+            }
+            // When a reel goes back into Clean mode follows Clean mode's two switches (#519).
+            if (setting == Settings.REEL_CLEAN_BUTTON) {
+                line.append(", ").append(Settings.REEL_CLEAN_RETURN.key).append('=')
+                        .append(Settings.REEL_CLEAN_RETURN.savedValue());
+            }
+            // What a hold gives follows its two switches, once after the second (#454).
+            if (setting == Settings.HOLD_VIDEO_TO_REACT) {
+                line.append(", ").append(Settings.HOLD_REACTION.key).append('=')
+                        .append(Settings.HOLD_REACTION.savedValue());
+            }
+        }
+        // Whether a picture is behind the Home feed, never its name, and the top bar's colors,
+        // which no switch holds (#672, #671).
+        if (this == BOTTOM_TAB_BAR) {
+            line.append(", ").append(Settings.HOME_FEED_PICTURE.key).append('=')
+                    .append(Settings.HOME_FEED_PICTURE.savedValue().isEmpty() ? "" : "set");
+            line.append(", ").append(Settings.TOP_BAR_COLOR.key).append('=').append(Settings.TOP_BAR_COLOR.savedValue())
+                    .append(", ").append(Settings.TOP_BAR_SECOND_COLOR.key).append('=')
+                    .append(Settings.TOP_BAR_SECOND_COLOR.savedValue());
+        }
+        line.append(')');
+        if (staysWhilePaused != null) line.append("; stays in while paused: ").append(staysWhilePaused);
+        return line.toString();
+    }
+
+    /**
+     * Whether this family runs as its switches are saved: one of them on, as its [PATCHES] line
+     * reads "on", or its list off Facebook's own. The AMOLED theme follows its own switch. False
+     * for a family with no switch, which runs as it was patched.
+     */
+    boolean switchedOn() {
+        if (choice != null) {
+            if (!Objects.equals(choice.savedValue(), choice.defaultValue)) return true;
+            for (BooleanSetting setting : switches) {
+                if (setting.savedValue()) return true;
+            }
+            return false;
+        }
+        if (switches.isEmpty()) return false;
+        if (this == AMOLED_THEME) return Settings.AMOLED_BLACK.savedValue();
+        return anySwitchOn();
+    }
+
+    /** Whether a switch that runs this family is on, an option counting only with its main switch. */
+    private boolean anySwitchOn() {
         boolean anyOn = false;
         for (BooleanSetting setting : switches) anyOn |= setting.savedValue();
         // Options cannot enable these families without their main switch.
@@ -760,53 +831,7 @@ public enum PatchFamily {
         if (this == BOTTOM_TAB_BAR) {
             anyOn |= !Settings.TOP_BAR_COLOR.savedValue().isEmpty() || !Settings.HOME_FEED_PICTURE.savedValue().isEmpty();
         }
-        // The theme runs while paused and with its other switches off: they only flatten the cards and
-        // draw the lines. Its own switch gives Facebook's dark gray back, paused or not (#704).
-        if (this == AMOLED_THEME) {
-            line.append(!Settings.AMOLED_BLACK.savedValue() ? "disabled by its switch ("
-                    : paused ? "on, its other switches off while paused (saved " : "on (");
-        } else {
-            line.append(paused ? "disabled while paused (saved " : anyOn ? "on (" : "disabled by its switch (");
-        }
-        for (int i = 0; i < switches.size(); i++) {
-            if (i > 0) line.append(", ");
-            BooleanSetting setting = switches.get(i);
-            // Burn-in guard's two lists and its Dim to percent, which no switch holds, sit before its switch (#288, #523).
-            if (setting == Settings.BURN_IN_STAY_DIM) {
-                line.append(Settings.BURN_IN_GUARD.key).append('=').append(Settings.BURN_IN_GUARD.savedValue()).append(", ")
-                        .append(Settings.BURN_IN_WAIT.key).append('=').append(Settings.BURN_IN_WAIT.savedValue()).append(", ")
-                        .append(Settings.BURN_IN_LEVEL.key).append('=')
-                        .append(BurnInGuard.levelPercent(Settings.BURN_IN_LEVEL.savedValue())).append(", ");
-            }
-            line.append(setting.key).append(setting.savedValue() ? "=on" : "=off");
-            // How the post date is worded follows its switch (#357).
-            if (setting == Settings.SHOW_REEL_POST_DATE) {
-                line.append(", ").append(Settings.REEL_POST_DATE_STYLE.key).append('=')
-                        .append(Settings.REEL_POST_DATE_STYLE.savedValue());
-            }
-            // When a reel goes back into Clean mode follows Clean mode's two switches (#519).
-            if (setting == Settings.REEL_CLEAN_BUTTON) {
-                line.append(", ").append(Settings.REEL_CLEAN_RETURN.key).append('=')
-                        .append(Settings.REEL_CLEAN_RETURN.savedValue());
-            }
-            // What a hold gives follows its two switches, once after the second (#454).
-            if (setting == Settings.HOLD_VIDEO_TO_REACT) {
-                line.append(", ").append(Settings.HOLD_REACTION.key).append('=')
-                        .append(Settings.HOLD_REACTION.savedValue());
-            }
-        }
-        // Whether a picture is behind the Home feed, never its name, and the top bar's colors,
-        // which no switch holds (#672, #671).
-        if (this == BOTTOM_TAB_BAR) {
-            line.append(", ").append(Settings.HOME_FEED_PICTURE.key).append('=')
-                    .append(Settings.HOME_FEED_PICTURE.savedValue().isEmpty() ? "" : "set");
-            line.append(", ").append(Settings.TOP_BAR_COLOR.key).append('=').append(Settings.TOP_BAR_COLOR.savedValue())
-                    .append(", ").append(Settings.TOP_BAR_SECOND_COLOR.key).append('=')
-                    .append(Settings.TOP_BAR_SECOND_COLOR.savedValue());
-        }
-        line.append(')');
-        if (staysWhilePaused != null) line.append("; stays in while paused: ").append(staysWhilePaused);
-        return line.toString();
+        return anyOn;
     }
 
     /**
@@ -815,6 +840,7 @@ public enum PatchFamily {
      */
     public static void registerDiagnostics() {
         LogBufferManager.registerReportSection(REPORT);
+        LogBufferManager.registerReportSection(NEVER_RAN);
         LogBufferManager.registerReportSection(SupportedLinks.REPORT);
         LogBufferManager.registerReportSection(LastScreen.REPORT);
         LogBufferManager.registerReportSection(ScreenLog.REPORT);
@@ -844,6 +870,40 @@ public enum PatchFamily {
         @Override
         public List<String> lines() {
             return reportLines(inThisBuild(), HushfacebookPause.isPaused());
+        }
+    };
+
+    /**
+     * The families in this build with a switch on whose hooks never ran this session under any name
+     * they report with, or "none" (#774, #772, #701, #778). Families left out of the build aren't
+     * in it, and neither is one that runs with no switch. Paused, every switch reads off, so it
+     * says that instead.
+     */
+    static List<String> neverRanLines(Set<PatchFamily> inBuild, boolean paused) {
+        if (paused) return Collections.singletonList("paused: every switch takes Facebook's own path, so none is listed");
+        List<String> names = new ArrayList<>();
+        for (PatchFamily family : values()) {
+            if (inBuild.contains(family) && family.switchedOn() && !HookStatus.ran(family.patchName)) {
+                names.add(family.patchName);
+            }
+        }
+        return names.isEmpty() ? Collections.singletonList("none") : names;
+    }
+
+    /**
+     * Beside [HOOK STATUS], which lists only the families a hook has named: the switched-on ones no
+     * hook of theirs ran for. A screen not opened yet looks the same as a hook that no longer finds
+     * its place, so it says where to look, not what's broken.
+     */
+    static final LogBufferManager.ReportSection NEVER_RAN = new LogBufferManager.ReportSection() {
+        @Override
+        public String title() {
+            return "ON, NEVER RAN THIS SESSION";
+        }
+
+        @Override
+        public List<String> lines() {
+            return neverRanLines(inThisBuild(), HushfacebookPause.isPaused());
         }
     };
 }

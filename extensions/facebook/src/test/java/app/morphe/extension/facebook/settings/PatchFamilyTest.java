@@ -65,6 +65,7 @@ public class PatchFamilyTest {
         Settings.HIDE_MENU_ALSO_FROM_META.resetToDefault();
         Settings.DOWNLOAD_VIDEOS.resetToDefault();
         Settings.CLIPBOARD_DOWNLOAD.resetToDefault();
+        Settings.HIDE_SPONSORED_SEARCH_RESULTS.resetToDefault();
         HookStatus.clear();
     }
 
@@ -816,5 +817,34 @@ public class PatchFamilyTest {
             if (candidate.isFile()) return candidate;
         }
         throw new AssertionError("no patches-list.json above " + new File("").getAbsolutePath());
+    }
+
+    /**
+     * Four reports were "it's on and nothing happened" (#774, #772, #701, #778). The report names
+     * each family in this build with a switch on whose hooks never ran under any name they report
+     * with, and leaves out families with every switch off, with no switch, or not in the build.
+     */
+    @Test
+    public void theReportNamesTheFamiliesSwitchedOnThatNeverRan() {
+        Set<PatchFamily> build = EnumSet.of(PatchFamily.SPONSORED_POSTS, PatchFamily.SPONSORED_REELS,
+                PatchFamily.SUGGESTED_POSTS, PatchFamily.SPONSORED_SEARCH, PatchFamily.KEEP_FEED_VIDEOS_MUTED,
+                PatchFamily.AD_PREFETCH);
+        Settings.HIDE_SPONSORED_SEARCH_RESULTS.save(true);
+        // Bound, never invoked.
+        HookStatus.bound(FamilyNames.SPONSORED_REELS, "reel ads");
+        // Invoked under a longer name of its own.
+        HookStatus.invoked(FamilyNames.SUGGESTED_POSTS_PROFILE);
+        HookStatus.invoked(FamilyNames.SPONSORED_SEARCH);
+        // Every switch off, though it never ran either.
+        assertFalse(Settings.KEEP_FEED_VIDEOS_MUTED.savedValue());
+        assertEquals(Arrays.asList("Hide sponsored posts", "Hide sponsored reels"), PatchFamily.neverRanLines(build, false));
+
+        HookStatus.invoked(FamilyNames.SPONSORED_POSTS);
+        HookStatus.invoked(FamilyNames.SPONSORED_REELS);
+        assertEquals(Arrays.asList("none"), PatchFamily.neverRanLines(build, false));
+        assertEquals(Arrays.asList("paused: every switch takes Facebook's own path, so none is listed"),
+                PatchFamily.neverRanLines(build, true));
+        assertEquals("ON, NEVER RAN THIS SESSION", PatchFamily.NEVER_RAN.title());
+        assertFalse("it goes with Hook status", PatchFamily.NEVER_RAN.isAppState());
     }
 }
