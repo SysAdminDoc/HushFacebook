@@ -33,9 +33,11 @@ import app.morphe.extension.shared.settings.Setting;
  * row. A photo is a clickable host with no child views inside the media frame, an album a grid of
  * hosts, and a video Facebook's player under six more hosts. The media frame is the column's child
  * that spans its whole width below its top, isn't clickable itself and holds the media. The header
- * starts at the column's top, the text and the button row sit inside its padding, a colored
- * background text post is one clickable host with nothing inside, and a strip under a post is far
- * wider than tall, so none of those is taken. Rows of reels, the stories tray and the reels in a
+ * starts at the column's top, the text and the button row sit inside its padding, and a strip
+ * under a post is far wider than tall, so none of those is taken. A text post on a colored
+ * background is one clickable host with nothing inside on that same path, as wide as the column
+ * below its top, and it's rounded too: a full-size one stayed square beside rounded photos (D#777).
+ * Rows of reels, the stories tray and the reels in a
  * row of the feed are lists of their own inside a row, and their hosts never sit on that path.
  *
  * <p>The patch calls {@link #frame} first thing in each Litho host's {@code dispatchDraw}, so a
@@ -154,9 +156,13 @@ public final class RoundedFeedMedia {
         }
     }
 
-    /** Whether [view] is a post's media frame, on the path the class comment describes. */
+    /**
+     * Whether [view] is a post's media frame, on the path the class comment describes: a host that
+     * holds the media and isn't clickable itself, or a colored background text post's clickable
+     * host with nothing inside.
+     */
     static boolean isMediaFrame(View view) {
-        if (!isHost(view) || view.isClickable() || ((ViewGroup) view).getChildCount() == 0) return false;
+        if (!isHost(view) || view.isClickable() != (((ViewGroup) view).getChildCount() == 0)) return false;
         int width = view.getWidth();
         int height = view.getHeight();
         if (width <= 0 || height <= 0 || width >= height * STRIP_RATIO || view.getTop() <= 0) return false;

@@ -137,6 +137,17 @@ public final class RoundedFeedMediaForTests {
         return post;
     }
 
+    /**
+     * A text post on a full-size colored background (D#777): one clickable host as wide as the
+     * column and about as tall, with nothing inside, that opens the post full screen.
+     */
+    public static Post fullBackgroundPost() {
+        Post post = column(list(android.R.id.list), 1335);
+        post.frame = clickableHost(post.column, 0, 181, 1080, 1205);
+        buttons(post, 1205);
+        return post;
+    }
+
     /** A post with a strip under its text as wide as the column: a prompt, never media. */
     public static Post stripPost() {
         Post post = column(list(android.R.id.list), 739);

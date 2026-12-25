@@ -144,13 +144,30 @@ public class RoundedFeedMediaTest {
     }
 
     @Test
+    public void onAColoredBackgroundTextPostIsRoundedAndKeepsItsTap() {
+        Settings.ROUNDED_FEED_MEDIA.save(true);
+        // D#777: a full-size background stayed square beside rounded photos. So does a shorter one.
+        for (Post post : new Post[] {RoundedFeedMediaForTests.fullBackgroundPost(), RoundedFeedMediaForTests.backgroundPost()}) {
+            List<View> clicked = new ArrayList<>();
+            post.frame.setOnClickListener(clicked::add);
+            drawAll(post.row);
+
+            List<View> rounded = roundedIn(post.list);
+            assertEquals("rounded: " + rounded, 1, rounded.size());
+            assertSame("the background isn't the one rounded", post.frame, rounded.get(0));
+            assertTrue("the background lost its tap", post.frame.performClick());
+            assertEquals("a tap on the background didn't reach Facebook", 1, clicked.size());
+        }
+        assertTrue("the status line doesn't count both", statusLine().contains(RoundedFeedMedia.ROUNDED + " 2"));
+    }
+
+    @Test
     public void onTheRestOfTheFeedKeepsFacebooksOutline() {
         Settings.ROUNDED_FEED_MEDIA.save(true);
-        // A colored background post and a strip under a post's text sit where media would.
-        for (Post post : new Post[] {RoundedFeedMediaForTests.backgroundPost(), RoundedFeedMediaForTests.stripPost()}) {
-            drawAll(post.row);
-            assertEquals("a part of a post with no media got rounded", 0, roundedIn(post.list).size());
-        }
+        // A strip under a post's text sits where media would.
+        Post strip = RoundedFeedMediaForTests.stripPost();
+        drawAll(strip.row);
+        assertEquals("a part of a post with no media got rounded", 0, roundedIn(strip.list).size());
         // A reel in a row of reels between posts, and a photo post outside the feed's list, like the
         // photo viewer's or a story's.
         ViewGroup reel = RoundedFeedMediaForTests.reelInARow();
