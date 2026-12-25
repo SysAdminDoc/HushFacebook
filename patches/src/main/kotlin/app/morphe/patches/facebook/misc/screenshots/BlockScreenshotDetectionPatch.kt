@@ -62,7 +62,12 @@ val blockScreenshotDetectionPatch = patch(
         }
         val sent = owners.flatMap { type -> mutableClassDefBy(type).methods.flatMap { it.sendDetectionCalls(isActivity) } }
         for (kind in DetectionCall.entries) {
-            if (kind !in sent) patchLog.warning("$DETECTION_PATCH: no ${kind.method} call to send in this build")
+            if (kind !in sent) {
+                patchLog.warning(
+                    "$DETECTION_PATCH: no ${kind.method} call found in this build, so Facebook can still notice " +
+                        "the screen through one it now makes in a form the patch doesn't know",
+                )
+            }
         }
         enableStatus("screenshotDetection")
     }

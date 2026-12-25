@@ -4001,7 +4001,9 @@ internal fun reelKeyHelper(read: ReelVideoRead, bar: ReelBarReturn): MutableMeth
  * next constant overwrites. 591 tests the flag straight after reading it, and keeps the account low.
  */
 private fun restoreScrubberHost(scrubber: String) {
-    fun missing() = patchLog.warning("$PATCH: no unique PiP check around the Reels scrubber. Leaving its parent unchanged")
+    fun missing() = patchLog.warning(
+        "$PATCH: no unique PiP check around the Reels scrubber, so the first reel opened from Search can lose its progress bar",
+    )
     val flags = classDefByStrings(VIEWER_CONTAINER, StringComparisonType.EQUALS)
         .flatMap { methodsHolding(it, VIEWER_CONTAINER) }
         .flatMap { it.implementation!!.instructions.filter { op -> op.opcode == Opcode.SPUT_BOOLEAN } }
@@ -4162,7 +4164,12 @@ internal fun borrowsReelVideo(read: ReelVideoRead, bar: ReelBarReturn, redraw: S
     val render = owner.methods.single { it.sameAs(read.method) }
     render.addInstructions(bar.at, "invoke-static/range { v${bar.register} .. v${bar.register} }, ${bar.helper(read)}")
     val reports = redraw?.takeIf { fillDrawCount(it) }
-    if (redraw != null && reports == null) patchLog.warning("$PATCH: $REEL_BAR_REDRAW has no $DRAW_COUNT_STUB and $SET_DRAW_COUNT_STUB")
+    if (redraw != null && reports == null) {
+        patchLog.warning(
+            "$PATCH: $REEL_BAR_REDRAW has no $DRAW_COUNT_STUB and $SET_DRAW_COUNT_STUB, so a reel that first shows " +
+                "without its progress bar isn't drawn again with one",
+        )
+    }
     val between = listOfNotNull(
         defer?.let {
             it.at to {

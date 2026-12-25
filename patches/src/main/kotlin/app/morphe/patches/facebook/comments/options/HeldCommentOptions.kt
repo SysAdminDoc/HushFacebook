@@ -249,7 +249,8 @@ internal fun holdHeldCommentParts(patch: String) {
         try {
             handler.freeLocalsAt("held comment left empty", it.first, 1, listOf(it.done), highest = 255).single()
         } catch (failure: PatchException) {
-            null.also { patchLog.warning("$patch: ${failure.message}") }
+            // The warning below says what that leaves the person with.
+            null.also { patchLog.info("$patch: ${failure.message}") }
         }
     }
     if (empty == null || free == null) {

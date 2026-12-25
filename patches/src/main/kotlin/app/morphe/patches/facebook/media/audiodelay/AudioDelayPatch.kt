@@ -304,7 +304,10 @@ private fun MutableMethod.moveClock(read: ClockRead, owner: FieldReference?) {
         || renderer != receiver.registerC || renderer == ended.registerA || renderer > 15
         || renderer in position..position + 1 || renderer in temporary..temporary + 1
         || temporary > 14 || position > 14 || temporary in position - 1..position + 1) {
-        patchLog.warning("$PATCH: no video identity for $definingClass->$name, using the saved delay.")
+        patchLog.warning(
+            "$PATCH: no video identity for $definingClass->$name, so a delay set for one reel from its menu " +
+                "doesn't reach that player, which plays with the saved delay.",
+        )
         addInstructions(read.at + 1, """
             invoke-static/range { v$position .. v${position + 1} }, $AUDIO_DELAY->shift(J)J
             move-result-wide v$position
