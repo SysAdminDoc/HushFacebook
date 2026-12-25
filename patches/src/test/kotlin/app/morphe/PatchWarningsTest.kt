@@ -65,7 +65,7 @@ class PatchWarningsTest {
         "facebook/feed/postdates/KeepPostDatesPatch.kt" to 1,
         "facebook/feed/postmenu/PostMenuItemsPatch.kt" to 6,
         "facebook/feed/postmenu/PostMenuSheetHookPatch.kt" to 2,
-        "facebook/feed/postprompts/HidePostPromptsPatch.kt" to 3,
+        "facebook/feed/postprompts/HidePostPromptsPatch.kt" to 4,
         "facebook/feed/postprompts/PostFollowText.kt" to 2,
         "facebook/feed/postprompts/ReactionsOnLikeButton.kt" to 4,
         "facebook/feed/posttext/ShowFullPostTextPatch.kt" to 29,
@@ -105,7 +105,7 @@ class PatchWarningsTest {
         "facebook/misc/transitions/TurnOffScreenTransitionsPatch.kt" to 7,
         "facebook/misc/upsells/MetaUpsellAnchors.kt" to 2,
         "facebook/navigation/bottomtabbar/BigScreenLayout.kt" to 1,
-        "facebook/navigation/bottomtabbar/BottomTabBarPatch.kt" to 4,
+        "facebook/navigation/bottomtabbar/BottomTabBarPatch.kt" to 5,
         "facebook/navigation/bottomtabbar/LightReelsTabBars.kt" to 1,
         "facebook/navigation/bottomtabbar/LightTabBarInDarkMode.kt" to 1,
         "facebook/navigation/bottomtabbar/LithoPositions.kt" to 1,
@@ -115,7 +115,7 @@ class PatchWarningsTest {
         "facebook/navigation/tabbadges/HideTabBadgesPatch.kt" to 1,
         "facebook/notifications/PushDiagnosticsPatch.kt" to 1,
         "facebook/profile/BloksNodeFactsPatch.kt" to 1,
-        "facebook/profile/HideProfileNotesPatch.kt" to 2,
+        "facebook/profile/HideProfileNotesPatch.kt" to 3,
         "facebook/reels/CleanUpReelsPatch.kt" to 35,
         "facebook/reels/FeedVideoAlone.kt" to 1,
         "facebook/reels/ReelBinding.kt" to 1,
@@ -128,6 +128,7 @@ class PatchWarningsTest {
         "facebook/stories/suggested/CreateStoryTiles.kt" to 1,
         "facebook/stories/suggested/StoriesRowPlace.kt" to 1,
         "facebook/stories/suggested/TrayPaging.kt" to 1,
+        "facebook/stories/upload/UploadStoriesInHdPatch.kt" to 1,
     )
 
     @Test
