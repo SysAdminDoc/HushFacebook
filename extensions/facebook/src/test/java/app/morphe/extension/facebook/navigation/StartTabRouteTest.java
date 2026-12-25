@@ -425,7 +425,9 @@ public class StartTabRouteTest {
         assertTrue(report, report.contains("Start tab: gave up waiting for the main screen to be built after "
                 + StartTabRoute.LANDING_ATTEMPTS + " tries; Facebook's start-up keeps its own answers from here on."));
         assertTrue(report, report.contains("Start tab: asked for marketplace, and the main screen shows no tab yet."));
-        assertFalse(report, report.contains("Tab bar:"));
+        // A log line, not the SCREEN FORMS SEEN section, which names the Tab bar screen whenever an
+        // earlier test in this sandbox opened the settings page and so registered the sections.
+        assertFalse(report, report.contains("| Tab bar:"));
     }
 
     /** With Debug logging on, each start-up hook says once per start whether it had anything to do. */
