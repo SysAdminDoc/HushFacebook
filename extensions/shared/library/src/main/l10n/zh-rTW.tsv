@@ -4003,3 +4003,5 @@ Feed column width	動態消息欄寬度
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	置中的動態消息佔螢幕寬度的百分比，從 %1$s 到 %2$s。留空則為螢幕的三分之二，且不會窄於 %3$s dp。
 The centered feed is %1$s percent of the screen wide.	置中的動態消息寬度為螢幕的百分之 %1$s。
 The centered feed is two thirds of the screen wide.	置中的動態消息寬度為螢幕的三分之二。
+Upload Story photos in HD	以 HD 畫質上傳限時動態相片
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	發布到限時動態的相片在上傳前會以完整的 JPEG 畫質儲存，也就是 100，而不是 Facebook 的 90。Facebook 仍會在其伺服器上再次壓縮。從下一則發布的限時動態起生效。

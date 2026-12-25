@@ -3999,3 +3999,5 @@ Feed column width	Chiều rộng cột bảng tin
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Phần trăm chiều rộng màn hình mà bảng tin căn giữa chiếm, từ %1$s đến %2$s. Để trống để dùng hai phần ba màn hình, không bao giờ hẹp hơn %3$s dp.
 The centered feed is %1$s percent of the screen wide.	Bảng tin căn giữa rộng %1$s phần trăm màn hình.
 The centered feed is two thirds of the screen wide.	Bảng tin căn giữa rộng hai phần ba màn hình.
+Upload Story photos in HD	Tải ảnh tin lên ở chất lượng HD
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	Ảnh bạn đăng lên tin được lưu ở chất lượng JPEG tối đa, 100 thay vì 90 của Facebook, trước khi tải lên. Facebook vẫn nén lại ảnh trên máy chủ của mình. Áp dụng từ tin tiếp theo bạn đăng.

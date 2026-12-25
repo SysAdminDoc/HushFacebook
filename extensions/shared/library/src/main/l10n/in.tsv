@@ -3999,3 +3999,5 @@ Feed column width	Lebar kolom feed
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Persentase lebar layar yang dipakai feed di tengah, dari %1$s sampai %2$s. Kosongkan untuk dua pertiga layar, tidak pernah lebih sempit dari %3$s dp.
 The centered feed is %1$s percent of the screen wide.	Feed di tengah selebar %1$s persen layar.
 The centered feed is two thirds of the screen wide.	Feed di tengah selebar dua pertiga layar.
+Upload Story photos in HD	Unggah foto cerita dalam HD
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	Foto yang Anda posting ke cerita Anda disimpan dengan kualitas JPEG penuh, 100 alih-alih 90 dari Facebook, sebelum diunggah. Facebook tetap mengompresnya lagi di servernya. Berlaku untuk cerita berikutnya yang Anda posting.

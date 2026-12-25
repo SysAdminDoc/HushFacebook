@@ -3999,3 +3999,5 @@ Feed column width	Akış sütunu genişliği
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Ortalanmış akışın kapladığı ekran genişliği yüzdesi, %1$s ile %2$s arası. Ekranın üçte ikisi için boş bırakın, hiçbir zaman %3$s dp'den dar olmaz.
 The centered feed is %1$s percent of the screen wide.	Ortalanmış akış ekran genişliğinin yüzde %1$s kadarı.
 The centered feed is two thirds of the screen wide.	Ortalanmış akış ekran genişliğinin üçte ikisi kadar.
+Upload Story photos in HD	Hikaye fotoğraflarını HD yükle
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	Hikayenizde paylaştığınız fotoğraflar yüklenmeden önce Facebook'un 90'ı yerine tam JPEG kalitesiyle, 100 ile kaydedilir. Facebook yine de bunları sunucularında yeniden sıkıştırır. Paylaşacağınız bir sonraki hikayeden itibaren geçerlidir.

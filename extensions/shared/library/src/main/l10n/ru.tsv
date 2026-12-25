@@ -4057,3 +4057,5 @@ Feed column width	Ширина колонки ленты
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Доля ширины экрана в процентах, которую занимает лента по центру, от %1$s до %2$s. Оставьте пустым для двух третей экрана, но не уже %3$s dp.
 The centered feed is %1$s percent of the screen wide.	Ширина ленты по центру: %1$s процентов ширины экрана.
 The centered feed is two thirds of the screen wide.	Ширина ленты по центру: две трети ширины экрана.
+Upload Story photos in HD	Загружать фото в Истории в HD
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	Фото, которые вы публикуете в Истории, перед загрузкой сохраняются в полном качестве JPEG, 100 вместо 90 у Facebook. Facebook всё равно сжимает их снова на своих серверах. Применяется к следующей публикуемой Истории.

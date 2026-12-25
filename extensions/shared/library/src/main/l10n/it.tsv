@@ -3999,3 +3999,5 @@ Feed column width	Larghezza della colonna del feed
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Percentuale della larghezza dello schermo che occupa il feed centrato, da %1$s a %2$s. Lascia vuoto per due terzi dello schermo, mai meno di %3$s dp.
 The centered feed is %1$s percent of the screen wide.	Il feed centrato è largo il %1$s percento dello schermo.
 The centered feed is two thirds of the screen wide.	Il feed centrato è largo due terzi dello schermo.
+Upload Story photos in HD	Carica le foto delle storie in HD
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	Le foto che pubblichi nella tua storia vengono salvate alla qualità JPEG piena, 100 invece del 90 di Facebook, prima di essere caricate. Facebook le comprime comunque di nuovo sui suoi server. Si applica alla prossima storia che pubblichi.

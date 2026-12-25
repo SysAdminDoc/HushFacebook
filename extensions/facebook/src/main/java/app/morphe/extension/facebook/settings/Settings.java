@@ -637,6 +637,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_upload_stories_in_hd", FALSE);
 
     /**
+     * A photo posted to your Story is saved at JPEG quality 100 at its own size before it goes up,
+     * instead of the 90 the Story editor holds it to ({@link
+     * app.morphe.extension.facebook.stories.StoryUpload#photoQuality}, #659). Starts off. Asked as
+     * each photo is saved, so it needs no restart.
+     */
+    public static final BooleanSetting UPLOAD_STORY_PHOTOS_IN_HD =
+            new BooleanSetting("hushfacebook_upload_story_photos_in_hd", FALSE);
+
+    /**
      * A photo posted to your feed goes up through Facebook's own HD upload, up to 6144 pixels on the
      * long side instead of 2048 ({@link app.morphe.extension.facebook.feed.PhotoUpload}, #725).
      * Starts off.

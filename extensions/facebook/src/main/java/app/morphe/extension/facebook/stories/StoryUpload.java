@@ -22,6 +22,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * server's standard quality. While the switch is on, the quality handed over is high. A raw
  * upload is left alone: it skips the encode altogether.
  *
+ * <p>A Story photo is saved as a JPEG before it goes up, at a quality the Story editor holds to 90
+ * (#659). While Upload Story photos in HD is on, it's saved at 100 instead. Facebook's servers
+ * still compress it again.
+ *
  * <p>Off, paused, settings that aren't ready yet or a failure in here, and Facebook's own value
  * goes on.
  */
@@ -34,6 +38,12 @@ public final class StoryUpload {
 
     /** Counted each time a Story video's upload asks for high quality instead of Facebook's pick. */
     static final String RAISED = "story upload set to high quality";
+
+    /** The JPEG quality a Story photo is saved at while Upload Story photos in HD is on. */
+    static final int FULL_QUALITY = 100;
+
+    /** Counted each time a Story photo is saved at full quality instead of Facebook's. */
+    static final String PHOTO_RAISED = "story photo saved at full quality";
 
     private StoryUpload() {
     }
@@ -55,6 +65,26 @@ public final class StoryUpload {
             return HIGH;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_UPLOAD_HD, "story upload quality", failure);
+            return facebooks;
+        }
+    }
+
+    /**
+     * Injection point, right after the Story editor loads the JPEG quality it holds a photo's save
+     * settings to: the quality to save the photo at. Never throws.
+     */
+    public static int photoQuality(int facebooks) {
+        try {
+            HookStatus.invoked(FamilyNames.STORY_UPLOAD_HD);
+            HookStatus.bound(FamilyNames.STORY_UPLOAD_HD, "story photo quality");
+            if (!Utils.settingsReady() || !Settings.UPLOAD_STORY_PHOTOS_IN_HD.get()) return facebooks;
+            if (facebooks >= FULL_QUALITY) return facebooks;
+            HookStatus.counted(FamilyNames.STORY_UPLOAD_HD, PHOTO_RAISED);
+            Logger.printInfo(() -> "Upload Story photos in HD: a Story photo is saved at quality " + FULL_QUALITY
+                    + " instead of " + facebooks);
+            return FULL_QUALITY;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_UPLOAD_HD, "story photo quality", failure);
             return facebooks;
         }
     }

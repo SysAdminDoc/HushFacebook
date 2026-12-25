@@ -3999,3 +3999,5 @@ Feed column width	Ширина на колоната с новини
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Процент от ширината на екрана, в който се събират центрираните новини, от %1$s до %2$s. Остави празно за две трети от екрана, никога по-тясно от %3$s dp.
 The centered feed is %1$s percent of the screen wide.	Центрираните новини са широки %1$s процента от екрана.
 The centered feed is two thirds of the screen wide.	Центрираните новини са широки две трети от екрана.
+Upload Story photos in HD	Качване на снимките в историите в HD
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	Снимките, които публикуваш в историята си, се записват с пълно JPEG качество, 100 вместо 90 на Facebook, преди да се качат. Facebook пак ги компресира отново на сървърите си. Важи за следващата история, която публикуваш.

@@ -3999,3 +3999,5 @@ Feed column width	Largeur de la colonne du fil
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Pourcentage de la largeur de l'écran que garde le fil centré, de %1$s à %2$s. Laissez vide pour deux tiers de l'écran, jamais moins de %3$s dp.
 The centered feed is %1$s percent of the screen wide.	Le fil centré fait %1$s pour cent de la largeur de l'écran.
 The centered feed is two thirds of the screen wide.	Le fil centré fait deux tiers de la largeur de l'écran.
+Upload Story photos in HD	Publier les photos de story en HD
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	Les photos que vous publiez dans votre story sont enregistrées en qualité JPEG maximale, 100 au lieu des 90 de Facebook, avant l'envoi. Facebook les compresse quand même à nouveau sur ses serveurs. S'applique à la prochaine story que vous publiez.

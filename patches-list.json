@@ -6407,7 +6407,7 @@
     },
     {
       "name": "Upload Stories in HD",
-      "description": "Videos you post to your Story ask Facebook for its high upload quality instead of standard, so they can come out sharper. Starts off. Turn it on in Hushfacebook settings > Stories.",
+      "description": "Videos you post to your Story ask Facebook for its high upload quality instead of standard, so they can come out sharper, and with Upload Story photos in HD, Story photos are saved at full JPEG quality before they go up. Both start off. Turn them on in Hushfacebook settings > Stories.",
       "category": "Stories",
       "use": true,
       "dependencies": [

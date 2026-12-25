@@ -3093,3 +3093,5 @@ Feed column width	عرض عمود الخلاصة
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	النسبة المئوية من عرض الشاشة التي تلتزم بها الخلاصة الموسّطة، من %1$s إلى %2$s. اتركه فارغًا لثلثي الشاشة، بحيث لا يقل أبدًا عن %3$s dp.
 The centered feed is %1$s percent of the screen wide.	الخلاصة الموسّطة بعرض %1$s بالمائة من الشاشة.
 The centered feed is two thirds of the screen wide.	الخلاصة الموسّطة بعرض ثلثي الشاشة.
+Upload Story photos in HD	رفع صور القصص بدقة HD
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	تُحفظ الصور التي تنشرها في قصتك بجودة JPEG الكاملة، 100 بدلاً من 90 التي يستخدمها فيسبوك، قبل رفعها. لا يزال فيسبوك يضغطها مرة أخرى على خوادمه. يُطبّق على القصة التالية التي تنشرها.

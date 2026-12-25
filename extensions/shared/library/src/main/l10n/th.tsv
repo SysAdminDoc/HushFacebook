@@ -3999,3 +3999,5 @@ Feed column width	ความกว้างของคอลัมน์ฟ�
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	เปอร์เซ็นต์ของความกว้างหน้าจอที่ฟีดตรงกลางใช้ ตั้งแต่ %1$s ถึง %2$s เว้นว่างไว้เพื่อใช้สองในสามของหน้าจอ และไม่แคบกว่า %3$s dp
 The centered feed is %1$s percent of the screen wide.	ฟีดตรงกลางมีความกว้าง %1$s เปอร์เซ็นต์ของหน้าจอ
 The centered feed is two thirds of the screen wide.	ฟีดตรงกลางมีความกว้างสองในสามของหน้าจอ
+Upload Story photos in HD	อัปโหลดรูปภาพสตอรี่ในรูปแบบ HD
+Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	รูปภาพที่คุณโพสต์ลงในสตอรี่จะถูกบันทึกด้วยคุณภาพ JPEG เต็มที่ 100 แทนที่จะเป็น 90 ของ Facebook ก่อนอัปโหลด Facebook ยังบีบอัดรูปภาพอีกครั้งบนเซิร์ฟเวอร์ของตน มีผลกับสตอรี่ถัดไปที่คุณโพสต์

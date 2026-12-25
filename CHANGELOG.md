@@ -52,6 +52,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * On a tablet or an unfolded phone with `Center the feed on big screens` on, photos in the feed are sized for the centered column instead of the whole screen, so they no longer come out too tall with their sides cut off. `Feed column width` under Appearance sets how wide the column is, as a percent of the screen. A narrower column makes photos smaller, so more posts fit on the screen. Left blank, the column is two thirds of the screen as before. Checked in tests, not yet on a phone. (#531, discussion #752)
 * `Keep the profile tab` goes with `Classic Home and Menu tabs`: your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. It starts off and needs a restart. Checked in tests, not yet on a phone. (#724)
 * A photo in a post can't draw over the profile picture and name above it anymore: each post's photo or video is cut at the edge of its own space. We couldn't make the overlap happen here, so this is checked in tests, not yet on a phone. (#698)
+* `Upload Story photos in HD` under Stories saves photos you post to your Story at full JPEG quality, 100 instead of Facebook's 90, before they go up. `Upload Stories in HD` only ever changed videos. Facebook's servers still compress photos again, so it isn't known yet whether this clears up the grey, over-sharpened look. It starts off. Checked in tests, not yet on a phone. (#659)
 
 ## 0.29.0 (2026-12-22)
 

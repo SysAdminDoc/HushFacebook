@@ -1147,6 +1147,11 @@ final class FeedPages {
                 stories.addPreference(toggle(context, Settings.UPLOAD_STORIES_IN_HD,
                         L10n.t("Videos you post to your Story ask Facebook for its high upload quality instead of "
                                 + "standard. Applies to the next Story you post.")));
+                // Read as each Story photo is saved for its upload, so a change applies to the next one (#659).
+                stories.addPreference(toggle(context, Settings.UPLOAD_STORY_PHOTOS_IN_HD,
+                        L10n.t("Photos you post to your Story are saved at full JPEG quality, 100 instead of "
+                                + "Facebook's 90, before they go up. Facebook still compresses them again on its "
+                                + "servers. Applies to the next Story you post.")));
             }
             if (build.contains(PatchFamily.PHOTO_UPLOAD_HD)) {
                 // Read as each photo's upload is set up, so a change applies to the next one you post.

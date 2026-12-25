@@ -74,6 +74,7 @@ final class MetaSees {
             Settings.ANSWER_REWARDED_GAME_ADS,
             // Uploads sent larger than Facebook asks for.
             Settings.UPLOAD_STORIES_IN_HD,
+            Settings.UPLOAD_STORY_PHOTOS_IN_HD,
             Settings.UPLOAD_PHOTOS_IN_HD,
             Settings.ORIGINAL_CHAT_MEDIA,
             // A bigger copy of a photo asked for than Facebook asks for.

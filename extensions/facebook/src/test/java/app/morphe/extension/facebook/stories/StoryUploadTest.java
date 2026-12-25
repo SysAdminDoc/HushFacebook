@@ -44,6 +44,7 @@ public class StoryUploadTest {
     public void restore() {
         PauseForTests.resume();
         Settings.UPLOAD_STORIES_IN_HD.resetToDefault();
+        Settings.UPLOAD_STORY_PHOTOS_IN_HD.resetToDefault();
         HookStatus.clear();
     }
 
@@ -93,5 +94,41 @@ public class StoryUploadTest {
         String line = statusLine();
         assertFalse("a quality left to Facebook was counted: " + line, line != null && line.contains("Counted"));
         assertEquals("on again after the pause, a Story upload stayed standard", "high", StoryUpload.quality("standard"));
+    }
+
+    /**
+     * #659: the Story editor saves a photo story as a JPEG at quality 90 before it goes up (90 is
+     * also the floor it holds Facebook's own photo upload settings to), and Upload Stories in HD
+     * only ever raised videos. With Upload Story photos in HD on, the photo is saved at 100, and a
+     * quality of Facebook's own at 100 already stays.
+     */
+    @Test
+    public void onAStoryPhotoIsSavedAtFullQualityAndCounted() {
+        Settings.UPLOAD_STORY_PHOTOS_IN_HD.save(true);
+        assertEquals(StoryUpload.FULL_QUALITY, StoryUpload.photoQuality(90));
+        assertEquals("Facebook's own 100 changed", 100, StoryUpload.photoQuality(100));
+        assertEquals(FamilyNames.STORY_UPLOAD_HD + ": invoked 2, 1 found, 0 missing. Counted: "
+                + StoryUpload.PHOTO_RAISED + " 1", statusLine());
+        assertEquals("the photo switch raised a Story video", "standard", StoryUpload.quality("standard"));
+    }
+
+    @Test
+    public void offPausedOrColdAStoryPhotoKeepsFacebooksQuality() {
+        assertEquals("off", 90, StoryUpload.photoQuality(90));
+        Settings.UPLOAD_STORIES_IN_HD.save(true);
+        assertEquals("the video switch raised a Story photo", 90, StoryUpload.photoQuality(90));
+        Settings.UPLOAD_STORY_PHOTOS_IN_HD.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("paused", 90, StoryUpload.photoQuality(90));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertEquals(
+                "a Story photo raised before the settings were ready", 90, StoryUpload.photoQuality(90)));
+    }
+
+    @Test
+    public void thePhotoSwitchStartsOffInTheSamePatch() {
+        assertFalse("Upload Story photos in HD doesn't start off", Settings.UPLOAD_STORY_PHOTOS_IN_HD.defaultValue);
+        assertTrue(PatchFamily.STORY_UPLOAD_HD.switches.contains(Settings.UPLOAD_STORY_PHOTOS_IN_HD));
+        assertFalse("a photo posted next is saved the new way, no restart", Settings.UPLOAD_STORY_PHOTOS_IN_HD.rebootApp);
     }
 }

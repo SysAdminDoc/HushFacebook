@@ -7,6 +7,7 @@ package app.morphe.patches.facebook.stories.upload
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -15,14 +16,17 @@ import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.readsAfter
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -128,9 +132,78 @@ internal fun MutableMethod.askBeforeQualityPut(put: QualityPut) {
     )
 }
 
+/*
+ * Where a photo Story's JPEG quality comes from, read from 589 and 591, arm64, armeabi-v7a and the
+ * Android 9 builds (2026-12-25, #659).
+ *
+ * The Story editor saves the photo it sends through InspirationCreativeEditingImageHelper, a name
+ * the obfuscator keeps. Its one static that answers the photo's save settings asks Facebook's
+ * photo upload settings builder (the one Upload photos in HD reads, here with uploads in HD off),
+ * then holds the answer to a floor:
+ *
+ *     invoke-virtual/range {...}, Builder->...(FbUserSession, Mode, float, int, int, boolean x5)Settings
+ *     move-result-object vSettings
+ *     const/16 vFloor, 0x5a
+ *
+ * The builder's settings stand only when they're at least the photo's size with a JPEG quality of
+ * 90 or more; otherwise new settings save the photo at its own size with quality vFloor, 90. The
+ * settings print as "[width x height / scale]@quality", which names that field. The hook hands the
+ * floor to the extension right after its load, which answers 100 while Upload Story photos in HD
+ * is on, so the photo is saved at its own size at quality 100.
+ */
+
+internal const val STORY_PHOTO_HELPER = "Lcom/facebook/inspiration/publish/processor/InspirationCreativeEditingImageHelper;"
+
+internal const val PHOTO_QUALITY_CALL = "$EXTENSION_PACKAGE/stories/StoryUpload;->photoQuality(I)I"
+
+/** The JPEG quality the Story editor holds a photo's save settings to. */
+internal const val STORY_PHOTO_FLOOR = 90
+
+/** The load of the photo quality floor: its method, its index and its register. */
+internal class PhotoQualitySite(val method: Method, val load: Int, val register: Int)
+
 /**
- * Story videos ask the upload server for high quality. See the notes above for where, and the
- * extension's StoryUpload for when.
+ * In [this], a static, the load of [STORY_PHOTO_FLOOR] right after the move-result-object of a call
+ * that answers the method's own return type, the save settings. Null for a method without exactly one.
+ */
+internal fun Method.photoQualitySite(): PhotoQualitySite? {
+    if (!AccessFlags.STATIC.isSet(accessFlags)) return null
+    val code = implementation?.instructions?.toList() ?: return null
+    val loads = code.indices.filter { at ->
+        val load = code[at]
+        if (at < 2 || (load.opcode != Opcode.CONST_16 && load.opcode != Opcode.CONST)) return@filter false
+        if ((load as NarrowLiteralInstruction).narrowLiteral != STORY_PHOTO_FLOOR) return@filter false
+        val call = (code[at - 2] as? ReferenceInstruction)?.reference as? MethodReference
+        code[at - 1].opcode == Opcode.MOVE_RESULT_OBJECT && call != null && call.returnType == returnType
+    }
+    val load = loads.singleOrNull() ?: return null
+    val register = (code[load] as OneRegisterInstruction).registerA
+    if (load + 1 in branchTargets(code)) return null
+    return PhotoQualitySite(this, load, register)
+}
+
+/** The Story editor's photo quality floor, or a refusal naming what moved. */
+internal fun findPhotoQualitySite(): PhotoQualitySite {
+    val helper = classDefByOrNull(STORY_PHOTO_HELPER) ?: refuse("this build has no $STORY_PHOTO_HELPER")
+    val sites = helper.methods.mapNotNull { it.photoQualitySite() }
+    return sites.singleOrNull()
+        ?: refuse("expected one photo quality floor of $STORY_PHOTO_FLOOR in $STORY_PHOTO_HELPER, found ${sites.size}")
+}
+
+/** Hands the floor to the extension right after its load, and holds the photo to its answer. */
+internal fun MutableMethod.askForPhotoQuality(site: PhotoQualitySite) {
+    addInstructions(
+        site.load + 1,
+        """
+            invoke-static/range { v${site.register} .. v${site.register} }, $PHOTO_QUALITY_CALL
+            move-result v${site.register}
+        """,
+    )
+}
+
+/**
+ * Story videos ask the upload server for high quality, and Story photos are saved at full JPEG
+ * quality. See the notes above for where, and the extension's StoryUpload for when.
  *
  * In Morphe Manager's default selection with the switch off, so nothing changes until it's turned on.
  */
@@ -138,7 +211,8 @@ internal fun MutableMethod.askBeforeQualityPut(put: QualityPut) {
 val uploadStoriesInHdPatch = patch(
     name = "Upload Stories in HD",
     description = "Videos you post to your Story ask Facebook for its high upload quality instead of standard, so " +
-        "they can come out sharper. Starts off. Turn it on in Hushfacebook settings > Stories.",
+        "they can come out sharper, and with Upload Story photos in HD, Story photos are saved at full JPEG quality " +
+        "before they go up. Both start off. Turn them on in Hushfacebook settings > Stories.",
 ) {
     category("Stories")
     dependsOn(settingsPatch)
@@ -148,6 +222,13 @@ val uploadStoriesInHdPatch = patch(
         requireStatusMethod("storyUploadHd")
         val put = findQualityPut()
         mutableClassDefBy(put.method.definingClass).findMutableMethodOf(put.method).askBeforeQualityPut(put)
+        // Upload Story photos in HD (#659). A moved floor only costs that switch, so the patch goes on.
+        try {
+            val photo = findPhotoQualitySite()
+            mutableClassDefBy(photo.method.definingClass).findMutableMethodOf(photo.method).askForPhotoQuality(photo)
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. The patch goes on without Upload Story photos in HD.")
+        }
         enableStatus("storyUploadHd")
     }
 }
