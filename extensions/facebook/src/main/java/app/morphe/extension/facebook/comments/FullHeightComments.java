@@ -423,7 +423,7 @@ public final class FullHeightComments {
      * played nor paused it (#731), so a tap there plays or pauses the reel through the player bridge,
      * as a tap on the Reels tab sheet's header does, and Facebook gets a cancel in place of the lift.
      * A drag, a second finger, a tap on a button (a view taking taps that covers less than half the
-     * screen either way) and a tap with no reel found stay Facebook's.
+     * screen's width or of the room above the sheet) and a tap with no reel found stay Facebook's.
      */
     public static void touchAboveSheet(@Nullable Activity activity, @Nullable MotionEvent event) {
         try {
@@ -495,15 +495,40 @@ public final class FullHeightComments {
 
     /**
      * Whether [x],[y] in [activity]'s window lands on a button rather than the reel: the topmost view
-     * there that takes taps covers less than half the window either way. With nothing laid out to
-     * tell, it counts as a button.
+     * there that takes taps covers less than half the window's width, or less than half the room the
+     * sheet leaves above it. Against the whole window's height, the reel's page in the room above a
+     * half-height sheet read as a button, so its taps stayed Facebook's (#731). With nothing laid out
+     * to tell, it counts as a button.
      */
     private static boolean onButton(Activity activity, float x, float y) {
         Window window = activity.getWindow();
         View root = window == null ? null : window.getDecorView();
         if (root == null || root.getWidth() == 0 || root.getHeight() == 0) return true;
         View hit = clickableAt(root, x, y);
-        return hit != null && (hit.getWidth() * 2 < root.getWidth() || hit.getHeight() * 2 < root.getHeight());
+        if (hit == null) return false;
+        int room = roomAbove(activity, root.getHeight());
+        return hit.getWidth() * 2 < root.getWidth() || Math.min(hit.getHeight(), room) * 2 < room;
+    }
+
+    /**
+     * How much of [activity]'s window, [tall] pixels high, the sheets {@link #tapThrough} let taps
+     * through leave above them: the window less the tallest sheet window, sized in pixels as
+     * Facebook sizes one that stops part way up, or else as laid out. The whole window when none says.
+     */
+    private static int roomAbove(Activity activity, int tall) {
+        int sheet = 0;
+        synchronized (THROUGH) {
+            for (Dialog dialog : THROUGH.keySet()) {
+                if (dialog == null || !dialog.isShowing() || activityOf(dialog.getContext()) != activity) continue;
+                Window window = dialog.getWindow();
+                if (window == null) continue;
+                int height = window.getAttributes().height;
+                View decor = height > 0 ? null : window.peekDecorView();
+                if (decor != null) height = decor.getHeight();
+                if (height > sheet && height < tall) sheet = height;
+            }
+        }
+        return tall - sheet;
     }
 
     /** Names the view a tap above a sheet was left to (#731). */
@@ -513,7 +538,8 @@ public final class FullHeightComments {
             View hit = root == null ? null : clickableAt(root, x, y);
             return "Tap a reel above its comments: a tap above a part-height sheet was left to "
                     + (hit == null ? "a screen with nothing laid out" : hit.getClass().getName() + " "
-                    + hit.getWidth() + "x" + hit.getHeight());
+                    + hit.getWidth() + "x" + hit.getHeight() + ", with " + roomAbove(activity, root.getHeight())
+                    + " of " + root.getHeight() + " above the sheet");
         });
     }
 

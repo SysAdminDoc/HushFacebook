@@ -738,6 +738,51 @@ public class FullHeightCommentsTest {
         sheetOver.dismiss();
     }
 
+    /**
+     * #731 on 591 (0.29.0, Open comments at half height): the sheet's window took the bottom half of
+     * the screen, so the reel's page in the room above it was less than half the window tall, and
+     * every tap there was read as a button and left to Facebook, which did nothing with it. Measured
+     * against the room the sheet leaves, the page is the reel; a row across the top is still a button.
+     */
+    @Test
+    public void aReelPageInTheRoomAboveAHalfHeightSheetIsTheReelNotAButton() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout root = new FrameLayout(screen);
+        screen.setContentView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        shadowOf(Looper.getMainLooper()).idle();
+        int tall = screen.getWindow().getDecorView().getHeight();
+        View row = new View(screen);
+        row.setClickable(true);
+        root.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 40, Gravity.TOP));
+        View page = new View(screen);
+        page.setClickable(true);
+        FrameLayout.LayoutParams fitted = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                tall / 2 - 40, Gravity.TOP);
+        fitted.topMargin = 40;
+        root.addView(page, fitted);
+        shadowOf(Looper.getMainLooper()).idle();
+        // The sheet's window as Facebook's popover sizes it once the dialog is up: the screen's width,
+        // half its height, at the bottom. Sized before show(), a floating window's layout goes back
+        // to wrapping its content as its decor is made.
+        sheetOver = new Dialog(screen);
+        sheetOver.show();
+        sheetOver.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, tall / 2);
+        sheetOver.getWindow().setGravity(Gravity.BOTTOM);
+        assertTrue(FullHeightComments.tapThrough(sheetOver, 24));
+
+        int[] at = new int[2];
+        page.getLocationInWindow(at);
+        assertEquals("the reel above a half-height sheet was read as a button", MotionEvent.ACTION_CANCEL,
+                tapOn(screen, at[0] + page.getWidth() / 2f, at[1] + page.getHeight() / 2f, 0));
+        assertEquals(1, reelTaps);
+        row.getLocationInWindow(at);
+        assertEquals("a row across the top lost its tap", MotionEvent.ACTION_UP, tapOn(screen, at[0] + 100, at[1] + 20, 0));
+        assertEquals(1, reelTaps);
+        sheetOver.dismiss();
+    }
+
     @Test
     public void withNoSheetUpTheSwitchOffOrNoReelTheTapStaysFacebooks() {
         Settings.TAP_REELS_ABOVE_COMMENTS.save(true);

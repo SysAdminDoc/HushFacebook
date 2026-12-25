@@ -18,6 +18,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With `Also hide posts labeled as AI` on, reels their creator labeled as AI go too, not just the ones Facebook's own detection marks. `Hide AI-detected reels and videos` still has to be on. (#769)
 * Pausing a reel after you spread two fingers to hide its buttons no longer takes the play button along. You couldn't get the reel going again until you brought the buttons back. (#776)
 * A reel you paused stays paused when you leave Clean mode. Facebook starts it again at that point. (#770)
+* With `Tap a reel above its comments` on and `Open comments at` set to half height, a tap on the reel above the comments plays or pauses it again. The reel there was taken for a button, since it's less than half the screen tall, so the tap was left to Facebook, which does nothing with it. Buttons above the comments still get their taps. Checked in tests, not yet on a phone. (#731)
 * `Review sent requests` works on Facebook 591. The button never showed there, since Facebook draws that list in a new way. (#772)
 * With `Hide comment and reaction previews` on, the first reels you open from Home no longer show a comment under them. Facebook sent that comment along with the reels themselves, and only its later fetch was stopped. Checked in tests, not yet on a phone. (#778)
 * `Hide the Follow link on posts` takes the Follow link after a commenter's name off comments too, in groups and on Pages and profiles. Checked in tests, not yet on a phone. (#778)
