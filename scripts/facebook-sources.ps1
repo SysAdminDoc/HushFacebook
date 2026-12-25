@@ -23,6 +23,10 @@
       otherHosts with the packages it was checked for, since none of the forge reads reach it.
     - A fork whose name a tracked file may not hold, one the pre-push machine-name check refuses,
       is recorded in forkIds by its repository id, and the census matches it by that id.
+    - A renamed source keeps its old addresses in renamedFrom. GitHub redirects them, so a
+      provenance rule or NOTICE line written before the rename still works there, but it would
+      match nothing in the ledger and pass every check unseen. Either one naming an old address is
+      refused.
 
     scripts/audit-facebook-sources.ps1 refreshes the ledger against those indexes and the forges.
     validate-release-facts.ps1 refuses a release whose census is more than two weeks old. Nothing in
@@ -335,6 +339,8 @@ function Test-SourceLedger {
     $entriesByKey = @{}
     # Recorded forks and mirrors carry their entry's code, so they carry its disposition too.
     $copiesByKey = @{}
+    # The addresses a source had before a rename, each to its entry.
+    $formerByKey = @{}
     $ids = @{}
     $entries = @(Get-SourceProperty $Ledger 'entries' | Where-Object { $null -ne $_ })
     if ($entries.Count -eq 0) { $problems.Add('The ledger has no entries.') }
@@ -356,6 +362,13 @@ function Test-SourceLedger {
         $upstream = Get-SourceProperty $entry 'upstream'
         if ($null -ne $upstream -and -not (ConvertTo-SourceKey $upstream)) {
             $problems.Add("$label upstream '$upstream' is not a repository address.")
+        }
+        foreach ($former in @(Get-SourceProperty $entry 'renamedFrom' | Where-Object { $null -ne $_ })) {
+            $formerKey = Add-Key "$former" "$label renamedFrom"
+            if ($formerKey) { $formerByKey[$formerKey] = $entry }
+            if (-not (Test-SourceHttpsUrl $former @('github.com', 'gitlab.com'))) {
+                $problems.Add("$label renamedFrom '$former' must be an https GitHub or GitLab address.")
+            }
         }
         $kind = [string](Get-SourceProperty $entry 'kind')
         if ($kinds -notcontains $kind) { $problems.Add("$label kind '$kind' is not one of $($kinds -join ', ').") }
@@ -604,9 +617,36 @@ function Test-SourceLedger {
             $problems.Add("$label lacks fixture evidence: it names $(@($builds).Count) build(s) and is missing $missing.")
         }
     }
+    # A renamed source's old address still redirects, so nothing breaks on GitHub, but it matches
+    # no record here and every check below would pass it by. Hushfacebook names it by its current
+    # address; the old name can stay in words.
+    function Get-CurrentName([string]$Address) {
+        $formerKey = ConvertTo-SourceKey $Address
+        if ($formerKey -and $formerByKey.ContainsKey($formerKey)) { return [string](Get-SourceProperty $formerByKey[$formerKey] 'repository') }
+        return $null
+    }
+    if ($null -ne $notice) {
+        foreach ($formerKey in $formerByKey.Keys) {
+            foreach ($match in [regex]::Matches($notice, 'https?://(?:www\.)?' + [regex]::Escape($formerKey) + '(?![\w.-])', 'IgnoreCase')) {
+                $problems.Add("NOTICE names $($match.Value), the old name of $(Get-CurrentName $match.Value). Name it by its current address.")
+            }
+        }
+    }
     foreach ($rule in $rules) {
         $origin = [string](Get-SourceProperty $rule 'origin')
         $upstreamKey = ConvertTo-SourceKey (Get-SourceProperty $rule 'upstream')
+        $current = Get-CurrentName (Get-SourceProperty $rule 'upstream')
+        if ($current) {
+            $verb = if ($origin -eq 'ported') { 'ports files from' } else { 'names its upstream' }
+            $problems.Add(("provenance.json $verb $(Get-SourceProperty $rule 'upstream'), the old name of $current. " +
+                "Name it by its current address, in NOTICE and the file headers too."))
+        }
+        foreach ($via in @(Get-SourceProperty $rule 'via' | Where-Object { $null -ne $_ })) {
+            $current = Get-CurrentName $via
+            if ($current) {
+                $problems.Add("provenance.json credits $via, the old name of $current. Name it by its current address, in NOTICE and the file headers too.")
+            }
+        }
         if ($upstreamKey -and $entriesByKey.ContainsKey($upstreamKey)) {
             $entry = $entriesByKey[$upstreamKey]
             $disposition = [string](Get-SourceProperty $entry 'disposition')

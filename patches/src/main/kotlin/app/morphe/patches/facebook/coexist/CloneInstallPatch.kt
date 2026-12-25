@@ -2,7 +2,8 @@
  * Copyright 2026 Hushfacebook contributors
  * https://github.com/SysAdminDoc/Hushfacebook
  * Ported from https://github.com/SysAdminDoc/HushMessenger (its Clone install under another package name),
- * whose package rename is adapted from https://github.com/rushiranpise/morphe-patches,
+ * whose package rename is adapted from https://github.com/rushiforai/morphe-patches
+ * (rushiranpise/morphe-patches until its December 2026 rename),
  * patches/src/main/kotlin/app/template/patches/messenger/misc/ChangePackageNamePatch.kt at
  * e3bb3af54e13ecfac60eb8bf9bdf287330f0529f. GPL-3.0. Modified for Hushfacebook, 2026.
  */

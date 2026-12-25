@@ -24,8 +24,9 @@ its file notices kept and Hushfacebook's changes marked in them. GmsCore
 support is HushMessenger's, which adapted HushPinterest's copy of the patch
 Morphe and ReVanced wrote, with Hushfacebook's changes marked in its header.
 Clone install under another package name is HushMessenger's too, whose
-package rename is adapted from rushiranpise's morphe-patches, with both
-credited and Hushfacebook's changes marked in its header.
+package rename is adapted from rushiforai's morphe-patches (rushiranpise's
+until its December 2026 rename), with both credited and Hushfacebook's
+changes marked in its header.
 The settings screen's header, its group chips, its section tiles, the "i"
 its descriptions can sit behind, the red mark on switches Meta can see and
 its search words are HushGram's, with their changes marked the same way.
@@ -60,7 +61,7 @@ Hushfacebook, then More settings, About and Licenses.
   MangaThatsFine's translation https://github.com/MangaThatsFine/HushFacebook
   Arnab11's tablet layout     https://github.com/Arnab11/HushFacebook
   morphe-patches (Andrew's)   https://github.com/andrewliang25/morphe-patches
-  morphe-patches (rushiranpise) https://github.com/rushiranpise/morphe-patches
+  morphe-patches (rushiforai) https://github.com/rushiforai/morphe-patches
   FroggoMorphePatches         https://github.com/SapitoSucio/FroggoMorphePatches
   FroggoMorphePatches (Arun)  https://github.com/ArunTS96/FroggoMorphePatches
   tiktok-patches-for-morphe   https://github.com/icysymmetra/tiktok-patches-for-morphe

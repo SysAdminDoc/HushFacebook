@@ -1134,7 +1134,8 @@ foreach ($entry in $entries) {
             return "gone (HTTP $($live.Status))"
         }
         if ($live.FullName -ne $key) {
-            Add-Finding -Kind 'renamed' -Repository $repository -Detail "the repository is now https://$($live.FullName)" -Evidence $null
+            Add-Finding -Kind 'renamed' -Repository $repository `
+                -Detail "the repository is now https://$($live.FullName); keep $repository in the entry's renamedFrom" -Evidence $null
         }
         if ($live.Archived -ne [bool]$entry.archived) {
             Add-Finding -Kind 'archived-changed' -Repository $repository `

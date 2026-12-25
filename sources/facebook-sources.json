@@ -1185,6 +1185,9 @@
     {
       "id": "rushiranpise",
       "repository": "https://github.com/rushiforai/morphe-patches",
+      "renamedFrom": [
+        "https://github.com/rushiranpise/morphe-patches"
+      ],
       "lineage": "revanced",
       "upstream": "https://gitlab.com/ReVanced/revanced-patches",
       "kind": "morphe-patches",
@@ -1659,6 +1662,9 @@
     {
       "id": "nexalloy",
       "repository": "https://github.com/gnadgnaoh/SexAlloy",
+      "renamedFrom": [
+        "https://github.com/gnadgnaoh/NexAlloy-XES"
+      ],
       "lineage": "loukious",
       "upstream": "https://github.com/NexAlloy/NexAlloy",
       "kind": "xposed-module",
@@ -1734,6 +1740,9 @@
     {
       "id": "nexalloynext",
       "repository": "https://github.com/a092devs/Nexfusion-Patches",
+      "renamedFrom": [
+        "https://github.com/a092devs/NexAlloyNext-Patches"
+      ],
       "lineage": "hushfacebook-port",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "kind": "xposed-module",
@@ -2543,6 +2552,9 @@
     {
       "id": "blazeftl-fb-lite",
       "repository": "https://github.com/BlazeFTL/FaceBook-Lite-Morphe",
+      "renamedFrom": [
+        "https://github.com/BlazeFTL/morphe-fb-lite"
+      ],
       "lineage": "tothanggtvt-fb-lite",
       "upstream": "https://github.com/ToThangGTVT/morphe-fb-lite",
       "kind": "morphe-patches",

@@ -8,7 +8,8 @@
     portable. Then each rule is broken once on a copy, and each has to be refused by name: an
     adopted source missing its pinned commit, compatible licence, NOTICE entry, provenance rule or
     fixture evidence (every declared build, two once two are declared), an unlicensed or contaminated source that isn't behavior-only, a
-    provenance rule crediting a source the ledger doesn't allow, an index with no listing record.
+    provenance rule crediting a source the ledger doesn't allow, a provenance rule or NOTICE naming
+    a renamed source by its old address, an index with no listing record.
     The census is held to its 14 days on both sides of the line.
 
     scripts/audit-facebook-sources.ps1 then runs against a stand-in for every forge and index it
@@ -98,6 +99,11 @@ Assert-True ((Get-SourceAvailability $mben) -eq 'retired' -and $mben.disposition
     @($mben.branches | Where-Object { $_.commit -ne '4b5ce29fdbabc7417ed5f4c2108cdf24692896b0' }).Count -eq 0 -and
     @($mben.targetVersions.'com.facebook.katana') -contains '573.0.0.37.74') `
     'The retired mben25 source lost its reachable Facebook 573 history, or retirement changed its licence disposition or archive flag.'
+foreach ($rename in @(@('rushiranpise', 'https://github.com/rushiranpise/morphe-patches'), @('nexalloy', 'https://github.com/gnadgnaoh/NexAlloy-XES'),
+        @('nexalloynext', 'https://github.com/a092devs/NexAlloyNext-Patches'), @('blazeftl-fb-lite', 'https://github.com/BlazeFTL/morphe-fb-lite'))) {
+    Assert-True (@(@($entries | Where-Object { $_.id -eq $rename[0] })[0].renamedFrom) -contains $rename[1]) `
+        "The ledger no longer records $($rename[1]) as the old name of '$($rename[0])', so a rule naming it would match nothing."
+}
 Assert-True (@($entries | Where-Object { $_.disposition -eq 'adopted' }).Count -ge 1) `
     'The checked-in ledger adopts nothing, so the adopted gates below would test an empty set.'
 foreach ($package in Get-SourcePackages) {
@@ -258,6 +264,22 @@ Test-Broken { param($c) } '*ports files from*only as a fork of*' 'A ported prove
     Set-FirstPortedRule 'upstream' $behaviorOnlyFork }
 Test-Broken { param($c) } '*ports files from*only as a mirror of*' 'A ported provenance rule from a recorded mirror' {
     Set-FirstPortedRule 'upstream' $recordedMirror }
+# A renamed source's old address still redirects, so a rule written before the rename still
+# resolves on GitHub, but it matches nothing in the ledger and slips past every check above.
+$formerName = 'https://github.com/old-owner/old-name'
+function Set-OldName { param($Copy) (Get-Entry $Copy $licensedCandidate) | Add-Member -NotePropertyName renamedFrom -NotePropertyValue @($formerName) -Force }
+Test-Broken { param($c) Set-OldName $c } '*credits*old name of*' 'A provenance rule crediting a source by its old name' {
+    Set-FirstPortedRule 'via' $formerName }
+Test-Broken { param($c) Set-OldName $c } '*ports files from*old name of*' 'A ported provenance rule naming its upstream by its old name' {
+    Set-FirstPortedRule 'upstream' $formerName }
+Test-Broken { param($c) Set-OldName $c } '*NOTICE*old name of*' 'NOTICE naming a source by its old address' {
+    $path = Join-Path $rulesRoot 'NOTICE'
+    [IO.File]::WriteAllText($path, [IO.File]::ReadAllText($path) + "`n  old-name $formerName`n")
+}
+Test-Broken { param($c) (Get-Entry $c $licensedCandidate) | Add-Member -NotePropertyName renamedFrom -NotePropertyValue @($adoptedRepository) -Force } `
+    '*renamedFrom*already names*' 'A former name that is another entry''s address'
+Test-Broken { param($c) (Get-Entry $c $licensedCandidate) | Add-Member -NotePropertyName renamedFrom -NotePropertyValue @('http://github.com/old-owner/old-name') -Force } `
+    '*renamedFrom*https GitHub or GitLab*' 'A former name that is not an https address'
 
 # The records themselves.
 Test-Broken { param($c) $c.entries[0] | Add-Member -NotePropertyName forkIds -NotePropertyValue @('12a') -Force } `
