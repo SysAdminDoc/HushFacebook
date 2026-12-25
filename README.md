@@ -47,6 +47,35 @@ Morphe Manager signs the patched Facebook with a key it makes on your phone, and
 
 On a new phone, import the key in the same place before you patch anything. Reinstalling Manager or clearing its storage makes a new key, and Morphe's settings backup doesn't include it. With a different key, the only way forward is to uninstall the patched Facebook, which deletes its data. A Root Mount install sits over Meta's own Facebook and doesn't have this problem. Morphe's own guide is [Backup and keystore](https://github.com/MorpheApp/morphe-manager/blob/main/docs/backup-and-keystore.md).
 
+### Coming from another Facebook patch bundle
+
+If Morphe Manager on this phone patched your Facebook with another bundle, patch Facebook 591 with Hushfacebook in that same Manager and install it over the old one. Manager signs with the same key whichever bundle it patches with, so Android updates Facebook in place and keeps your sign-in and data. Untick the other bundle's Facebook patches on its tab in Manager, or remove that source, because two bundles patching the same place stop the patching ([Patching stops on one patch](docs/help.md#patching-stops-on-one-patch)). If your Facebook came prebuilt, or from Manager on another phone or an earlier install, it carries a different key, and you have to uninstall it first, which signs you out and deletes what Facebook keeps on the phone ([Package conflict](docs/help.md#package-conflict)). Facebook Lite works the same way.
+
+The other bundle's switches don't carry over, since Hushfacebook keeps settings of its own. [andrewliang25/morphe-patches](https://github.com/andrewliang25/morphe-patches) took its Facebook patches out after v4.5.0. Here's where each of that release's Facebook patches is in Hushfacebook:
+
+| v4.5.0 patch | In Hushfacebook |
+|---|---|
+| Block ad telemetry | `Block ad telemetry`, with no switch |
+| Block background ad prefetch | `Block background ad prefetch`, with no switch |
+| Disable Audience Network | `Disable Audience Network`, with no switch |
+| Block feed auto refresh | `Block background-return feed refresh`, under News feed, off at first |
+| Hide page suggestions and promo cards | **Hide page suggestions and Facebook's own promos**, under News feed, on |
+| Hide post prompts | `Hide post prompts`, under News feed, on |
+| Hide sponsored posts | `Hide sponsored posts`, under News feed, on |
+| Restore screens on re-signed builds | `Restore screens on re-signed builds`, with no switch |
+| AMOLED black theme | `AMOLED black theme`, picked in Expert mode, with its switch under Appearance |
+| Andrew's Patch Setting | Hushfacebook settings, [three ways in](#settings) |
+| Hide affiliate product links | `Hide affiliate product links`, under News feed, on |
+| Open links in external browser | `Open links in external browser`, under Links and sharing, on |
+| Download any reel | `Download any reel`, under Reels and Watch, on |
+| Hide interest prompts (Reels) | `Hide reel interest prompts`, under Reels and Watch, on |
+| Hide sponsored reels | `Hide sponsored reels`, under Reels and Watch, on |
+| Picture-in-picture | `Picture-in-picture`, under Video and audio, off at first |
+| Disable auto advance (Stories) | `Stop Story auto-advance`, under Stories, off at first |
+| Download any story | `Download any story`, under Stories, on |
+| Hide sponsored stories | `Hide sponsored stories`, under Stories, on |
+| View stories anonymously | `View stories anonymously`, under Stories, off at first |
+
 ## Settings
 
 <p><img src="assets/settings-overview.png" width="320" alt="Hushfacebook settings with search, Pause and expandable sections"><img src="assets/settings-downloads.png" width="320" alt="Downloads expanded beneath its heading on the main settings page"></p>
