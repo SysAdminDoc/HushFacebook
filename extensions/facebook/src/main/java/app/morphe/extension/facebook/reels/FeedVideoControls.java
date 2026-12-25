@@ -76,6 +76,8 @@ import app.morphe.extension.shared.settings.BaseSettings;
  * sideways rather than the upright reels viewer (#239). Like that player, a feed video can also
  * get buttons that jump back or ahead 10 seconds and one that steps its speed, and the seek bar can
  * show the time so far and the time left at its ends (#239). A live video gets none of those.
+ * A feed video tapped open in Facebook's upright viewer, which has its own play, skip and seek
+ * controls, gets only the speed button, in the viewer's top right (#749).
  */
 public final class FeedVideoControls {
     private static final String FAMILY = FamilyNames.TAP_TO_PLAY;
@@ -446,11 +448,15 @@ public final class FeedVideoControls {
             // and the speed button, which saves a trip to the player's gear menu (#749).
             boolean full = !story && container != null && inFullPlayer(container);
             control.full = full;
-            boolean play = !story && !full && playOn();
-            boolean cast = !story && castOn();
-            boolean seek = story ? storySeekOn() : !full && seekOn();
-            boolean open = !story && !full && openOn();
-            boolean skip = !story && !full && skipOn();
+            // On 589 a tapped feed video opens in Facebook's upright viewer instead, which has its own play,
+            // skip and seek controls but no speed outside its menu, so it gets the speed button alone (#749).
+            boolean viewer = !story && !full && player != null && inFeedViewer(player);
+            control.viewer = viewer;
+            boolean play = !story && !full && !viewer && playOn();
+            boolean cast = !story && !viewer && castOn();
+            boolean seek = story ? storySeekOn() : !full && !viewer && seekOn();
+            boolean open = !story && !full && !viewer && openOn();
+            boolean skip = !story && !full && !viewer && skipOn();
             boolean speed = !story && speedOn();
             // A video paused from the middle button that plays again some other way gives it the usual time
             // left. The player can take a moment to say it paused, so the tap's own pause isn't read as that.
@@ -462,7 +468,7 @@ public final class FeedVideoControls {
             }
             // Kept to the video it came up on. Facebook binds a playing feed video again now and then, and the
             // button stays through that, as the rest do (#538).
-            boolean center = !story && !full && centerOn() && control.centerVideo != null && now < control.centerUntil;
+            boolean center = !story && !full && !viewer && centerOn() && control.centerVideo != null && now < control.centerUntil;
             boolean any = play || cast || seek || open || skip || speed || center;
             if (!any || control.released || player == null
                     || container == null || access.view(player) != container) {
@@ -479,7 +485,7 @@ public final class FeedVideoControls {
                 return;
             }
             Target target = story ? storyTarget(control) : full ? fullTarget(control, cast && speed)
-                    : target(control, play, open, cast, skip, speed);
+                    : viewer ? viewerTarget(control) : target(control, play, open, cast, skip, speed);
             if (target == null) {
                 control.remove(false);
                 return;
@@ -908,6 +914,79 @@ public final class FeedVideoControls {
                 visible.top - at[1] + down, null, false, null, false);
     }
 
+    /**
+     * Whether [player] plays a feed's video in Facebook's upright viewer, as a feed video tapped open
+     * on 589 does: its origin names the feed and then the viewer, "newsfeed::fb_shorts_viewer" or
+     * "user_timeline::fb_shorts_viewer" (#749). The Reels tab's viewer names no feed.
+     */
+    static boolean inFeedViewer(Object player) {
+        Object origin = access.origin(player);
+        if (origin == null) return false;
+        String text = origin.toString();
+        return FeedVideoAlone.fromFeed(text) && FeedVideoAlone.inViewer(text);
+    }
+
+    /**
+     * Where the speed button goes on a feed video in Facebook's upright viewer, or null when it can't
+     * go there (#749). The viewer pages one video at a time, each page as tall as the screen, with
+     * Facebook's top row over its top: the button goes in the page's top right below that row, as in
+     * the full screen player, and below the status bar where the page runs under it. A page part way
+     * through a swipe to the next video shows only part of itself and gets none, nor does a live video,
+     * which plays at its own pace.
+     */
+    @Nullable
+    private static Target viewerTarget(Control control) {
+        Object player = control.player.get();
+        ViewGroup container = control.expected.get();
+        if (player == null || container == null || control.released || access.view(player) != container
+                || !container.isAttachedToWindow() || !container.isShown() || !container.hasWindowFocus()) return null;
+        control.restoreCorners();
+        Object params = access.params(player);
+        String id = params == null ? null : access.videoId(params);
+        if (params == null || id == null || id.isEmpty() || !access.eligible(params)) {
+            return miss(control, "no video id, or an ad, audio or GIF");
+        }
+        if (access.live(params)) return miss(control, "a live video plays at its own pace");
+        View content = container.getRootView().findViewById(android.R.id.content);
+        if (!(content instanceof FrameLayout) || !descendant(container, content)) return miss(control, "outside the screen's content");
+        List<View> surfaces = new ArrayList<>(2);
+        surfaces(container, surfaces);
+        if (surfaces.size() > 1) return miss(control, "more than one video surface");
+        View surface = surfaces.isEmpty() ? container : surfaces.get(0);
+        Rect visible = new Rect();
+        Rect clip = new Rect();
+        if (!container.getGlobalVisibleRect(visible) || !content.getGlobalVisibleRect(clip) || !visible.intersect(clip)) {
+            return miss(control, "out of view");
+        }
+        if (visible.height() * 10 < Math.min(container.getHeight(), clip.height()) * 9) {
+            return miss(control, "its page is moving", "(" + visible.height() + " of " + container.getHeight() + " px showing)");
+        }
+        float density = container.getResources().getDisplayMetrics().density;
+        int size = Math.round(SIZE_DP * density);
+        int margin = Math.round(MARGIN_DP * density);
+        int down = Math.round(FULL_TOP_DP * density);
+        if (visible.width() < size + 2 * margin || visible.height() < down + size + margin) {
+            return miss(control, "too little of it shows");
+        }
+        int[] at = new int[2];
+        content.getLocationInWindow(at);
+        at[0] += content.getPaddingLeft();
+        at[1] += content.getPaddingTop();
+        control.missed = null;
+        int right = visible.right - at[0] - margin - size;
+        int top = Math.max(visible.top, statusBarBottom(content)) - at[1] + down;
+        return new Target(params, id, surface, (FrameLayout) content, size, right, 0, right, top, null, false, null, false);
+    }
+
+    /** Where the status bar ends in the window, or 0 while the insets aren't known. */
+    @SuppressWarnings("deprecation") // Android 10's way to it, replaced in 11.
+    private static int statusBarBottom(View content) {
+        WindowInsets insets = insetsForTests != null ? insetsForTests : content.getRootWindowInsets();
+        if (insets == null) return 0;
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? insets.getInsets(WindowInsets.Type.statusBars()).top
+                : insets.getSystemWindowInsetTop();
+    }
+
     /** The story bar's spot in the window along the bottom of [card], the card's visible part. */
     @Nullable
     private static Rect storyBarArea(Control control, Rect card, View content, float density) {
@@ -1240,7 +1319,7 @@ public final class FeedVideoControls {
                 button.rate(next);
                 // Keep the video speed carries it to the next videos, as it does a gear menu pick (#749).
                 ReelSpeed.buttonPicked(player, next);
-                HookStatus.counted(FAMILY, control.full ? "full player speed" : "inline speed");
+                HookStatus.counted(FAMILY, control.full ? "full player speed" : control.viewer ? "viewer speed" : "inline speed");
                 return;
             }
             if (kind == CAST) {
@@ -1374,7 +1453,7 @@ public final class FeedVideoControls {
     private static boolean stillOver(Control control, View view, WeakReference<Object> params, String videoId,
             WeakReference<View> surface) {
         Target current = control.story ? storyTarget(control) : control.full ? fullTarget(control, false)
-                : target(control, false, false, false, false, false);
+                : control.viewer ? viewerTarget(control) : target(control, false, false, false, false, false);
         return current != null && current.params == params.get() && videoId.equals(current.videoId)
                 && current.surface == surface.get() && view.getParent() == current.content;
     }
@@ -1470,6 +1549,8 @@ public final class FeedVideoControls {
         volatile boolean story;
         /** A player in Facebook's full screen player, which gets only the cast and speed buttons (#182, #749). */
         volatile boolean full;
+        /** A feed video in Facebook's upright viewer, which gets only the speed button (#749). */
+        volatile boolean viewer;
         /** The last reason the debug log gave for no button, or null since one showed. */
         @Nullable String missed;
         /** The same for the seek bar, which can miss while the buttons show. */

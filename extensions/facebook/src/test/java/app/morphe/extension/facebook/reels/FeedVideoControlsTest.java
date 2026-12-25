@@ -1140,6 +1140,96 @@ public class FeedVideoControlsTest {
         assertNull("a live video has no file to hand over", cast());
     }
 
+    /** A feed video tapped open, as on 589 (#749): a screen of its own, one page as tall as it, a wide video letterboxed across its middle. */
+    private Activity openViewer(String origin) {
+        ActivityController<Activity> viewer = Robolectric.buildActivity(Activity.class).setup();
+        Activity screen = viewer.get();
+        FrameLayout top = new FrameLayout(screen);
+        FrameLayout pager = new FrameLayout(screen);
+        place(top, pager, 0, 0, 1080, 2300);
+        FrameLayout page = new FrameLayout(screen);
+        place(pager, page, 0, 0, 1080, 2300);
+        place(page, new SurfaceView(screen), 0, 846, 1080, 608);
+        screen.setContentView(top);
+        screen.getWindow().getDecorView().requestLayout();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+        viewer.windowFocusChanged(true);
+        player.origin = origin;
+        player.view = page;
+        attach(player);
+        return screen;
+    }
+
+    /**
+     * #749: a feed video tapped on 589 opens in Facebook's upright viewer, not the full screen player,
+     * and the speed button never showed there. It goes in the viewer's top right, below Facebook's top
+     * row, as in the full screen player, and the viewer keeps its own play, skip and seek controls.
+     */
+    @Test public void aFeedVideoOpenedInFacebooksViewerGetsTheSpeedButtonAtItsTopRight() {
+        castOn();
+        openOn();
+        skipOn();
+        speedOn();
+        barOn();
+        openViewer("newsfeed::fb_shorts_viewer");
+        assertNotNull("the viewer a tapped feed video opens in has no speed button", speed());
+        assertTrue("on the viewer's own screen", speed().getRootView() == player.view.getRootView());
+        assertEquals(1080 - 4 - 40, at(speed()).leftMargin);
+        assertEquals(56, at(speed()).topMargin);
+        assertNull("the viewer has its own play button", button());
+        assertNull(open());
+        assertNull(back());
+        assertNull(ahead());
+        assertNull("and its own bar", bar());
+        assertNull("and keeps its corner as it was", cast());
+        speed().performClick();
+        assertEquals(java.util.Arrays.asList(1.25f), speeds);
+        assertEquals("1.25x", speed().speed);
+        // A Page's or a group's videos open there too.
+        for (String origin : new String[] {"user_timeline::fb_shorts_viewer", "group::fb_shorts_viewer"}) {
+            originIs(origin);
+            assertNotNull(origin, speed());
+        }
+        originIs("fb_shorts_tab::fb_shorts_viewer");
+        assertNull("the Reels tab isn't a feed video", speed());
+        originIs("fb_stories_video_view::fb_stories_viewer");
+        assertNull("nor is a story", speed());
+    }
+
+    /** #749: in an edge to edge viewer the button stays clear of the status bar as well as Facebook's top row. */
+    @Test public void theViewersSpeedButtonSitsBelowTheStatusBarAndSkipsLiveVideosAndSwipes() {
+        speedOn();
+        Activity viewer = openViewer("newsfeed::fb_shorts_viewer");
+        // The test screen's content starts below its title bar: a status bar ending 30 px into it.
+        int statusBar = on(viewer.findViewById(android.R.id.content))[1] + 30;
+        FeedVideoControls.insetsForTests = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, statusBar, 0, 0)).build();
+        FeedVideoControls.changed(player);
+        drain();
+        assertNotNull(speed());
+        assertEquals(30 + 56, at(speed()).topMargin);
+        player.params.live = true;
+        FeedVideoControls.changed(player);
+        drain();
+        assertNull("a live video plays at its own pace", speed());
+        player.params.live = false;
+        FeedVideoControls.changed(player);
+        drain();
+        assertNotNull(speed());
+        // Half way through a swipe to the next video, neither page owns the corner.
+        player.view.setTranslationY(-1150);
+        FeedVideoControls.changed(player);
+        drain();
+        assertNull("a page half swiped away keeps no button", speed());
+        player.view.setTranslationY(0);
+        FeedVideoControls.changed(player);
+        drain();
+        assertNotNull(speed());
+        Settings.FEED_VIDEO_SPEED_BUTTON.save(false);
+        drain();
+        assertNull("its switch takes it off", speed());
+    }
+
     @Test public void fullPlayerButtonSitsNextToPlayStopsTheFeedCopyAndOpensTheVideo() {
         assertNull("it starts off", open());
         openOn();
