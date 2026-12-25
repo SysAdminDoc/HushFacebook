@@ -13,14 +13,6 @@ pluginManagement {
         if (allowLocalPlugins) mavenLocal()
         gradlePluginPortal()
         google()
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/MorpheApp/registry")
-            credentials {
-                username = providers.gradleProperty("gpr.user").getOrElse(System.getenv("GITHUB_ACTOR"))
-                password = providers.gradleProperty("gpr.key").getOrElse(System.getenv("GITHUB_TOKEN"))
-            }
-        }
         // baksmali and smali come from a source build, resolved as com.github.MorpheApp.smali
         // rather than from Maven Central. The comment used to name iBotPeaches/smali, which the
         // build stopped using when the patches plugin switched forks at 1.3.2.
@@ -40,9 +32,9 @@ pluginManagement {
 // gradle/verification-metadata.xml says which version actually resolved. kotlin-stdlib and
 // kotlin-reflect on this classpath resolve to 2.4.21, the copies Gradle 9.9.4 ships and pins.
 // 2.2.0 moved the Android Gradle plugin from 9.1.0 to 9.5.3, and 2.3.0 changed the plugin ID from
-// app.morphe.patches to software.morphe.patches and comes from the Gradle Plugin Portal. It still
-// reads the patcher from the catalog's app.morphe:morphe-patcher entry, which resolves from
-// GitHub Packages with the credentials above.
+// app.morphe.patches to software.morphe.patches and comes from the Gradle Plugin Portal. It reads
+// the patcher from the catalog's morphe-patcher entry, which names Maven Central's
+// io.github.morpheapp copy, so nothing here needs a GitHub token.
 //
 // The same classpath brings Bouncy Castle 1.80.2, the version AGP 9.5.3's apkzlib, builder and
 // sdk-common ask for (the plugin itself asks for 1.77), and 1.80.2 is inside three of the
@@ -133,6 +125,17 @@ if (!allowMavenLocal) {
     localRepositories.forEach { repository ->
         dependencyResolutionManagement.repositories.remove(repository)
     }
+}
+
+// The settings plugin also adds MorpheApp's GitHub Packages registry, with GITHUB_ACTOR and
+// GITHUB_TOKEN as its credentials. Nothing comes from it any more, and without a token it answers
+// 401, which fails a resolution there instead of passing it on to the next repository.
+val githubPackages = dependencyResolutionManagement.repositories.filter { repository ->
+    repository is MavenArtifactRepository
+            && repository.url.toString().contains("maven.pkg.github.com/MorpheApp")
+}
+githubPackages.forEach { repository ->
+    dependencyResolutionManagement.repositories.remove(repository)
 }
 
 include(":patches:stub")

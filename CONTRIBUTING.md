@@ -495,7 +495,7 @@ Samsung's stable One UI 9 update, which brings Android 17, started reaching the 
 
 ## Building and checking
 
-Read the README's build section first. Gradle needs `GITHUB_ACTOR` and `GITHUB_TOKEN` (a token with `read:packages`) to fetch the Morphe patcher. Run `:patches:generatePatchesList` before `:patches:buildAndroid`. A test run afterwards replaces the jar in `patches/build/libs`, which is why the release bundle is copied to `patches/build/release`.
+Read the README's build section first. Gradle fetches the Morphe patcher from Maven Central, so it needs no GitHub token. Run `:patches:generatePatchesList` before `:patches:buildAndroid`. A test run afterwards replaces the jar in `patches/build/libs`, which is why the release bundle is copied to `patches/build/release`.
 
 The checks that matter before a release:
 

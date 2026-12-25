@@ -87,7 +87,10 @@ bouncycastle = "1.87"
 jna = "5.19.1"
 
 [libraries]
-morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }
+# Maven Central's copy, so a build needs no GitHub token. Its jar is byte for byte the one
+# app.morphe publishes on GitHub Packages; only the group in the .module differs. The settings
+# plugin finds the patcher by this alias and takes either group.
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
 annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
