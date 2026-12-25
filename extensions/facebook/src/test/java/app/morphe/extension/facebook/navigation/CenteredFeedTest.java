@@ -620,22 +620,26 @@ public class CenteredFeedTest {
 
     /**
      * #531: with the tablet on its side the column is wider than the window is tall, so a 2:3 photo
-     * came out taller than the window. Its box keeps the column's width and the window's height.
+     * came out taller than the window. Its box keeps the column's width and the window's height. A
+     * photo wider than it's tall doesn't use the aspect, so it's left and not counted.
      */
     @Test
     @Config(qualifiers = "w1280dp-h800dp-mdpi")
     public void aTallFeedPhotoKeepsToTheWindowOnItsSide() {
         mainScreenInFront();
         int width = CenteredFeed.photoWidth(1280);
-        assertEquals(853f / 800, CenteredFeed.photoAspect(2f / 3, width), 0.0001f);
+        assertEquals("a wide photo", 2f / 3, CenteredFeed.photoAspect(2f / 3, width, 1500, 1000), 0f);
+        assertFalse(statusLine(), statusLine().contains(CenteredFeed.PHOTO_KEPT_TO_WINDOW));
+        assertEquals(853f / 800, CenteredFeed.photoAspect(2f / 3, width, 1000, 1500), 0.0001f);
         assertTrue(statusLine(), statusLine().contains(CenteredFeed.PHOTO_KEPT_TO_WINDOW));
-        assertEquals("already keeps the box to the window", 1.2f, CenteredFeed.photoAspect(1.2f, width), 0f);
+        assertEquals("a square one is as tall as it's wide", 853f / 800, CenteredFeed.photoAspect(2f / 3, width, 900, 900), 0.0001f);
+        assertEquals("already keeps the box to the window", 1.2f, CenteredFeed.photoAspect(1.2f, width, 1000, 1500), 0f);
 
         Settings.CENTER_FEED_ON_BIG_SCREENS.save(false);
-        assertEquals("off", 2f / 3, CenteredFeed.photoAspect(2f / 3, 1280), 0f);
+        assertEquals("off", 2f / 3, CenteredFeed.photoAspect(2f / 3, 1280, 1000, 1500), 0f);
         Settings.CENTER_FEED_ON_BIG_SCREENS.save(true);
         RuntimeEnvironment.setQualifiers("+w800dp-h1280dp");
-        assertEquals("upright", 2f / 3, CenteredFeed.photoAspect(2f / 3, 600), 0f);
+        assertEquals("upright", 2f / 3, CenteredFeed.photoAspect(2f / 3, 600, 1000, 1500), 0f);
         assertFalse(statusLine(), statusLine().contains("threw"));
     }
 

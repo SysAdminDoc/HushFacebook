@@ -97,7 +97,7 @@ class FeedPhotoWidthFixtureTest {
         val askAspect = body[2]
         assertEquals("$where: the aspect ask's form", Opcode.INVOKE_STATIC_RANGE, askAspect.opcode)
         assertEquals("$where: the aspect ask", PHOTO_ASPECT, (askAspect as ReferenceInstruction).reference.toString())
-        assertEquals("$where: it reads the aspect and the new width", listOf(width - 1, 2),
+        assertEquals("$where: it reads the aspect, the new width and the photo's size", listOf(width - 1, 4),
             listOf((askAspect as RegisterRangeInstruction).startRegister, askAspect.registerCount))
         val aspectAnswer = body[3]
         assertEquals("$where: the aspect answer's form", Opcode.MOVE_RESULT, aspectAnswer.opcode)

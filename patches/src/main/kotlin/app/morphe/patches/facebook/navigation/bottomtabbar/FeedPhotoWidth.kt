@@ -44,13 +44,16 @@ internal const val GRAPHQL_MEDIA = "Lcom/facebook/graphql/model/GraphQLMedia;"
 
 internal const val PHOTO_WIDTH = "$EXTENSION_PACKAGE/navigation/CenteredFeed;->photoWidth(I)I"
 
-internal const val PHOTO_ASPECT = "$EXTENSION_PACKAGE/navigation/CenteredFeed;->photoAspect(FI)F"
+internal const val PHOTO_ASPECT = "$EXTENSION_PACKAGE/navigation/CenteredFeed;->photoAspect(FIII)F"
 
 /** The sizer's parameters: the insets, the narrowest aspect, the width to fill, the photo's width and height. */
 internal val PHOTO_SIZER_PARAMETERS = listOf("Landroid/graphics/Rect;", "F", "I", "I", "I")
 
-/** The feed's photo box sizer, and the parameter registers holding the narrowest aspect and the width it fills. */
-internal class PhotoSizerSite(val method: Method, val aspect: String, val width: String)
+/**
+ * The feed's photo box sizer, and the parameter registers holding the narrowest aspect, the width it
+ * fills and the photo's own height, the last of the four that follow the insets.
+ */
+internal class PhotoSizerSite(val method: Method, val aspect: String, val width: String, val photoHeight: String)
 
 /** Whether [method] takes the sizer's parameters, as an instance method with code, and answers a class. */
 internal fun takesPhotoSizerParameters(method: Method): Boolean =
@@ -95,13 +98,13 @@ internal fun feedPhotoSizer(): PhotoSizerSite {
     if (0 in branchTargets(code)) throw PatchException("$PATCH: the feed photo box sizer jumps back to its start")
     if (code.first().opcode == Opcode.MOVE_EXCEPTION) throw PatchException("$PATCH: the feed photo box sizer starts in a catch")
     // p0 is the sizer itself, then the insets, the narrowest aspect and the width.
-    return PhotoSizerSite(sizer, "p2", "p3")
+    return PhotoSizerSite(sizer, "p2", "p3", "p5")
 }
 
 /**
  * Hands the width the sizer fills to the extension first thing, then the narrowest aspect with that
- * width, and works the box out from their answers. The aspect sits just before the width, so one
- * range reads both.
+ * width and the photo's own size, and works the box out from their answers. The four parameters sit
+ * in a row, so one range reads them.
  */
 internal fun hookFeedPhotoWidth(site: PhotoSizerSite) {
     val method = mutableClassDefBy(site.method.definingClass).findMutableMethodOf(site.method)
@@ -110,7 +113,7 @@ internal fun hookFeedPhotoWidth(site: PhotoSizerSite) {
         """
             invoke-static/range { ${site.width} .. ${site.width} }, $PHOTO_WIDTH
             move-result ${site.width}
-            invoke-static/range { ${site.aspect} .. ${site.width} }, $PHOTO_ASPECT
+            invoke-static/range { ${site.aspect} .. ${site.photoHeight} }, $PHOTO_ASPECT
             move-result ${site.aspect}
         """,
     )

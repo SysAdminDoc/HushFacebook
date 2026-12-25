@@ -209,12 +209,13 @@ public final class CenteredFeed {
      * photo's box is no taller than the window, for a sizer filling [width] in a centered column
      * with the tablet on its side (#531). A 920 dp column made a 2:3 photo 1380 dp tall in an
      * 800 dp window. The box keeps the column's width, and Facebook fits the photo to it as it does a
-     * photo taller than 2:3 on a phone. A photo wider than it's tall never asks for it. [aspect] as
-     * it is held upright, whenever {@link #photoWidth} keeps the window's width, and when it already
-     * keeps the box to the window. Never throws.
+     * photo taller than 2:3 on a phone. [photoWidth] and [photoHeight] are the photo's own: Facebook
+     * reads [aspect] only for a photo at least as tall as it's wide, so a wider one keeps it and isn't
+     * counted. [aspect] as it is held upright, whenever {@link #photoWidth} keeps the window's width,
+     * and when it already keeps the box to the window. Never throws.
      */
-    public static float photoAspect(float aspect, int width) {
-        if (width <= 1 || !watching || !frontWatched || !on()) return aspect;
+    public static float photoAspect(float aspect, int width, int photoWidth, int photoHeight) {
+        if (width <= 1 || photoWidth > photoHeight || !watching || !frontWatched || !on()) return aspect;
         try {
             Context context = Utils.getContext();
             if (context == null) return aspect;
