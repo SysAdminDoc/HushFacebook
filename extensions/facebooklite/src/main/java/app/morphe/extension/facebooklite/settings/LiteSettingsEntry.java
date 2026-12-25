@@ -8,6 +8,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.drawable.Icon;
@@ -23,7 +24,8 @@ import java.util.Collections;
  * How Lite's Hushfacebook settings page opens. Lite draws its own screens, with no room for a row
  * of ours, so the way in is a launcher shortcut: hold Lite's icon on the home screen and tap
  * Hushfacebook. It starts Lite's launcher activity with {@link #EXTRA_OPEN_SETTINGS}, and the page
- * opens over Lite once that activity is on screen. The patch calls {@link #onCreate} at the top of
+ * opens over Lite once that activity is on screen. Android 6.0 and 7.0 have no app shortcuts, so
+ * there the first start puts a Hushfacebook icon on the home screen instead, which opens the same. The patch calls {@link #onCreate} at the top of
  * that activity's onCreate and {@link #onNewIntent} from its onNewIntent, since Lite keeps one
  * instance of it.
  */
@@ -34,6 +36,9 @@ public final class LiteSettingsEntry {
     public static final String EXTRA_OPEN_SETTINGS = "app.morphe.extension.facebooklite.OPEN_SETTINGS";
 
     static final String SHORTCUT_ID = "hushfacebook_lite_settings";
+
+    /** Set in {@link LiteSettings#FILE} once the home screen icon was asked for, so it's asked once. */
+    static final String PINNED_KEY = "hushfacebook_lite_home_icon_placed";
 
     /** A request is waiting for Lite's launcher activity to come on screen. */
     private static volatile boolean pending;
@@ -53,7 +58,10 @@ public final class LiteSettingsEntry {
             if (!published) {
                 published = true;
                 Context app = activity.getApplicationContext();
-                new Thread(() -> publishShortcut(app), "HushLiteShortcut").start();
+                new Thread(() -> {
+                    publishShortcut(app);
+                    placeHomeScreenIcon(app);
+                }, "HushLiteShortcut").start();
             }
         } catch (RuntimeException failure) {
             Log.w(TAG, "The settings entry didn't start (" + failure.getClass().getSimpleName() + ")");
@@ -128,17 +136,57 @@ public final class LiteSettingsEntry {
         });
     }
 
+    /** What the shortcut and the home screen icon start: Lite's launcher activity, asked for the page. */
+    private static Intent openSettings(Context app) {
+        Intent launch = app.getPackageManager().getLaunchIntentForPackage(app.getPackageName());
+        if (launch == null || launch.getComponent() == null) return null;
+        return new Intent(Intent.ACTION_MAIN)
+                .setComponent(launch.getComponent())
+                .putExtra(EXTRA_OPEN_SETTINGS, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    /**
+     * Whether a phone on [sdk] gets the home screen icon now, [placed] saying it was asked for
+     * before. Below Android 7.1 there are no app shortcuts, so the icon is the only way in. It's
+     * asked for once: someone who takes it off the home screen meant to.
+     */
+    static boolean pinsHomeScreenIcon(int sdk, boolean placed) {
+        return sdk < Build.VERSION_CODES.N_MR1 && !placed;
+    }
+
+    /**
+     * Asks the launcher for a Hushfacebook icon on the home screen, on Android 6.0 and 7.0. Lite
+     * already holds the permission this takes (INSTALL_SHORTCUT), for shortcuts of its own.
+     */
+    @SuppressWarnings("deprecation") // The shortcut extras are how launchers before Android 8 take one.
+    private static void placeHomeScreenIcon(Context app) {
+        if (app == null) return;
+        try {
+            SharedPreferences preferences = app.getSharedPreferences(LiteSettings.FILE, Context.MODE_PRIVATE);
+            if (!pinsHomeScreenIcon(Build.VERSION.SDK_INT, preferences.getBoolean(PINNED_KEY, false))) return;
+            Intent open = openSettings(app);
+            if (open == null) return;
+            Intent pin = new Intent("com.android.launcher.action.INSTALL_SHORTCUT")
+                    .putExtra(Intent.EXTRA_SHORTCUT_INTENT, open)
+                    .putExtra(Intent.EXTRA_SHORTCUT_NAME, "Hushfacebook")
+                    .putExtra(Intent.EXTRA_SHORTCUT_ICON_RESOURCE,
+                            Intent.ShortcutIconResource.fromContext(app, app.getApplicationInfo().icon))
+                    .putExtra("duplicate", false);
+            app.sendBroadcast(pin);
+            preferences.edit().putBoolean(PINNED_KEY, true).apply();
+        } catch (RuntimeException failure) {
+            Log.w(TAG, "The home screen icon wasn't asked for (" + failure.getClass().getSimpleName() + ")");
+        }
+    }
+
     /** Adds the Hushfacebook shortcut beside Lite's own, on Android 7.1 and newer. */
     private static void publishShortcut(Context app) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1 || app == null) return;
         try {
             ShortcutManager manager = app.getSystemService(ShortcutManager.class);
-            Intent launch = app.getPackageManager().getLaunchIntentForPackage(app.getPackageName());
-            if (manager == null || launch == null || launch.getComponent() == null) return;
-            Intent open = new Intent(Intent.ACTION_MAIN)
-                    .setComponent(launch.getComponent())
-                    .putExtra(EXTRA_OPEN_SETTINGS, true)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent open = openSettings(app);
+            if (manager == null || open == null) return;
             ShortcutInfo shortcut = new ShortcutInfo.Builder(app, SHORTCUT_ID)
                     .setShortLabel("Hushfacebook")
                     .setLongLabel("Hushfacebook settings")

@@ -49,6 +49,16 @@ public class LiteSettingsEntryTest {
     }
 
     @Test
+    public void launchersWithoutShortcutsGetAHomeScreenIconOnce() {
+        assertTrue("Android 6.0 has no app shortcuts", LiteSettingsEntry.pinsHomeScreenIcon(23, false));
+        assertTrue("nor has 7.0", LiteSettingsEntry.pinsHomeScreenIcon(24, false));
+        assertFalse("the icon is placed once, and a removed one stays removed", LiteSettingsEntry.pinsHomeScreenIcon(24, true));
+        assertFalse("7.1 has the shortcut instead", LiteSettingsEntry.pinsHomeScreenIcon(25, false));
+        assertFalse(LiteSettingsEntry.pinsHomeScreenIcon(36, false));
+        assertTrue(LiteSettingsEntry.PINNED_KEY.startsWith("hushfacebook_"));
+    }
+
+    @Test
     public void theRequestNamesHushfacebooksPackage() {
         assertTrue(LiteSettingsEntry.EXTRA_OPEN_SETTINGS.startsWith("app.morphe.extension.facebooklite."));
         assertTrue(LiteSettingsEntry.SHORTCUT_ID.startsWith("hushfacebook_"));
