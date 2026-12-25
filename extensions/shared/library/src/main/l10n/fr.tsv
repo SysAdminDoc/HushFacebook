@@ -4001,3 +4001,35 @@ The centered feed is %1$s percent of the screen wide.	Le fil centré fait %1$s p
 The centered feed is two thirds of the screen wide.	Le fil centré fait deux tiers de la largeur de l'écran.
 Upload Story photos in HD	Publier les photos de story en HD
 Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	Les photos que vous publiez dans votre story sont enregistrées en qualité JPEG maximale, 100 au lieu des 90 de Facebook, avant l'envoi. Facebook les compresse quand même à nouveau sur ses serveurs. S'applique à la prochaine story que vous publiez.
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	Total quotidien
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	Une fois que vous avez parcouru Accueil, Fils, Vidéo et Reels pendant la durée choisie dans la journée, ils restent recouverts jusqu'à minuit. Le décompte du jour reste sur ce téléphone, même quand Facebook ou le téléphone redémarre.
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	Temps par jour
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	Accueil, Fils, Vidéo et Reels restent recouverts pour le reste de la journée au bout de %1$s.
+# context: a choice in the Time per day list
+2 hours	2 heures
+# context: a choice in the Time per day list
+3 hours	3 heures
+# context: a choice in the Time per day list
+4 hours	4 heures
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	Heures de nuit
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	Accueil, Fils, Vidéo et Reels sont recouverts entre les deux heures choisies, selon l'horloge du téléphone.
+# context: title of the list picking the hour Night hours start
+Night hours start	Début des heures de nuit
+# context: title of the list picking the hour Night hours end
+Night hours end	Fin des heures de nuit
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	Le temps du jour est écoulé. Accueil, Fils, Vidéo et Reels rouvrent à %1$s.
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	Ce sont les heures de nuit. Accueil, Fils, Vidéo et Reels rouvrent à %1$s.
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	Avec Total quotidien activé, Accueil, Fils, Vidéo et Reels seront recouverts pour le reste de la journée au bout de %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	Les heures de nuit commenceront à %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	Les heures de nuit se termineront à %1$s.

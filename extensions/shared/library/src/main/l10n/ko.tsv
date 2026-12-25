@@ -4001,3 +4001,35 @@ The centered feed is %1$s percent of the screen wide.	가운데 정렬한 피드
 The centered feed is two thirds of the screen wide.	가운데 정렬한 피드의 너비가 화면의 3분의 2예요.
 Upload Story photos in HD	스토리 사진 HD 업로드
 Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	내 스토리에 올리는 사진을 업로드하기 전에 Facebook의 90 대신 최고 JPEG 품질인 100으로 저장해요. Facebook은 서버에서 사진을 다시 압축해요. 다음에 올리는 스토리부터 적용돼요.
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	하루 총 사용 시간
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	하루에 고른 시간만큼 홈, 피드, 동영상, 릴스를 보면 자정까지 가려져요. 하루 사용 시간은 Facebook이나 휴대전화를 다시 시작해도 이 휴대전화에 남아 있어요.
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	하루 사용 시간
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	홈, 피드, 동영상, 릴스를 %1$s 동안 보면 그날 남은 시간 동안 가려져요.
+# context: a choice in the Time per day list
+2 hours	2시간
+# context: a choice in the Time per day list
+3 hours	3시간
+# context: a choice in the Time per day list
+4 hours	4시간
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	야간 시간
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	고른 두 시간 사이에는 휴대전화 시계 기준으로 홈, 피드, 동영상, 릴스가 가려져요.
+# context: title of the list picking the hour Night hours start
+Night hours start	야간 시간 시작
+# context: title of the list picking the hour Night hours end
+Night hours end	야간 시간 종료
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	오늘 사용 시간을 다 썼어요. 홈, 피드, 동영상, 릴스가 %1$s에 다시 열려요.
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	야간 시간이에요. 홈, 피드, 동영상, 릴스가 %1$s에 다시 열려요.
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	"하루 총 사용 시간"이 켜져 있으면 %1$s 후 그날 남은 시간 동안 홈, 피드, 동영상, 릴스가 가려져요.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	야간 시간이 %1$s에 시작돼요.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	야간 시간이 %1$s에 끝나요.

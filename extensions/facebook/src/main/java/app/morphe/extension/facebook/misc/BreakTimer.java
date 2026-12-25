@@ -31,18 +31,28 @@ import android.widget.Toast;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.text.DateFormat;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TimeZone;
 import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import app.morphe.extension.facebook.navigation.FacebookTabs;
+import app.morphe.extension.facebook.notifications.QuietHour;
 import app.morphe.extension.facebook.navigation.StartTabRoute;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.settings.SettingsEntry;
@@ -83,6 +93,20 @@ import app.morphe.extension.shared.Utils;
  * length with no snooze on it. It starts when the snooze ends, Facebook in front or not, so time
  * away after that counts toward it. A restart of Facebook keeps the snooze; a phone restart drops it
  * with the use time.
+ *
+ * <p>With {@link Settings#BREAK_DAILY} on, browsing also counts toward the day's
+ * {@link Settings#BREAK_DAILY_LIMIT}, and once it's used the same cover stays over Home, Feeds,
+ * Video and Reels until local midnight. With {@link Settings#BREAK_NIGHT} on, it's over them from
+ * the start of {@link Settings#BREAK_NIGHT_FROM} until the start of
+ * {@link Settings#BREAK_NIGHT_UNTIL}; the same hour for both covers nothing. Where one runs into
+ * the other they make one cover. Either takes over a break under way, and nothing counts toward a
+ * break while either is up. The day's count is kept on disk with its local day, apart from the boot
+ * count, so restarts of Facebook and of the phone keep it. A later day, at midnight or with the
+ * time zone moved east past it, starts it over; an earlier one, the clock or the zone moved back,
+ * keeps it, counted on that day from then, so moving the clock back can't give the day's time
+ * back. Both covers end by the wall clock, and "5 more minutes" holds each off once, a day's or a
+ * night's, kept on disk by the local time it ends. The switch off or a pause lifts them but keeps
+ * the day's count.
  */
 public final class BreakTimer {
     /** How often the count runs while a Facebook screen is in front. */
@@ -98,7 +122,8 @@ public final class BreakTimer {
     static final String STORE = "hushfacebook_breaks";
     static final String USED = "used_ms", BROWSED_AT = "browsed_at", ENDS_AT = "ends_at",
             LEFT = "left_ms", WALL_ENDS_AT = "wall_ends_at", BOOT = "boot", REELS = "reels",
-            SNOOZE_ENDS_AT = "snooze_ends_at", SNOOZED = "snoozed";
+            SNOOZE_ENDS_AT = "snooze_ends_at", SNOOZED = "snoozed", DAY_USED = "day_used_ms", DAY = "day",
+            LIMIT_SNOOZED_FOR = "limit_snoozed_for", LIMIT_SNOOZE_ENDS_AT = "limit_snooze_ends_at";
 
     /** How long "5 more minutes" holds a break off. */
     static final long SNOOZE_MS = 5 * 60_000L;
@@ -207,6 +232,35 @@ public final class BreakTimer {
         }
     }
 
+    /** How long Home, Feeds, Video and Reels can be browsed in a day with {@link Settings#BREAK_DAILY} on. */
+    public enum Daily {
+        THIRTY_MINUTES(30, "30_minutes"),
+        ONE_HOUR(60, "1_hour"),
+        TWO_HOURS(120, "2_hours"),
+        THREE_HOURS(180, "3_hours"),
+        FOUR_HOURS(240, "4_hours");
+
+        public final int minutes;
+
+        /** What a settings file holds for this choice. It never changes once written. */
+        public final String fileValue;
+
+        Daily(int minutes, String fileValue) {
+            this.minutes = minutes;
+            this.fileValue = fileValue;
+        }
+
+        /** The choice a settings file names, or null for anything else. */
+        @Nullable
+        public static Daily fromFile(@Nullable Object value) {
+            if (!(value instanceof String)) return null;
+            for (Daily daily : values()) {
+                if (daily.fileValue.equals(value)) return daily;
+            }
+            return null;
+        }
+    }
+
     /** Browsing counted toward the next break. */
     private static long usedMs;
     /** When browsing last counted, by the clock, or NEVER. */
@@ -229,6 +283,20 @@ public final class BreakTimer {
     private static boolean snoozed;
     /** How long the break under way or snoozed lasts, or NEVER where this process didn't start it. */
     private static long breakLengthMs = NEVER;
+    /** Browsing counted on {@link #day} with Daily total on. */
+    private static long dayUsedMs;
+    /** The local day {@link #dayUsedMs} is for, as days since 1970-01-01, or NEVER. */
+    private static long day = NEVER;
+    /** When the day's count last counted, by elapsedRealtime, or NEVER when it isn't counting. */
+    private static long dayCountedAt = NEVER;
+    /** By the wall clock, when the daily or night cover that's up ends, or NEVER while none is. */
+    private static long limitEndsAt = NEVER;
+    /** The local time that cover ends at, as {@link #localKey} writes it, or NEVER. */
+    private static long limitKey = NEVER;
+    /** The {@link #limitKey} of the daily or night cover "5 more minutes" was taken on, or NEVER. */
+    private static long limitSnoozedFor = NEVER;
+    /** When the snooze on a daily or night cover ends, by elapsedRealtime, or NEVER. */
+    private static long limitSnoozeEndsAt = NEVER;
     /** The breaks the reels started in this process, which a cold start of Facebook starts over. */
     private static int reelBreaks;
 
@@ -244,6 +312,8 @@ public final class BreakTimer {
     static LongSupplier clock = SystemClock::elapsedRealtime;
     /** The wall clock, read only to carry a break over a phone restart. */
     static LongSupplier wallClock = System::currentTimeMillis;
+    /** The phone's time zone, read each time: Android moves the default when the zone changes. */
+    static Supplier<ZoneId> zone = ZoneId::systemDefault;
     /** Whether the main screen or the Feeds page in [activity] is browsing. Tests swap it. */
     static Predicate<Activity> feedScreen = BreakTimer::feedScreen;
 
@@ -280,6 +350,7 @@ public final class BreakTimer {
     static void resumed(Activity activity) {
         front = new WeakReference<>(activity);
         countedAt = NEVER;
+        dayCountedAt = NEVER;
         tick();
     }
 
@@ -288,8 +359,9 @@ public final class BreakTimer {
             if (front.get() != activity) return;
             front = new WeakReference<>(null);
             main.removeCallbacks(tick);
-            if (countedAt != NEVER || endsAt != NEVER) save(activity);
+            if (countedAt != NEVER || endsAt != NEVER || dayCountedAt != NEVER || limitEndsAt != NEVER) save(activity);
             countedAt = NEVER;
+            dayCountedAt = NEVER;
         } catch (Throwable failure) {
             Logger.printException(() -> "Breaks: could not save the count", failure);
         }
@@ -355,7 +427,8 @@ public final class BreakTimer {
             Activity activity = front.get();
             if (activity == null || generation != reelGeneration || !countingReels()) return;
             load(activity);
-            if (endsAt != NEVER || snoozeEndsAt != NEVER || !reelsWatched.add(videoId)) return;
+            if (endsAt != NEVER || snoozeEndsAt != NEVER || limitEndsAt != NEVER || limitSnoozeEndsAt != NEVER
+                    || !reelsWatched.add(videoId)) return;
             long now = clock.getAsLong();
             int count = Settings.BREAK_REELS.get().count;
             if (reelsWatched.size() >= count) {
@@ -404,7 +477,8 @@ public final class BreakTimer {
         if (activity == null) return;
         try {
             if (!switchedOn()) {
-                if (loaded && (endsAt != NEVER || snoozeEndsAt != NEVER || usedMs > 0 || !reelsWatched.isEmpty())) {
+                if (loaded && (endsAt != NEVER || snoozeEndsAt != NEVER || usedMs > 0 || !reelsWatched.isEmpty()
+                        || limitEndsAt != NEVER || limitSnoozeEndsAt != NEVER)) {
                     Logger.printDebug(() -> "Breaks: switched off, so the count and any break end");
                     reset();
                     save(activity);
@@ -419,7 +493,13 @@ public final class BreakTimer {
                 save(activity);
             }
             long now = clock.getAsLong();
+            rollDay();
             if (snoozeEndsAt != NEVER && now >= snoozeEndsAt) snoozeOver(activity);
+            if (limitSnoozeEndsAt != NEVER && now >= limitSnoozeEndsAt) limitSnoozeOver(activity);
+            if (limited(activity, now)) {
+                main.postDelayed(tick, nextTickMs(now));
+                return;
+            }
             if (endsAt != NEVER) {
                 if (now < endsAt) {
                     onBreak(activity, now);
@@ -428,14 +508,22 @@ public final class BreakTimer {
                 }
                 breakOver(activity, now);
             }
-            if (snoozeEndsAt != NEVER) {
+            boolean counts = browsing(activity) && screenOn(activity) && !OpeningPause.covering() && !AppLock.covering();
+            if (counts && Settings.BREAK_DAILY.get()) {
+                countDay(activity, now);
+            } else {
+                dayCountedAt = NEVER;
+            }
+            if (snoozeEndsAt != NEVER || limitSnoozeEndsAt != NEVER) {
                 // Nothing counts toward another break while one is snoozed.
                 countedAt = NEVER;
-            } else if (browsing(activity) && screenOn(activity) && !OpeningPause.covering() && !AppLock.covering()) {
+            } else if (counts) {
                 count(activity, now);
             } else {
                 countedAt = NEVER;
             }
+            // The day's time can run out on this tick, and its cover then goes up at once.
+            limited(activity, now);
             main.postDelayed(tick, nextTickMs(now));
         } catch (Throwable failure) {
             Logger.printException(() -> "Breaks: could not count", failure);
@@ -450,6 +538,7 @@ public final class BreakTimer {
         long next = TICK_MS;
         if (endsAt != NEVER) next = Math.min(next, endsAt - now);
         if (snoozeEndsAt != NEVER) next = Math.min(next, snoozeEndsAt - now);
+        if (limitSnoozeEndsAt != NEVER) next = Math.min(next, limitSnoozeEndsAt - now);
         return Math.max(1, next);
     }
 
@@ -467,6 +556,142 @@ public final class BreakTimer {
         } else if (savedAt == NEVER || now - savedAt >= SAVE_EVERY_MS) {
             save(activity);
         }
+    }
+
+    /**
+     * Today's count: a later local day than the count's, midnight or the time zone moved east past
+     * it, starts it over, and an earlier one, the clock or the zone moved back, keeps it, counted on
+     * the earlier day from now on.
+     */
+    private static void rollDay() {
+        long today = Instant.ofEpochMilli(wallClock.getAsLong()).atZone(zone.get()).toLocalDate().toEpochDay();
+        if (day != NEVER && today > day && dayUsedMs > 0) Logger.printDebug(() -> "Breaks: a new day, its count starts over");
+        if (day == NEVER || today > day) dayUsedMs = 0;
+        day = today;
+    }
+
+    private static void countDay(Activity activity, long now) {
+        if (dayCountedAt != NEVER) dayUsedMs += Math.min(Math.max(0, now - dayCountedAt), MOST_PER_TICK_MS);
+        dayCountedAt = now;
+        if (savedAt == NEVER || now - savedAt >= SAVE_EVERY_MS) save(activity);
+    }
+
+    /** Whether Daily total is on and today's time is used. */
+    private static boolean dayUsedUp() {
+        return Settings.BREAK_DAILY.get() && day != NEVER && dayUsedMs >= dailyMs();
+    }
+
+    /** Whether Night hours are on and [at]'s hour is one of them. The same hour for both is none. */
+    private static boolean night(ZonedDateTime at) {
+        if (!Settings.BREAK_NIGHT.get()) return false;
+        QuietHour from = Settings.BREAK_NIGHT_FROM.get();
+        QuietHour until = Settings.BREAK_NIGHT_UNTIL.get();
+        return from != until && QuietHour.holds(at.getHour(), from, until);
+    }
+
+    /** The first start of the night's last hour after [at]. */
+    private static ZonedDateTime nightEnd(ZonedDateTime at) {
+        int hour = Settings.BREAK_NIGHT_UNTIL.get().hour();
+        ZonedDateTime ends = at.toLocalDate().atTime(hour, 0).atZone(at.getZone());
+        return ends.isAfter(at) ? ends : at.toLocalDate().plusDays(1).atTime(hour, 0).atZone(at.getZone());
+    }
+
+    /**
+     * When the daily or night cover holding at [at] ends, or null where neither holds. A night that
+     * starts as the day's cover ends, or a used day that the night runs into, make one cover.
+     */
+    @Nullable
+    private static ZonedDateTime limitEnd(ZonedDateTime at) {
+        boolean daily = dayUsedUp();
+        if (!daily && !night(at)) return null;
+        LocalDate today = at.toLocalDate();
+        ZonedDateTime ends = at;
+        for (int i = 0; i < 3; i++) {
+            ZonedDateTime next = ends;
+            if (daily && next.toLocalDate().equals(today)) next = today.plusDays(1).atStartOfDay(at.getZone());
+            if (night(next)) next = nightEnd(next);
+            if (next.equals(ends)) break;
+            ends = next;
+        }
+        return ends;
+    }
+
+    /** [ends] as the clock on the wall reads it, the same wherever the zone moves. */
+    private static long localKey(ZonedDateTime ends) {
+        return ends.toLocalDateTime().toEpochSecond(ZoneOffset.UTC);
+    }
+
+    /**
+     * The daily or night cover: whether one holds now and isn't snoozed, with [activity] then covered
+     * while it's browsing and every cover saying when Home, Feeds, Video and Reels open again. It
+     * takes over a break under way. Where it has just ended, its covers go.
+     */
+    private static boolean limited(Activity activity, long now) {
+        long wall = wallClock.getAsLong();
+        ZonedDateTime at = Instant.ofEpochMilli(wall).atZone(zone.get());
+        ZonedDateTime ends = limitEnd(at);
+        if (ends == null || limitSnoozeEndsAt != NEVER) {
+            if (limitEndsAt != NEVER) limitOver(activity);
+            return false;
+        }
+        boolean starting = limitEndsAt == NEVER;
+        boolean nightNow = night(at);
+        limitEndsAt = ends.toInstant().toEpochMilli();
+        limitKey = localKey(ends);
+        countedAt = NEVER;
+        dayCountedAt = NEVER;
+        if (endsAt != NEVER || snoozeEndsAt != NEVER) {
+            // The longer cover takes over, and the use time starts over as after any break.
+            endsAt = NEVER;
+            snoozeEndsAt = NEVER;
+            snoozed = false;
+            breakLengthMs = NEVER;
+            usedMs = 0;
+            forgetReels();
+        }
+        if (starting) {
+            Logger.printDebug(() -> "Breaks: " + (nightNow ? "night hours" : "today's time is used")
+                    + ", a cover until " + ends.toLocalTime());
+            save(activity);
+        }
+        if (OpeningPause.covering() || AppLock.covering()) return true;
+        for (Map.Entry<Activity, Cover> each : new ArrayList<>(covers.entrySet())) {
+            if (!browsing(each.getKey())) {
+                covers.remove(each.getKey());
+                each.getValue().close();
+            }
+        }
+        if (browsing(activity)) cover(activity);
+        String opens = timeLabel(ends);
+        for (Cover cover : new ArrayList<>(covers.values())) cover.showLimit(limitEndsAt - wall, nightNow, opens);
+        if (savedAt == NEVER || now - savedAt >= SAVE_EVERY_MS) save(activity);
+        return true;
+    }
+
+    /** The daily or night cover is over: its covers go and say so. */
+    private static void limitOver(Activity activity) {
+        limitEndsAt = NEVER;
+        limitKey = NEVER;
+        boolean shown = !covers.isEmpty();
+        closeCovers();
+        save(activity);
+        Logger.printDebug(() -> "Breaks: the day's or the night's cover is over");
+        if (shown) ToastText.show(activity, L10n.t("Your break is over."), Toast.LENGTH_SHORT);
+    }
+
+    /** The snooze on a daily or night cover is up: the cover comes back at this tick if it still holds. */
+    private static void limitSnoozeOver(Activity activity) {
+        limitSnoozeEndsAt = NEVER;
+        countedAt = NEVER;
+        save(activity);
+        Logger.printDebug(() -> "Breaks: the snooze is over");
+    }
+
+    /** [at] as the phone's language writes a time, such as 6:00 AM, isolated as a time from the platform is. */
+    static String timeLabel(ZonedDateTime at) {
+        DateFormat format = DateFormat.getTimeInstance(DateFormat.SHORT, L10n.locale());
+        format.setTimeZone(TimeZone.getTimeZone(at.getZone()));
+        return L10n.isolate(format.format(Date.from(at.toInstant())));
     }
 
     /** A break of [length] starts now, and the use time and reels start over. [why] goes in the debug log. */
@@ -504,9 +729,17 @@ public final class BreakTimer {
     static void snooze(Activity activity) {
         try {
             if (!snoozeOffered()) return;
-            snoozeEndsAt = clock.getAsLong() + SNOOZE_MS;
-            snoozed = true;
-            endsAt = NEVER;
+            if (limitEndsAt != NEVER) {
+                // Once for this day's or this night's cover, which it's known by.
+                limitSnoozeEndsAt = clock.getAsLong() + SNOOZE_MS;
+                limitSnoozedFor = limitKey;
+                limitEndsAt = NEVER;
+                limitKey = NEVER;
+            } else {
+                snoozeEndsAt = clock.getAsLong() + SNOOZE_MS;
+                snoozed = true;
+                endsAt = NEVER;
+            }
             countedAt = NEVER;
             closeCovers();
             save(activity);
@@ -517,9 +750,14 @@ public final class BreakTimer {
         }
     }
 
-    /** Whether the cover offers "5 more minutes": its switch on, on a break that wasn't snoozed. */
+    /**
+     * Whether the cover offers "5 more minutes": its switch on, on a break that wasn't snoozed, or
+     * on a daily or night cover whose day or night wasn't.
+     */
     static boolean snoozeOffered() {
-        return endsAt != NEVER && !snoozed && Settings.BREAK_SNOOZE.get();
+        if (!Settings.BREAK_SNOOZE.get()) return false;
+        if (limitEndsAt != NEVER) return limitSnoozedFor != limitKey;
+        return endsAt != NEVER && !snoozed;
     }
 
     /**
@@ -563,6 +801,10 @@ public final class BreakTimer {
         return Settings.BREAK_LENGTH.get().minutes * 60_000L;
     }
 
+    private static long dailyMs() {
+        return Settings.BREAK_DAILY_LIMIT.get().minutes * 60_000L;
+    }
+
     /**
      * How long the reels break this process just counted lasts: Break length, or with
      * {@link Settings#BREAK_REELS_LONGER} on that many times it, up to {@link #LONGEST_BREAK_MS}.
@@ -571,6 +813,11 @@ public final class BreakTimer {
         long length = breakMs();
         if (!Settings.BREAK_REELS_LONGER.get()) return length;
         return Math.min(length * Math.max(1, reelBreaks), Math.max(length, LONGEST_BREAK_MS));
+    }
+
+    /** Whether the daily or the night cover is up. */
+    static boolean limitCovering() {
+        return limitEndsAt != NEVER && covering();
     }
 
     /** Whether a break cover is up. */
@@ -610,6 +857,10 @@ public final class BreakTimer {
         snoozed = false;
         breakLengthMs = NEVER;
         countedAt = NEVER;
+        dayCountedAt = NEVER;
+        limitEndsAt = NEVER;
+        limitKey = NEVER;
+        limitSnoozeEndsAt = NEVER;
         forgetReels();
     }
 
@@ -652,6 +903,8 @@ public final class BreakTimer {
             // One that ended while Facebook was gone starts its break at the next tick, from when it ended.
             long snooze = stored.getLong(SNOOZE_ENDS_AT, NEVER);
             snoozeEndsAt = endsAt == NEVER && snooze != NEVER && snooze - now <= SNOOZE_MS ? snooze : NEVER;
+            long limitSnooze = stored.getLong(LIMIT_SNOOZE_ENDS_AT, NEVER);
+            limitSnoozeEndsAt = limitSnooze != NEVER && limitSnooze - now <= SNOOZE_MS ? limitSnooze : NEVER;
         } else {
             long left = Math.min(stored.getLong(LEFT, 0), stored.getLong(WALL_ENDS_AT, 0) - wallClock.getAsLong());
             endsAt = left > 0 && left <= longest ? now + left : NEVER;
@@ -659,9 +912,15 @@ public final class BreakTimer {
             usedMs = 0;
             reelsWatched.clear();
             snoozeEndsAt = NEVER;
+            limitSnoozeEndsAt = NEVER;
         }
+        // The day's count and the cover its snooze was taken on go by the wall clock, whatever the boot.
+        day = stored.getLong(DAY, NEVER);
+        dayUsedMs = day == NEVER ? 0 : Math.max(0, stored.getLong(DAY_USED, 0));
+        limitSnoozedFor = stored.getLong(LIMIT_SNOOZED_FOR, NEVER);
         snoozed = (endsAt != NEVER || snoozeEndsAt != NEVER) && stored.getBoolean(SNOOZED, false);
-        Logger.printDebug(() -> "Breaks: read back " + usedMs / 1000 + " s used, " + reelsWatched.size() + " reels"
+        Logger.printDebug(() -> "Breaks: read back " + usedMs / 1000 + " s used, " + dayUsedMs / 1000 + " s today, "
+                + reelsWatched.size() + " reels"
                 + (endsAt == NEVER ? "" : ", a break with " + (endsAt - now) / 1000 + " s left"));
     }
 
@@ -679,6 +938,10 @@ public final class BreakTimer {
                 .putStringSet(REELS, new HashSet<>(reelsWatched))
                 .putLong(SNOOZE_ENDS_AT, snoozeEndsAt)
                 .putBoolean(SNOOZED, snoozed)
+                .putLong(DAY_USED, dayUsedMs)
+                .putLong(DAY, day)
+                .putLong(LIMIT_SNOOZED_FOR, limitSnoozedFor)
+                .putLong(LIMIT_SNOOZE_ENDS_AT, limitSnoozeEndsAt)
                 .apply();
     }
 
@@ -689,9 +952,12 @@ public final class BreakTimer {
 
     // ------------------------------------------------------------------ the cover
 
-    /** "4:05" for [millis], rounded up to the second. */
+    /** "4:05" for [millis], rounded up to the second, and past an hour "7:04:05". */
     static String clockText(long millis) {
         long seconds = Math.max(0, (millis + 999) / 1000);
+        if (seconds > 3600) {
+            return String.format(Locale.ROOT, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60);
+        }
         return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
     }
 
@@ -807,6 +1073,17 @@ public final class BreakTimer {
         }
 
         /**
+         * [millis] left of the daily cover, or with [night] of the night's, which ends at [opens].
+         * The rest of the cover is the break's.
+         */
+        void showLimit(long millis, boolean night, String opens) {
+            snooze.setVisibility(snoozeOffered() ? View.VISIBLE : View.GONE);
+            time.setText(clockText(millis));
+            left.setText(night ? L10n.f("It's night hours. Home, Feeds, Video and Reels open again at %1$s.", opens)
+                    : L10n.f("Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.", opens));
+        }
+
+        /**
          * Back, as a key or as the back callback. Facebook targets API 36, so on Android 16 Back
          * never arrives as a key: the dialog's own callback calls this instead.
          */
@@ -848,6 +1125,9 @@ public final class BreakTimer {
     /** Forgets this process's count, break, screens and covers. */
     static void forgetForTests() {
         reset();
+        dayUsedMs = 0;
+        day = NEVER;
+        limitSnoozedFor = NEVER;
         reelBreaks = 0;
         savedAt = NEVER;
         loaded = false;
@@ -857,6 +1137,7 @@ public final class BreakTimer {
         closeCovers();
         clock = SystemClock::elapsedRealtime;
         wallClock = System::currentTimeMillis;
+        zone = ZoneId::systemDefault;
         feedScreen = BreakTimer::feedScreen;
     }
 }

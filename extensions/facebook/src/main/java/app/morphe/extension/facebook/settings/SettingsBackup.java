@@ -616,6 +616,8 @@ public final class SettingsBackup {
             Settings.BREAK_AFTER_REELS,
             Settings.BREAK_SNOOZE,
             Settings.BREAK_REELS_LONGER,
+            Settings.BREAK_DAILY,
+            Settings.BREAK_NIGHT,
             Settings.HIDE_BLOCKED_LIST_PICTURES,
             Settings.BLOCKED_LIST_COUNT,
             Settings.CANCEL_SENT_REQUESTS,
@@ -990,6 +992,16 @@ public final class SettingsBackup {
     static final EnumSetting<BreakTimer.Reels> BREAK_REELS = Settings.BREAK_REELS;
 
     /**
+     * How long Daily total lets browsing go in a day, held in a file as its
+     * {@link BreakTimer.Daily#fileValue}, and the hours Night hours start and end, held as their
+     * {@link QuietHour#fileValue} as quiet hours' are. Anything else refuses the whole file. The
+     * day's count and a cover under way never go in a file.
+     */
+    static final EnumSetting<BreakTimer.Daily> BREAK_DAILY_LIMIT = Settings.BREAK_DAILY_LIMIT;
+    static final EnumSetting<QuietHour> NIGHT_FROM = Settings.BREAK_NIGHT_FROM;
+    static final EnumSetting<QuietHour> NIGHT_UNTIL = Settings.BREAK_NIGHT_UNTIL;
+
+    /**
      * How long a Recently watched entry stays, held in a file as its
      * {@link RecentlyWatched.Keep#fileValue}. Anything else refuses the whole file, as a pause
      * length does. The entries themselves never go in a file.
@@ -1206,7 +1218,8 @@ public final class SettingsBackup {
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
             Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, MARKETPLACE_SELLERS, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, GROUP_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, FEED_COLUMN_WIDTH, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
-                    QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
+                    QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS,
+                    BREAK_DAILY_LIMIT, NIGHT_FROM, NIGHT_UNTIL, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));
 
     /** The longest name or value a file holds that isn't a word list, far past a package name. */
@@ -1313,6 +1326,9 @@ public final class SettingsBackup {
         private static final String BREAK_AFTER_NAME = "break_after";
         private static final String BREAK_LENGTH_NAME = "break_length";
         private static final String BREAK_REELS_NAME = "break_reels";
+        private static final String BREAK_DAILY_NAME = "break_daily_limit";
+        private static final String NIGHT_FROM_NAME = "break_night_from";
+        private static final String NIGHT_UNTIL_NAME = "break_night_until";
         private static final String WATCHED_KEEP_NAME = "recently_watched_keep";
         private static final String TEXT_SIZE_NAME = "text_size";
         private static final String ACCENT_NAME = "accent_color";
@@ -1446,6 +1462,15 @@ public final class SettingsBackup {
         /** How many reels the file says start a break, or null when it names none. Set once, as it's read. */
         @Nullable
         BreakTimer.Reels breakReels;
+        /** How long the file says Daily total allows a day, or null when it names none. Set once, as it's read. */
+        @Nullable
+        BreakTimer.Daily breakDaily;
+        /** The hour the file says Night hours start, or null when it names none. Set once, as it's read. */
+        @Nullable
+        QuietHour nightFrom;
+        /** The hour the file says Night hours end, or null when it names none. Set once, as it's read. */
+        @Nullable
+        QuietHour nightUntil;
         /** How long the file says a Recently watched entry stays, or null when it names none. Set once, as it's read. */
         @Nullable
         RecentlyWatched.Keep watchedKeep;
@@ -1765,6 +1790,9 @@ public final class SettingsBackup {
             if (breakAfter != null && breakAfter != BREAK_AFTER.savedValue()) changes.put(BREAK_AFTER, breakAfter);
             if (breakLength != null && breakLength != BREAK_LENGTH.savedValue()) changes.put(BREAK_LENGTH, breakLength);
             if (breakReels != null && breakReels != BREAK_REELS.savedValue()) changes.put(BREAK_REELS, breakReels);
+            if (breakDaily != null && breakDaily != BREAK_DAILY_LIMIT.savedValue()) changes.put(BREAK_DAILY_LIMIT, breakDaily);
+            if (nightFrom != null && nightFrom != NIGHT_FROM.savedValue()) changes.put(NIGHT_FROM, nightFrom);
+            if (nightUntil != null && nightUntil != NIGHT_UNTIL.savedValue()) changes.put(NIGHT_UNTIL, nightUntil);
             if (watchedKeep != null && watchedKeep != WATCHED_KEEP.savedValue()) changes.put(WATCHED_KEEP, watchedKeep);
             TextSize.Scale textSizeChange = textSizeChange();
             if (textSizeChange != null) changes.put(TEXT_SIZE, textSizeChange);
@@ -2331,6 +2359,9 @@ public final class SettingsBackup {
             if (breakAfter != null) state.putString(BREAK_AFTER_NAME, breakAfter.fileValue);
             if (breakLength != null) state.putString(BREAK_LENGTH_NAME, breakLength.fileValue);
             if (breakReels != null) state.putString(BREAK_REELS_NAME, breakReels.fileValue);
+            if (breakDaily != null) state.putString(BREAK_DAILY_NAME, breakDaily.fileValue);
+            if (nightFrom != null) state.putString(NIGHT_FROM_NAME, nightFrom.fileValue());
+            if (nightUntil != null) state.putString(NIGHT_UNTIL_NAME, nightUntil.fileValue());
             if (watchedKeep != null) state.putString(WATCHED_KEEP_NAME, watchedKeep.fileValue);
             if (shareItems != null) state.putString(SHARE_ITEMS_NAME, shareItems);
             if (marketplaceSellers != null) state.putString(MARKETPLACE_SELLERS_NAME, marketplaceSellers);
@@ -2427,6 +2458,9 @@ public final class SettingsBackup {
             read.breakAfter = BreakTimer.Use.fromFile(state.get(BREAK_AFTER_NAME));
             read.breakLength = BreakTimer.Length.fromFile(state.get(BREAK_LENGTH_NAME));
             read.breakReels = BreakTimer.Reels.fromFile(state.get(BREAK_REELS_NAME));
+            read.breakDaily = BreakTimer.Daily.fromFile(state.get(BREAK_DAILY_NAME));
+            read.nightFrom = QuietHour.fromFile(state.get(NIGHT_FROM_NAME));
+            read.nightUntil = QuietHour.fromFile(state.get(NIGHT_UNTIL_NAME));
             read.watchedKeep = RecentlyWatched.Keep.fromFile(state.get(WATCHED_KEEP_NAME));
             Object shareItems = state.get(SHARE_ITEMS_NAME);
             read.shareItems = shareItems instanceof String && ShareSheetItems.isClean((String) shareItems)
@@ -2572,6 +2606,9 @@ public final class SettingsBackup {
             switches.put(BREAK_AFTER.key, of(BREAK_AFTER).fileValue);
             switches.put(BREAK_LENGTH.key, of(BREAK_LENGTH).fileValue);
             switches.put(BREAK_REELS.key, of(BREAK_REELS).fileValue);
+            switches.put(BREAK_DAILY_LIMIT.key, of(BREAK_DAILY_LIMIT).fileValue);
+            switches.put(NIGHT_FROM.key, of(NIGHT_FROM).fileValue());
+            switches.put(NIGHT_UNTIL.key, of(NIGHT_UNTIL).fileValue());
             switches.put(WATCHED_KEEP.key, of(WATCHED_KEEP).fileValue);
             switches.put(SEEN_KEEP.key, of(SEEN_KEEP).fileValue);
             switches.put(TEXT_SIZE.key, of(TEXT_SIZE).fileValue);
@@ -2749,6 +2786,9 @@ public final class SettingsBackup {
         BreakTimer.Use breakAfter = null;
         BreakTimer.Length breakLength = null;
         BreakTimer.Reels breakReels = null;
+        BreakTimer.Daily breakDaily = null;
+        QuietHour nightFrom = null;
+        QuietHour nightUntil = null;
         RecentlyWatched.Keep watchedKeep = null;
         TextSize.Scale textSize = null;
         AccentColor.Preset accent = null;
@@ -3078,6 +3118,18 @@ public final class SettingsBackup {
                 if (breakReels == null) throw new Rejected(Reason.VALUE, "Not a reel count before a break: " + name);
                 continue;
             }
+            if (BREAK_DAILY_LIMIT.key.equals(name)) {
+                breakDaily = BreakTimer.Daily.fromFile(values.opt(name));
+                if (breakDaily == null) throw new Rejected(Reason.VALUE, "Not a time per day: " + name);
+                continue;
+            }
+            if (NIGHT_FROM.key.equals(name) || NIGHT_UNTIL.key.equals(name)) {
+                QuietHour hour = QuietHour.fromFile(values.opt(name));
+                if (hour == null) throw new Rejected(Reason.VALUE, "Not an hour on the hour: " + name);
+                if (NIGHT_FROM.key.equals(name)) nightFrom = hour;
+                else nightUntil = hour;
+                continue;
+            }
             if (WATCHED_KEEP.key.equals(name)) {
                 watchedKeep = RecentlyWatched.Keep.fromFile(values.opt(name));
                 if (watchedKeep == null) throw new Rejected(Reason.VALUE, "Not a watched entries time: " + name);
@@ -3261,6 +3313,9 @@ public final class SettingsBackup {
         read.breakAfter = breakAfter;
         read.breakLength = breakLength;
         read.breakReels = breakReels;
+        read.breakDaily = breakDaily;
+        read.nightFrom = nightFrom;
+        read.nightUntil = nightUntil;
         read.watchedKeep = watchedKeep;
         read.shareItems = shareItems;
         read.marketplaceSellers = marketplaceSellers;

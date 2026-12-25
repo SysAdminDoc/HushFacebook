@@ -4001,3 +4001,35 @@ The centered feed is %1$s percent of the screen wide.	Der zentrierte Feed ist %1
 The centered feed is two thirds of the screen wide.	Der zentrierte Feed ist zwei Drittel der Bildschirmbreite breit.
 Upload Story photos in HD	Story-Fotos in HD hochladen
 Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	Fotos, die du in deiner Story postest, werden vor dem Hochladen in voller JPEG-Qualität gespeichert, 100 statt der 90 von Facebook. Facebook komprimiert sie auf seinen Servern trotzdem noch einmal. Gilt ab der nächsten Story, die du postest.
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	Tageslimit
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	Sobald du Startseite, Feeds, Video und Reels an einem Tag so lange genutzt hast wie gewählt, bleiben sie bis Mitternacht abgedeckt. Die Zählung des Tages bleibt auf diesem Telefon, auch wenn Facebook oder das Telefon neu startet.
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	Zeit pro Tag
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	Startseite, Feeds, Video und Reels bleiben nach %1$s darin für den Rest des Tages abgedeckt.
+# context: a choice in the Time per day list
+2 hours	2 Stunden
+# context: a choice in the Time per day list
+3 hours	3 Stunden
+# context: a choice in the Time per day list
+4 hours	4 Stunden
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	Nachtzeit
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	Startseite, Feeds, Video und Reels sind zwischen den beiden gewählten Uhrzeiten abgedeckt, nach der Uhr deines Telefons.
+# context: title of the list picking the hour Night hours start
+Night hours start	Beginn der Nachtzeit
+# context: title of the list picking the hour Night hours end
+Night hours end	Ende der Nachtzeit
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	Die Zeit für heute ist aufgebraucht. Startseite, Feeds, Video und Reels öffnen sich um %1$s wieder.
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	Es ist Nachtzeit. Startseite, Feeds, Video und Reels öffnen sich um %1$s wieder.
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	Mit Tageslimit bleiben Startseite, Feeds, Video und Reels nach %1$s für den Rest des Tages abgedeckt.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	Die Nachtzeit beginnt um %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	Die Nachtzeit endet um %1$s.

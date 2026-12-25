@@ -2011,6 +2011,88 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         return L10n.f("A break starts once you've watched %1$d different reels.", reels.count);
     }
 
+    /** How long Daily total lets browsing go in a day, under its switch. Its values are the setting's own names. */
+    static BreakRow breakDailyRow(Context context) {
+        BreakRow row = new BreakRow(context, value -> breakDailySummary(breakDaily(value)),
+                Settings.TAKE_BREAKS, Settings.BREAK_DAILY);
+        row.setKey(Settings.BREAK_DAILY_LIMIT.key);
+        row.setTitle(L10n.t("Time per day"));
+        row.setDialogTitle(L10n.t("Time per day"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        BreakTimer.Daily[] choices = BreakTimer.Daily.values();
+        CharSequence[] entries = new CharSequence[choices.length];
+        CharSequence[] values = new CharSequence[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            entries[i] = dailyLabel(choices[i]);
+            values[i] = choices[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(Settings.BREAK_DAILY_LIMIT.savedValue().name());
+        return row;
+    }
+
+    private static BreakTimer.Daily breakDaily(@Nullable String name) {
+        for (BreakTimer.Daily daily : BreakTimer.Daily.values()) {
+            if (daily.name().equals(name)) return daily;
+        }
+        return BreakTimer.Daily.ONE_HOUR;
+    }
+
+    /** What the daily list and the sentences about it call [daily]. */
+    static String dailyLabel(BreakTimer.Daily daily) {
+        switch (daily) {
+            case TWO_HOURS:
+                return L10n.t("2 hours");
+            case THREE_HOURS:
+                return L10n.t("3 hours");
+            case FOUR_HOURS:
+                return L10n.t("4 hours");
+            default:
+                return minutesLabel(daily.minutes);
+        }
+    }
+
+    /** What the daily time does, for its row's summary. */
+    static String breakDailySummary(BreakTimer.Daily daily) {
+        return L10n.f("Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.",
+                dailyLabel(daily));
+    }
+
+    /**
+     * The hour Night hours start ([from]) or end, under its switch. Its values are the setting's own
+     * names and each hour reads as the quiet hours' do.
+     */
+    static BreakRow breakNightRow(Context context, boolean from) {
+        EnumSetting<QuietHour> setting = from ? Settings.BREAK_NIGHT_FROM : Settings.BREAK_NIGHT_UNTIL;
+        QuietHour fallback = from ? QuietHour.H23 : QuietHour.H6;
+        BreakRow row = new BreakRow(context, value -> quietHourLabel(nightHour(value, fallback)),
+                Settings.TAKE_BREAKS, Settings.BREAK_NIGHT);
+        row.setKey(setting.key);
+        String title = from ? L10n.t("Night hours start") : L10n.t("Night hours end");
+        row.setTitle(title);
+        row.setDialogTitle(title);
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        QuietHour[] hours = QuietHour.values();
+        CharSequence[] entries = new CharSequence[hours.length];
+        CharSequence[] values = new CharSequence[hours.length];
+        for (int i = 0; i < hours.length; i++) {
+            entries[i] = quietHourLabel(hours[i]);
+            values[i] = hours[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(setting.savedValue().name());
+        return row;
+    }
+
+    private static QuietHour nightHour(@Nullable String name, QuietHour fallback) {
+        for (QuietHour hour : QuietHour.values()) {
+            if (hour.name().equals(name)) return hour;
+        }
+        return fallback;
+    }
+
     private static BreakTimer.Use breakAfter(@Nullable String name) {
         for (BreakTimer.Use use : BreakTimer.Use.values()) {
             if (use.name().equals(name)) return use;

@@ -3959,6 +3959,23 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_break_reels_longer", FALSE,
                     Setting.parentsAll(TAKE_BREAKS, BREAK_AFTER_REELS));
 
+    /**
+     * {@link #TAKE_BREAKS} also counts browsing toward {@link #BREAK_DAILY_LIMIT} a day, and once
+     * it's used covers Home, Feeds, Video and Reels until local midnight. The day's count stays on
+     * the phone, across restarts of Facebook and of the phone. The settings entry's own, like Take
+     * breaks. Off by default.
+     */
+    public static final BooleanSetting BREAK_DAILY =
+            new BooleanSetting("hushfacebook_break_daily", FALSE, Setting.parent(TAKE_BREAKS));
+
+    /**
+     * {@link #TAKE_BREAKS} also covers Home, Feeds, Video and Reels from the start of
+     * {@link #BREAK_NIGHT_FROM} until the start of {@link #BREAK_NIGHT_UNTIL}, by the phone's clock.
+     * The settings entry's own, like Take breaks. Off by default.
+     */
+    public static final BooleanSetting BREAK_NIGHT =
+            new BooleanSetting("hushfacebook_break_night", FALSE, Setting.parent(TAKE_BREAKS));
+
     static {
         // The crash handler is the shared library's, which can't name this class.
         CrashFile.useSwitch(SAVE_CRASH_FILE);
@@ -5456,6 +5473,21 @@ public class Settings extends BaseSettings {
     public static final EnumSetting<BreakTimer.Reels> BREAK_REELS =
             new EnumSetting<>("hushfacebook_break_reels", BreakTimer.Reels.TWENTY,
                     Setting.parentsAll(TAKE_BREAKS, BREAK_AFTER_REELS));
+
+    /** How long {@link #BREAK_DAILY} lets browsing go in a day. It isn't a switch. */
+    public static final EnumSetting<BreakTimer.Daily> BREAK_DAILY_LIMIT =
+            new EnumSetting<>("hushfacebook_break_daily_limit", BreakTimer.Daily.ONE_HOUR,
+                    Setting.parentsAll(TAKE_BREAKS, BREAK_DAILY));
+
+    /** The hour {@link #BREAK_NIGHT}'s cover starts. It isn't a switch. */
+    public static final EnumSetting<QuietHour> BREAK_NIGHT_FROM =
+            new EnumSetting<>("hushfacebook_break_night_from", QuietHour.H23,
+                    Setting.parentsAll(TAKE_BREAKS, BREAK_NIGHT));
+
+    /** The hour {@link #BREAK_NIGHT}'s cover ends. It isn't a switch. */
+    public static final EnumSetting<QuietHour> BREAK_NIGHT_UNTIL =
+            new EnumSetting<>("hushfacebook_break_night_until", QuietHour.H6,
+                    Setting.parentsAll(TAKE_BREAKS, BREAK_NIGHT));
 
     static {
         // The lock guards the phone's owner rather than changing Facebook, so no pause opens it: not

@@ -4005,3 +4005,35 @@ The centered feed is %1$s percent of the screen wide.	置中的動態消息寬�
 The centered feed is two thirds of the screen wide.	置中的動態消息寬度為螢幕的三分之二。
 Upload Story photos in HD	以 HD 畫質上傳限時動態相片
 Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	發布到限時動態的相片在上傳前會以完整的 JPEG 畫質儲存，也就是 100，而不是 Facebook 的 90。Facebook 仍會在其伺服器上再次壓縮。從下一則發布的限時動態起生效。
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	每日總時長
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	一天內瀏覽首頁、動態消息、影片和 Reels 達到你選的時長後，它們會被遮住直到午夜。當天的計時會保存在這支手機上，即使 Facebook 或手機重新啟動也不會遺失。
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	每天時長
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	在首頁、動態消息、影片和 Reels 上用滿 %1$s 後，當天其餘時間都會被遮住。
+# context: a choice in the Time per day list
+2 hours	2 小時
+# context: a choice in the Time per day list
+3 hours	3 小時
+# context: a choice in the Time per day list
+4 hours	4 小時
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	夜間時段
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	在你選的兩個時間之間，依手機時鐘遮住首頁、動態消息、影片和 Reels。
+# context: title of the list picking the hour Night hours start
+Night hours start	夜間時段開始
+# context: title of the list picking the hour Night hours end
+Night hours end	夜間時段結束
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	今天的時長已用完。首頁、動態消息、影片和 Reels 將在 %1$s 重新開放。
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	現在是夜間時段。首頁、動態消息、影片和 Reels 將在 %1$s 重新開放。
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	開啟每日總時長後，用滿 %1$s 時首頁、動態消息、影片和 Reels 會在當天其餘時間被遮住。
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	夜間時段將於 %1$s 開始。
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	夜間時段將於 %1$s 結束。

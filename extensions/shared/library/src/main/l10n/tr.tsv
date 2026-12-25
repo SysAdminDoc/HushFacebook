@@ -4001,3 +4001,35 @@ The centered feed is %1$s percent of the screen wide.	Ortalanmış akış ekran 
 The centered feed is two thirds of the screen wide.	Ortalanmış akış ekran genişliğinin üçte ikisi kadar.
 Upload Story photos in HD	Hikaye fotoğraflarını HD yükle
 Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	Hikayenizde paylaştığınız fotoğraflar yüklenmeden önce Facebook'un 90'ı yerine tam JPEG kalitesiyle, 100 ile kaydedilir. Facebook yine de bunları sunucularında yeniden sıkıştırır. Paylaşacağınız bir sonraki hikayeden itibaren geçerlidir.
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	Günlük toplam
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	Bir günde Ana Sayfa, Akışlar, Video ve Reels'te seçtiğin süreyi doldurduğunda bunlar gece yarısına kadar kapalı kalır. Günün sayımı, Facebook veya telefon yeniden başlasa bile bu telefonda kalır.
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	Günlük süre
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	Ana Sayfa, Akışlar, Video ve Reels, %1$s sonra günün geri kalanında kapalı kalır.
+# context: a choice in the Time per day list
+2 hours	2 saat
+# context: a choice in the Time per day list
+3 hours	3 saat
+# context: a choice in the Time per day list
+4 hours	4 saat
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	Gece saatleri
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	Ana Sayfa, Akışlar, Video ve Reels, seçtiğin iki saat arasında telefonunun saatine göre kapalı kalır.
+# context: title of the list picking the hour Night hours start
+Night hours start	Gece saatlerinin başlangıcı
+# context: title of the list picking the hour Night hours end
+Night hours end	Gece saatlerinin bitişi
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	Bugünün süresi doldu. Ana Sayfa, Akışlar, Video ve Reels saat %1$s itibarıyla yeniden açılır.
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	Gece saatlerindesin. Ana Sayfa, Akışlar, Video ve Reels saat %1$s itibarıyla yeniden açılır.
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	Günlük toplam açıkken Ana Sayfa, Akışlar, Video ve Reels, %1$s sonra günün geri kalanında kapalı kalacak.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	Gece saatleri %1$s itibarıyla başlayacak.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	Gece saatleri %1$s itibarıyla bitecek.

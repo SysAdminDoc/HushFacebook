@@ -4001,3 +4001,35 @@ The centered feed is %1$s percent of the screen wide.	Центрираните �
 The centered feed is two thirds of the screen wide.	Центрираните новини са широки две трети от екрана.
 Upload Story photos in HD	Качване на снимките в историите в HD
 Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	Снимките, които публикуваш в историята си, се записват с пълно JPEG качество, 100 вместо 90 на Facebook, преди да се качат. Facebook пак ги компресира отново на сървърите си. Важи за следващата история, която публикуваш.
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	Дневно време
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	След като разглеждаш „Начало“, „Емисии“, „Видео“ и Reels за избраното време за един ден, те остават покрити до полунощ. Броенето за деня остава на този телефон, дори когато Facebook или телефонът се рестартират.
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	Време на ден
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	„Начало“, „Емисии“, „Видео“ и Reels остават покрити до края на деня след %1$s в тях.
+# context: a choice in the Time per day list
+2 hours	2 часа
+# context: a choice in the Time per day list
+3 hours	3 часа
+# context: a choice in the Time per day list
+4 hours	4 часа
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	Нощни часове
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	„Начало“, „Емисии“, „Видео“ и Reels са покрити между двата часа, които избереш, по часовника на телефона.
+# context: title of the list picking the hour Night hours start
+Night hours start	Начало на нощните часове
+# context: title of the list picking the hour Night hours end
+Night hours end	Край на нощните часове
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	Времето за днес свърши. „Начало“, „Емисии“, „Видео“ и Reels се отварят отново в %1$s.
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	Нощни часове са. „Начало“, „Емисии“, „Видео“ и Reels се отварят отново в %1$s.
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	С включено „Дневно време“ „Начало“, „Емисии“, „Видео“ и Reels ще бъдат покрити до края на деня след %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	Нощните часове ще започват в %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	Нощните часове ще свършват в %1$s.

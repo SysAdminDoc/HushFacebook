@@ -7,7 +7,9 @@
 package app.morphe.extension.facebook.settings;
 
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakAfterRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakDailyRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakLengthRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakNightRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakReelsRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.category;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.commentOrderRow;
@@ -120,6 +122,18 @@ final class FeedPages {
                 L10n.t("Adds a 5 more minutes button to the break screen. It works once per break, and the break "
                         + "then comes back at full length."))
                 .needs(Settings.TAKE_BREAKS));
+        // A day's total and night hours put up the same cover, each with its lists after its switch,
+        // greyed out by the shared page while either switch above them is off.
+        opening.addPreference(toggle(context, Settings.BREAK_DAILY,
+                L10n.t("Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered "
+                        + "until midnight. The day's count stays on this phone, even when Facebook or the phone restarts."))
+                .needs(Settings.TAKE_BREAKS));
+        opening.addPreference(breakDailyRow(context));
+        opening.addPreference(toggle(context, Settings.BREAK_NIGHT,
+                L10n.t("Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock."))
+                .needs(Settings.TAKE_BREAKS));
+        opening.addPreference(breakNightRow(context, true));
+        opening.addPreference(breakNightRow(context, false));
         if (build.contains(PatchFamily.RESUME_LONG_VIDEOS)) {
             // Reels are counted from that family's player hook.
             opening.addPreference(toggle(context, Settings.BREAK_AFTER_REELS,

@@ -4001,3 +4001,35 @@ The centered feed is %1$s percent of the screen wide.	Bảng tin căn giữa r�
 The centered feed is two thirds of the screen wide.	Bảng tin căn giữa rộng hai phần ba màn hình.
 Upload Story photos in HD	Tải ảnh tin lên ở chất lượng HD
 Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	Ảnh bạn đăng lên tin được lưu ở chất lượng JPEG tối đa, 100 thay vì 90 của Facebook, trước khi tải lên. Facebook vẫn nén lại ảnh trên máy chủ của mình. Áp dụng từ tin tiếp theo bạn đăng.
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	Tổng thời gian mỗi ngày
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	Khi bạn đã xem Trang chủ, Bảng feed, Video và Reels đủ thời gian đã chọn trong một ngày, chúng bị che đến nửa đêm. Số đếm của ngày vẫn ở trên điện thoại này, kể cả khi Facebook hoặc điện thoại khởi động lại.
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	Thời gian mỗi ngày
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	Trang chủ, Bảng feed, Video và Reels bị che đến hết ngày sau %1$s sử dụng.
+# context: a choice in the Time per day list
+2 hours	2 giờ
+# context: a choice in the Time per day list
+3 hours	3 giờ
+# context: a choice in the Time per day list
+4 hours	4 giờ
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	Giờ ban đêm
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	Trang chủ, Bảng feed, Video và Reels bị che giữa hai giờ bạn chọn, theo đồng hồ của điện thoại.
+# context: title of the list picking the hour Night hours start
+Night hours start	Bắt đầu giờ ban đêm
+# context: title of the list picking the hour Night hours end
+Night hours end	Kết thúc giờ ban đêm
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	Đã hết thời gian của hôm nay. Trang chủ, Bảng feed, Video và Reels sẽ mở lại lúc %1$s.
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	Đang là giờ ban đêm. Trang chủ, Bảng feed, Video và Reels sẽ mở lại lúc %1$s.
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	Khi bật Tổng thời gian mỗi ngày, Trang chủ, Bảng feed, Video và Reels sẽ bị che đến hết ngày sau %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	Giờ ban đêm sẽ bắt đầu lúc %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	Giờ ban đêm sẽ kết thúc lúc %1$s.

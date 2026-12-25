@@ -4001,3 +4001,35 @@ The centered feed is %1$s percent of the screen wide.	ฟีดตรงกล�
 The centered feed is two thirds of the screen wide.	ฟีดตรงกลางมีความกว้างสองในสามของหน้าจอ
 Upload Story photos in HD	อัปโหลดรูปภาพสตอรี่ในรูปแบบ HD
 Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	รูปภาพที่คุณโพสต์ลงในสตอรี่จะถูกบันทึกด้วยคุณภาพ JPEG เต็มที่ 100 แทนที่จะเป็น 90 ของ Facebook ก่อนอัปโหลด Facebook ยังบีบอัดรูปภาพอีกครั้งบนเซิร์ฟเวอร์ของตน มีผลกับสตอรี่ถัดไปที่คุณโพสต์
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	เวลารวมต่อวัน
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	เมื่อคุณดูหน้าหลัก ฟีด วิดีโอ และ Reels ครบตามเวลาที่เลือกในหนึ่งวัน ส่วนเหล่านี้จะถูกบดบังไว้จนถึงเที่ยงคืน จำนวนเวลาของวันจะยังอยู่ในโทรศัพท์เครื่องนี้ แม้ Facebook หรือโทรศัพท์จะรีสตาร์ท
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	เวลาต่อวัน
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	หน้าหลัก ฟีด วิดีโอ และ Reels จะถูกบดบังไว้ตลอดช่วงที่เหลือของวันหลังจากใช้ไป %1$s
+# context: a choice in the Time per day list
+2 hours	2 ชั่วโมง
+# context: a choice in the Time per day list
+3 hours	3 ชั่วโมง
+# context: a choice in the Time per day list
+4 hours	4 ชั่วโมง
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	ช่วงกลางคืน
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	หน้าหลัก ฟีด วิดีโอ และ Reels จะถูกบดบังไว้ระหว่างสองเวลาที่คุณเลือก ตามนาฬิกาของโทรศัพท์
+# context: title of the list picking the hour Night hours start
+Night hours start	เวลาเริ่มช่วงกลางคืน
+# context: title of the list picking the hour Night hours end
+Night hours end	เวลาสิ้นสุดช่วงกลางคืน
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	ใช้เวลาของวันนี้ครบแล้ว หน้าหลัก ฟีด วิดีโอ และ Reels จะเปิดขึ้นอีกครั้งเวลา %1$s
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	ตอนนี้เป็นช่วงกลางคืน หน้าหลัก ฟีด วิดีโอ และ Reels จะเปิดขึ้นอีกครั้งเวลา %1$s
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	เมื่อเปิดเวลารวมต่อวัน หน้าหลัก ฟีด วิดีโอ และ Reels จะถูกบดบังไว้ตลอดช่วงที่เหลือของวันหลังจาก %1$s
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	ช่วงกลางคืนจะเริ่มต้นเวลา %1$s
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	ช่วงกลางคืนจะสิ้นสุดเวลา %1$s

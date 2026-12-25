@@ -3095,3 +3095,35 @@ The centered feed is %1$s percent of the screen wide.	الخلاصة الموس�
 The centered feed is two thirds of the screen wide.	الخلاصة الموسّطة بعرض ثلثي الشاشة.
 Upload Story photos in HD	رفع صور القصص بدقة HD
 Photos you post to your Story are saved at full JPEG quality, 100 instead of Facebook's 90, before they go up. Facebook still compresses them again on its servers. Applies to the next Story you post.	تُحفظ الصور التي تنشرها في قصتك بجودة JPEG الكاملة، 100 بدلاً من 90 التي يستخدمها فيسبوك، قبل رفعها. لا يزال فيسبوك يضغطها مرة أخرى على خوادمه. يُطبّق على القصة التالية التي تنشرها.
+# context: a switch under Take breaks: once the time picked for a day is used, Home, Feeds, Video and Reels are covered until midnight
+Daily total	الإجمالي اليومي
+# context: the Daily total switch's description
+Once you've browsed Home, Feeds, Video and Reels for the time you pick in a day, they're covered until midnight. The day's count stays on this phone, even when Facebook or the phone restarts.	بعد أن تتصفح الرئيسية والخلاصات والفيديو والريلز للمدة التي تختارها في اليوم، تُغطّى حتى منتصف الليل. يبقى عدّاد اليوم على هذا الهاتف، حتى عند إعادة تشغيل فيسبوك أو الهاتف.
+# context: title of the list that picks how long Daily total allows in a day
+Time per day	الوقت في اليوم
+# context: summary of the Time per day list; %1$s is a length such as 1 hour
+Home, Feeds, Video and Reels are covered for the rest of the day after %1$s of them.	الرئيسية والخلاصات والفيديو والريلز تُغطّى لبقية اليوم بعد %1$s منها.
+# context: a choice in the Time per day list
+2 hours	ساعتان
+# context: a choice in the Time per day list
+3 hours	3 ساعات
+# context: a choice in the Time per day list
+4 hours	4 ساعات
+# context: a switch under Take breaks: Home, Feeds, Video and Reels are covered between two picked hours of the night
+Night hours	ساعات الليل
+# context: the Night hours switch's description
+Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock.	الرئيسية والخلاصات والفيديو والريلز تُغطّى بين الساعتين اللتين تختارهما، حسب ساعة هاتفك.
+# context: title of the list picking the hour Night hours start
+Night hours start	بداية ساعات الليل
+# context: title of the list picking the hour Night hours end
+Night hours end	نهاية ساعات الليل
+# context: on the break screen once Daily total's time is used; %1$s is a time of day such as 12:00 AM
+Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.	انتهى وقت اليوم. الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا في %1$s.
+# context: on the break screen during Night hours; %1$s is a time of day such as 6:00 AM
+It's night hours. Home, Feeds, Video and Reels open again at %1$s.	إنها ساعات الليل. الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا في %1$s.
+# context: in the check before a settings file is imported; %1$s is a length such as 2 hours
+With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after %1$s.	مع تشغيل الإجمالي اليومي، ستُغطّى الرئيسية والخلاصات والفيديو والريلز لبقية اليوم بعد %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will start at %1$s.	ستبدأ ساعات الليل في %1$s.
+# context: in the check before a settings file is imported; %1$s is a time of day
+Night hours will end at %1$s.	ستنتهي ساعات الليل في %1$s.

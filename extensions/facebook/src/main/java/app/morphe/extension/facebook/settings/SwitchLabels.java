@@ -501,6 +501,8 @@ final class SwitchLabels {
         if (setting == Settings.BREAK_AFTER_REELS) return L10n.t("Also break after reels");
         if (setting == Settings.BREAK_SNOOZE) return L10n.t("Allow 5 more minutes");
         if (setting == Settings.BREAK_REELS_LONGER) return L10n.t("Make each reels break longer");
+        if (setting == Settings.BREAK_DAILY) return L10n.t("Daily total");
+        if (setting == Settings.BREAK_NIGHT) return L10n.t("Night hours");
         if (setting == Settings.HIDE_BLOCKED_LIST_PICTURES) return L10n.t("Hide pictures on the Blocked list");
         if (setting == Settings.BLOCKED_LIST_COUNT) return L10n.t("Count blocked accounts");
         if (setting == Settings.CANCEL_SENT_REQUESTS) return L10n.t("Review sent requests");

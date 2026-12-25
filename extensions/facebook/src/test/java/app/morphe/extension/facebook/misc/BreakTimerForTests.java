@@ -15,7 +15,10 @@ import org.robolectric.Robolectric;
 import org.robolectric.android.controller.ActivityController;
 
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.ZoneId;
 
+import app.morphe.extension.facebook.notifications.QuietHour;
 import app.morphe.extension.facebook.settings.Settings;
 
 /** Take breaks as another package's test sees it. */
@@ -35,6 +38,58 @@ public final class BreakTimerForTests {
     /** Whether a break, put up as {@link #aBreakCovers} puts one, offers 5 more minutes. */
     public static boolean aBreakOffersASnooze() {
         return onABreak(() -> BreakTimer.covering() && BreakTimer.snoozeOffered());
+    }
+
+    /**
+     * Whether a feed screen on a day whose Daily total is used up, as the count on disk says, gets
+     * the cover, at an hour outside the night hours. Back to a fresh process, with nothing on disk, after.
+     */
+    public static boolean aUsedUpDayCovers() {
+        return limited(true);
+    }
+
+    /** Whether a feed screen half an hour into the night hours gets the cover, as {@link #aUsedUpDayCovers} asks. */
+    public static boolean aNightCovers() {
+        return limited(false);
+    }
+
+    private static boolean limited(boolean day) {
+        BreakTimer.forgetForTests();
+        BreakTimer.feedScreen = activity -> true;
+        ZoneId zone = ZoneId.of("UTC");
+        BreakTimer.zone = () -> zone;
+        QuietHour from = Settings.BREAK_NIGHT_FROM.get();
+        QuietHour until = Settings.BREAK_NIGHT_UNTIL.get();
+        int hour = from.hour();
+        if (day) {
+            for (int each = 0; each < 24; each++) {
+                if (!QuietHour.holds(each, from, until)) {
+                    hour = each;
+                    break;
+                }
+            }
+        }
+        LocalDate today = LocalDate.of(2026, 12, 25);
+        long wall = today.atTime(hour, 30).atZone(zone).toInstant().toEpochMilli();
+        BreakTimer.wallClock = () -> wall;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            shadowOf(activity.getSystemService(PowerManager.class)).setIsInteractive(true);
+            if (day) {
+                activity.getSharedPreferences(BreakTimer.STORE, Context.MODE_PRIVATE).edit()
+                        .putLong(BreakTimer.DAY, today.toEpochDay())
+                        .putLong(BreakTimer.DAY_USED, Settings.BREAK_DAILY_LIMIT.get().minutes * 60_000L)
+                        .commit();
+            }
+            try {
+                BreakTimer.resumed(activity);
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+                return BreakTimer.limitCovering();
+            } finally {
+                BreakTimer.forgetForTests();
+                activity.getSharedPreferences(BreakTimer.STORE, Context.MODE_PRIVATE).edit().clear().commit();
+            }
+        }
     }
 
     private static boolean onABreak(java.util.function.BooleanSupplier answer) {

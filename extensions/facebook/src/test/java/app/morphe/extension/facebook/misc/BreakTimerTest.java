@@ -15,6 +15,7 @@ import android.app.Dialog;
 import android.content.Intent;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -35,11 +36,16 @@ import org.robolectric.shadows.ShadowSystemClock;
 import org.robolectric.shadows.ShadowToast;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 import app.morphe.extension.facebook.navigation.FacebookTabs;
+import app.morphe.extension.facebook.notifications.QuietHour;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.HushfacebookPause;
@@ -73,6 +79,10 @@ public class BreakTimerTest {
 
     private final List<ActivityController<?>> controllers = new ArrayList<>();
     private final long[] wall = {1_800_000_000_000L};
+    /** The wall clock and the time zone the tests give a process, a fixed time unless {@link #clockAt} set one. */
+    private LongSupplier wallSeam = () -> wall[0];
+    private Supplier<ZoneId> zoneSeam = ZoneId::systemDefault;
+    private final ZoneId[] zone = {ZoneId.of("America/New_York")};
 
     @Before
     public void freshProcess() {
@@ -94,13 +104,46 @@ public class BreakTimerTest {
         Settings.BREAK_SNOOZE.resetToDefault();
         Settings.BREAK_REELS.resetToDefault();
         Settings.BREAK_REELS_LONGER.resetToDefault();
+        Settings.BREAK_DAILY.resetToDefault();
+        Settings.BREAK_DAILY_LIMIT.resetToDefault();
+        Settings.BREAK_NIGHT.resetToDefault();
+        Settings.BREAK_NIGHT_FROM.resetToDefault();
+        Settings.BREAK_NIGHT_UNTIL.resetToDefault();
         for (ActivityController<?> controller : controllers) controller.close();
     }
 
     /** What a new process starts with, but the feed check and the wall clock the tests' own. */
     private void seams() {
         BreakTimer.feedScreen = activity -> activity instanceof Feed;
-        BreakTimer.wallClock = () -> wall[0];
+        BreakTimer.wallClock = wallSeam;
+        BreakTimer.zone = zoneSeam;
+    }
+
+    /**
+     * The phone's clock at [local] in the test's time zone ({@link #zone}, New York unless a test
+     * moves it) from now on, going on with the main thread's time, across restarts too.
+     */
+    private void clockAt(String local) {
+        long at = LocalDateTime.parse(local).atZone(zone[0]).toInstant().toEpochMilli();
+        long from = SystemClock.elapsedRealtime();
+        wallSeam = () -> at + SystemClock.elapsedRealtime() - from;
+        zoneSeam = () -> zone[0];
+        seams();
+    }
+
+    /** Daily total on with [limit] a day, and the use time long enough that no break of its own comes first. */
+    private static void dailyTotal(BreakTimer.Daily limit) {
+        Settings.BREAK_AFTER.save(BreakTimer.Use.SIXTY_MINUTES);
+        Settings.BREAK_DAILY.save(true);
+        Settings.BREAK_DAILY_LIMIT.save(limit);
+    }
+
+    /** The cover's line that starts with [start]. */
+    private static String lineStarting(String start) {
+        for (TextView text : texts()) {
+            if (text.getText().toString().startsWith(start)) return text.getText().toString();
+        }
+        throw new AssertionError("the cover has no line starting \"" + start + "\"");
     }
 
     /** Facebook starting a new process: what's on disk is all that's left. */
@@ -167,6 +210,13 @@ public class BreakTimerTest {
         Dialog cover = ShadowDialog.getLatestDialog();
         assertNotNull("no cover was made", cover);
         return texts(cover.getWindow().getDecorView(), new ArrayList<>());
+    }
+
+    /** The cover's lines, for a failure to say what it showed instead. */
+    private static String shown() {
+        List<String> lines = new ArrayList<>();
+        for (TextView text : texts()) lines.add(text.getText().toString());
+        return lines.toString();
     }
 
     private static boolean shows(String line) {
@@ -737,6 +787,9 @@ public class BreakTimerTest {
     public void theClockRoundsUpToTheSecond() {
         assertEquals("5:00", BreakTimer.clockText(300_000));
         assertEquals("4:01", BreakTimer.clockText(240_001));
+        assertEquals("an hour's break starts at 60:00", "60:00", BreakTimer.clockText(3_600_000));
+        assertEquals("1:00:01", BreakTimer.clockText(3_600_001));
+        assertEquals("13:29:59", BreakTimer.clockText(48_599_000));
         assertEquals("0:00", BreakTimer.clockText(0));
         assertEquals("0:00", BreakTimer.clockText(-5));
     }
@@ -748,9 +801,233 @@ public class BreakTimerTest {
             assertEquals(length, BreakTimer.Length.fromFile(length.fileValue));
         }
         for (BreakTimer.Reels reels : BreakTimer.Reels.values()) assertEquals(reels, BreakTimer.Reels.fromFile(reels.fileValue));
+        for (BreakTimer.Daily daily : BreakTimer.Daily.values()) assertEquals(daily, BreakTimer.Daily.fromFile(daily.fileValue));
+        assertEquals(null, BreakTimer.Daily.fromFile("ONE_HOUR"));
+        assertEquals(null, BreakTimer.Daily.fromFile(60));
         assertEquals(null, BreakTimer.Use.fromFile("TEN_MINUTES"));
         assertEquals(null, BreakTimer.Length.fromFile(5));
         assertEquals(null, BreakTimer.Reels.fromFile("TWENTY"));
         assertEquals(null, BreakTimer.Reels.fromFile(20));
+    }
+
+    // ------------------------------------------------------------------ a day's total and night hours
+
+    @Test
+    public void theDailyTotalAndNightHoursStartOff() {
+        assertFalse(Settings.BREAK_DAILY.get());
+        assertFalse(Settings.BREAK_NIGHT.get());
+        assertEquals(BreakTimer.Daily.ONE_HOUR, Settings.BREAK_DAILY_LIMIT.get());
+        assertEquals(QuietHour.H23, Settings.BREAK_NIGHT_FROM.get());
+        assertEquals(QuietHour.H6, Settings.BREAK_NIGHT_UNTIL.get());
+    }
+
+    /**
+     * Once the day's time is used, the same plain cover stays over the feed until local midnight,
+     * counting down to it, and the next day counts from nothing.
+     */
+    @Test
+    public void aUsedUpDayIsCoveredUntilMidnightAndTheNextDayStartsOver() {
+        dailyTotal(BreakTimer.Daily.THIRTY_MINUTES);
+        clockAt("2026-12-25T20:00:00");
+        Feed feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        pass(1_799_000);
+        assertFalse("the day's cover came early", BreakTimer.covering());
+        pass(1_000);
+        assertTrue("the day's time ran out without a cover", BreakTimer.limitCovering());
+        assertTrue(shows("Time for a break"));
+        String line = lineStarting("Today's time is used up. Home, Feeds, Video and Reels open again at ");
+        assertTrue(line, line.contains("12:00"));
+        assertTrue("the clock counts down to midnight", shows("3:30:00"));
+        for (String label : Arrays.asList("Go to the Menu", "Close Facebook", "Break settings")) {
+            assertEquals(label, View.VISIBLE, button(label).getVisibility());
+        }
+        assertEquals("a snooze with its switch off", View.GONE, button("5 more minutes").getVisibility());
+
+        // Away until a second before midnight, and back.
+        BreakTimer.paused(feed);
+        pass(Duration.ofHours(3).plusMinutes(29).plusSeconds(59).toMillis());
+        BreakTimer.resumed(feed);
+        assertTrue("the cover ended before midnight", BreakTimer.limitCovering());
+        pass(1_000);
+        assertFalse("the cover outlasted midnight", BreakTimer.covering());
+        assertEquals("Your break is over.", ShadowToast.getTextOfLatestToast());
+        pass(1_799_000);
+        assertFalse("the new day started with the old day's time", BreakTimer.covering());
+        pass(1_000);
+        assertTrue(BreakTimer.limitCovering());
+        assertTrue(shows("23:30:00"));
+    }
+
+    @Test
+    public void theDaysCountHoldsAcrossRestartsOfFacebookAndOfThePhone() {
+        bootCount(3);
+        dailyTotal(BreakTimer.Daily.THIRTY_MINUTES);
+        clockAt("2026-12-25T10:00:00");
+        Feed feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        pass(Duration.ofMinutes(20).toMillis());
+        BreakTimer.paused(feed);
+
+        restartFacebook();
+        feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        pass(599_000);
+        assertFalse(BreakTimer.covering());
+        pass(1_000);
+        assertTrue("a cold start of Facebook lost the day's count", BreakTimer.limitCovering());
+        BreakTimer.paused(feed);
+
+        bootCount(4);
+        restartFacebook();
+        BreakTimer.resumed(screen(Feed.class));
+        pass(1_000);
+        assertTrue("a phone restart lost the day's count", BreakTimer.limitCovering());
+    }
+
+    /**
+     * The day is the phone's local day: a time zone moved east past midnight starts it over, and
+     * moved back, to a day before the count's, keeps what was counted rather than starting over.
+     */
+    @Test
+    public void aTimeZoneMovedPastMidnightStartsTheDayOverAndMovedBackKeepsTheCount() {
+        dailyTotal(BreakTimer.Daily.THIRTY_MINUTES);
+        clockAt("2026-12-25T23:00:00");
+        BreakTimer.resumed(screen(Feed.class));
+        pass(Duration.ofMinutes(20).toMillis());
+        // In Tokyo it's already the afternoon of the 26th.
+        zone[0] = ZoneId.of("Asia/Tokyo");
+        pass(Duration.ofMinutes(10).toMillis());
+        assertFalse("the new day kept the old day's time", BreakTimer.covering());
+        // Back in New York it's the 25th again: the 10 minutes since stay, the 20 before don't come back.
+        zone[0] = ZoneId.of("America/New_York");
+        pass(1_199_000);
+        assertFalse("moving the zone back brought the old count back", BreakTimer.covering());
+        pass(1_000);
+        assertTrue("moving the zone back started the day over", BreakTimer.limitCovering());
+        assertTrue("covered until New York's midnight", shows("10:00"));
+    }
+
+    /**
+     * The clock is set in the phone's settings, so Facebook is left and come back to. Coming back
+     * ticks at once, at a known time: a tick of the running count lands anywhere in its second.
+     */
+    @Test
+    public void theClockSetBackKeepsTheDaysCount() {
+        bootCount(6);
+        dailyTotal(BreakTimer.Daily.THIRTY_MINUTES);
+        clockAt("2026-12-25T10:00:00");
+        Feed feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        pass(Duration.ofMinutes(30).toMillis());
+        assertTrue(BreakTimer.limitCovering());
+        // A day back: the cover stays, to the midnight of the day the clock now shows.
+        BreakTimer.paused(feed);
+        clockAt("2026-12-24T10:30:00");
+        BreakTimer.resumed(feed);
+        assertTrue("setting the clock back took the cover off", BreakTimer.limitCovering());
+        assertTrue("the cover shows " + shown(), shows("13:30:00"));
+        restartFacebook();
+        BreakTimer.resumed(screen(Feed.class));
+        pass(1_000);
+        assertTrue("setting the clock back and restarting took the cover off", BreakTimer.limitCovering());
+    }
+
+    @Test
+    public void takeBreaksOffLiftsTheDaysCoverButKeepsItsCount() {
+        dailyTotal(BreakTimer.Daily.THIRTY_MINUTES);
+        clockAt("2026-12-25T10:00:00");
+        BreakTimer.resumed(screen(Feed.class));
+        pass(Duration.ofMinutes(30).toMillis());
+        assertTrue(BreakTimer.limitCovering());
+        Settings.TAKE_BREAKS.save(false);
+        BreakTimer.switched();
+        pass(1_000);
+        assertFalse("the switch off left the cover up", BreakTimer.covering());
+        Settings.TAKE_BREAKS.save(true);
+        BreakTimer.switched();
+        pass(1_000);
+        assertTrue("turning Take breaks off and on gave the day's time back", BreakTimer.limitCovering());
+    }
+
+    @Test
+    public void nightHoursCoverFromTheirStartUntilTheirEnd() {
+        Settings.BREAK_AFTER.save(BreakTimer.Use.SIXTY_MINUTES);
+        Settings.BREAK_NIGHT_FROM.save(QuietHour.H22);
+        Settings.BREAK_NIGHT_UNTIL.save(QuietHour.H6);
+        clockAt("2026-12-25T22:30:00");
+        Feed feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        pass(1_000);
+        assertFalse("night hours covered with their switch off", BreakTimer.covering());
+
+        Settings.BREAK_NIGHT.save(true);
+        clockAt("2026-12-25T21:59:30");
+        pass(29_000);
+        assertFalse("the night came early", BreakTimer.covering());
+        pass(1_000);
+        assertTrue("the night didn't cover", BreakTimer.limitCovering());
+        assertTrue(shows("Time for a break"));
+        String line = lineStarting("It's night hours. Home, Feeds, Video and Reels open again at ");
+        assertTrue(line, line.contains("6:00"));
+        assertTrue("the clock counts down to the night's end", shows("8:00:00"));
+
+        BreakTimer.paused(feed);
+        pass(Duration.ofHours(7).plusMinutes(59).plusSeconds(59).toMillis());
+        BreakTimer.resumed(feed);
+        assertTrue("the night ended early", BreakTimer.limitCovering());
+        pass(1_000);
+        assertFalse("the night outlasted its end", BreakTimer.covering());
+        assertEquals("Your break is over.", ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    public void fiveMoreMinutesHoldsTheNightsCoverOffOnceANight() {
+        bootCount(5);
+        Settings.BREAK_SNOOZE.save(true);
+        Settings.BREAK_NIGHT.save(true);
+        clockAt("2026-12-25T23:30:00");
+        Feed feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        assertTrue(BreakTimer.limitCovering());
+        Button snooze = button("5 more minutes");
+        assertEquals(View.VISIBLE, snooze.getVisibility());
+        snooze.performClick();
+        assertFalse("the cover stayed up", BreakTimer.covering());
+        assertEquals("Your break is back in 5 minutes.", ShadowToast.getTextOfLatestToast());
+        pass(Duration.ofMinutes(5).minusSeconds(1).toMillis());
+        assertFalse("the night came back early", BreakTimer.covering());
+        pass(1_000);
+        assertTrue("the night didn't come back", BreakTimer.limitCovering());
+        assertEquals("the night was snoozed twice", View.GONE, button("5 more minutes").getVisibility());
+
+        BreakTimer.paused(feed);
+        restartFacebook();
+        feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        assertTrue(BreakTimer.limitCovering());
+        assertEquals("a restart offered a second snooze", View.GONE, button("5 more minutes").getVisibility());
+
+        // The next night can be snoozed again.
+        BreakTimer.paused(feed);
+        pass(Duration.ofHours(23).plusMinutes(30).toMillis());
+        BreakTimer.resumed(feed);
+        assertTrue(BreakTimer.limitCovering());
+        assertEquals(View.VISIBLE, button("5 more minutes").getVisibility());
+    }
+
+    @Test
+    public void fiveMoreMinutesHoldsTheDaysCoverOffOnce() {
+        Settings.BREAK_SNOOZE.save(true);
+        dailyTotal(BreakTimer.Daily.THIRTY_MINUTES);
+        clockAt("2026-12-25T10:00:00");
+        BreakTimer.resumed(screen(Feed.class));
+        pass(Duration.ofMinutes(30).toMillis());
+        assertTrue(BreakTimer.limitCovering());
+        button("5 more minutes").performClick();
+        assertFalse(BreakTimer.covering());
+        pass(Duration.ofMinutes(5).toMillis());
+        assertTrue("the day's cover didn't come back", BreakTimer.limitCovering());
+        assertEquals("the day was snoozed twice", View.GONE, button("5 more minutes").getVisibility());
     }
 }

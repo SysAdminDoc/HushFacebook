@@ -288,6 +288,9 @@ public class SettingsBackupTest {
         Settings.BREAK_AFTER.resetToDefault();
         Settings.BREAK_LENGTH.resetToDefault();
         Settings.BREAK_REELS.resetToDefault();
+        Settings.BREAK_DAILY_LIMIT.resetToDefault();
+        Settings.BREAK_NIGHT_FROM.resetToDefault();
+        Settings.BREAK_NIGHT_UNTIL.resetToDefault();
         Settings.TEXT_SIZE.resetToDefault();
         Settings.NEW_ROW_MARK.resetToDefault();
         Settings.REFRESH_RATE.resetToDefault();
@@ -382,7 +385,8 @@ public class SettingsBackupTest {
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
                 Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.AUDIO_DELAY_MS, Settings.QUIET_HOURS_FROM,
                 Settings.QUIET_HOURS_UNTIL, Settings.APP_LOCK_AFTER, Settings.OPENING_PAUSE_LENGTH, Settings.BREAK_AFTER,
-                Settings.BREAK_LENGTH, Settings.BREAK_REELS, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR), SettingsBackup.VALUES);
+                Settings.BREAK_LENGTH, Settings.BREAK_REELS, Settings.BREAK_DAILY_LIMIT, Settings.BREAK_NIGHT_FROM,
+                Settings.BREAK_NIGHT_UNTIL, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR), SettingsBackup.VALUES);
         assertEquals(Settings.SAVE_TO, SettingsBackup.TO);
         assertEquals(Settings.HIDDEN_WORDS, SettingsBackup.HIDDEN);
         assertEquals(Settings.KEPT_WORDS, SettingsBackup.KEPT);
@@ -3682,6 +3686,96 @@ public class SettingsBackupTest {
                 SettingsBackupPreference.breakAfterSentence(BreakTimer.Use.THIRTY_MINUTES));
         assertEquals("With Take breaks on, a break will last 10 minutes.",
                 SettingsBackupPreference.breakLengthSentence(BreakTimer.Length.TEN_MINUTES));
+    }
+
+    /**
+     * Daily total's time per day and the night hours go out as their file values and come back only
+     * as ones this build offers, as the break times do. Their switches ride with the other switches,
+     * and the day's count never goes in a file.
+     */
+    @Test
+    public void theDailyTimeAndTheNightHoursRoundTripAndComeBackOnlyAsOnesThisBuildOffers() throws Exception {
+        assertTrue(SettingsBackup.ALLOWLIST.contains(Settings.BREAK_DAILY));
+        assertTrue(SettingsBackup.ALLOWLIST.contains(Settings.BREAK_NIGHT));
+        for (BreakTimer.Daily choice : BreakTimer.Daily.values()) {
+            BreakTimer.Daily other = choice == BreakTimer.Daily.ONE_HOUR ? BreakTimer.Daily.TWO_HOURS : BreakTimer.Daily.ONE_HOUR;
+            Settings.BREAK_DAILY_LIMIT.save(choice);
+            String file = SettingsBackup.create();
+            assertEquals(choice.fileValue,
+                    new JSONObject(file).getJSONObject("settings").get(SettingsBackup.BREAK_DAILY_LIMIT.key));
+            Settings.BREAK_DAILY_LIMIT.save(other);
+
+            SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+            assertEquals(choice, snapshot.breakDaily);
+            Map<Setting<?>, Object> expected = new LinkedHashMap<>();
+            expected.put(SettingsBackup.BREAK_DAILY_LIMIT, choice);
+            assertEquals(expected, snapshot.changes());
+            assertEquals(1, SettingsBackup.apply(snapshot));
+            assertEquals(choice, Settings.BREAK_DAILY_LIMIT.savedValue());
+            assertEquals("a file read back is the file", file, SettingsBackup.create());
+        }
+
+        Settings.BREAK_DAILY_LIMIT.save(BreakTimer.Daily.TWO_HOURS);
+        Settings.BREAK_NIGHT_FROM.save(QuietHour.H21);
+        Settings.BREAK_NIGHT_UNTIL.save(QuietHour.H5);
+        String file = SettingsBackup.create();
+        JSONObject values = new JSONObject(file).getJSONObject("settings");
+        assertEquals("21:00", values.get(SettingsBackup.NIGHT_FROM.key));
+        assertEquals("05:00", values.get(SettingsBackup.NIGHT_UNTIL.key));
+        for (java.util.Iterator<String> keys = values.keys(); keys.hasNext(); ) {
+            String key = keys.next();
+            assertFalse("the day's count went in a file: " + key, key.contains("day_used"));
+        }
+        Settings.BREAK_NIGHT_FROM.resetToDefault();
+        Settings.BREAK_NIGHT_UNTIL.resetToDefault();
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals(QuietHour.H21, snapshot.nightFrom);
+        assertEquals(QuietHour.H5, snapshot.nightUntil);
+        Map<Setting<?>, Object> expected = new LinkedHashMap<>();
+        expected.put(SettingsBackup.NIGHT_FROM, QuietHour.H21);
+        expected.put(SettingsBackup.NIGHT_UNTIL, QuietHour.H5);
+        assertEquals(expected, snapshot.changes());
+        assertEquals(2, SettingsBackup.apply(snapshot));
+        assertEquals(QuietHour.H21, Settings.BREAK_NIGHT_FROM.savedValue());
+        assertEquals(QuietHour.H5, Settings.BREAK_NIGHT_UNTIL.savedValue());
+
+        Map<String, ?> before = store();
+        for (String key : new String[]{SettingsBackup.BREAK_DAILY_LIMIT.key, SettingsBackup.NIGHT_FROM.key,
+                SettingsBackup.NIGHT_UNTIL.key}) {
+            for (Object refused : new Object[]{"ONE_HOUR", "H21", "21:30", "5_hours", "", 60, true, JSONObject.NULL}) {
+                JSONObject hostile = new JSONObject(file);
+                hostile.getJSONObject("settings").put(key, refused);
+                try {
+                    SettingsBackup.parse(hostile.toString());
+                    fail("a file with " + key + " " + printable(String.valueOf(refused)) + " was read");
+                } catch (SettingsBackup.Rejected rejected) {
+                    assertEquals(key + " " + printable(String.valueOf(refused)), SettingsBackup.Reason.VALUE, rejected.reason);
+                }
+            }
+        }
+        assertEquals("a refused file wrote something", before, store());
+
+        // A file from before these were carried leaves them alone.
+        SettingsBackup.Snapshot older = SettingsBackup.parse(fileWith(Settings.HIDE_SUGGESTED_POSTS, false));
+        assertNull(older.breakDaily);
+        assertNull(older.nightFrom);
+        assertNull(older.nightUntil);
+
+        // A preview kept across a rebuild keeps them, and only ones this build offers come back.
+        Bundle state = SettingsBackup.parse(file).toBundle();
+        SettingsBackup.Snapshot kept = SettingsBackup.Snapshot.fromBundle(state);
+        assertEquals(BreakTimer.Daily.TWO_HOURS, kept.breakDaily);
+        assertEquals(QuietHour.H21, kept.nightFrom);
+        assertEquals(QuietHour.H5, kept.nightUntil);
+        state.putString("break_daily_limit", "TWO_HOURS");
+        state.putString("break_night_from", "H21");
+        assertNull(SettingsBackup.Snapshot.fromBundle(state).breakDaily);
+        assertNull(SettingsBackup.Snapshot.fromBundle(state).nightFrom);
+
+        assertEquals("With Daily total on, Home, Feeds, Video and Reels will be covered for the rest of the day after 2 hours.",
+                SettingsBackupPreference.breakDailySentence(BreakTimer.Daily.TWO_HOURS));
+        assertTrue(SettingsBackupPreference.nightHourSentence(QuietHour.H23, true).startsWith("Night hours will start at "));
+        assertTrue(SettingsBackupPreference.nightHourSentence(QuietHour.H6, false).startsWith("Night hours will end at "));
     }
 
     @Test
