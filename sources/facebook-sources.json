@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "note": "Every public source found for com.facebook.katana, com.facebook.orca and com.facebook.lite, with the branches and commits it was last read at, its licence and what Hushfacebook may take from it. scripts/facebook-sources.ps1 holds it to its rules, scripts/audit-facebook-sources.ps1 refreshes it, and a local release needs a census from the last 14 days. docs/sources.md is the readable version.",
   "census": {
-    "checkedAt": "2026-11-30",
+    "checkedAt": "2026-12-25",
     "skipped": [
       "gitlab-code-search"
     ]
@@ -24,7 +24,7 @@
       "hushfacebook": {
         "status": "listed",
         "url": "https://morphe-patches.software/data/bundles.json",
-        "checked": "2026-11-30"
+        "checked": "2026-12-25"
       }
     },
     {
@@ -33,8 +33,8 @@
       "url": "https://github.com/nvbangg/awesome-morphe",
       "hushfacebook": {
         "status": "listed",
-        "url": "https://github.com/nvbangg/awesome-morphe/blob/main/data/bundles/github-1386442796-main.json",
-        "checked": "2026-11-30"
+        "url": "https://github.com/nvbangg/awesome-morphe/blob/main/data/bundles.json",
+        "checked": "2026-12-25"
       }
     },
     {
@@ -44,7 +44,7 @@
       "hushfacebook": {
         "status": "listed",
         "url": "https://drnx64.github.io/morphe-track-patches/#/bundle/sysadmindoc",
-        "checked": "2026-11-30"
+        "checked": "2026-12-25"
       }
     },
     {
@@ -54,7 +54,7 @@
       "hushfacebook": {
         "status": "listed",
         "url": "https://patch-bundles.api.jmancentral.com/sources?q=hushfacebook",
-        "checked": "2026-11-30"
+        "checked": "2026-12-25"
       }
     },
     {
@@ -64,7 +64,7 @@
       "hushfacebook": {
         "status": "listed",
         "url": "https://github.com/rushiforai/morphe-archive/tree/main/examplepatches/SysAdminDoc/Hushfacebook",
-        "checked": "2026-11-30"
+        "checked": "2026-12-25"
       }
     }
   ],
@@ -106,18 +106,12 @@
       ],
       "branches": [
         {
-          "name": "main",
-          "commit": "c846e4d2ef2730327c88e94be98a317f13016583"
-        },
-        {
-          "name": "dev",
-          "commit": "c846e4d2ef2730327c88e94be98a317f13016583"
+          "name": "dependabot/npm_and_yarn/dev/semantic-release-26.0.1",
+          "commit": "ea1cae9fe8e1af0ec63485c511001f36140032f3"
         }
       ],
       "watchPaths": [
-        "patches/src/main/kotlin/app/andrewliang/patches/facebook",
-        "patches/src/main/kotlin/app/andrewliang/patches/shared",
-        "extensions/extension/src/main/java/app/andrewliang/extension"
+        "patches/src/main/kotlin/app/andrewliang/patches/facebook"
       ],
       "license": {
         "spdx": "GPL-3.0",
@@ -138,7 +132,7 @@
           ]
         }
       },
-      "reason": "The maintained Facebook source and Hushfacebook's primary upstream. Its anchors hold across Facebook's renames, its patches fail loudly at patch time, and most of the shipped patches were rewritten from its commit 5db2e57e. The bundle also patches LINE, so only its Facebook, shared and extension code is watched. The 2026-11-12 review found main and dev moved to ea1cae9f, which adds an Andrew's Patch Setting screen for its Facebook switches and turns its AMOLED theme, three Stories and Reels patches and Save as H.264 on by default. Nothing new was ported, and the adopted commit stays 5db2e57e. The 2026-11-30 review found main and dev at c846e4d2. The 117 commits since ea1cae9f are LINE work (read receipts with profile pictures, LINE 26.19.0) and releases up to 4.2.0-dev.1. On the Facebook side only one line of docs/facebook-ads-map.md changed, so there is nothing new to port.",
+      "reason": "The maintained Facebook source and Hushfacebook's primary upstream. Its anchors hold across Facebook's renames, its patches fail loudly at patch time, and most of the shipped patches were rewritten from its commit 5db2e57e. The bundle also patches LINE, so only its Facebook, shared and extension code is watched. The 2026-11-12 review found main and dev moved to ea1cae9f, which adds an Andrew's Patch Setting screen for its Facebook switches and turns its AMOLED theme, three Stories and Reels patches and Save as H.264 on by default. Nothing new was ported, and the adopted commit stays 5db2e57e. The 2026-11-30 review found main and dev at c846e4d2. The 117 commits since ea1cae9f are LINE work (read receipts with profile pictures, LINE 26.19.0) and releases up to 4.2.0-dev.1. On the Facebook side only one line of docs/facebook-ads-map.md changed, so there is nothing new to port. The 2026-12-25 review found the Facebook patches gone from main and dev. Commit 56cb9c85 (2026-12-17, 'bump(Facebook)!: remove the Facebook patches') deleted the Facebook patch folder and its extension code, says the Facebook patches continue in Hushfacebook, and names v4.5.0 as the last release with them. main and dev now carry LINE work only, up to e3186cc5 (2026-12-24). The dependency branch dependabot/npm_and_yarn/dev/semantic-release-26.0.1 was cut before that and still holds the 32 Facebook patch files, so the source stays active: the watch path is narrowed to the Facebook patch folder, and only that branch is pinned, at ea1cae9f, its last Facebook commit. The source retires once that branch is gone. The adopted commit stays 5db2e57e and its fixture evidence stays the v0.29.0 receipt. Its four new forks, hongfu553, adamhon, tepyiial and TRAIN-STUDIO122333, differ from it only in LINE files and the shared Constants.kt or not at all, so none adds a lineage.",
       "archived": false,
       "forks": [
         "shunyungwang/morphe-patches-LINE",
@@ -147,7 +141,11 @@
         "YuzuMikan404/morphe-patches",
         "lockys/morphe-patches",
         "Zionlion113/morphe-patches",
-        "zqtmx/Andrew-s-Patches"
+        "zqtmx/Andrew-s-Patches",
+        "hongfu553/morphe-patches",
+        "adamhon/morphe-patches",
+        "tepyiial/morphe-patches",
+        "TRAIN-STUDIO122333/morphe-patches"
       ],
       "contentHashes": [
         "274ba79ed6cbd9fd11ac5a35aade72a3e775226a",
@@ -168,7 +166,7 @@
           "blobs": []
         }
       ],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "froggo",
@@ -218,19 +216,20 @@
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "GPL-3.0 and the most features for Facebook 573, several only on its dev branch. It hardcodes 573's obfuscated names, so its ideas and anchors are what carries over. The feed filter credits its PROMOTION rule.",
+      "reason": "GPL-3.0 and the most features for Facebook 573, several only on its dev branch. It hardcodes 573's obfuscated names, so its ideas and anchors are what carries over. The feed filter credits its PROMOTION rule. The 2026-12-25 review recorded the fork hanming5/FroggoMorphePatches, which GitHub lists but answers HTTP 404, so it adds nothing.",
       "archived": false,
       "forks": [
         "anemia004/xD-MorphePatches",
         "ArunTS96/FroggoMorphePatches",
         "salmasafi/MorphePatches_noReels",
-        "vayon1901-lab/FroggoMorphePatches"
+        "vayon1901-lab/FroggoMorphePatches",
+        "hanming5/FroggoMorphePatches"
       ],
       "contentHashes": [
         "6ad43cc9a59f0b906b51e0cfbd4dd650f83c22e0"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "froggo-arun",
@@ -313,7 +312,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "froggo-mben",
@@ -372,7 +371,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "froggo-anemia",
@@ -416,7 +415,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30",
+      "lastChecked": "2026-12-25",
       "availability": {
         "status": "unavailable",
         "reason": "The repository answers HTTP 404 on 2026-10-18 and the account no longer lists it. The pinned commit stays recorded as the last known state of its reworked 573 downloader.",
@@ -468,7 +467,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "revanced",
@@ -524,7 +523,7 @@
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "The original GPL-3.0 Facebook pair, still pinned to 490, and the four Messenger patches most Messenger work descends from. Its GitHub home is blocked by a DMCA notice, so GitLab holds it for now. It's ancestry and regression evidence for Facebook, and the likely base for a Messenger sibling. The 2026-10-12 review added ten GitLab fork records without a new lineage. Seven carry only upstream branch heads. The divergent heads in radkawwa/main (ae3d3fe6c680bed3c6719cc1d4663981c6e83898), Bobocato/fix/kleinanzeigen-patches (fa2581a978aa1372807eb3db27240236711a60c6) and yuanleo/dev (767db7f6ebd124856954b46794ade93bbea26bdf) retain the same Facebook, Messenger and extension trees and GPL licence text as upstream. The 2026-11-12 review recorded nine more GitLab forks, none of them a new lineage.",
+      "reason": "The original GPL-3.0 Facebook pair, still pinned to 490, and the four Messenger patches most Messenger work descends from. Its GitHub home is blocked by a DMCA notice, so GitLab holds it for now. It's ancestry and regression evidence for Facebook, and the likely base for a Messenger sibling. The 2026-10-12 review added ten GitLab fork records without a new lineage. Seven carry only upstream branch heads. The divergent heads in radkawwa/main (ae3d3fe6c680bed3c6719cc1d4663981c6e83898), Bobocato/fix/kleinanzeigen-patches (fa2581a978aa1372807eb3db27240236711a60c6) and yuanleo/dev (767db7f6ebd124856954b46794ade93bbea26bdf) retain the same Facebook, Messenger and extension trees and GPL licence text as upstream. The 2026-11-12 review recorded nine more GitLab forks, none of them a new lineage. The 2026-12-25 review recorded five more GitLab forks (PixelcrafterEXE, martinklaus, roybog00, rajpiskala1 and d3vv3), each described as a temporary home until ReVanced's GitHub repository is back. Every branch head is in ReVanced's own history or holds the same Facebook and Messenger blobs, so none adds a lineage.",
       "archived": false,
       "forks": [
         "Aiedevsm/revanced-patches-1",
@@ -652,7 +651,12 @@
         "reyasmohammed/revanced-patches",
         "jleider/revanced-patches",
         "RATR2/revanced-patches",
-        "brosahay/revanced-patches"
+        "brosahay/revanced-patches",
+        "PixelcrafterEXE/revanced-patches",
+        "martinklaus/revanced-patches",
+        "roybog00/revanced-patches",
+        "rajpiskala1/revanced-patches",
+        "d3vv3/revanced-patches"
       ],
       "contentHashes": [
         "002638f8f6f0681dc0903a439ccf7c2cf2234a3f",
@@ -946,7 +950,7 @@
           ]
         }
       ],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "revanced-brskt",
@@ -969,7 +973,7 @@
       "branches": [
         {
           "name": "dev",
-          "commit": "2dbea5537d89dff05cec0bf2e5099452c6a4cde1"
+          "commit": "a85744b52ffe395142a4660ae2dd3f9d18ed5248"
         },
         {
           "name": "main",
@@ -987,12 +991,12 @@
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "A personal ReVanced copy whose main is ReVanced's main commit for commit. Its dev branch carries unmerged Messenger Meta AI work and the finding that Messenger 564 moved onCreate into an obfuscated superclass. The 2026-11-12 review found dev rebased onto newer ReVanced history, so its Messenger work now sits at 2dbea553. The watched Messenger tree there holds the same eight blobs as the old pin a3607781, so the rebase adds no Messenger behavior.",
+      "reason": "A personal ReVanced copy whose main is ReVanced's main commit for commit. Its dev branch carries unmerged Messenger Meta AI work and the finding that Messenger 564 moved onCreate into an obfuscated superclass. The 2026-11-12 review found dev rebased onto newer ReVanced history, so its Messenger work now sits at 2dbea553. The watched Messenger tree there holds the same eight blobs as the old pin a3607781, so the rebase adds no Messenger behavior. The 2026-12-25 review found dev at a85744b5, on top of 2dbea553. It adds Messenger 589.0.0.118.98 (2026-12-07) and, on 2026-12-22, a settings page with a switch for each patch, Muse removed along with Meta AI, a kill switch hook for the Hide Facebook button, an inbox subtabs setting and Messenger 591.1.0.72.94 support. Nothing is adopted.",
       "archived": false,
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "meridian",
@@ -1005,7 +1009,8 @@
       ],
       "targetVersions": {
         "com.facebook.katana": [
-          "490.0.0.63.82"
+          "490.0.0.63.82",
+          "589.0.0.103.55"
         ]
       },
       "features": [
@@ -1015,11 +1020,15 @@
       "branches": [
         {
           "name": "main",
-          "commit": "7c950b94f204b2b2e19b4f2891d922c6c9712e85"
+          "commit": "64906148acf1e7f398f04b436a99ec2f986cfe31"
         },
         {
           "name": "dev",
           "commit": "39a97f3cf450b90592c82ee5b46fd75baf140a5e"
+        },
+        {
+          "name": "fb-katana-v589-ad-removal",
+          "commit": "64906148acf1e7f398f04b436a99ec2f986cfe31"
         }
       ],
       "watchPaths": [
@@ -1032,7 +1041,7 @@
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "A GPL-3.0 Morphe port of ReVanced's Facebook pair inside a Meta-apps bundle. Nothing beyond the pair.",
+      "reason": "A GPL-3.0 Morphe port of ReVanced's Facebook pair inside a Meta-apps bundle. Nothing beyond the pair. The 2026-12-25 review found main at 64906148 (2026-12-13, 'hide Facebook (katana) v589 ads'), which adds a Reels ad patch for the Reels tray and banner and changes the main feed's sponsored stories patch, and now declares Facebook 589.0.0.103.55. A new branch, fb-katana-v589-ad-removal, holds the same commit and is pinned too. Nothing is adopted.",
       "archived": false,
       "forks": [
         "fromansal/morphe-487-test",
@@ -1044,7 +1053,7 @@
         "941a9697b3629f7374a1f98c5a81c724cf95da6c"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "devanced",
@@ -1112,7 +1121,7 @@
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "Its dev branch (v1.5.0-dev.4, 2026-09-28) replaced the old ReVanced Facebook pair with 15 named Facebook patches across 17 source files for 580.0.0.51.74, built on runtime method search and hooking rather than fingerprints, plus the same eight GPL-3.0 Messenger patches from main, still pinned to 573.0.0.44.88. A base for the Messenger sibling and for what Hushfacebook doesn't have yet: analytics blocking beyond ads, picture-in-picture and performance trims. The 2026-11-12 review found main and dev moved to 17584e29 with Messenger changes only: commit #177, titled as adding support for 586.0.0.55.92, touched the inbox subtabs, link handling and Meta AI removal patches. The watched Facebook tree is unchanged.",
+      "reason": "Its dev branch (v1.5.0-dev.4, 2026-09-28) replaced the old ReVanced Facebook pair with 15 named Facebook patches across 17 source files for 580.0.0.51.74, built on runtime method search and hooking rather than fingerprints, plus the same eight GPL-3.0 Messenger patches from main, still pinned to 573.0.0.44.88. A base for the Messenger sibling and for what Hushfacebook doesn't have yet: analytics blocking beyond ads, picture-in-picture and performance trims. The 2026-11-12 review found main and dev moved to 17584e29 with Messenger changes only: commit #177, titled as adding support for 586.0.0.55.92, touched the inbox subtabs, link handling and Meta AI removal patches. The watched Facebook tree is unchanged. The 2026-12-25 review recorded two more forks, blazeaaa398-coder/BOS-amazon-patches and CuriousNom/De-Vanced. Neither holds a Facebook or Messenger blob De-Vanced doesn't, so neither adds a lineage.",
       "archived": false,
       "forks": [
         "aisgbnok/De-Vanced",
@@ -1157,7 +1166,9 @@
         "dictcp/De-Vanced",
         "mian196/De-Vanced",
         "Twee4/Twee4-De-Vanced",
-        "Jonas8274/De-Vanced-fork"
+        "Jonas8274/De-Vanced-fork",
+        "blazeaaa398-coder/BOS-amazon-patches",
+        "CuriousNom/De-Vanced"
       ],
       "contentHashes": [],
       "mirrors": [
@@ -1169,11 +1180,11 @@
           ]
         }
       ],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "rushiranpise",
-      "repository": "https://github.com/rushiranpise/morphe-patches",
+      "repository": "https://github.com/rushiforai/morphe-patches",
       "lineage": "revanced",
       "upstream": "https://gitlab.com/ReVanced/revanced-patches",
       "kind": "morphe-patches",
@@ -1205,11 +1216,11 @@
       "branches": [
         {
           "name": "main",
-          "commit": "128493656340236965243985a18e1029a35c0280"
+          "commit": "db62a6a70454d17efa27c2a2b464b53586bf8b74"
         },
         {
           "name": "dev",
-          "commit": "8e773809bc7c4367a52f11412712afd79a732948"
+          "commit": "db62a6a70454d17efa27c2a2b464b53586bf8b74"
         }
       ],
       "watchPaths": [
@@ -1218,12 +1229,12 @@
       ],
       "license": {
         "spdx": "GPL-3.0",
-        "url": "https://github.com/rushiranpise/morphe-patches/blob/55ca6a05ea3559e95a0876316dcb7caad1f3c9cf/LICENSE",
+        "url": "https://github.com/rushiforai/morphe-patches/blob/55ca6a05ea3559e95a0876316dcb7caad1f3c9cf/LICENSE",
         "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "The largest GPL-3.0 Messenger set, inside a 278-patch multi-app bundle. Screen capture in encrypted chats and the screenshot-detection bypass change what other people are told, so they would not ship by default. The watched shared Constants.kt carries the declared Messenger compatibility. The 2026-10-02 review found the Messenger tree unchanged but compatibility constants changed from the old pin; Lenart12 adds BlockBlast work while retaining the same Messenger tree. The 2026-10-18 review found the main and dev commits moved with compatibility-constant changes only. The three automated tracker branches pin the same Messenger tree with updated verified versions, so they add no new Messenger behavior. Jman's registry and the Morphe directory also list its bundle under Facebook because of an August 2026 release that added a Facebook patch set. The current patch list names Messenger only, so no Facebook patch is recorded. The 2026-11-12 review found main at c7e5a560 and dev at facc027e, both changing only Constants.kt (verified versions, their sorting and two new app entries), with the Messenger tree unchanged. Two more tracker branches change the same file only, and three dependabot branches carry dev's Messenger tree, so none adds Messenger behavior. The 2026-11-30 review found main at 12849365 and dev at 8e773809 after releases up to 1.23.1, and the old tracker and dependency branches gone. The 21 Messenger files are the same blobs on both branches. Its forks vendettacat, meowhubdbg and shredthaGNAR, which call themselves Doom, carry those same 21 files.",
+      "reason": "The largest GPL-3.0 Messenger set, inside a 278-patch multi-app bundle. Screen capture in encrypted chats and the screenshot-detection bypass change what other people are told, so they would not ship by default. The watched shared Constants.kt carries the declared Messenger compatibility. The 2026-10-02 review found the Messenger tree unchanged but compatibility constants changed from the old pin; Lenart12 adds BlockBlast work while retaining the same Messenger tree. The 2026-10-18 review found the main and dev commits moved with compatibility-constant changes only. The three automated tracker branches pin the same Messenger tree with updated verified versions, so they add no new Messenger behavior. Jman's registry and the Morphe directory also list its bundle under Facebook because of an August 2026 release that added a Facebook patch set. The current patch list names Messenger only, so no Facebook patch is recorded. The 2026-11-12 review found main at c7e5a560 and dev at facc027e, both changing only Constants.kt (verified versions, their sorting and two new app entries), with the Messenger tree unchanged. Two more tracker branches change the same file only, and three dependabot branches carry dev's Messenger tree, so none adds Messenger behavior. The 2026-11-30 review found main at 12849365 and dev at 8e773809 after releases up to 1.23.1, and the old tracker and dependency branches gone. The 21 Messenger files are the same blobs on both branches. Its forks vendettacat, meowhubdbg and shredthaGNAR, which call themselves Doom, carry those same 21 files. The 2026-12-25 review found the repository renamed from rushiranpise/morphe-patches to rushiforai/morphe-patches. main and dev both sit at db62a6a7 (2026-12-15), which changes only the shared Constants.kt (the Life360 and Flightradar24 versions), so the 21 Messenger files are unchanged. Its twelve new forks carry the same Messenger blobs. Only Constants.kt differs in Piel-M's and TimBuckrue's (NYT Games) forks and on side branches of xd-mau5's and alltechdev's, so none adds a lineage.",
       "archived": false,
       "forks": [
         "ahmedkhbas/admods-patches",
@@ -1314,7 +1325,19 @@
         "Wrecker0107/morphe-patches",
         "vendettacat/morphe-patches",
         "meowhubdbg/morphe-patches",
-        "shredthaGNAR/morphe-patches"
+        "shredthaGNAR/morphe-patches",
+        "Capricornus007/morphe-patches",
+        "glenn97410/Fitbody",
+        "Piel-M/Dooms-morphe-patches",
+        "1mad3/morphe-patches-doom",
+        "TimBuckrue/nyt-morphe-patches",
+        "MuhammadAhmadSharif/morphe-patches",
+        "xd-mau5/morphe-patches",
+        "Beyllin/Doon-morphe-patches",
+        "Igoracy/morphe-patches",
+        "alltechdev/morphe-patches",
+        "camillanapoles/morphe-patches",
+        "mikhoul/morphe-patches"
       ],
       "contentHashes": [
         "188138d4dbcd77fd9877e2e321787a7b5b068660",
@@ -1362,7 +1385,7 @@
           "blobs": []
         }
       ],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "chirag127",
@@ -1406,7 +1429,7 @@
         "999a5f925d66e32779b32a7592fd77756fb863f4"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "astronaut10",
@@ -1442,7 +1465,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "facebookgoodies",
@@ -1485,7 +1508,7 @@
       "branches": [
         {
           "name": "main",
-          "commit": "7d45f0b61ad21bbbf877e5d8ff8c4dbcf26bf0b7"
+          "commit": "82dd10b298c6e62f451db32b42fa53057b744184"
         }
       ],
       "watchPaths": [
@@ -1498,14 +1521,14 @@
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "An Apache-2.0 LSPosed module for the main Facebook process. Its source requires both Facebook 582.0.0.50.54 and version code 475417129. The watched app/src/main tree at 6a22e0e matches the reviewed repository head f2bc97330ddeea38139379130ebb9c38ea0c4c3d. Its licence permits consideration, but no code has been ported or adopted. On 2026-10-18 main added Facebook 583 hook classes next to the 582 ones, a current-video download row and Threads video filtering. The 2026-11-12 review found main's watched tree at 6fe3d675 with Facebook 584, 585 and 586 support, a Messenger module (Meta AI button hiding, privacy controls with a local read state, message status icons and Messenger 586 including its rebuild 347215343), separate Facebook and Messenger settings tabs, a true color range video toggle, and host restart and Meta AI controls. Messenger is recorded as a second package with no declared builds, since the commit titles name only major versions. The licence text is unchanged and nothing has been ported. The 2026-11-30 review found main at 7d45f0b6 (version 1.5.0 and after) with Facebook and Messenger 588 support, Messenger presence, inbox ad, read receipt and AI summary controls and a VP9 MP4 muxing fix.",
+      "reason": "An Apache-2.0 LSPosed module for the main Facebook process. Its source requires both Facebook 582.0.0.50.54 and version code 475417129. The watched app/src/main tree at 6a22e0e matches the reviewed repository head f2bc97330ddeea38139379130ebb9c38ea0c4c3d. Its licence permits consideration, but no code has been ported or adopted. On 2026-10-18 main added Facebook 583 hook classes next to the 582 ones, a current-video download row and Threads video filtering. The 2026-11-12 review found main's watched tree at 6fe3d675 with Facebook 584, 585 and 586 support, a Messenger module (Meta AI button hiding, privacy controls with a local read state, message status icons and Messenger 586 including its rebuild 347215343), separate Facebook and Messenger settings tabs, a true color range video toggle, and host restart and Meta AI controls. Messenger is recorded as a second package with no declared builds, since the commit titles name only major versions. The licence text is unchanged and nothing has been ported. The 2026-11-30 review found main at 7d45f0b6 (version 1.5.0 and after) with Facebook and Messenger 588 support, Messenger presence, inbox ad, read receipt and AI summary controls and a VP9 MP4 muxing fix. The 2026-12-25 review found main at 82dd10b2 (2026-12-22) with support for Facebook 589, 590.1 and 592 and Messenger 589 to 591, and fixes for pending read receipts and status icons on Messenger 589. The licence text is unchanged and nothing has been ported.",
       "archived": false,
       "forks": [],
       "contentHashes": [
         "4b02c068a1090db5b179b9eb1d5551da2aa8b224"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "loukious",
@@ -1534,14 +1557,14 @@
       "branches": [
         {
           "name": "main",
-          "commit": "f9f6dd1c0268579128d2a567b79cf024141eb99b"
+          "commit": "9ab49eab9678b01ac99708d1457e3ccd240e5326"
         }
       ],
       "watchPaths": [],
       "license": null,
       "contaminatedBy": null,
       "disposition": "behavior-only",
-      "reason": "The widest map of Facebook's ad pipelines, with no licence. Its README is read for ideas and stable strings, and its code never is. Session export and the ad-free session spoof are out anyway. The 2026-11-12 review found main at d0cd3dd3 (version 1.24) with a startup ANR fix for repeated DexKit discovery, discovery cache fixes merged from Solomag's fork and an account capture loop fix. It still has no licence, so nothing changes. The 2026-11-30 review found main at f9f6dd1c (version 1.27) with a Material You accent, a Turn off HDR switch, Bloks menu hiding merged from Solomag's fork and game ad fixes. It still has no licence.",
+      "reason": "The widest map of Facebook's ad pipelines, with no licence. Its README is read for ideas and stable strings, and its code never is. Session export and the ad-free session spoof are out anyway. The 2026-11-12 review found main at d0cd3dd3 (version 1.24) with a startup ANR fix for repeated DexKit discovery, discovery cache fixes merged from Solomag's fork and an account capture loop fix. It still has no licence, so nothing changes. The 2026-11-30 review found main at f9f6dd1c (version 1.27) with a Material You accent, a Turn off HDR switch, Bloks menu hiding merged from Solomag's fork and game ad fixes. It still has no licence. The 2026-12-25 review found main at 9ab49eab (version 1.28, 2026-12-22) with Facebook 591 support for its ad queries and its Reels download and repost buttons, a speed control for every video, Back leaving the feed, clone and LSPatch support, a switch for the repost buttons and a keyword filter that also reads photo captions and alt text. It still has no licence. Of its two new forks, akano12 sits at upstream's head and HattDroid has a lite-support branch (cbf4024b, 2026-12-23) with Facebook Lite hooks of its own. A fork of an unlicensed module carries its disposition, so that work is behavior-only too. Chungchuyen/AppPatcher, a copy of this module, is recorded below.",
       "archived": false,
       "forks": [
         "congpeka/FacebookAppAdsRemover",
@@ -1554,11 +1577,21 @@
         "sxtufs/FBAdsRemover",
         "Solomag/FacebookAppAdsRemover",
         "raselmiah364849/FacebookAppAdsRemover",
-        "AltafYafai/FacebookAppAdsRemover"
+        "AltafYafai/FacebookAppAdsRemover",
+        "HattDroid/FacebookAppAdsRemover",
+        "akano12/FacebookAppAdsRemover"
       ],
       "contentHashes": [],
-      "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "mirrors": [
+        {
+          "repository": "https://github.com/Chungchuyen/AppPatcher",
+          "reason": "An Xposed module created 2026-12-25 (GPL-3.0 at the repository level, not a GitHub fork) that bundles copies of several modules. It vendors this module under tn/loukious/facebookappadsremover, 84 files, 23 of them the same blobs as Loukious's main at 9ab49eab, beside a copy of FacebookGoodies' ymg/pwcca/facebookgoodies package. This module's code has no licence, so the copy is behavior-only whatever the repository's own licence says. Code search found it through its RULES.md, whose blob id is recorded here.",
+          "blobs": [
+            "f4f8864a26559ac28dba70eb4402e4b184e42010"
+          ]
+        }
+      ],
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "loukious-gamer765",
@@ -1621,7 +1654,7 @@
         "921478b4426176fafe40da970334ce53d9796824"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "nexalloy",
@@ -1696,7 +1729,7 @@
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "nexalloynext",
@@ -1752,7 +1785,7 @@
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30",
+      "lastChecked": "2026-12-25",
       "availability": {
         "status": "retired",
         "reason": "Its Facebook folder was deleted from main and beta on 2026-11-18 by bccdebc6, a release commit titled 'bump version to 4.4.4 with upstream sync and instagram fixes'. Commit f5b2472993779b76c4aaae070a4188ae1613ff80 still resolves with the folder, and both branches now hold bundles for other apps.",
@@ -1796,7 +1829,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "messengerex",
@@ -1839,7 +1872,7 @@
         "5a3b82b13b9db90538e5cb8248b9f6aa1a574fcb"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "messenger-cleaner",
@@ -1878,7 +1911,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30",
+      "lastChecked": "2026-12-25",
       "availability": {
         "status": "unavailable",
         "reason": "The repository answers HTTP 404 on 2026-11-30. The pinned commit stays recorded as the last known state of its MIT Meta AI and inbox cleanup.",
@@ -1916,13 +1949,17 @@
         {
           "name": "main",
           "commit": "27e09517b8fa0c17c798eb898b462efc544223c7"
+        },
+        {
+          "name": "wip/backup-2026-12-03",
+          "commit": "72ddd40d3125fc6199157033e6f791c2d7c08b84"
         }
       ],
       "watchPaths": [],
       "license": null,
       "contaminatedBy": null,
       "disposition": "behavior-only",
-      "reason": "No licence. Its notes on rewriting the two signature permissions so Messenger installs beside Facebook are useful evidence. Anti-seen and the unsent-message logger are out. The 2026-10-18 head adds a Facebook module beside Messenger, with anonymous story viewing, a story download button and link cleaning. Still no licence, so all of it is behavior-only evidence. The 2026-11-30 review found main at 27e09517 (v1.12.3) with Messenger 587 support and an Android 17 launch crash fix in its LSPatch build.",
+      "reason": "No licence. Its notes on rewriting the two signature permissions so Messenger installs beside Facebook are useful evidence. Anti-seen and the unsent-message logger are out. The 2026-10-18 head adds a Facebook module beside Messenger, with anonymous story viewing, a story download button and link cleaning. Still no licence, so all of it is behavior-only evidence. The 2026-11-30 review found main at 27e09517 (v1.12.3) with Messenger 587 support and an Android 17 launch crash fix in its LSPatch build. The 2026-12-25 review found a new branch, wip/backup-2026-12-03 (72ddd40d), one commit on top of the pinned main that adds a single document, docs/upstream-lspatch-pr.md. It is pinned so the census stops flagging it. main is unchanged.",
       "archived": false,
       "forks": [],
       "contentHashes": [
@@ -1931,7 +1968,7 @@
         "f3d80ddc2f77b8b48be055b8db95c4afcf869adf"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "messengerpro",
@@ -1973,7 +2010,7 @@
       "license": null,
       "contaminatedBy": null,
       "disposition": "behavior-only",
-      "reason": "No licence, and unchanged since January 2024. Demand evidence for file handling and conversation lock.",
+      "reason": "No licence, and unchanged since January 2024. Demand evidence for file handling and conversation lock. The 2026-12-25 review recorded two more forks, 9w7t88nrwp-create and DarknessFalls225, both at upstream's head.",
       "archived": false,
       "forks": [
         "AndresNorm/MessengerPro",
@@ -2027,11 +2064,13 @@
         "yuno2l/MessengerPro",
         "Zetsurenn/MessengerPro",
         "celajbagley73-netizen/MessengerPro",
-        "flame-10/MessengerPro"
+        "flame-10/MessengerPro",
+        "9w7t88nrwp-create/MessengerPro",
+        "DarknessFalls225/MessengerPro"
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "messengerpro-pedguedes",
@@ -2080,10 +2119,11 @@
       "license": null,
       "contaminatedBy": null,
       "disposition": "behavior-only",
-      "reason": "No licence, and it hands out patched Messenger and Facebook APKs. Nothing to take.",
+      "reason": "No licence, and it hands out patched Messenger and Facebook APKs. Nothing to take. The 2026-12-25 review recorded the fork jomari00312/Messenger-Pro, at upstream's head.",
       "archived": false,
       "forks": [
-        "linhok2005a-star/Messenger-Pro"
+        "linhok2005a-star/Messenger-Pro",
+        "jomari00312/Messenger-Pro"
       ],
       "contentHashes": [
         "2d15f57263e931364cd96190b8c62344b308fc95",
@@ -2092,7 +2132,7 @@
         "e2935628a7f9a85ee1957c4a0a0487d308523250"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "shuhaib",
@@ -2130,7 +2170,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30",
+      "lastChecked": "2026-12-25",
       "availability": {
         "status": "retired",
         "reason": "The Facebook Lite folder was deleted from dev on 2026-10-17 by the commit message 'fix: removed fb lite'. Commit e44441d556026a876d70fc588c8df594888d770f still resolves with the folder, and dev now holds unrelated app patches.",
@@ -2169,7 +2209,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "onetapvideodownload",
@@ -2237,7 +2277,7 @@
         "e14a8cb96f828fac33b7c9a96f79549dd1bf5c2f"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "metaplusxposed",
@@ -2271,7 +2311,7 @@
         "161acbab4e391eba322f7913bbb9a9434793b175"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "xposedbase",
@@ -2307,7 +2347,7 @@
         "0a296e233b82039b948e3d0f53daac687c545220"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "glitchdraft",
@@ -2349,7 +2389,7 @@
         "03ed03d4419127ba57f994dc7f350ba2bebf588e"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "chatheadenabler",
@@ -2376,7 +2416,7 @@
       "license": null,
       "contaminatedBy": null,
       "disposition": "behavior-only",
-      "reason": "The chat-head switch Messenger Pro installs beside itself. No licence, so only its behavior is evidence.",
+      "reason": "The chat-head switch Messenger Pro installs beside itself. No licence, so only its behavior is evidence. The 2026-12-25 review recorded the fork HieuTrungMc/ChatHeadEnabler, whose one commit fixes chat head and bubble detection on Messenger 591 in four files. It carries this module's disposition, behavior-only.",
       "archived": false,
       "forks": [
         "Alexander0402/ChatHeadEnabler",
@@ -2385,13 +2425,14 @@
         "masteruni/ChatHeadEnabler",
         "Playmore00/ChatHeadEnabler",
         "Quyenf/ChatHeadEnabler",
-        "SuphanatSuanset/ChatHeadEnabler"
+        "SuphanatSuanset/ChatHeadEnabler",
+        "HieuTrungMc/ChatHeadEnabler"
       ],
       "contentHashes": [
         "8444abcffc0439bd3fc99e692b0d17c712c13d41"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "messengerpeep",
@@ -2429,7 +2470,7 @@
         "1c79a7145de83aeeb074fa5888e7d4eea6d0c8e2"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "tothanggtvt-fb-lite",
@@ -2492,7 +2533,7 @@
         "6750db0c04a60d2a5a3f33a98cca805dbba1afb7"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-30",
+      "lastChecked": "2026-12-25",
       "availability": {
         "status": "unavailable",
         "reason": "The repository answered HTTP 404 on 2026-10-06 and the account lists no repository of that name. BlazeFTL/morphe-fb-lite, created 2026-10-03 and not a GitHub fork, held the same main and dev commit d69c0d69 and was recorded here as a mirror. The 2026-11-12 review found it renamed to BlazeFTL/FaceBook-Lite-Morphe with its own commits on top of d69c0d69, so it is now its own entry (blazeftl-fb-lite) and no longer a mirror of this one.",
@@ -2557,11 +2598,17 @@
         "prpjzz/morphe-fb-lite"
       ],
       "contentHashes": [],
-      "mirrors": [],
-      "lastChecked": "2026-11-30",
+      "mirrors": [
+        {
+          "repository": "https://github.com/facebook-lite-morphe-bundle-2/revanced-patches",
+          "reason": "Listed by the Morphe Patch Tracker for Facebook Lite with this lineage's twelve patches. The account and the repository answer HTTP 404 on 2026-12-25, so its files couldn't be compared.",
+          "blobs": []
+        }
+      ],
+      "lastChecked": "2026-12-25",
       "availability": {
         "status": "unavailable",
-        "reason": "The repository answers HTTP 404 on 2026-11-30, and none of the account's repositories is a Facebook Lite bundle under another name. The pinned commit stays recorded as the last known state of its twelve patches. On 2026-11-29 sonnytf/morphe-patches merged in the same twelve patches from 'fb-lite-morphe-patches v1.6.12', and it is recorded as its own entry (sonnytf-fb-lite).",
+        "reason": "The repository answers HTTP 404 on 2026-11-30, and none of the account's repositories is a Facebook Lite bundle under another name. The pinned commit stays recorded as the last known state of its twelve patches. On 2026-11-29 sonnytf/morphe-patches merged in the same twelve patches from 'fb-lite-morphe-patches v1.6.12', and it is recorded as its own entry (sonnytf-fb-lite). The 2026-12-25 review found the project on Codeberg as codeberg.org/BlazeFTL/FaceBook-Lite-Morphe (created 2026-11-09, main at 82591d91 for v1.6.11, dev at a78fc1ba). The audit can't read that host, so it is recorded under otherHosts. ngkbthg/facebook-lite-morphe holds the same commits on GitHub and is recorded as its own entry (ngkbthg-fb-lite).",
         "evidence": "https://github.com/BlazeFTL/FaceBook-Lite-Morphe/commit/d7e8154fdc0de41a26fa99a7692f93a377a77f60"
       }
     },
@@ -2595,11 +2642,11 @@
       "branches": [
         {
           "name": "main",
-          "commit": "8d502d74cb3e130288a390a6c9e087cdee15c2a3"
+          "commit": "603ab8d57f220b7f440a841c5c686c96b3bfd5a7"
         },
         {
           "name": "dev",
-          "commit": "8d502d74cb3e130288a390a6c9e087cdee15c2a3"
+          "commit": "d75373d6e384397c95684a64defd150809d84639"
         }
       ],
       "watchPaths": [
@@ -2613,12 +2660,12 @@
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "Recorded on 2026-11-12. An independent GPL-3.0 Facebook bundle started 2026-11-07 from the Morphe template (repository id 1449359499, not a fork), with thirteen ad and telemetry patches. Its commits mention Facebook 585 but the patches declare no version. It shares no code blobs with Hushfacebook, andrewliang25, SexAlloy or Froggo, only template boilerplate, and its NOTICE (blob 795ece54) is its own. A source candidate for ad-blocking ideas. Nothing is adopted. The 2026-11-30 review found main and dev at 8d502d74 (release 1.2.0) with a filter for the Reels loader's page appends, a follow-the-system-theme option for tablet dark mode and guards for the feed's swaps and empty search ads. Its patch files still open with a 'Forked from Hushfacebook' header and its NOTICE credits Hushfacebook, which the line above called its own. On 2026-11-21 it wrote that it has branched off from Hushfacebook and no longer tracks it. Its later work is its own, so it stays a candidate.",
+      "reason": "Recorded on 2026-11-12. An independent GPL-3.0 Facebook bundle started 2026-11-07 from the Morphe template (repository id 1449359499, not a fork), with thirteen ad and telemetry patches. Its commits mention Facebook 585 but the patches declare no version. It shares no code blobs with Hushfacebook, andrewliang25, SexAlloy or Froggo, only template boilerplate, and its NOTICE (blob 795ece54) is its own. A source candidate for ad-blocking ideas. Nothing is adopted. The 2026-11-30 review found main and dev at 8d502d74 (release 1.2.0) with a filter for the Reels loader's page appends, a follow-the-system-theme option for tablet dark mode and guards for the feed's swaps and empty search ads. Its patch files still open with a 'Forked from Hushfacebook' header and its NOTICE credits Hushfacebook, which the line above called its own. On 2026-11-21 it wrote that it has branched off from Hushfacebook and no longer tracks it. Its later work is its own, so it stays a candidate. The 2026-12-25 review found main at 603ab8d5 (2026-12-08), updated for Facebook 589.0.0.103.55 with a fix for internal links after re-signing, and dev at d75373d6 (2026-12-22), which also blocks narrowed ad-break video requests and live extended-break queries. The author's Messenger bundle is recorded as its own entry (just-a-lurker-messenger).",
       "archived": false,
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "megathelegend",
@@ -2658,7 +2705,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "quang",
@@ -2704,7 +2751,7 @@
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "rj-reseam",
@@ -2745,7 +2792,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "id": "sonnytf-fb-lite",
@@ -2799,110 +2846,545 @@
       "archived": false,
       "forks": [],
       "contentHashes": [],
+      "mirrors": [
+        {
+          "repository": "https://github.com/sonnytf/patches",
+          "reason": "Listed by the Morphe Patch Tracker and the Morphe Archive for Facebook Lite with this entry's twelve patches, under the same account. It answers HTTP 404 on 2026-12-25, so its files couldn't be compared. It is most likely this repository under a later name.",
+          "blobs": []
+        }
+      ],
+      "lastChecked": "2026-12-25",
+      "availability": {
+        "status": "unavailable",
+        "reason": "The repository answers HTTP 404 on 2026-12-25. The sonnytf account is still there, and none of its eight repositories is a Facebook Lite bundle. The Morphe Patch Tracker and the Morphe Archive list sonnytf/patches with the same twelve patches, which answers 404 too and is recorded below as a copy. The pinned commit stays recorded as the last known state of its Lite work. ngkbthg/facebook-lite-morphe holds the lineage's code on GitHub now (entry ngkbthg-fb-lite).",
+        "evidence": "https://github.com/sonnytf/morphe-patches/commit/e751a194488b898bd05dc03e453096f9c0417b7c"
+      }
+    },
+    {
+      "id": "aqua",
+      "repository": "https://github.com/anhtuan1402/aqua-patches",
+      "lineage": "aqua",
+      "upstream": null,
+      "kind": "morphe-patches",
+      "packages": [
+        "com.facebook.katana",
+        "com.facebook.orca"
+      ],
+      "targetVersions": {
+        "com.facebook.katana": [
+          "591.1.0.61.56",
+          "590.1.0.55.111",
+          "590.0.0.3.111"
+        ],
+        "com.facebook.orca": [
+          "591.1.0.72.94",
+          "590.0.0.61.199",
+          "589.0.0.118.98"
+        ]
+      },
+      "features": [
+        "Allow screenshots & bypass Profile Picture Guard",
+        "Anonymous Story view",
+        "Check for patch updates",
+        "Disable feed auto-refresh",
+        "Disable update prompts",
+        "Hide Facebook ads, suggestions & Reels",
+        "Hide Meta AI",
+        "Hide navigation tabs",
+        "Hold Stories at the end",
+        "Keep custom Facebook app icon",
+        "Liquid Glass navigation bar",
+        "One-tap Media Downloader",
+        "Open links in external browser & clean tracking",
+        "Allow screenshots & screen recording",
+        "Anonymous story viewing",
+        "Appear offline",
+        "Confirm before calling",
+        "Disable screenshot detection",
+        "External browser & clean links",
+        "Hide Stories tray and extra tabs",
+        "Hide inbox ads and promos",
+        "Hide read receipts",
+        "Hide typing indicator",
+        "Hold stories at the end",
+        "Keep unsent messages",
+        "Preview chat on long press",
+        "Send original quality videos"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "da5ac9c9186d721b08c68b88f247b0c4363647c5"
+        },
+        {
+          "name": "dev",
+          "commit": "c79aeccc48efde0ab48f3b5a595850b645c67a3b"
+        }
+      ],
+      "watchPaths": [
+        "patches/src/main/kotlin/app/aqua/patches/facebook",
+        "patches/src/main/kotlin/app/aqua/patches/messenger",
+        "extensions/extension/src/main/java/app/aqua/extension/facebook",
+        "extensions/extension/src/main/java/app/aqua/extension/messenger"
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/anhtuan1402/aqua-patches/blob/b36ae1079afcb169758ea97b85b2023b71144a2e/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "candidate",
+      "reason": "Recorded on 2026-12-25. A GPL-3.0 multi-app Morphe bundle (repository id 1489306129, created 2026-12-09, not a fork), renamed Aqua Patches in its release 1.5.0, with Facebook and Messenger patches beside ones for Zalo, Block Blast! and Mi Home. Its 76 Facebook and Messenger files, under app/aqua, share no blob ids with any recorded source. main's Facebook and Messenger work is at da5ac9c9 (2026-12-25), which adds Facebook 591.1.0.61.56 and Messenger 591.1.0.72.94, and dev's at c79aeccc (2026-12-15). It hides ads, suggestions, Reels and Meta AI, and adds anonymous story viewing, a media downloader, link cleaning, a Liquid Glass navigation bar and Messenger privacy switches. Its screenshot, Profile Picture Guard and screenshot-detection bypasses and keeping unsent messages change what other people are told, so they would not ship by default. A source candidate for ad-blocking ideas. Nothing is adopted.",
+      "archived": false,
+      "forks": [
+        "noobd3mon/aqua-patches",
+        "travisramsay7999-byte/aqua-patches"
+      ],
+      "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "id": "just-a-lurker-messenger",
+      "repository": "https://github.com/Just-a-lurker/messenger-morphe-patches",
+      "lineage": "just-a-lurker",
+      "upstream": null,
+      "kind": "morphe-patches",
+      "packages": [
+        "com.facebook.orca"
+      ],
+      "targetVersions": {
+        "com.facebook.orca": [
+          "589.0.0.118.98"
+        ]
+      },
+      "features": [
+        "Block ad telemetry",
+        "Disable Audience Network",
+        "Hide business and marketing ads",
+        "Hide inbox and thread promotions",
+        "Install beside Meta's apps",
+        "Remove QuickSnap"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "66aebabfd7436f874f4b886d21e0204c62183794"
+        },
+        {
+          "name": "dev",
+          "commit": "66aebabfd7436f874f4b886d21e0204c62183794"
+        }
+      ],
+      "watchPaths": [
+        "patches/src/main/kotlin/app/msgpatches/patches/messenger",
+        "extensions/extension/src/main/java/app/msgpatches/extension/messenger"
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/Just-a-lurker/messenger-morphe-patches/blob/289b05d3b9827a06618991919ba4eec5e14d1bce/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "candidate",
+      "reason": "Recorded on 2026-12-25. Just-a-lurker's Messenger bundle (GPL-3.0, repository id 1486813593, created 2026-12-07, not a fork), released as v1.0.0 the same day, with six patches for Messenger 589.0.0.118.98: Audience Network, ad telemetry, business and marketing ads, inbox and thread promotions, QuickSnap removal and installing beside Meta's apps. Its ten Messenger files, under app/msgpatches, share no blob ids with any recorded source, HushMessenger's included. It shares 18 build and template files with the author's Facebook bundle and none of its patch files, and is filed in that bundle's lineage as the same author's work. A candidate. Nothing is adopted.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "id": "nql",
+      "repository": "https://github.com/nguoiquanli/nql-patches",
+      "lineage": "nql",
+      "upstream": null,
+      "kind": "morphe-patches",
+      "packages": [
+        "com.facebook.katana"
+      ],
+      "targetVersions": {
+        "com.facebook.katana": []
+      },
+      "features": [
+        "Facebook Background Playback"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "8a91fcaba946082d7eafb509afa72c5731d01a4d"
+        }
+      ],
+      "watchPaths": [
+        "patches/src/main/kotlin/cv/nguoiquanli/nqlpatches/patches/facebook",
+        "extensions/extension/src/main/java/cv/nguoiquanli/fbbg"
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/nguoiquanli/nql-patches/blob/a8f0aba24354f66260351e45feeba2f14013c451/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "rejected",
+      "reason": "Recorded on 2026-12-25. A GPL-3.0 multi-app Morphe bundle (repository id 1504065876, created 2026-12-20, not a fork) whose patches are mostly for Tuya Smart and SoundCloud. Its one Facebook patch, Facebook Background Playback, declares no Facebook build and keeps its extension under cv/nguoiquanli/fbbg. Its nine Facebook files share no blob ids with any recorded source, and its Facebook work is at 8a91fcab (2026-12-20). Hushfacebook already ships Keep playing in the background, so there is nothing to take.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "id": "prophet1218",
+      "repository": "https://github.com/Prophet1218/Facebook-patches",
+      "lineage": "prophet1218",
+      "upstream": null,
+      "kind": "morphe-patches",
+      "packages": [
+        "com.facebook.katana",
+        "com.facebook.orca"
+      ],
+      "targetVersions": {
+        "com.facebook.katana": [
+          "589.0.0.103.55",
+          "588.0.0.42.55"
+        ],
+        "com.facebook.orca": [
+          "590.0.0.61.199",
+          "588.1.0.66.98"
+        ]
+      },
+      "features": [
+        "Liquid glass tab bar"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "8cad6c40305e0fd5299fece2b63fea141346581d"
+        }
+      ],
+      "watchPaths": [
+        "patches/src/main/kotlin/app/fbglass/patches/facebook",
+        "patches/src/main/kotlin/app/fbglass/patches/messenger"
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/Prophet1218/Facebook-patches/blob/397e42584edfcc9342b0da9f29418b9b415e58db/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "rejected",
+      "reason": "Recorded on 2026-12-25. A GPL-3.0 Morphe bundle (repository id 1483833757, created 2026-12-04, not a fork) with one patch, Liquid glass tab bar, which restyles the tab bar of Facebook and of Messenger. Its last Facebook work, 8cad6c40 (2026-12-15), adds Facebook 589.0.0.103.55 and Messenger 590.0.0.61.199. Its two patch folders, under app/fbglass, share no blob ids with any recorded source. A restyled tab bar isn't decluttering, so there is nothing for Hushfacebook to take. A second branch holds the same commit.",
+      "archived": false,
+      "forks": [
+        "blazeaaa398-coder/BOS-Facebook-glass"
+      ],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "id": "ngkbthg-fb-lite",
+      "repository": "https://github.com/ngkbthg/facebook-lite-morphe",
+      "lineage": "tothanggtvt-fb-lite",
+      "upstream": "https://github.com/BlazeFTL/FaceBook-Lite-Morphe",
+      "kind": "morphe-patches",
+      "packages": [
+        "com.facebook.lite"
+      ],
+      "targetVersions": {
+        "com.facebook.lite": [
+          "536.0.0.11.107"
+        ]
+      },
+      "features": [
+        "Clone install",
+        "Disable in-app browser",
+        "Double tap to seek",
+        "Hide sponsored posts",
+        "Install beside Meta's apps",
+        "Morphe settings",
+        "Open profile when no reels",
+        "Seek bar for short videos",
+        "Skip creator's Reels page",
+        "Use system font",
+        "Use system font in feed",
+        "Video download and auto next reel"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "2dc727a76abb4acc6cfe97b82e216ad2edeb1699"
+        },
+        {
+          "name": "dev",
+          "commit": "6164c84d1773a31993c0cd11cfc1760efc44f72b"
+        }
+      ],
+      "watchPaths": [
+        "patches/src/main/kotlin/app/fblite",
+        "extensions",
+        "gradle/rename-obfuscated-classes.gradle.kts"
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/ngkbthg/facebook-lite-morphe/blob/4c9e0670ae3f860654f97fbfe8fc359f011a4bec/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "candidate",
+      "reason": "Recorded on 2026-12-25. A GPL-3.0 Facebook Lite bundle (repository id 1496364163, created 2026-12-14, not a GitHub fork) that holds BlazeFTL/FaceBook-Lite-Morphe's history: its dev branch is the same commit a78fc1ba as the Codeberg repository's dev, and its main contains Codeberg main's 82591d91 (v1.6.11). On 2026-12-15 main added four commits of its own: system font rendering in the feed, a move to the public Morphe Gradle plugin 2.3.1 and patcher 2.9.0, release v1.6.12 and a shorter README. The twelve patches, the 536.0.0.11.107 target and the app/fblite layout are the lineage's. With BlazeFTL's GitHub repository and sonnytf's copy gone, this is where the lineage can be read on GitHub. It carries the lineage's caveats: distinct derivative branding, and the origin of its native stubs and its fit with Hushfacebook Lite need independent proof. Nothing is adopted.",
+      "archived": false,
+      "forks": [
+        "israfilbd/facebook-lite-morphe"
+      ],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "id": "nexfusion-extras",
+      "repository": "https://github.com/a092devs/NexFusion-Extras",
+      "lineage": "nexfusion-extras",
+      "upstream": null,
+      "kind": "xposed-module",
+      "packages": [
+        "com.facebook.katana"
+      ],
+      "targetVersions": {
+        "com.facebook.katana": []
+      },
+      "features": [
+        "In-app NexFusion settings",
+        "Hide ads and feed clutter",
+        "Hide Stories tray and suggested stories",
+        "Disable auto-refresh",
+        "AMOLED dark theme",
+        "Background playback",
+        "Download Reels, Stories and videos",
+        "Clean share links"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "d28b9aba3af25803f00d4df188bf13d20d6b4adc"
+        }
+      ],
+      "watchPaths": [
+        "bundles/extras/src/main/java/io/github/a092devs/nexfusion/extras/facebook"
+      ],
+      "license": {
+        "spdx": "NOASSERTION",
+        "url": "https://github.com/a092devs/NexFusion-Extras/blob/d28b9aba3af25803f00d4df188bf13d20d6b4adc/LICENSE",
+        "sha256": "cf67e663590dec0cdc4a88cca3d0c2ba3b7d4bce63441c3b7a85d49aa73a6337"
+      },
+      "contaminatedBy": null,
+      "disposition": "behavior-only",
+      "reason": "Recorded on 2026-12-25. An extras bundle for the NexFusion runtime (repository id 1479395213, created 2026-12-01, not a fork) by a092devs, the author of Nexfusion-Patches. Its LICENSE file opens with the GPL-3.0 text, but GitHub matches it to no known licence (NOASSERTION), so the ledger treats it as unlicensed. Facebook came in on 2026-12-07 ('feat: add Facebook, Messenger, Pydroid 3, fix X/Telegram, release 1.0.16') as two files under its facebook folder, which share no blob ids with any recorded source. Its README lists the features above for Facebook. 39 of its other files have the same blob ids as Hushfacebook's main, Morphe's shared settings classes and the Gradle wrapper. Its release commits touch the Facebook folder, so its pin moves with most releases. Behavior-only.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "id": "kazexor",
+      "repository": "https://github.com/k4z3x0r/kazexor-patches",
+      "lineage": "kazexor",
+      "upstream": null,
+      "kind": "morphe-patches",
+      "packages": [
+        "com.facebook.katana",
+        "com.facebook.orca",
+        "com.facebook.lite"
+      ],
+      "targetVersions": {
+        "com.facebook.katana": [],
+        "com.facebook.orca": [],
+        "com.facebook.lite": []
+      },
+      "features": [
+        "AMOLED dark theme",
+        "Anonymous stories",
+        "Appear offline",
+        "Block analytics uploads",
+        "Block meta ai chats",
+        "Clean tracking urls",
+        "Clone install",
+        "Confirm before call",
+        "Floating tab bar",
+        "Hide facebook buttons",
+        "Hide inbox ads",
+        "Hide promotions",
+        "Hide read receipts",
+        "Hide stories tray",
+        "Hide typing indicator",
+        "Install beside meta apps",
+        "Keep chat popups",
+        "Material you theme",
+        "Open links externally",
+        "Pin more chats",
+        "Recalled message vault",
+        "Save any story",
+        "Use own font"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "360a76d549afa3f91a9754686eabe8712d1918ba"
+        }
+      ],
+      "watchPaths": [
+        "patches/src/main/kotlin/app/zaxor/patches/facebook",
+        "patches/src/main/kotlin/app/zaxor/patches/messenger",
+        "patches/src/main/kotlin/app/zaxor/patches/fblite",
+        "extensions/facebook",
+        "extensions/messenger",
+        "extensions/fblite"
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/k4z3x0r/kazexor-patches/blob/91d5ea2e5cc108afe49079623a4a67174dd1aa65/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "rejected",
+      "reason": "Recorded on 2026-12-25. KazeXor's GPL-3.0 multi-app Morphe bundle (repository id 1480684293, created 2026-12-02, not a fork). Jman's bundle index lists its December releases under Facebook, Messenger and Facebook Lite. On 2026-12-18 it cut itself down to Zalo and Locket: 360a76d5 removed 23 source files it called upstream-derived, and 04d76ba6 ('narrow repository to Zalo and Locket only') deleted the rest of its Facebook, Messenger and Lite patches and extensions. At 360a76d5 those were 219 files with 101 patches, most of them for Messenger, and none had a blob id of Hushfacebook's or HushMessenger's main. Its THIRD_PARTY_NOTICES.md there names SysAdminDoc/HushMessenger, SysAdminDoc/HushFacebook, andrewliang25/morphe-patches, mnhqngl/quang-patches, RookieEnough/De-Vanced and QWEA0/Liquid-Glass-Android as the sources of its Messenger work, and its patch names follow HushMessenger's. The features above are a sample of those patch names. There is nothing to take that the ledger doesn't already hold. main and dev keep only research notes and docs about the three apps. The versions its patches declared were not read, so none is recorded. adv247's synced copy is recorded below.",
+      "archived": false,
+      "forks": [
+        "huycza01-a11y/finmod",
+        "sinonuoikeri-code/kazexor-patches",
+        "oomblues-ai/patch-by-kazexor",
+        "XuanKyUEL/kazexor-patches",
+        "Hiirbaf/kazexor-patches",
+        "minhx3/kazexor-patches",
+        "hoanghuynhvinhlong123-stack/M-v-ng-d-ng-",
+        "hisham099/-kazexor-patches-arabic",
+        "EnderMinecraft/kazexor-patches",
+        "EastMG/kazexor-patches",
+        "2500000046-dev/kazexor-patches",
+        "nirmaldadma-coder/kazexor-patches"
+      ],
+      "forkIds": [
+        1485653288
+      ],
+      "contentHashes": [],
+      "mirrors": [
+        {
+          "repository": "https://github.com/adv247/zalose-crippled-tyrant-patches",
+          "reason": "An automatically synced copy of this repository (no licence of its own, not a GitHub fork, created 2026-12-08) that keeps kazexor-patches under upstream/kazexor. On 2026-12-25 2,427 of its 2,432 files were the same blobs as this repository's main, its Facebook-family research notes among them. Code search found it through the same audit script blob as this repository's own, recorded here.",
+          "blobs": [
+            "f51bd96d6e70259b13b7823cb0c0b7824613aa7e"
+          ]
+        }
+      ],
+      "lastChecked": "2026-12-25",
+      "availability": {
+        "status": "retired",
+        "reason": "Its Facebook, Messenger and Lite patches and extensions were deleted from main on 2026-12-18 by 04d76ba6, titled 'chore: narrow repository to Zalo and Locket only (2 apps, 115 patches)'. Commit 360a76d549afa3f91a9754686eabe8712d1918ba, the last one that touches them, still resolves with them, and neither main nor dev holds them now.",
+        "evidence": "https://github.com/k4z3x0r/kazexor-patches/commit/04d76ba6b49f1e57e14db2d58f543a9f4fd024bd"
+      }
     }
   ],
   "outOfScope": [
     {
       "repository": "https://github.com/ycngmn/Nobook",
       "reason": "A WebView wrapper around facebook.com, archived. It patches no Facebook package, though it shows demand for a low-data client.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/NoMore201/materialbook",
       "reason": "A WebView wrapper around facebook.com. It patches no Facebook package, and the repository is gone.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/Arc157/Virtualapp",
       "reason": "An app-virtualization project whose sample app list names Facebook's package. No Facebook patch.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/Cross2pro/VirtualApp",
       "reason": "An app-virtualization project whose sample app list names Facebook's package. No Facebook patch.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/D4vRAM369/WhatsMicFix-LSPosed",
       "reason": "An LSPosed microphone fix for WhatsApp voice notes that names Messenger's package. Nothing to do with Messenger's clutter.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/Firefds/FirefdsKit",
       "reason": "A Samsung system tweak module that names Facebook's package in a list.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/LeeHDsniper/APKAnalyserModules",
       "reason": "A captured logcat that mentions Facebook's package. No code for it.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/life2015/OPAmbientMod",
       "reason": "A OnePlus ambient display module that names Facebook and Messenger for their notifications.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/MinaMichita/MiuiEULocalizationToolsBox",
       "reason": "A MIUI localization module that names Facebook's package in a list.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/peter9811/ReVanced-APKs-output",
       "reason": "Build output that lists ReVanced's patches. No patch code.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/rhe91709-netizen/HyperOS3EULocalization",
       "reason": "A HyperOS localization module that names Facebook's package in a list.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/SodaWithoutSparkles/revanced-troubleshooting-guide",
       "reason": "A troubleshooting guide that keeps copies of ReVanced's patch lists.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/townbull/XposedExp",
       "reason": "A 2015 Samsung contacts experiment that names Facebook's package.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/TR-TECH-GUIDE/VirtualApp",
       "reason": "An app-virtualization project whose sample app list names Facebook's package. No Facebook patch.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/user2user1/rvmm-config-gen",
       "reason": "A build configuration generator that keeps a copy of ReVanced's patch list.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/xbyl1234/instagram_lite_bot",
       "reason": "An Instagram Lite account bot whose analysis hook names Facebook's packages.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/NexAlloy/NexAlloy",
       "reason": "The XES fork's upstream. Its own tree has no com.facebook.katana code, and its Morphe submodule (NexAlloy/morphe-patches, branch nexalloy) holds only Litho and Yoga stubs for its YouTube patches, not a Facebook patch.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/anxyis/anxy-patches",
       "reason": "An Alight Motion patch source. Its main/dev catalog names only com.alightcreative.motion; the com.facebook.katana search hit is an Alight Motion ProxyAuth string. Evidence: https://github.com/anxyis/anxy-patches/blob/b498ecc7199f658c8618b99346e5298b628f9605/patches-list.json.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/kveld9/kveld-morphe-patches",
       "reason": "A personal Morphe bundle (GPL-3.0). The com.facebook.katana hit is a string inside a universal telemetry-neutralizer patch, not a Facebook patch. Evidence: https://github.com/kveld9/kveld-morphe-patches/blob/main/patches/src/main/kotlin/app/morphe/patches/universal/UniversalTelemetryNeutralizerPatch.kt.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/mkr-infinity/mkr-morphe-patches",
       "reason": "A personal GPL-3.0 Morphe bundle. Its README lists Facebook 485 and Messenger 480 as experimental, but the tree holds no Facebook or Messenger patch code, so there is nothing to read.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/debakarr/morphe-patches",
@@ -2910,7 +3392,7 @@
       "listedFor": [
         "com.facebook.orca"
       ],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/joristdh/platypatch",
@@ -2919,7 +3401,7 @@
         "com.facebook.katana",
         "com.facebook.orca"
       ],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/slenderman00/revanced-patches-grindr",
@@ -2927,7 +3409,7 @@
       "listedFor": [
         "com.facebook.orca"
       ],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/ineednotitle/Proteus-Patches",
@@ -2935,27 +3417,27 @@
       "listedFor": [
         "com.facebook.orca"
       ],
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/broisnees/phone",
       "reason": "A Nothing Phone root setup log with no licence. One LSPosed hook file for an unscroll module names the Facebook package, but there is no Facebook patch or module to record.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/FaroqueTech0/AOSPisland",
       "reason": "A SystemUI notification island Xposed module. Its code names the Facebook and Messenger packages, but it patches neither app.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/lockys/tsl9",
       "reason": "TSL9 reverse engineering work with no licence. A Morphe feasibility note mentions the Facebook package in passing, and there is no Facebook patch.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/ngocthanhgl/morphe-audit-bot",
       "reason": "An audit bot whose report about HushThreads mentions the Messenger package. It holds no Facebook-family patch.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/Jonas8274/Hushfacebook",
@@ -2963,7 +3445,7 @@
         "com.facebook.katana"
       ],
       "reason": "A copy of Hushfacebook itself (GPL-3.0, not a GitHub fork, created 2026-11-27, described as a mirror of opencommit.eu/Jonas8272/Hushfacebook). On 2026-11-30 2,111 of its 2,264 files had the same blob ids as Hushfacebook's main and its LICENSE and NOTICE are ours. The Morphe Patch Tracker lists it for Facebook. Nothing to take back.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/Jonas8274/HushMessenger",
@@ -2971,7 +3453,7 @@
         "com.facebook.orca"
       ],
       "reason": "A copy of SysAdminDoc/HushMessenger (GPL-3.0, not a GitHub fork, created 2026-11-27, described as a mirror of opencommit.eu/Jonas8272/HushMessenger). On 2026-11-30 676 of its 785 files had the same blob ids as HushMessenger's main and its NOTICE is HushMessenger's. The Morphe Patch Tracker lists it for Messenger. Nothing to take back.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/HOANGGLEEE/Messenger1",
@@ -2979,12 +3461,12 @@
         "com.facebook.orca"
       ],
       "reason": "A GPL-3.0 copy of SysAdminDoc/HushMessenger from October (not a GitHub fork, created 2026-10-04, last pushed 2026-11-14). Its extension still uses HushMessenger's app.hushmessenger package and 248 of its 570 files share blob ids with HushMessenger's main, the rest being older versions of the same files. The Morphe Patch Tracker lists it for Messenger. Nothing to take back.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/Muthu1203-abi/Hushgram",
       "reason": "A GPL-3.0 copy of SysAdminDoc/HushGram, the Instagram bundle (not a GitHub fork, created 2026-11-25). 1,986 of its 2,500 files share blob ids with HushGram's main. Code search found it only through an Instagram patch for logging in with the Facebook app and a sources test, and it patches no Facebook-family package.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
     },
     {
       "repository": "https://github.com/dawidd612/dudeks-morphe-patches",
@@ -2992,7 +3474,94 @@
         "com.facebook.orca"
       ],
       "reason": "A GPL-3.0 fork of rushiranpise's patches (Dudek's bundle) that took the Messenger files out. On 2026-11-30 none of its 268 files was a Facebook or Messenger file, and its own patches are for Instagram and a few games. Jman's bundle index lists it under Messenger. It stays in the fork list above, since the fork check reads that list.",
-      "lastChecked": "2026-11-30"
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "repository": "https://github.com/akash-xzh/HushMessenger",
+      "listedFor": [
+        "com.facebook.orca"
+      ],
+      "reason": "A GPL-3.0 copy of SysAdminDoc/HushMessenger (not a GitHub fork, created 2026-12-12), described as a HushMessenger fork with in-chat Facebook Reels and videos and a multi-image post viewer for Messenger 588.1.0.66.98. Its extension keeps HushMessenger's app.hushmessenger package, and 352 of its 847 files share blob ids with HushMessenger's main. The Morphe Patch Tracker lists it for Messenger. Its additions are HushMessenger's to look at, not a Facebook patch source.",
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "repository": "https://github.com/laylafights-create/Zhwii-Messenger",
+      "listedFor": [
+        "com.facebook.orca"
+      ],
+      "reason": "A GPL-3.0 copy of SysAdminDoc/HushMessenger under the name Zhwii Messenger (not a GitHub fork, created 2026-12-11, archived after 2026-12-16). It keeps HushMessenger's layout with the package renamed app.zhwiimessenger, its patch list carries HushMessenger's patch names, and 49 of its 837 files still share blob ids with HushMessenger's main. The Morphe Patch Tracker lists it for Messenger. Nothing to take back.",
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "repository": "https://github.com/laylafights-create/Zhwii-Messenger-New",
+      "listedFor": [
+        "com.facebook.orca"
+      ],
+      "reason": "The same account's second copy of SysAdminDoc/HushMessenger (GPL-3.0, not a GitHub fork, created 2026-12-16), with the same 837-file tree and the same 49 HushMessenger blobs as Zhwii-Messenger. The Morphe Patch Tracker lists it for Messenger. Nothing to take back.",
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "repository": "https://github.com/blazeaaa398-coder/BOS-patches-all",
+      "listedFor": [
+        "com.facebook.katana"
+      ],
+      "reason": "An all-in-one bundle (no licence, not a GitHub fork, created 2026-12-17) whose repository holds a merge script and release metadata, five files in all. Its releases merge bundles other projects publish, by its description Piko, HushFacebook, hxreborn, bearinmind, Morphe and PixelBoard, which is why the Morphe Patch Tracker lists it for Facebook with Hushfacebook's patch names. It holds no Facebook patch source.",
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "repository": "https://github.com/minh-quann/buwin-facebook-patch",
+      "reason": "A GPL-3.0 copy of Hushfacebook (not a GitHub fork, created 2026-10-26) whose second commit adds a floating liquid glass bottom bar. 515 of its 1,551 files share blob ids with Hushfacebook's main, 406 of them Facebook patch and extension files. Code search found it through its copy of this repository's audit script and its patch list. Nothing to take back.",
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "repository": "https://github.com/csagataj2/morphe-patches",
+      "listedFor": [
+        "com.facebook.orca"
+      ],
+      "reason": "A GPL-3.0 Morphe template bundle (created 2026-08-17, not a fork) whose patches are for Mobilkincstar and Rivo, under app/mobilkincstar and app/rivo. It has no Facebook or Messenger file. The Morphe directory and Jman's bundle index list it under Messenger anyway.",
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "repository": "https://github.com/huanhoahongso3-collab/groupstickerfix-morphe",
+      "listedFor": [
+        "com.facebook.orca"
+      ],
+      "reason": "A GPL-3.0 Morphe bundle (created 2026-12-23, not a fork) whose one Messenger patch loads the GroupStickerFix Xposed module into Messenger, Instagram and Zalo at run time. The module isn't in the repository, which has no Messenger file, so there is no Messenger behavior here to read. The Morphe Patch Tracker lists it for Messenger.",
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "repository": "https://github.com/seutengim8-dev/MySocial",
+      "reason": "An app of its own with an Xposed hook and no licence. Code search found the Facebook and Messenger packages only in the lists of messaging apps its hook, its settings and its web app name, beside WhatsApp, Instagram, Slack, Teams and Band. It holds no Facebook-family patch.",
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "repository": "https://github.com/minhkhoi1516/Z10-Vip",
+      "reason": "An LSPosed module for one phone, the iQOO Z10 Turbo Pro, whose licence GitHub can't identify. It names Messenger and Facebook only in a list of apps its push fix exempts. It holds no Facebook-family patch.",
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "repository": "https://github.com/yadavharish/WhiteLie",
+      "reason": "An Xposed module from 2023 with no licence, whose only mention of Facebook is the package name in its own log entries. It holds no Facebook-family patch.",
+      "lastChecked": "2026-12-25"
+    }
+  ],
+  "otherHosts": [
+    {
+      "repository": "https://codeberg.org/BlazeFTL/FaceBook-Lite-Morphe",
+      "listedFor": [
+        "com.facebook.lite"
+      ],
+      "reason": "Where BlazeFTL/FaceBook-Lite-Morphe went after its GitHub repository answered 404 (Codeberg, created 2026-11-09, not a fork). On 2026-12-25 main was at 82591d91 (v1.6.11, 2026-11-23) and dev at a78fc1ba (2026-12-07), with the twelve Lite patches of the tothanggtvt-fb-lite lineage, and Jman's bundle index has a V1.6.12 with 13 patches. ngkbthg/facebook-lite-morphe holds the same commits on GitHub, where the audit reads them. The Morphe directory and Jman's bundle index list it for Facebook Lite.",
+      "lastChecked": "2026-12-25"
+    },
+    {
+      "repository": "https://git.reseam.app/reseam/patches",
+      "listedFor": [
+        "com.facebook.katana",
+        "com.facebook.orca"
+      ],
+      "reason": "Reseam's own patch bundle on its own forge, for 21 apps with Facebook and Messenger among them. Its REUSE.toml licenses it AGPL-3.0-or-later by default, which can't be combined with GPL-3.0, so it would be behavior-only. One file of its Facebook ads extension, GameAds.kt, says it was ported from Hushfacebook and keeps GPL-3.0-only. Jman's bundle index lists its v1.24.0 (818 patches) under Facebook and Messenger.",
+      "lastChecked": "2026-12-25"
     }
   ]
 }
