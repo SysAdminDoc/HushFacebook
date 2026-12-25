@@ -9,11 +9,15 @@ import android.app.Application;
 import android.content.Context;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.os.SystemClock;
 
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 
 import app.morphe.extension.facebook.navigation.StartTabRoute;
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -93,6 +97,47 @@ public final class FeedSound {
 
     private static final String FAMILY = FamilyNames.KEEP_FEED_VIDEOS_MUTED;
 
+    /** How many asks for the feed's sound flag the report keeps (#593). */
+    static final int ASKS_KEPT = 8;
+
+    /** The reason an ask names when a new session works the flag out. */
+    static final String NEW_SESSION_ASK = "new session";
+
+    /** The switch an ask names when Restore feed sound after opened videos changed it. */
+    static final String RESTORE_SWITCH = "Restore feed sound after opened videos";
+
+    /**
+     * One ask for the feed's sound flag, which the Reels tab's players read too (#593): when, in
+     * {@link VideoStarts}' order, for what reason, the flag Facebook asked for, the flag it got, and
+     * the switch that made the two differ, or null when none did. A reason is the name of Facebook's
+     * enum constant or one of the fixed names here, never anything else read from Facebook.
+     */
+    static final class Ask {
+        final long at;
+        final long order;
+        final String reason;
+        final boolean asked;
+        final boolean given;
+        @Nullable
+        final String by;
+
+        Ask(long at, long order, String reason, boolean asked, boolean given, @Nullable String by) {
+            this.at = at;
+            this.order = order;
+            this.reason = reason;
+            this.asked = asked;
+            this.given = given;
+            this.by = by;
+        }
+    }
+
+    /** The last asks, newest first, kept whatever the switches say and with Debug logging off. */
+    private static final ArrayDeque<Ask> ASKS = new ArrayDeque<>();
+
+    /** Why Hushfacebook is starting a session itself, while it does, so its ask says so. */
+    @Nullable
+    private static volatile String ownSession;
+
     /** The sound state Facebook's setters last ran on, and whether the flag they set was on. */
     private static volatile WeakReference<Object> state = new WeakReference<>(null);
     private static volatile boolean soundOn;
@@ -121,7 +166,12 @@ public final class FeedSound {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, "session start");
             StorySound.newSession();
-            if (!asked || !on()) return asked;
+            String why = ownSession != null ? ownSession : NEW_SESSION_ASK;
+            if (!asked || !on()) {
+                noteAsk(why, asked, asked, null);
+                return asked;
+            }
+            noteAsk(why, true, false, FAMILY);
             HookStatus.counted(FAMILY, SESSION_MUTED);
             Logger.printDebug(() -> "Keep feed videos muted: a new session starts muted");
             return false;
@@ -140,6 +190,14 @@ public final class FeedSound {
      * {@link StorySound} whether you want stories heard.
      */
     public static boolean soundChange(@Nullable Object reason, boolean asked, boolean current) {
+        boolean given = changeAnswer(reason, asked, current);
+        String named = name(reason);
+        noteAsk(named == null ? "unnamed reason" : named, asked, given, given == asked ? null : FAMILY);
+        return given;
+    }
+
+    /** {@link #soundChange}'s answer. */
+    private static boolean changeAnswer(@Nullable Object reason, boolean asked, boolean current) {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, "sound change");
@@ -183,6 +241,8 @@ public final class FeedSound {
             HookStatus.bound(FAMILY, "opened video close");
             if (soundOn < 0 || !Utils.settingsReady() || !Settings.RESTORE_FEED_SOUND.get()) return soundOn;
             HookStatus.counted(FAMILY, SOUND_PUT_BACK);
+            // Past the time, Facebook turns the feed's sound on; the feed keeps what it had instead.
+            noteAsk("opened video closed", true, FeedSound.soundOn, RESTORE_SWITCH);
             Logger.printDebug(() -> "Restore feed sound: an opened video played " + soundOn
                     + " ms with sound, the feed gets its own sound back");
             return Long.MIN_VALUE;
@@ -244,7 +304,7 @@ public final class FeedSound {
                 Logger.printDebug(() -> "Keep feed videos muted: off the Reels tab, the sound was already off");
                 return;
             }
-            startMuted(manager);
+            startMuted(manager, "new session after the Reels tab");
             HookStatus.counted(FAMILY, REELS_LEFT);
             Logger.printDebug(() -> "Keep feed videos muted: off the Reels tab, the sound starts off again");
         } catch (Throwable failure) {
@@ -308,7 +368,7 @@ public final class FeedSound {
                 return;
             }
             reelsSound = false;
-            startMuted(manager);
+            startMuted(manager, "new session on return");
             HookStatus.bound(FAMILY, "return to Facebook");
             HookStatus.counted(FAMILY, RETURN_MUTED);
             Logger.printDebug(() -> "Keep feed videos muted: back in Facebook, the sound starts off again");
@@ -317,16 +377,45 @@ public final class FeedSound {
         }
     }
 
-    /** Starts a new session on the sound state [manager], which {@link #sessionSound} mutes. */
-    private static void startMuted(Object manager) throws ReflectiveOperationException {
+    /** Starts a new session on the sound state [manager], which {@link #sessionSound} mutes, its ask saying [why]. */
+    private static void startMuted(Object manager, String why) throws ReflectiveOperationException {
         Method start = manager.getClass().getMethod(NEW_SESSION);
         start.setAccessible(true);
-        start.invoke(manager);
+        ownSession = why;
+        try {
+            start.invoke(manager);
+        } finally {
+            ownSession = null;
+        }
         soundOn = false;
+    }
+
+    /** Keeps an ask for the report. Never throws. */
+    private static void noteAsk(String reason, boolean asked, boolean given, @Nullable String by) {
+        try {
+            Ask ask = new Ask(SystemClock.elapsedRealtime(), VideoStarts.next(), reason, asked, given, by);
+            synchronized (ASKS) {
+                ASKS.addFirst(ask);
+                while (ASKS.size() > ASKS_KEPT) ASKS.removeLast();
+            }
+        } catch (Throwable ignored) {
+            // An ask that can't be kept is not worth failing Facebook's sound over.
+        }
+    }
+
+    /** The asks kept, newest first. */
+    static List<Ask> asks() {
+        synchronized (ASKS) {
+            return new ArrayList<>(ASKS);
+        }
     }
 
     /** Forgets the sound state, the screens, a leave and the Reels tab's sound, for tests. */
     static void forget() {
+        synchronized (ASKS) {
+            ASKS.clear();
+        }
+        ownSession = null;
         state = new WeakReference<>(null);
         soundOn = false;
         started = 0;

@@ -4,6 +4,9 @@
  */
 package app.morphe.extension.facebook.media;
 
+import java.util.List;
+import java.util.Arrays;
+import android.os.SystemClock;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -495,5 +498,75 @@ public class FeedSoundTest {
         String line = statusLine();
         assertFalse("a flag left to Facebook was counted: " + line, line != null && line.contains("Counted"));
         assertFalse("on again after the pause, a session started with sound", FeedSound.sessionSound(true));
+    }
+
+    /** The report's lines from the last reel's on. */
+    private static List<String> reelLines() {
+        List<String> lines = VideoStarts.REPORT.lines();
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).startsWith("Last reel:")) return lines.subList(i, lines.size());
+        }
+        throw new AssertionError("no last reel in " + lines);
+    }
+
+    /**
+     * #593: for the last reel started, the report says the sound it got, which Hush switch set it
+     * or that none did, and what Facebook asked for, with Keep feed videos muted on and off.
+     */
+    @Test
+    public void theReportSaysWhatSoundTheLastReelGotAndWhoSetIt() {
+        VideoStarts.forget();
+        try {
+            SystemClock.sleep(60_000);
+            SoundState sound = new SoundState();
+            sound.pick = false;
+            sound.startNewSession();
+            SystemClock.sleep(2_000);
+            VideoStarts.note("BY_AUTOPLAY", "fb_shorts_tab::reels_tab", VideoStarts.PLAYED, SystemClock.elapsedRealtime());
+            assertEquals(Arrays.asList(
+                    "Last reel: 0 s ago, BY_AUTOPLAY, fb_shorts_tab::reels_tab, played; Keep feed videos muted off",
+                    "  Its sound: muted, no Hush switch set it; Facebook asked for muted (new session)",
+                    "  Sound asks for it, newest first:",
+                    "    2 s before it started, new session: asked muted, got muted"), reelLines());
+
+            Settings.KEEP_FEED_VIDEOS_MUTED.save(true);
+            VideoStarts.note("BY_AUTOPLAY", "fb_shorts_tab::reels_tab", VideoStarts.PLAYED, SystemClock.elapsedRealtime());
+            SystemClock.sleep(1_000);
+            sound.set(Reason.BY_PLAYER, true);
+            List<String> expected = Arrays.asList(
+                    "Last reel: 1 s ago, BY_AUTOPLAY, fb_shorts_tab::reels_tab, played; Keep feed videos muted on",
+                    "  Its sound: muted, set by Keep feed videos muted; Facebook asked for on (BY_PLAYER)",
+                    "  Sound asks for it, newest first:",
+                    "    1 s after it started, BY_PLAYER: asked on, got muted, set by Keep feed videos muted",
+                    "    2 s before it started, new session: asked muted, got muted");
+            assertEquals(expected, reelLines());
+
+            // A feed video started after it: what's asked from then on is that video's.
+            VideoStarts.note("BY_AUTOPLAY", "newsfeed::feed_story", VideoStarts.PLAYED, SystemClock.elapsedRealtime());
+            sound.set(Reason.BY_USER, true);
+            List<String> lines = reelLines();
+            assertEquals(expected.subList(1, expected.size()), lines.subList(1, lines.size()));
+
+            // Off again, a reel the player asks sound for gets it, and no switch set it.
+            Settings.KEEP_FEED_VIDEOS_MUTED.save(false);
+            sound.set(Reason.BY_USER, false);
+            VideoStarts.note("BY_AUTOPLAY", "fb_shorts_tab::reels_tab", VideoStarts.PLAYED, SystemClock.elapsedRealtime());
+            sound.set(Reason.BY_PLAYER, true);
+            assertEquals("  Its sound: on, no Hush switch set it; Facebook asked for on (BY_PLAYER)", reelLines().get(1));
+        } finally {
+            VideoStarts.forget();
+        }
+    }
+
+    /** With no ask for the feed's sound seen, the report says so rather than guess. */
+    @Test
+    public void aReelWithNoSoundAskSeenSaysSo() {
+        VideoStarts.forget();
+        try {
+            VideoStarts.note("BY_AUTOPLAY", "fb_shorts_tab::reels_tab", VideoStarts.PLAYED, SystemClock.elapsedRealtime());
+            assertEquals("  Its sound: not seen, no ask for the feed's sound reached Hushfacebook", reelLines().get(1));
+        } finally {
+            VideoStarts.forget();
+        }
     }
 }
