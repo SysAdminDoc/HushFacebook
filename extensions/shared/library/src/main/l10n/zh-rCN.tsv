@@ -3979,3 +3979,6 @@ Holding a story opens Facebook's usual menu, without the Facebook Plus offer to 
 So does the screen a feed video opens in when you tap it.	点按动态里的视频后打开的界面也会显示它。
 # context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
 A video in the Reels viewer counts as a reel, even one you opened from a feed.	Reels 查看器中的视频都算作 Reels，即使是从动态消息中打开的。
+Facebook links open in your browser	Facebook 链接会在浏览器中打开
+Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	在选中此应用的网址之前，Android 会把 facebook.com 链接发送到浏览器。点按“打开”，开启“打开支持的链接”，然后添加每个网址。
+Hide this card for good	永久隐藏此卡片

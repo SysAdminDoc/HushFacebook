@@ -3984,3 +3984,6 @@ Holding a story opens Facebook's usual menu, without the Facebook Plus offer to 
 So does the screen a feed video opens in when you tap it.	피드 동영상을 탭해서 열리는 화면에도 나와요.
 # context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
 A video in the Reels viewer counts as a reel, even one you opened from a feed.	릴스 뷰어의 동영상은 피드에서 열었더라도 릴스로 간주돼요.
+Facebook links open in your browser	Facebook 링크가 브라우저에서 열려요
+Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	이 앱의 주소가 선택될 때까지 Android는 facebook.com 링크를 브라우저로 보내요. "열기"를 탭하고 "지원되는 링크 열기"를 켠 다음 모든 주소를 추가하세요.
+Hide this card for good	이 카드를 다시 표시하지 않기

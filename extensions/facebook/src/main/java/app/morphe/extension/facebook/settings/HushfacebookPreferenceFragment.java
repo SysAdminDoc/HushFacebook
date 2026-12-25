@@ -205,6 +205,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     static final String OTHER_LINK_HOLDER = "action_link_holder_";
     /** The key of the overview row saying which download has sharp icons for this screen (#365). */
     static final String SOFT_ICONS = "action_soft_icons";
+    /** The key of the card leading the page while none of Facebook's addresses opens here (#767). It stores nothing. */
+    static final String LINKS_CARD = "action_links_card";
     /** The key of the row naming the default patches this build lacks. It stores nothing either. */
     static final String MISSING_DEFAULTS = "action_missing_default_patches";
     /** How many of the missing patches that row names before it counts the rest. */
@@ -444,6 +446,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         dropEmptySubheadings(screen);
 
         // The overview shows these under the card by key. Last in the model, they move no other row.
+        Preference links = linksCard(context);
+        if (links != null) screen.addPreference(links);
         Preference soft = softIconsRow(context);
         if (soft != null) screen.addPreference(soft);
         Preference lacking = missingDefaultsRow(context, build);
@@ -876,11 +880,44 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         return rows;
     }
 
+    /**
+     * The card under the status card while none of Facebook's main addresses opens here, on Android
+     * 12 and newer (#767), or null. Its Open button opens Android's page for this app's links, as
+     * the Supported links row does, and Hide takes it away for good. Once an address opens here,
+     * the way back from that page takes it away ({@link #showSupportedLinks}).
+     */
+    @Nullable
+    private Preference linksCard(Context context) {
+        if (SupportedLinks.Stored.CARD_HIDDEN.savedValue() || !SupportedLinks.cardOwed(SupportedLinks.read(context))) {
+            return null;
+        }
+        SettingsRows.CardRow card = new SettingsRows.CardRow(context, () -> openLinkSettings(context), this::hideLinksCard);
+        card.setKey(LINKS_CARD);
+        card.setTitle(SupportedLinks.cardTitle());
+        card.setSummary(SupportedLinks.cardSummary());
+        return card;
+    }
+
+    private void hideLinksCard() {
+        SupportedLinks.Stored.CARD_HIDDEN.save(true);
+        dropLinksCard();
+    }
+
+    private void dropLinksCard() {
+        PreferenceScreen screen = getPreferenceScreen();
+        Preference card = screen == null ? null : screen.findPreference(LINKS_CARD);
+        if (card != null) screen.removePreference(card);
+    }
+
     private void showSupportedLinks() {
         if (getPreferenceScreen() == null) return;
+        Preference card = findPreference(LINKS_CARD);
         Preference row = findPreference(SUPPORTED_LINKS);
+        if (row == null && card == null) return;
+        // One answer from Android for the card and every row, so they can't disagree.
+        SupportedLinks.Snapshot snapshot = SupportedLinks.read((row != null ? row : card).getContext());
+        if (card != null && !SupportedLinks.cardOwed(snapshot)) dropLinksCard();
         if (row == null) return;
-        SupportedLinks.Snapshot snapshot = SupportedLinks.read(row.getContext());
         row.setSummary(SupportedLinks.summary(snapshot.state));
         for (SupportedLinks.Holder holder : SupportedLinks.Holder.values()) {
             Preference holderRow = findPreference(holder.rowKey);

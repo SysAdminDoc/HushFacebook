@@ -19,6 +19,7 @@ import androidx.annotation.RequiresApi;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -30,6 +31,8 @@ import java.util.TreeSet;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
 
 /**
@@ -151,10 +154,60 @@ final class SupportedLinks {
 
     private SupportedLinks() {}
 
+    /**
+     * Facebook's own web addresses. While none of them opens here, the settings page leads with a
+     * card whose button opens Android's page for this app's links (#767): the Supported links row
+     * under Links and sharing does the same, and people reported links opening the browser as a
+     * bug without finding it.
+     */
+    static final List<String> MAIN_HOSTS = Collections.unmodifiableList(
+            Arrays.asList("facebook.com", "www.facebook.com", "m.facebook.com"));
+
+    /**
+     * Whether the card was hidden for good. It's Hushfacebook's own state, so it keeps its value
+     * while paused and never goes in a settings file. A class of its own, so nothing here loads a
+     * setting before the context is set.
+     */
+    static final class Stored {
+        static final BooleanSetting CARD_HIDDEN = new BooleanSetting("hushfacebook_links_card_hidden", false, false, false);
+
+        static {
+            Setting.keepWhenPaused(CARD_HIDDEN);
+        }
+
+        private Stored() {
+        }
+    }
+
+    /**
+     * Whether the card is owed for [snapshot]: Android 12 and newer said which addresses open here,
+     * this app declares one of {@link #MAIN_HOSTS}, and none of them opens here, link handling off
+     * included. An answer Android couldn't give, or Android 11's, is no reason for it.
+     */
+    static boolean cardOwed(Snapshot snapshot) {
+        State state = snapshot.state;
+        if (state != State.NONE && state != State.SOME && state != State.DISABLED) return false;
+        if (Collections.disjoint(snapshot.declaredHosts, MAIN_HOSTS)) return false;
+        return state == State.DISABLED || Collections.disjoint(snapshot.openHosts, MAIN_HOSTS);
+    }
+
+    /** The card's title. */
+    static String cardTitle() {
+        return L10n.t("Facebook links open in your browser");
+    }
+
+    /** What the card says. Its buttons read Open and Hide. */
+    static String cardSummary() {
+        return L10n.t("Android sends facebook.com links to your browser until this app's addresses are selected. Tap "
+                + "Open, turn on Open supported links and add every address.");
+    }
+
     /** One Android answer for the main row and every retained holder row. */
     static final class Snapshot {
         final State state;
         private final Set<String> openHosts = new HashSet<>();
+        /** Every address this app declares, whatever its state. */
+        private final Set<String> declaredHosts = new HashSet<>();
         /** The addresses that don't open here while link handling is on, which another app may hold. */
         private final Set<String> closedHosts = new TreeSet<>();
 
@@ -165,6 +218,7 @@ final class SupportedLinks {
         @RequiresApi(Build.VERSION_CODES.S)
         private Snapshot(boolean allowed, @Nullable Map<String, Integer> hosts) {
             state = state(allowed, hosts);
+            if (hosts != null) declaredHosts.addAll(hosts.keySet());
             if (allowed && hosts != null) {
                 for (Map.Entry<String, Integer> host : hosts.entrySet()) {
                     Integer value = host.getValue();

@@ -3984,3 +3984,6 @@ Holding a story opens Facebook's usual menu, without the Facebook Plus offer to 
 So does the screen a feed video opens in when you tap it.	Màn hình mở ra khi bạn nhấn vào một video trong bảng feed cũng có nút này.
 # context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
 A video in the Reels viewer counts as a reel, even one you opened from a feed.	Video trong trình xem Reels được tính là reel, kể cả khi bạn mở nó từ bảng tin.
+Facebook links open in your browser	Liên kết Facebook mở trong trình duyệt
+Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	Android gửi liên kết facebook.com đến trình duyệt cho đến khi địa chỉ của ứng dụng này được chọn. Nhấn Mở, bật Mở đường liên kết được hỗ trợ và thêm mọi địa chỉ.
+Hide this card for good	Ẩn thẻ này vĩnh viễn

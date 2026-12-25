@@ -367,6 +367,40 @@ final class SettingsRows {
         }
     }
 
+    /**
+     * A card with a button that does what it says and a Hide button, side by side as the reel
+     * queue's are. The row itself answers no tap, so the card's two buttons are the only things a
+     * tap can reach.
+     */
+    static final class CardRow extends Preference {
+        private final Runnable open;
+        private final Runnable hide;
+
+        CardRow(Context context, Runnable open, Runnable hide) {
+            super(context);
+            this.open = open;
+            this.hide = hide;
+            setPersistent(false);
+            setSelectable(false);
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            showAllText(view);
+            ScreenColors.row(view, this);
+            view.setScreenReaderFocusable(true);
+            android.view.ViewGroup frame = view.findViewById(android.R.id.widget_frame);
+            if (frame == null) return;
+            frame.removeAllViews();
+            Button first = queueButton(view, L10n.t("Open"), null);
+            first.setOnClickListener(ignored -> open.run());
+            Button second = queueButton(view, L10n.t("Hide"), L10n.t("Hide this card for good"));
+            second.setOnClickListener(ignored -> hide.run());
+            twoButtons(frame, first, second);
+        }
+    }
+
     /** A button styled as a running save's Cancel is, at least 48 dp each way. */
     private static Button queueButton(View row, String text, @Nullable String description) {
         Button button = new Button(row.getContext());

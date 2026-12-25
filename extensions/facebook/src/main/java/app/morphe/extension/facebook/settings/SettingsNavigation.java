@@ -1173,6 +1173,9 @@ final class SettingsNavigation extends BaseAdapter {
             // Only after an update that turned switches off, until it's opened: its own line under the card.
             Preference startsOff = screen.findPreference(StartsOffNote.KEY);
             if (startsOff != null) visible.add(startsOff);
+            // Only while none of Facebook's main addresses opens here, until hidden (#767).
+            Preference links = screen.findPreference(HushfacebookPreferenceFragment.LINKS_CARD);
+            if (links != null) visible.add(links);
             // Only while Facebook's images are coarser than the screen (#365): its own line under the card.
             Preference soft = screen.findPreference(HushfacebookPreferenceFragment.SOFT_ICONS);
             if (soft != null) visible.add(soft);

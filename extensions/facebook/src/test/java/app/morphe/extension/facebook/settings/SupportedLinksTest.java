@@ -26,6 +26,10 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.ListView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -56,6 +60,7 @@ import java.util.UUID;
 
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.settings.Setting;
 
 /**
  * The Supported links row under Links: what Android says about sending Facebook's web addresses to
@@ -79,6 +84,12 @@ public class SupportedLinksTest {
             + "turn off Open supported links there, then recheck Supported links above.";
 
     private ActivityController<Activity> controller;
+    /** The settings dialog, for the tests of what the main page leads with. */
+    private SettingsDialog dialog;
+    /** The card at the top of the page while none of Facebook's main addresses opens here (#767). */
+    private static final String CARD = "action_links_card";
+    /** Where hiding the card is kept. */
+    private static final String CARD_HIDDEN = "hushfacebook_links_card_hidden";
     /** What the fake service answers, or throws. */
     private Object answer;
     /** The package the row asked about. */
@@ -92,8 +103,12 @@ public class SupportedLinksTest {
 
     @After
     public void restore() {
+        if (dialog != null && dialog.isAdded()) dialog.dismissAllowingStateLoss();
+        dialog = null;
         if (controller != null) controller.close();
         PatchFamily.inBuildForTests = null;
+        Setting<?> hidden = Setting.getSettingFromPath(CARD_HIDDEN);
+        if (hidden != null) hidden.resetToDefault();
         ScreenColors.shown = null;
         Settings.OPEN_LINKS_EXTERNALLY.resetToDefault();
         Settings.SANITIZE_SHARING_LINKS.resetToDefault();
@@ -782,5 +797,134 @@ public class SupportedLinksTest {
         assertNotNull(started);
         assertEquals(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, started.getAction());
         assertEquals("package:" + SupportedLinks.APP_MANAGER, started.getDataString());
+    }
+
+    /** The settings dialog over a new activity, with the fake service answering [answer] unless it's Android 11. */
+    private void showDialog(Object answer) throws ClassNotFoundException {
+        this.answer = answer;
+        controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        if (android.os.Build.VERSION.SDK_INT >= 31) installService(controller.get().getBaseContext());
+        dialog = SettingsL10nTest.show(controller.get());
+    }
+
+    private ListView list() { return dialog.getView().findViewById(android.R.id.list); }
+
+    /** Where the main page shows [key], or -1. */
+    private int position(String key) {
+        for (int i = 0; i < list().getCount(); i++) {
+            if (key.equals(((Preference) list().getItemAtPosition(i)).getKey())) return i;
+        }
+        return -1;
+    }
+
+    /** The button on the card's row that reads [text]. */
+    private Button cardButton(String text) {
+        int at = position(CARD);
+        assertTrue("no card on the main page", at >= 0);
+        View row = list().getAdapter().getView(at, null, list());
+        ViewGroup frame = row.findViewById(android.R.id.widget_frame);
+        assertNotNull(frame);
+        for (int i = 0; i < frame.getChildCount(); i++) {
+            View child = frame.getChildAt(i);
+            if (child instanceof Button && text.contentEquals(((Button) child).getText())) return (Button) child;
+        }
+        throw new AssertionError("no " + text + " button on the card");
+    }
+
+    private boolean hiddenForGood() {
+        return Setting.preferences.preferences.getBoolean(CARD_HIDDEN, false);
+    }
+
+    /**
+     * With none of facebook.com, www.facebook.com and m.facebook.com opening here, the main page
+     * leads with one card, and its button opens Android's page for this app's links (#767).
+     */
+    @Test
+    public void noMainAddressOpeningHereLeadsThePageWithACard() throws Exception {
+        Map<String, Integer> hosts = hosts(NONE, NONE);
+        hosts.put("facebook.com", NONE);
+        hosts.put("fb.me", SELECTED);
+        showDialog(state(true, hosts));
+        assertEquals(0, position(CARD));
+        Preference card = (Preference) list().getItemAtPosition(0);
+        assertEquals("Facebook links open in your browser", String.valueOf(card.getTitle()));
+        assertEquals("Android sends facebook.com links to your browser until this app's addresses are selected. Tap "
+                + "Open, turn on Open supported links and add every address.", String.valueOf(card.getSummary()));
+        assertTrue("the card is one of the rows under the status card", position(HushfacebookPreferenceFragment.MISSING_DEFAULTS) > 0);
+        assertTrue(cardButton("Open").performClick());
+        Intent started = shadowOf(controller.get()).getNextStartedActivity();
+        assertNotNull(started);
+        assertEquals(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, started.getAction());
+        assertEquals("package:" + RuntimeEnvironment.getApplication().getPackageName(), started.getDataString());
+        assertFalse("opening isn't hiding", hiddenForGood());
+    }
+
+    /** Link handling off for the app opens none of them, whatever is selected. */
+    @Test
+    public void linkHandlingOffGetsTheCardToo() throws Exception {
+        showDialog(state(false, hosts(SELECTED, SELECTED)));
+        assertEquals(0, position(CARD));
+    }
+
+    /** Once any of the main addresses opens here, coming back from Android's page takes the card away. */
+    @Test
+    public void theCardGoesOnceAnyMainAddressOpensHere() throws Exception {
+        showDialog(state(true, hosts(NONE, NONE)));
+        assertEquals(0, position(CARD));
+        answer = state(true, hosts(NONE, SELECTED));
+        controller.pause().resume();
+        ShadowLooper.idleMainLooper();
+        assertEquals(-1, position(CARD));
+        assertNull(SettingsL10nTest.pageOf(dialog).findPreference(CARD));
+        assertFalse(hiddenForGood());
+    }
+
+    /** One main address open, verified or selected, and there's no card. */
+    @Test
+    public void noCardWhileAMainAddressOpensHere() throws Exception {
+        showDialog(state(true, hosts(SELECTED, NONE)));
+        assertEquals(-1, position(CARD));
+        dialog.dismissAllowingStateLoss();
+        controller.close();
+        showDialog(state(true, hosts(VERIFIED, VERIFIED)));
+        assertEquals(-1, position(CARD));
+    }
+
+    /** Only other addresses closed, or an answer Android couldn't give, is no reason for the card. */
+    @Test
+    public void noCardWithoutAMainAddressOrAnAnswer() throws Exception {
+        Map<String, Integer> others = new LinkedHashMap<>();
+        others.put("fb.me", NONE);
+        others.put("fb.com", NONE);
+        showDialog(state(true, others));
+        assertEquals(-1, position(CARD));
+        dialog.dismissAllowingStateLoss();
+        controller.close();
+        showDialog(new IllegalStateException("unreadable"));
+        assertEquals(-1, position(CARD));
+    }
+
+    /** Hide takes the card away at once, and it stays gone when the settings open again. */
+    @Test
+    public void aHiddenCardStaysGone() throws Exception {
+        showDialog(state(true, hosts(NONE, NONE)));
+        assertTrue(cardButton("Hide").performClick());
+        ShadowLooper.idleMainLooper();
+        assertEquals(-1, position(CARD));
+        assertTrue(hiddenForGood());
+        dialog.dismissAllowingStateLoss();
+        controller.close();
+        showDialog(state(true, hosts(NONE, NONE)));
+        assertEquals(-1, position(CARD));
+        assertNull(SettingsL10nTest.pageOf(dialog).findPreference(CARD));
+    }
+
+    /** Android 11 doesn't say which addresses open here, so nothing shows. */
+    @Test
+    @Config(sdk = 30)
+    public void android11ShowsNoCard() throws Exception {
+        showDialog(null);
+        assertEquals(-1, position(CARD));
+        assertNull(SettingsL10nTest.pageOf(dialog).findPreference(CARD));
     }
 }
