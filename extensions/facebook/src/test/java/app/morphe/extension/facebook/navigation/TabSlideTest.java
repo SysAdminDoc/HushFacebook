@@ -12,6 +12,8 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
@@ -551,6 +553,59 @@ public class TabSlideTest {
         assertNull("above the bar", TabSlide.tabsAt(decor, Math.round(first[0]), Math.round(first[1]) - 200));
         assertEquals(4, TabSlide.tabsAt(decor, Math.round(first[0]), Math.round(first[1])).size());
         assertEquals(3, TabSlide.indexAt(tabs, 10_000));
+    }
+
+    /**
+     * #744 over the frosted look, See-through bars with Rounded tab bar and no glass: the bars go on
+     * drawing their frames through a slide, the finger's spot is then the only one on the bar (the
+     * pill's own spot on the selected tab empties while it moves), the bar stays as see-through as
+     * it was, and letting go hands the spot back to the pill, on the tab the slide ended on.
+     */
+    @Test
+    public void aSlideOverSeeThroughRoundedBarsKeepsOneSpotAndTheBarSeeThrough() {
+        Settings.TRANSLUCENT_BARS.save(true);
+        Settings.ROUNDED_TAB_BAR.save(true);
+        try {
+            View row = (View) tabs.get(0).getParent();
+            View bar = (View) row.getParent();
+            bar.setBackground(new ColorDrawable(0xFFFFFFFF));
+            tabPager();
+            View screen = (View) bar.getParent();
+            RoundedTabBar.Shaper pill = new RoundedTabBar.Shaper(screen, TranslucentBars.TAB_BAR);
+            TranslucentBars.Bars bars = new TranslucentBars.Bars(screen, TranslucentBars.TOP_BAR, TranslucentBars.TAB_BAR);
+            pill.update();
+            bars.update();
+            int fill = Color.alpha(TranslucentBars.reading(bar.getBackground()));
+            assertTrue("the bar is see-through before the slide: " + fill, fill < 255);
+            assertFalse("the pill spots the selected tab", RoundedTabBar.SPOTTED.get(tabs.get(0)).spot.area.isEmpty());
+
+            float[] first = middle(0);
+            touch(MotionEvent.ACTION_DOWN, first[0], first[1]);
+            touch(MotionEvent.ACTION_MOVE, middle(1)[0] - 24, first[1]);
+            pill.update();
+            bars.update();
+            assertEquals(Collections.singletonList(1), clicked);
+            assertNotNull("the finger's spot", TabSlide.highlight(row));
+            assertFalse(TabSlide.highlight(row).area.isEmpty());
+            for (View tab : tabs) {
+                assertTrue("a second spot stayed on a tab", RoundedTabBar.SPOTTED.get(tab).spot.area.isEmpty());
+            }
+            assertEquals("the slide changed the see-through fill", fill,
+                    Color.alpha(TranslucentBars.reading(bar.getBackground())));
+
+            touch(MotionEvent.ACTION_UP, middle(1)[0] - 24, first[1]);
+            pill.update();
+            bars.update();
+            assertNull(TabSlide.highlight(row));
+            assertFalse("the pill spots the tab the slide ended on",
+                    RoundedTabBar.SPOTTED.get(tabs.get(1)).spot.area.isEmpty());
+            assertEquals(fill, Color.alpha(TranslucentBars.reading(bar.getBackground())));
+            assertEquals(Collections.singletonList(1), clicked);
+            pill.glass.remove();
+        } finally {
+            Settings.TRANSLUCENT_BARS.resetToDefault();
+            Settings.ROUNDED_TAB_BAR.resetToDefault();
+        }
     }
 
     @Test
