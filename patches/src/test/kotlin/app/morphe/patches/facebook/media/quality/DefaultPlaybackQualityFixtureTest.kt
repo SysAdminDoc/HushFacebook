@@ -271,4 +271,47 @@ class DefaultPlaybackQualityFixtureTest {
         }
         assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
     }
+
+    /**
+     * #722: a live stream plays through the same evaluator the hook sits in. Facebook's player picks a
+     * media source by the stream's type, and the one for DASH_LIVE (and MOQ) streams, the one method
+     * besides HeroPlayerSetting's constructor that reads enableSsBweForLive (589 LX/06Rf;->Htw, 591
+     * LX/06MN;->I76), builds the evaluator with the constructor the patch hooks. So a live stream
+     * starts at the chosen quality like any other video. HLS streams get an evaluator that chooses
+     * nothing, which Facebook's own quality menu can't change either.
+     */
+    @Test
+    fun `a live stream's source builds the evaluator the hook sits in`() {
+        val checked = mutableSetOf<String>()
+        for ((version, bundles) in declaredBundles()) {
+            for (bundle in bundles) {
+                val name = bundle.name
+                val holding = FixtureDex.classesHolding(bundle, SET_CUSTOM_QUALITY).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                    .flatMap { it.methods }.filter { holdsString(it, SET_CUSTOM_QUALITY) }.single()
+                val setter = customQualitySetters(holding) { type -> FixtureDex.classes(bundle, setOf(type)).values.singleOrNull() }.singleOrNull()
+                val evaluator = trackArrayReads(setter ?: holding).single().definingClass
+                val readers = FixtureDex.methodsWhere(bundle, dexFilter = { dex ->
+                    dex.fieldSection.any { it.definingClass == HERO_PLAYER_SETTING && it.name == LIVE_SETTING }
+                }) { method ->
+                    method.name != "<init>" && method.implementation?.instructions?.any {
+                        it.opcode == Opcode.IGET_BOOLEAN && it.field?.let { field ->
+                            field.definingClass == HERO_PLAYER_SETTING && field.name == LIVE_SETTING
+                        } == true
+                    } == true
+                }
+                assertEquals("$name: methods reading $LIVE_SETTING", 1, readers.size)
+                assertTrue("$name: ${readers.single().definingClass}->${readers.single().name} doesn't build $evaluator",
+                    readers.single().code().any {
+                        it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == evaluator
+                    })
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
+    }
+
+    private companion object {
+        const val HERO_PLAYER_SETTING = "Lcom/facebook/video/heroplayer/setting/HeroPlayerSetting;"
+        const val LIVE_SETTING = "enableSsBweForLive"
+    }
 }
