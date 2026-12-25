@@ -140,7 +140,6 @@ function Invoke-Gradle {
         # The checkout to build: this one, or the worktree the rebuild stage made.
         [string]$ProjectDir = $root
     )
-    Set-GitHubPackagesCredential
     $wrapper = $env:HUSHFACEBOOK_BUILD_WRAPPER
     if ($wrapper -and -not (Test-Path -LiteralPath $wrapper -PathType Leaf)) {
         throw "HUSHFACEBOOK_BUILD_WRAPPER names $wrapper, which is not there."
@@ -194,9 +193,9 @@ function Get-TestCount([string[]]$Directories) {
 
 # The hook imports these from the user's registry the same way: a shell opened before they were
 # set doesn't have them. What this run sets or imports is put back at the end, so the shell isn't
-# left at release priority or holding a token it didn't have.
+# left at release priority.
 $touched = @('HUSHFACEBOOK_FIXTURE_DIR', 'HUSHFACEBOOK_BUILD_WRAPPER', 'HUSHFACEBOOK_DESKTOP_JAR', 'HUSHFACEBOOK_WORKDIR',
-    'BUILD_QUEUE_SCRIPT', 'BUILD_QUEUE_PRIORITY', 'GITHUB_ACTOR', 'GITHUB_TOKEN')
+    'BUILD_QUEUE_SCRIPT', 'BUILD_QUEUE_PRIORITY')
 $before = @{}
 foreach ($name in $touched) { $before[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 try {

@@ -801,11 +801,6 @@ try {
     if ($touchesCode) {
         Write-Step 'extension or patch sources, or a root file their tests read, changed, running the runtime tests and the API level check'
 
-        # The Morphe settings plugin resolves from GitHub Packages, which needs a reader token.
-        # A hook runs with git's environment, not the shell's, so these are usually absent and
-        # the build fails while applying the plugin, long before a test runs.
-        Set-GitHubPackagesCredential
-
         # The lint runs alongside the tests because the tests cannot see this class of defect at
         # all: they run on a desktop JVM, where every java.util method exists whatever the
         # payload's floor says. Only the API level check reads minSdk, and it reads the SDK_INT
