@@ -901,6 +901,24 @@ public class Settings extends BaseSettings {
             new StringSetting("hushfacebook_delete_posts_a_day", "");
 
     /**
+     * Delete old posts on a schedule ({@link app.morphe.extension.facebook.profile.OldPostsCleanup},
+     * #635): with Delete your posts in bulk on too, the posts and shares of yours your own profile
+     * shows are remembered on this phone, ids and dates only, and once a day when Facebook comes to
+     * the front the ones older than {@link #DELETE_OLDER_THAN_DAYS} go, paced like the list and
+     * within its daily limit. Starts off, and stays out of a settings file.
+     */
+    public static final BooleanSetting DELETE_OLD_POSTS =
+            new BooleanSetting("hushfacebook_delete_old_posts", FALSE, Setting.parent(DELETE_OWN_POSTS));
+
+    /**
+     * How old a post must be, in days, before Delete old posts on a schedule deletes it (#635),
+     * digits only, blank for {@link app.morphe.extension.facebook.profile.OldPostsCleanup#DEFAULT_DAYS}.
+     * Not a switch. Its row is greyed out until both switches are on.
+     */
+    public static final StringSetting DELETE_OLDER_THAN_DAYS = new StringSetting(
+            "hushfacebook_delete_older_than_days", "", Setting.parentsAll(DELETE_OWN_POSTS, DELETE_OLD_POSTS));
+
+    /**
      * Friends, followers and following counts of your own profile that you type yourself, shown on this
      * phone only ({@link app.morphe.extension.facebook.profile.LocalProfileCounts}, #280). Starts off.
      * Read each time Facebook lays the profile out, so a change shows the next time a profile opens.

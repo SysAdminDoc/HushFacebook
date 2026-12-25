@@ -1065,6 +1065,15 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/OldPostsCleanup.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: Delete old posts on a schedule, under Delete your posts in bulk and off by default. While it is on, each post or share of yours the profile timeline hook keeps is also written to a private preferences file on the phone, under the account that posted it, as its two ids, its kind and when it was posted, never its words. Once a calendar day per account, 20 seconds after a Facebook screen starts, the remembered posts older than the days set go through the same paced run, daily count and Facebook delete as the reviewed list; before each delete it checks that the schedule is on, Facebook is in front and the signed-in account and the session handed to Facebook are the one the posts were remembered for, and a run started by hand ends it first. Comments and archived stories never join, since Facebook confirms each one. Turning it off ends a run before its next delete and empties the file."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/LocalProfileBadge.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/LocalProfileCounts.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/profile/LocalProfileCountsPatch.kt"

@@ -86,6 +86,7 @@ import app.morphe.extension.facebook.misc.IconDensity;
 import app.morphe.extension.facebook.misc.LogoEmoji;
 import app.morphe.extension.facebook.profile.BulkDelete;
 import app.morphe.extension.facebook.profile.LocalProfileCounts;
+import app.morphe.extension.facebook.profile.OldPostsCleanup;
 import app.morphe.extension.facebook.stories.StoriesTrayCircles;
 import app.morphe.extension.facebook.misc.OpeningPause;
 import app.morphe.extension.facebook.menu.MenuTiles;
@@ -3425,6 +3426,22 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
                 L10n.f("Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.",
                         1, BulkDelete.MAX_CAP, BulkDelete.DEFAULT_CAP),
                 BulkDelete.DEFAULT_CAP, HushfacebookPreferenceFragment::deletesADaySummary);
+    }
+
+    /** Delete old posts on a schedule's Delete posts older than row (#635): days, four digits, blank for 365. */
+    static ValueRows.PercentRow olderThanRow(Context context) {
+        ValueRows.PercentRow row = percentRow(context, Settings.DELETE_OLDER_THAN_DAYS, L10n.t("Delete posts older than"),
+                L10n.f("Posts and shares older than this many days are deleted, from %1$s to %2$s days. Leave it blank for %3$s.",
+                        1, OldPostsCleanup.MAX_DAYS, OldPostsCleanup.DEFAULT_DAYS),
+                OldPostsCleanup.DEFAULT_DAYS, HushfacebookPreferenceFragment::olderThanSummary);
+        // Up to ten years of days, so one digit more than a percent row's three.
+        row.getEditText().setFilters(new InputFilter[] {new InputFilter.LengthFilter(4)});
+        return row;
+    }
+
+    /** What the Delete posts older than row says for [text], the digits typed there. */
+    static String olderThanSummary(String text) {
+        return L10n.f("Posts older than %1$s days.", OldPostsCleanup.days(text));
     }
 
     /** What the Deletes a day row says for [text], the digits typed there. */

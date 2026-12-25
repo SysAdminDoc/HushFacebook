@@ -136,11 +136,20 @@ public class SettingsBackupTest {
      * static that loads Settings here would load it before the rule sets a context, and that
      * poisons the sandbox for every class after this one (SettingsContextRule).
      */
-    private static final Map<String, String> STAYS_OUT = Collections.singletonMap(
-            "hushfacebook_check_releases",
-            "It puts the phone online, and the import preview gives only a count of the switches it "
-                    + "changes, so a file someone shared could turn it on unseen. It's switched on from the "
-                    + "phone's own screen.");
+    private static final Map<String, String> STAYS_OUT = staysOut();
+
+    private static Map<String, String> staysOut() {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        out.put("hushfacebook_check_releases",
+                "It puts the phone online, and the import preview gives only a count of the switches it "
+                        + "changes, so a file someone shared could turn it on unseen. It's switched on from the "
+                        + "phone's own screen.");
+        out.put("hushfacebook_delete_old_posts",
+                "It deletes posts on its own once a day (#635), and the import preview gives only a count of the "
+                        + "switches it changes, so a file could start deleting on another phone unseen. It's switched "
+                        + "on from the phone's own screen, which says what it does the first time.");
+        return Collections.unmodifiableMap(out);
+    }
 
     /**
      * Settings in {@link Settings} that aren't switches and stay out of a settings file, by key,
@@ -178,6 +187,9 @@ public class SettingsBackupTest {
                     "it's a number typed for your own profile on this phone, for fun. It stays here and isn't "
                             + "something to share in a settings file.");
         }
+        out.put("hushfacebook_delete_older_than_days",
+                "it belongs to Delete old posts on a schedule (#635), which stays out of a settings file, so the "
+                        + "age it deletes from is set on the phone that deletes.");
         out.put("hushfacebook_delete_posts_a_day",
                 "it limits the posts this phone deletes in a day, against the count this phone keeps (#635). A "
                         + "settings file never raises it on another phone; there it starts at the default of 50.");

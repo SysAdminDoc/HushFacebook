@@ -195,8 +195,9 @@ val deleteOwnPostsPatch = patch(
     name = "Delete your posts",
     description = "Keeps a list of the posts and shares of yours that your own profile shows while you scroll " +
         "it, and deletes the ones you pick through Facebook's own Delete, 3 to 6 seconds apart, up to a daily " +
-        "limit you set. Nothing is deleted until you read the list and tap Delete under it. Starts off. Turn " +
-        "it on in Hushfacebook settings > News feed, where the list is.",
+        "limit you set. Nothing is deleted until you read the list and tap Delete under it, unless you also " +
+        "turn on Delete old posts on a schedule, which once a day deletes those older than the days you set, " +
+        "at the same pace. Both start off. Turn them on in Hushfacebook settings > News feed, where the list is.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch, facebookExtensionPatch)

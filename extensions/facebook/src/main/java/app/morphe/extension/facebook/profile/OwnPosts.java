@@ -45,7 +45,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * that component draws here ({@link #saw}). A post whose first actor is you, the signed-in account,
  * is kept for the list in memory only, with its ids, when it was posted and the start of its words:
  * a post someone else wrote on your timeline is never kept, and nothing is kept once Facebook
- * closes. A post that carries another post is a share. Scroll your profile to fill the list.
+ * closes, except that Delete old posts on a schedule keeps its own copy of each one's ids and date
+ * ({@link OldPostsCleanup}). A post that carries another post is a share. Scroll your profile to
+ * fill the list.
  *
  * <p>A delete goes through the helper Facebook's own post menu Delete runs (the one that names
  * itself DeleteStoryHelper), with the parameters that menu sends: the post's legacy API id, its id,
@@ -128,8 +130,14 @@ public final class OwnPosts {
             selectViewer(you);
             Item item = reader.read(unit, you);
             if (item == null) return;
+            boolean fresh;
             synchronized (OwnPosts.class) {
-                if (you.equals(viewer) && keep(item)) HookStatus.counted(FAMILY, KEPT);
+                fresh = you.equals(viewer) && keep(item);
+            }
+            if (fresh) {
+                HookStatus.counted(FAMILY, KEPT);
+                // Delete old posts on a schedule keeps its own copy, ids and dates only (#635).
+                OldPostsCleanup.remember(item, you);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
@@ -286,8 +294,69 @@ public final class OwnPosts {
             // Facebook received this one, so it still counts.
             return false;
         }
+        String account;
         synchronized (OwnPosts.class) {
             if (KEPT_POSTS.get(item.id) == item) forget(item.id);
+            account = viewer;
+        }
+        OldPostsCleanup.gone(account, item.id);
+        return true;
+    }
+
+    /** Facebook's session and story delete, as the patch fills them in. Tests hand in a stand-in. */
+    interface Facebook {
+        /** The signed-in FbUserSession now, or null. */
+        @Nullable
+        Object session();
+
+        /** Facebook's delete of the post [params] names for [session], answering its future. */
+        @Nullable
+        Object delete(Object params, Object session) throws Exception;
+    }
+
+    /** The patch's session lookup and story delete, or nothing on a build the patch didn't fill. */
+    static final Facebook PATCHED_FACEBOOK = new Facebook() {
+        @Nullable
+        @Override
+        public Object session() {
+            Context context = Utils.getContext();
+            return context == null || !patched() ? null : userSession(context);
+        }
+
+        @Nullable
+        @Override
+        public Object delete(Object params, Object session) {
+            return deleteStory(params, session, null);
+        }
+    };
+
+    /**
+     * Delete old posts on a schedule's delete of [item], a post or share of [owner]'s it remembered:
+     * Facebook's own story delete, started on the main thread only while [approved] still says yes
+     * and the session Facebook would delete with is [owner]'s. Any other account's session sends
+     * nothing and ends the run. True once Facebook says it's done, false when it refused; a comment,
+     * an archived story or a post with no legacy id is never sent.
+     */
+    static boolean deleteRemembered(Item item, String owner, BooleanSupplier approved) throws Exception {
+        return deleteFor(item, owner, approved, PATCHED_FACEBOOK);
+    }
+
+    static boolean deleteFor(Item item, String owner, BooleanSupplier approved, Facebook facebook) throws Exception {
+        if ((item.kind != Kind.POST && item.kind != Kind.SHARE) || item.legacyId == null || owner == null) return false;
+        Object future = onMain(() -> {
+            if (!approved.getAsBoolean()) return null;
+            Object session = facebook.session();
+            if (!owner.equals(StorySeen.account(session))) return null;
+            return facebook.delete(params(item.legacyId, item.id), session);
+        });
+        if (!(future instanceof Future)) throw new CancellationException();
+        try {
+            ((Future<?>) future).get(ANSWER_SECONDS, TimeUnit.SECONDS);
+        } catch (CancellationException refused) {
+            return false;
+        }
+        synchronized (OwnPosts.class) {
+            forget(item.id);
         }
         return true;
     }

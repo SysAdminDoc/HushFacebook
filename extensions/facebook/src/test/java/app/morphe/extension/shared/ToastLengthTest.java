@@ -63,6 +63,7 @@ public class ToastLengthTest {
             "FriendList.java", "toast",
             "AppPages.java", "markAllReadMessage notificationSoundMessage",
             "DeleteOwnPostsScreen.java", "endToast",
+            "OldPostsCleanup.java", "startToast firstOnToast",
             "SeenPosts.java", "clearedMessage",
             "FontFilePreference.java", "pickedMessage refusal",
             "HeaderPicturePreference.java", "refusal",

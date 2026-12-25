@@ -53,6 +53,7 @@ import app.morphe.extension.facebook.misc.BreakTimer;
 import app.morphe.extension.facebook.misc.PostMenuItems;
 import app.morphe.extension.facebook.navigation.MarketplaceOnly;
 import app.morphe.extension.facebook.profile.LocalProfileCounts;
+import app.morphe.extension.facebook.profile.OldPostsCleanup;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
 import app.morphe.extension.facebook.stories.StoryPriorities;
 import app.morphe.extension.shared.L10n;
@@ -589,6 +590,22 @@ final class FeedPages {
                                 + "pick some and delete them. Nothing is deleted until you tap Delete under the list.")));
                 feed.addPreference(HushfacebookPreferenceFragment.deletesADayRow(context));
                 feed.addPreference(DeleteOwnPostsScreen.row(page, context));
+                // Off by default. The first turn-on says what happens; off ends a run and forgets the list.
+                SwitchPreference schedule = toggle(context, Settings.DELETE_OLD_POSTS,
+                        L10n.t("Once a day when Facebook opens, deletes your posts and shares older than the days below, "
+                                + "from the ones your own profile showed while this was on. It keeps the list's pace and "
+                                + "daily limit. Comments stay, since Facebook asks about each one. Turn this off to stop."))
+                        .needs(Settings.DELETE_OWN_POSTS);
+                Preference olderThan = HushfacebookPreferenceFragment.olderThanRow(context);
+                olderThan.setEnabled(Settings.DELETE_OWN_POSTS.savedValue() && Settings.DELETE_OLD_POSTS.savedValue());
+                schedule.setOnPreferenceChangeListener((preference, value) -> {
+                    boolean now = Boolean.TRUE.equals(value);
+                    olderThan.setEnabled(now && Settings.DELETE_OWN_POSTS.savedValue());
+                    OldPostsCleanup.switched(now);
+                    return true;
+                });
+                feed.addPreference(schedule);
+                feed.addPreference(olderThan);
             }
             if (build.contains(PatchFamily.RETURN_REFRESH)) {
                 feed.addPreference(toggle(context, Settings.BLOCK_RETURN_REFRESH,

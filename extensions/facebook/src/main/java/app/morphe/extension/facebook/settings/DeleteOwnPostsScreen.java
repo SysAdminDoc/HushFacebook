@@ -42,6 +42,7 @@ import app.morphe.extension.facebook.profile.BulkDelete.End;
 import app.morphe.extension.facebook.profile.BulkDelete.Item;
 import app.morphe.extension.facebook.profile.BulkDelete.Kind;
 import app.morphe.extension.facebook.profile.BulkDelete.Progress;
+import app.morphe.extension.facebook.profile.OldPostsCleanup;
 import app.morphe.extension.facebook.profile.OwnArchivedStories;
 import app.morphe.extension.facebook.profile.OwnPosts;
 import app.morphe.extension.facebook.settings.RecentlyWatchedScreen.Host;
@@ -179,8 +180,8 @@ public final class DeleteOwnPostsScreen {
         return L10n.f("Deleted %1$d of %2$d, %3$d failed", progress.deleted, progress.total, progress.failed);
     }
 
-    /** The toast at a run's end. */
-    static String endToast(Progress progress, End end) {
+    /** The toast at a run's end, the list's or Delete old posts on a schedule's. */
+    public static String endToast(Progress progress, End end) {
         switch (end) {
             case STOPPED:
                 return L10n.f("Stopped. Posts deleted: %1$d", progress.deleted);
@@ -426,6 +427,8 @@ public final class DeleteOwnPostsScreen {
                 running[0] = run;
                 refresh.run();
                 if (!picker.needsReview()) status.setText(statusLine(new Progress(reviewed.size(), 0, 0, 0), 0));
+                // A scheduled run of old posts ends first, so the two never pace side by side (#635).
+                OldPostsCleanup.byHand(run);
                 run.start();
             });
         }

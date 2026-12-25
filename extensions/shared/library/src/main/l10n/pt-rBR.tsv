@@ -3786,6 +3786,20 @@ Nothing yet. With Delete your posts in bulk on, scroll your own profile, and eac
 A post with no words	Uma publicação sem texto
 # context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
 A shared post with no words	Uma publicação compartilhada sem texto
+# context: switch title under News feed, below Your posts to delete; once a day it deletes your own posts older than a number of days (#635)
+Delete old posts on a schedule	Apagar publicações antigas de forma programada
+# context: summary of the Delete old posts on a schedule switch; the days below are the Delete posts older than row under it, and the list is Your posts to delete (#635)
+Once a day when Facebook opens, deletes your posts and shares older than the days below, from the ones your own profile showed while this was on. It keeps the list's pace and daily limit. Comments stay, since Facebook asks about each one. Turn this off to stop.	Uma vez por dia, quando o Facebook abre, apaga suas publicações e publicações compartilhadas mais antigas que os dias abaixo, entre as que seu próprio perfil mostrou enquanto isto estava ativado. Segue o ritmo e o limite diário da lista. Os comentários ficam, porque o Facebook pergunta sobre cada um. Desative isto para parar.
+# context: row title under the Delete old posts on a schedule switch; opens a number box for how many days old a post must be before it's deleted (#635)
+Delete posts older than	Apagar publicações com mais de
+# context: message of the Delete posts older than number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 3650), %3$s the number used when it's blank (365) (#635)
+Posts and shares older than this many days are deleted, from %1$s to %2$s days. Leave it blank for %3$s.	Publicações e publicações compartilhadas com mais dias que este número são apagadas, de %1$s a %2$s dias. Deixe em branco para usar %3$s.
+# context: summary of the Delete posts older than row; %1$s is the number of days (#635)
+Posts older than %1$s days.	Publicações com mais de %1$s dias.
+# context: toast the first time Delete old posts on a schedule is turned on, in place of a confirmation; keep it to two short lines (#635)
+Old posts now go once a day.	Publicações antigas agora saem uma vez por dia.
+# context: toast when a scheduled delete starts; %1$d is how many of your old posts it deletes; keep it to two short lines (#635)
+Deleting %1$d old posts of yours.	Apagando %1$d publicações antigas suas.
 Saving the %1$d photos Facebook sent with the post.	Salvando as %1$d fotos que vieram com a publicação.
 # context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
 Saving %1$d photos...	Salvando %1$d fotos...

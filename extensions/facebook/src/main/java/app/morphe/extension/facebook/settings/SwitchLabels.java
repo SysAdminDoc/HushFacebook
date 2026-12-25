@@ -33,6 +33,7 @@ final class SwitchLabels {
         if (setting == Settings.LOCAL_PROFILE_BADGE) return L10n.t("Local profile badge");
         if (setting == Settings.FRIEND_LIST_WATCH) return L10n.t("Keep track of your friends list");
         if (setting == Settings.DELETE_OWN_POSTS) return L10n.t("Delete your posts in bulk");
+        if (setting == Settings.DELETE_OLD_POSTS) return L10n.t("Delete old posts on a schedule");
         if (setting == Settings.POST_SAVE_BUTTON) return L10n.t("Save button under posts");
         if (setting == Settings.POST_DOWNLOAD_BUTTON) return L10n.t("Download button under posts");
         if (setting == Settings.HIDE_POST_LIKE_BUTTON) return L10n.t("Hide Like under posts");

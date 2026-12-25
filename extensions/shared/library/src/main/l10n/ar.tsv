@@ -2990,6 +2990,20 @@ Nothing yet. With Delete your posts in bulk on, scroll your own profile, and eac
 A post with no words	منشور بلا نص
 # context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
 A shared post with no words	منشور مُشارَك بلا نص
+# context: switch title under News feed, below Your posts to delete; once a day it deletes your own posts older than a number of days (#635)
+Delete old posts on a schedule	حذف المنشورات القديمة وفق جدول
+# context: summary of the Delete old posts on a schedule switch; the days below are the Delete posts older than row under it, and the list is Your posts to delete (#635)
+Once a day when Facebook opens, deletes your posts and shares older than the days below, from the ones your own profile showed while this was on. It keeps the list's pace and daily limit. Comments stay, since Facebook asks about each one. Turn this off to stop.	مرة واحدة في اليوم عند فتح فيسبوك، يحذف منشوراتك والمنشورات المُشارَكة الأقدم من عدد الأيام أدناه، من بين ما عرضه ملفك الشخصي أثناء تشغيل هذا الخيار. يلتزم بوتيرة القائمة وحدها اليومي. تبقى التعليقات، لأن فيسبوك يسأل عن كل تعليق. أوقف هذا الخيار لإيقافه.
+# context: row title under the Delete old posts on a schedule switch; opens a number box for how many days old a post must be before it's deleted (#635)
+Delete posts older than	حذف المنشورات الأقدم من
+# context: message of the Delete posts older than number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 3650), %3$s the number used when it's blank (365) (#635)
+Posts and shares older than this many days are deleted, from %1$s to %2$s days. Leave it blank for %3$s.	تُحذف المنشورات والمنشورات المُشارَكة الأقدم من هذا العدد من الأيام، من %1$s إلى %2$s يومًا. اتركه فارغًا لاستخدام %3$s.
+# context: summary of the Delete posts older than row; %1$s is the number of days (#635)
+Posts older than %1$s days.	المنشورات الأقدم من %1$s يومًا.
+# context: toast the first time Delete old posts on a schedule is turned on, in place of a confirmation; keep it to two short lines (#635)
+Old posts now go once a day.	ستُحذف المنشورات القديمة الآن مرة يوميًا.
+# context: toast when a scheduled delete starts; %1$d is how many of your old posts it deletes; keep it to two short lines (#635)
+Deleting %1$d old posts of yours.	جارٍ حذف %1$d من منشوراتك القديمة.
 Saving the %1$d photos Facebook sent with the post.	جارٍ حفظ %1$d صور أرسلها فيسبوك مع المنشور.
 # context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
 Saving %1$d photos...	جارٍ حفظ %1$d صورة...

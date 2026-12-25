@@ -87,6 +87,7 @@ import app.morphe.extension.facebook.navigation.ReelsTabBarHidden;
 import app.morphe.extension.facebook.navigation.TabSlide;
 import app.morphe.extension.facebook.navigation.TranslucentBars;
 import app.morphe.extension.facebook.notifications.PushDiagnostics;
+import app.morphe.extension.facebook.profile.OldPostsCleanup;
 import app.morphe.extension.facebook.reels.BurnInGuard;
 import app.morphe.extension.facebook.reels.FeedVideoAlone;
 import app.morphe.extension.facebook.reels.GrayReels;
@@ -276,6 +277,8 @@ public final class SettingsEntry {
             }
             // An Audience Network component an earlier install turned on goes back off (#168).
             if (SettingsStatus.audienceNetwork()) AudienceNetwork.keepOff(context);
+            // Delete old posts on a schedule (#635): the screens started, so a run waits for Facebook in front.
+            if (SettingsStatus.deleteOwnPosts()) OldPostsCleanup.watch(context);
             // Last, so nothing above waits on it. The open itself waits for the first screen to resume.
             // A settings restart starts like a tap on the icon, and opens without the opening pause.
             if (ReopenSettingsAfterRestart.reopenIfPending(SettingsEntry::reopenOn)) OpeningPause.restarted();

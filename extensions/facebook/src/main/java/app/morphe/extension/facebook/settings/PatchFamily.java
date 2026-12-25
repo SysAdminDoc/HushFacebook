@@ -159,7 +159,7 @@ public enum PatchFamily {
     FRIEND_LIST(FamilyNames.FRIEND_LIST, "friendList", null,
             Settings.FRIEND_LIST_WATCH),
     DELETE_OWN_POSTS(FamilyNames.DELETE_OWN_POSTS, "deleteOwnPosts", null,
-            Settings.DELETE_OWN_POSTS),
+            Settings.DELETE_OWN_POSTS, Settings.DELETE_OLD_POSTS),
     POST_ACTION_BUTTONS(FamilyNames.POST_ACTION_BUTTONS, "postActionButtons", null,
             Settings.POST_SAVE_BUTTON, Settings.POST_DOWNLOAD_BUTTON, Settings.HIDE_POST_LIKE_BUTTON,
             Settings.HIDE_POST_COMMENT_BUTTON, Settings.HIDE_POST_REPOST_BUTTON, Settings.HIDE_POST_SHARE_BUTTON,

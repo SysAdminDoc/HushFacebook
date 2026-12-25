@@ -3900,6 +3900,20 @@ Nothing yet. With Delete your posts in bulk on, scroll your own profile, and eac
 A post with no words	글 없는 게시물
 # context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
 A shared post with no words	글 없는 공유 게시물
+# context: switch title under News feed, below Your posts to delete; once a day it deletes your own posts older than a number of days (#635)
+Delete old posts on a schedule	오래된 게시물 예약 삭제
+# context: summary of the Delete old posts on a schedule switch; the days below are the Delete posts older than row under it, and the list is Your posts to delete (#635)
+Once a day when Facebook opens, deletes your posts and shares older than the days below, from the ones your own profile showed while this was on. It keeps the list's pace and daily limit. Comments stay, since Facebook asks about each one. Turn this off to stop.	하루에 한 번 Facebook을 열 때, 이 기능이 켜져 있는 동안 내 프로필에 보였던 게시물 중 아래 일수보다 오래된 내 게시물과 공유한 게시물을 삭제합니다. 목록과 같은 간격과 하루 한도를 따릅니다. 댓글은 Facebook이 하나씩 묻기 때문에 남겨 둡니다. 멈추려면 이 기능을 끄세요.
+# context: row title under the Delete old posts on a schedule switch; opens a number box for how many days old a post must be before it's deleted (#635)
+Delete posts older than	이 기간보다 오래된 게시물 삭제
+# context: message of the Delete posts older than number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 3650), %3$s the number used when it's blank (365) (#635)
+Posts and shares older than this many days are deleted, from %1$s to %2$s days. Leave it blank for %3$s.	이 일수보다 오래된 게시물과 공유한 게시물이 삭제됩니다. %1$s~%2$s일 사이로 입력하세요. 비워 두면 %3$s일입니다.
+# context: summary of the Delete posts older than row; %1$s is the number of days (#635)
+Posts older than %1$s days.	%1$s일보다 오래된 게시물.
+# context: toast the first time Delete old posts on a schedule is turned on, in place of a confirmation; keep it to two short lines (#635)
+Old posts now go once a day.	이제 오래된 게시물이 하루에 한 번 삭제됩니다.
+# context: toast when a scheduled delete starts; %1$d is how many of your old posts it deletes; keep it to two short lines (#635)
+Deleting %1$d old posts of yours.	오래된 내 게시물 %1$d개를 삭제하는 중입니다.
 Saving the %1$d photos Facebook sent with the post.	게시물과 함께 온 사진 %1$d장을 저장 중이에요.
 # context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
 Saving %1$d photos...	사진 %1$d장 저장 중…

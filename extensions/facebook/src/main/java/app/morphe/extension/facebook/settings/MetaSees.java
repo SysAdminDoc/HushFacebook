@@ -57,6 +57,8 @@ final class MetaSees {
             Settings.APPEAR_OFFLINE,
             // Your own posts deleted one after another, a run Meta's servers see as it happens.
             Settings.DELETE_OWN_POSTS,
+            // The same deletes on a schedule, once a day without a tap.
+            Settings.DELETE_OLD_POSTS,
             // Uploads and reports held back: analytics, camera roll processing, motion, screenshots,
             // link history and saved searches.
             Settings.HOLD_ANALYTICS_UPLOADS,
