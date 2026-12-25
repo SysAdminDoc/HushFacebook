@@ -4,6 +4,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+* Reels no longer look pale and faded on accounts where Facebook's server tells its AV1 player to leave out the video's color space. `Turn off HDR brightness` puts it back without a switch, and the video still draws through the display hardware, so it costs no extra battery. `Fix washed-out video colors` stays for phones that need it for another reason. The same change was checked on one Samsung phone on Android 17 with Facebook 589. (#308)
 * The Hush settings and messages now come in Polish too. They show when Facebook is in Polish, or when you pick `Polski` under `Settings language` in Appearance. Checked in tests, not yet on a phone. (#775)
 * `Biggest groups first` under Search sorts across the batches Facebook sends as you scroll. A new batch's groups go in order among the ones you haven't reached yet, the end of the batch before it included. Groups you've already seen stay where they are, so nothing moves under your finger, and a big group that comes in late goes ahead of the ones still to come. Checked in tests, not yet on a phone. (#715)
 * `Don't save profile visits` under Search keeps the profiles and pages you open out of your Facebook search history, such as a profile you open to watch someone's story, while what you search for is still saved. It's off by default, and has a red `!` because Meta can see it's on. Checked in tests, not yet on a phone. (#780)

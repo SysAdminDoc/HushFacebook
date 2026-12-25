@@ -100,6 +100,10 @@ internal val textureVideoPatch = patch {
  * player origin but the reels viewer's, so a feed video under its frosted bars can be blurred, and
  * reels keep their SurfaceView (#250).
  *
+ * The cause of #308 on 589 is a server flag that leaves the color space of an SDR video dav1d decoded
+ * unset, so its write is turned off here too, with no switch: it only ever makes those colors right.
+ * The map is in Dav1dColors.kt. The TextureView switch stays for a phone that is pale for another reason.
+ *
  * In the default selection with its switch off: HDR is how Facebook means those videos to look,
  * and some people want it.
  */
@@ -120,9 +124,11 @@ val turnOffHdrBrightnessPatch = patch(
         val windows = windowCallers()
         val surfaces = surfaceViewBuilders()
         val manifest = manifestParse()
+        val skipFlag = skipFlagWrite()
         hookWindowCalls(windows)
         hookSurfaceViews(surfaces)
         hookManifestParse(manifest)
+        keepSdrDataspace(skipFlag)
         enableStatus("turnOffHdrBrightness")
     }
 }
