@@ -4672,8 +4672,8 @@ final class L10nTableFr {
                 "L'onglet Reels");
         table.put("The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.",
                 "L'onglet Reels \u00e9carte les reels qui ont moins de mentions J'aime que le nombre ci-dessous, \u00e0 partir du prochain lot charg\u00e9 par Facebook. Les reels qui arrivent sans nombre de mentions J'aime restent. D\u00e9sactiv\u00e9 par d\u00e9faut.");
-        table.put("The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.",
-                "L'onglet Reels \u00e9carte les publications avec des photos fixes que Facebook glisse entre les vid\u00e9os, \u00e0 partir du prochain lot charg\u00e9 par Facebook. D\u00e9sactiv\u00e9 par d\u00e9faut.");
+        table.put("The Reels tab leaves out the photo posts and text posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.",
+                "L'onglet Reels \u00e9carte les publications photo et les publications texte que Facebook glisse entre les vid\u00e9os, \u00e0 partir du prochain lot charg\u00e9 par Facebook. D\u00e9sactiv\u00e9 par d\u00e9faut.");
         table.put("The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.",
                 "L'onglet Reels n'affiche que les reels des personnes et des Pages que vous suivez, \u00e0 partir du prochain lot que Facebook charge. L'onglet peut mettre plus de temps \u00e0 se remplir. D\u00e9sactiv\u00e9e par d\u00e9faut.");
         table.put("The Reels tab plays the reels Facebook has loaded for you in the order picked below, instead of its own pick. It can't fetch more, and reels already placed stay put. Off by default, since it hasn't been tried on a real account yet.",

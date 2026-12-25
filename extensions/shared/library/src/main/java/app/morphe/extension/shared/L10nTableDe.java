@@ -4672,8 +4672,8 @@ final class L10nTableDe {
                 "Der Reels-Tab");
         table.put("The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.",
                 "Der Reels-Tab l\u00e4sst Reels mit weniger Reaktionen als der Zahl unten weg, ab dem n\u00e4chsten Schwung, den Facebook l\u00e4dt. Reels ohne Reaktionszahl bleiben. Standardm\u00e4\u00dfig aus.");
-        table.put("The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.",
-                "Der Reels-Tab l\u00e4sst die Fotobeitr\u00e4ge weg, die Facebook zwischen die Videos mischt, ab dem n\u00e4chsten Schwung, den Facebook l\u00e4dt. Standardm\u00e4\u00dfig aus.");
+        table.put("The Reels tab leaves out the photo posts and text posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.",
+                "Der Reels-Tab l\u00e4sst die Foto- und Textbeitr\u00e4ge weg, die Facebook zwischen die Videos mischt, ab dem n\u00e4chsten Schwung, den Facebook l\u00e4dt. Standardm\u00e4\u00dfig aus.");
         table.put("The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.",
                 "Der Reels-Tab zeigt nur Reels von Personen und Seiten, denen du folgst, ab dem n\u00e4chsten Schwung, den Facebook l\u00e4dt. Der Tab kann dann l\u00e4nger brauchen, bis er voll ist. Standardm\u00e4\u00dfig aus.");
         table.put("The Reels tab plays the reels Facebook has loaded for you in the order picked below, instead of its own pick. It can't fetch more, and reels already placed stay put. Off by default, since it hasn't been tried on a real account yet.",

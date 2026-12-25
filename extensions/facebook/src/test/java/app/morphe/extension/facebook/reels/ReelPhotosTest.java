@@ -41,9 +41,9 @@ import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
  * Hide photo posts in Reels (#267): on, an item on the Reels tab whose story's attachments carry a
- * photo and no video comes off its page. A reel, a post with a video beside its photos, a story with
- * no readable media and an item with no story stay, each counted under what the read found. Off or
- * paused, the tab is stock.
+ * photo and no video comes off its page, and so does a post with nothing attached, a text post
+ * (D#763). A reel, a post with a video beside its photos, a story with no readable media and an item
+ * with no story stay, each counted under what the read found. Off or paused, the tab is stock.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -105,7 +105,10 @@ public class ReelPhotosTest {
         assertNull(line(ReelPhotos.ROUTE));
     }
 
-    /** On, photo posts come off; reels, a photo beside a video, other media and unread items stay. */
+    /** What the report counts a post with nothing attached under. */
+    private static final String TEXT_POST = "text post";
+
+    /** On, photo and text posts come off; reels, a photo beside a video, other media and unread items stay. */
     @Test
     public void onPhotoPostsComeOff() {
         Settings.HIDE_REEL_PHOTO_POSTS.save(true);
@@ -122,17 +125,45 @@ public class ReelPhotosTest {
 
         Collection<?> kept = filter(Arrays.asList(photo, album, reel, photoAndVideo, bare, released, other, card));
 
-        assertEquals(Arrays.asList(reel, photoAndVideo, bare, released, other, card), new ArrayList<>(kept));
+        assertEquals(Arrays.asList(reel, photoAndVideo, released, other, card), new ArrayList<>(kept));
         String photos = line(ReelPhotos.ROUTE);
         assertNotNull(FeedFilterCounters.report().toString(), photos);
-        assertTrue(photos, photos.contains("Removed: " + ReelPhotos.PHOTO + " 2"));
+        assertTrue(photos, photos.contains(ReelPhotos.PHOTO + " 2"));
+        assertTrue(photos, photos.contains(TEXT_POST + " 1"));
         assertTrue(photos, photos.contains(ReelPhotos.VIDEO + " 2"));
-        assertTrue(photos, photos.contains(ReelPhotos.NO_MEDIA + " 2"));
+        assertTrue(photos, photos.contains(ReelPhotos.NO_MEDIA + " 1"));
         assertTrue(photos, photos.contains(ReelPhotos.OTHER + "GenericAttachmentMedia 1"));
         assertTrue(photos, photos.contains(ReelLanguages.NO_STORY + " 1"));
         String pages = line(FollowedReels.PAGES_ROUTE);
         assertNotNull(FeedFilterCounters.report().toString(), pages);
-        assertTrue(pages, pages.contains(FollowedReels.PHOTO_REASON + " 2"));
+        assertTrue(pages, pages.contains(FollowedReels.PHOTO_REASON + " 3"));
+    }
+
+    /**
+     * D#763: friends' posts and group posts with nothing but words came between the reels too. A post
+     * with nothing attached comes off as a text post, and so does a share of one, while a share of a
+     * reel stays. A story whose attachments can't be read at all stays: that's no proof it holds no
+     * video. The kind goes by what's attached, never by whose post it is or where it was posted.
+     */
+    @Test
+    public void onTextPostsComeOffToo() {
+        Settings.HIDE_REEL_PHOTO_POSTS.save(true);
+        Reel text = item();
+        Reel groupText = item();
+        Reel sharedText = sharing(item());
+        Reel sharedReel = sharing(item(new GraphQLMedia("Video")));
+        Reel unread = new Reel(FollowStatus.CAN_SUBSCRIBE);
+        unread.story.released();
+        Reel reel = item(new GraphQLMedia("Video"));
+
+        Collection<?> kept = filter(Arrays.asList(text, groupText, sharedText, sharedReel, unread, reel));
+
+        assertEquals(Arrays.asList(sharedReel, unread, reel), new ArrayList<>(kept));
+        String photos = line(ReelPhotos.ROUTE);
+        assertNotNull(FeedFilterCounters.report().toString(), photos);
+        assertTrue(photos, photos.contains("Removed: " + TEXT_POST + " 3"));
+        assertTrue(photos, photos.contains(ReelPhotos.NO_MEDIA + " 1"));
+        assertTrue(photos, photos.contains(ReelPhotos.VIDEO + " 2"));
     }
 
     private List<?> section(Object viewer, Object... items) {
@@ -300,7 +331,7 @@ public class ReelPhotosTest {
         assertTrue(photos, photos.contains(ReelPhotos.VIDEO + " 2"));
     }
 
-    /** A shared post shows what it shares: a photo post comes off, a reel stays, and so does a share of text. */
+    /** A shared post shows what it shares: a photo post or a text post comes off, a reel stays. */
     @Test
     public void aSharedPostIsReadByWhatItShares() {
         Settings.HIDE_REEL_PHOTO_POSTS.save(true);
@@ -312,7 +343,7 @@ public class ReelPhotosTest {
         Reel answer = item(new GraphQLMedia("Video"));
         answer.story.with("attached_story", item(new GraphQLMedia("Photo")).story);
 
-        assertEquals(Arrays.asList(reel, text, answer),
+        assertEquals(Arrays.asList(reel, answer),
                 new ArrayList<>(filter(Arrays.asList(photo, reel, photos, text, answer))));
     }
 

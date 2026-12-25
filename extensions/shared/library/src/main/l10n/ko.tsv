@@ -3764,7 +3764,7 @@ Your 3-dot menus will keep Facebook's order.	점 3개 메뉴가 Facebook 기본 
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	점 3개 메뉴에서 고른 항목이 맨 위에 와요.
 Hide photo posts in Reels	릴스에서 사진 게시물 숨기기
-The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	릴스 탭에서 Facebook이 동영상 사이에 섞어 넣는 사진 게시물을 Facebook이 불러오는 다음 묶음부터 뺍니다. 기본값은 꺼짐입니다.
+The Reels tab leaves out the photo posts and text posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	릴스 탭에서 Facebook이 동영상 사이에 섞어 넣는 사진 게시물과 텍스트 게시물을 Facebook이 불러오는 다음 묶음부터 뺍니다. 기본값은 꺼짐입니다.
 Upload photos in HD	사진 HD 업로드
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	피드에 올리는 사진이 Facebook 자체 HD 업로드로 올라가며, 긴 쪽이 2048 대신 최대 6144픽셀까지 유지됩니다. 다음에 올리는 사진부터 적용됩니다.
 Appear offline	오프라인으로 표시

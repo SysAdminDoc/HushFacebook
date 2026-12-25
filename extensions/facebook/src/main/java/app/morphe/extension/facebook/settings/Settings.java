@@ -1194,8 +1194,8 @@ public class Settings extends BaseSettings {
 
     /**
      * Hide photo posts in Reels ({@link app.morphe.extension.facebook.reels.ReelPhotos}, #267): an item
-     * whose story shows a photo and no video comes off each batch of the Reels tab as it arrives. Off
-     * by default.
+     * whose story shows a photo and no video, or has nothing attached (a text post, D#763), comes off
+     * each batch of the Reels tab as it arrives. Off by default.
      */
     public static final BooleanSetting HIDE_REEL_PHOTO_POSTS =
             new BooleanSetting("hushfacebook_hide_reel_photo_posts", FALSE);

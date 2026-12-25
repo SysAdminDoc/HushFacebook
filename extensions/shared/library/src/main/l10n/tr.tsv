@@ -3764,7 +3764,7 @@ Your 3-dot menus will keep Facebook's order.	Üç nokta menüleriniz Facebook'un
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	Üç nokta menüleriniz seçtiğiniz öğeleri üste koyacak.
 Hide photo posts in Reels	Reels'teki fotoğraf gönderilerini gizle
-The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Reels sekmesi, Facebook'un yüklediği bir sonraki gruptan itibaren videoların arasına karıştırılan fotoğraf gönderilerini atlar. Varsayılan olarak kapalı.
+The Reels tab leaves out the photo posts and text posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Reels sekmesi, Facebook'un yüklediği bir sonraki gruptan itibaren videoların arasına karıştırılan fotoğraf ve metin gönderilerini atlar. Varsayılan olarak kapalı.
 Upload photos in HD	Fotoğrafları HD yükle
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Akışında paylaştığın fotoğraflar Facebook'un kendi HD yüklemesiyle, uzun kenarda 2048 yerine 6144 piksele kadar yüklenir. Paylaşacağın bir sonraki fotoğraftan itibaren geçerlidir.
 Appear offline	Çevrimdışı görün

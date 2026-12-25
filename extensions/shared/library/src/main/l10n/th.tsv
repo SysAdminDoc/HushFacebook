@@ -3764,7 +3764,7 @@ Your 3-dot menus will keep Facebook's order.	เมนูจุดสามจ�
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	เมนูจุดสามจุดของคุณจะวางรายการที่คุณเลือกไว้ด้านบน
 Hide photo posts in Reels	ซ่อนโพสต์รูปภาพใน Reels
-The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	แท็บ Reels จะข้ามโพสต์รูปภาพนิ่งที่ Facebook แทรกไว้ระหว่างวิดีโอ เริ่มจากชุดถัดไปที่ Facebook โหลด ปิดไว้เป็นค่าเริ่มต้น
+The Reels tab leaves out the photo posts and text posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	แท็บ Reels จะข้ามโพสต์รูปภาพและโพสต์ข้อความที่ Facebook แทรกไว้ระหว่างวิดีโอ เริ่มจากชุดถัดไปที่ Facebook โหลด ปิดไว้เป็นค่าเริ่มต้น
 Upload photos in HD	อัปโหลดรูปภาพในรูปแบบ HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	รูปภาพที่คุณโพสต์ลงฟีดจะอัปโหลดผ่านการอัปโหลด HD ของ Facebook เอง ด้านยาวได้สูงสุด 6144 พิกเซลแทน 2048 มีผลกับรูปภาพถัดไปที่คุณโพสต์
 Appear offline	แสดงว่าออฟไลน์

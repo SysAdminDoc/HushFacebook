@@ -114,7 +114,7 @@ public final class FollowedReels {
     /** What the page routes count a reel Hide reels with few likes took off under (#693). */
     static final String FEW_LIKES_REASON = "few likes";
     /** What the page routes count a photo post Hide photo posts in Reels took off under (#267). */
-    static final String PHOTO_REASON = "photo post";
+    static final String PHOTO_REASON = "photo or text post";
 
     /**
      * Pages in a row a viewer may have emptied of reels before it stops being filtered. Facebook

@@ -3820,7 +3820,7 @@ Your 3-dot menus will keep Facebook's order.	Меню с тремя точкам
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	Меню с тремя точками покажут выбранные пункты сверху.
 Hide photo posts in Reels	Скрывать публикации с фото в Reels
-The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Вкладка Reels пропускает публикации со статичными фото, которые Facebook подмешивает между видео, начиная со следующей партии, которую загрузит Facebook. По умолчанию выключено.
+The Reels tab leaves out the photo posts and text posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Вкладка Reels пропускает публикации с фото и текстовые публикации, которые Facebook подмешивает между видео, начиная со следующей партии, которую загрузит Facebook. По умолчанию выключено.
 Upload photos in HD	Загружать фото в HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Фото, которые вы публикуете в ленте, загружаются через собственную HD-загрузку Facebook, до 6144 пикселей по длинной стороне вместо 2048. Действует со следующего фото, которое вы опубликуете.
 Appear offline	Казаться не в сети
