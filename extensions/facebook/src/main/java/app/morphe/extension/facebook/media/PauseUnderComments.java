@@ -101,10 +101,7 @@ public final class PauseUnderComments {
     /** What the report counts each time a paused reel's start is held as Clean mode ends. */
     static final String STAYED_PAUSED = "Paused reel stayed paused as Clean mode ended";
 
-    /** How long after Clean mode ends a start of the reel you had paused is Facebook's own, in ms. */
-    static final long LEFT_CLEAN_MS = 500;
-
-    /** The paused reel Clean mode just ended on, weakly, until its next start (#770). */
+    /** The paused reel Clean mode ended on, weakly, until you play it or another reel starts (#770). */
     private static volatile WeakReference<Object> leftPaused = new WeakReference<>(null);
     private static volatile long leftPausedAt;
 
@@ -115,9 +112,10 @@ public final class PauseUnderComments {
 
     /**
      * The viewer has just left Clean mode (#770). Facebook starts the reel on screen as its buttons
-     * come back, 5 ms later on 591, a paused one too. A reel you paused partway is remembered, so
-     * {@link #holdsAfterClean} can hold that one start. A reel still at its beginning hasn't played
-     * yet, and its first start is left alone.
+     * come back, 5 ms later on 591, a paused one too, and left through its own More sheet's Turn off
+     * clear mode, again as the sheet closes. A reel you paused partway is remembered, so {@link
+     * #holdsAfterClean} can hold those starts. A reel still at its beginning hasn't played yet, and
+     * its first start is left alone.
      */
     public static void leftClean() {
         try {
@@ -132,14 +130,38 @@ public final class PauseUnderComments {
         }
     }
 
-    /** Whether this start of [player] is the one Facebook sends a paused reel as Clean mode ends. Asked once per exit. */
+    /**
+     * Whether this start of [player] waits because it's the reel you had paused as Clean mode ended
+     * (#770). Every start of it waits, Facebook's as its buttons come back, the one as its More sheet
+     * closes and any later one, until you play it yourself: a tap that ended after Clean mode did,
+     * within Tap to play's window. A start of another reel while this one isn't on screen means it
+     * was swiped away, and a start from near its beginning means its player has moved on to another
+     * video; either ends the wait, and so does Pause.
+     */
     static boolean holdsAfterClean(@Nullable Object player, @Nullable Object trigger) {
         Object reel = leftPaused.get();
-        if (reel == null || player != reel) return false;
-        leftPaused = new WeakReference<>(null);
-        long after = SystemClock.uptimeMillis() - leftPausedAt;
-        if (after > LEFT_CLEAN_MS) return false;
+        if (reel == null || player == null) return false;
+        if (HushfacebookPause.isPaused()) {
+            leftPaused = new WeakReference<>(null);
+            return false;
+        }
+        if (player != reel) {
+            if (access.reel(player) && shownReel() != reel) leftPaused = new WeakReference<>(null);
+            return false;
+        }
+        long now = SystemClock.uptimeMillis();
+        long sinceTap = TapClock.msSinceTap(now);
+        if (sinceTap >= 0 && sinceTap <= TapToPlay.TAP_WINDOW_MS && now - sinceTap > leftPausedAt) {
+            leftPaused = new WeakReference<>(null);
+            Logger.printDebug(() -> "Reel Clean mode: you played the reel you had paused as Clean mode ended");
+            return false;
+        }
+        if (access.position(reel) < TapToPlay.PARTWAY_MS) {
+            leftPaused = new WeakReference<>(null);
+            return false;
+        }
         HookStatus.counted(FamilyNames.REEL_DECLUTTER, STAYED_PAUSED);
+        long after = now - leftPausedAt;
         Logger.printDebug(() -> "Reel Clean mode: a paused reel stayed paused, its " + trigger + " start came "
                 + after + " ms after Clean mode ended");
         return true;

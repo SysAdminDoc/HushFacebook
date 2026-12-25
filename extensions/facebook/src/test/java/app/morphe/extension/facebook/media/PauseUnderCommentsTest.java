@@ -12,6 +12,8 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -272,11 +274,61 @@ public class PauseUnderCommentsTest {
         players.playing.clear();
         ReelCleanMode.markLeftClean(new Object[]{Boolean.FALSE});
         assertFalse("the paused reel started", TapToPlay.allowStart(reel, Trigger.BY_USER));
+        shadowOf(Looper.getMainLooper()).idleFor(50, TimeUnit.MILLISECONDS);
+        tap();
         assertTrue("the tap that plays it was held", TapToPlay.allowStart(reel, Trigger.BY_USER));
 
         players.position = 0;
         ReelCleanMode.markLeftClean(new Object[]{Boolean.FALSE});
         assertTrue("a reel that hadn't played yet was held", TapToPlay.allowStart(reel, Trigger.BY_USER));
+    }
+
+    /**
+     * #770 through Facebook's own `Turn off clear mode`: the More sheet the exit came from closes
+     * after it, and Facebook sends the reel another start then. Every start waits until you play it
+     * yourself or swipe to another reel.
+     */
+    @Test
+    public void everyStartOfAReelPausedAsCleanModeEndsWaitsUntilYouPlayItOrSwipeAway() {
+        View reelView = new View(screen);
+        screen.setContentView(reelView);
+        shadowOf(Looper.getMainLooper()).idle();
+        players.views.put(reel, reelView);
+        players.playing.clear();
+        tap(); // The tap that opened the More sheet, before Clean mode ended.
+        shadowOf(Looper.getMainLooper()).idleFor(50, TimeUnit.MILLISECONDS);
+        ReelCleanMode.markLeftClean(new Object[]{Boolean.FALSE});
+        assertFalse("the start as the buttons came back played", TapToPlay.allowStart(reel, Trigger.BY_USER));
+        shadowOf(Looper.getMainLooper()).idleFor(300, TimeUnit.MILLISECONDS);
+        assertFalse("the start as the More sheet closed played", TapToPlay.allowStart(reel, Trigger.BY_USER));
+        shadowOf(Looper.getMainLooper()).idleFor(2000, TimeUnit.MILLISECONDS);
+        assertFalse("a later start of Facebook's played", TapToPlay.allowStart(reel, Trigger.BY_AUTOPLAY));
+        assertTrue(HookStatus.report().toString(),
+                HookStatus.report().toString().contains(PauseUnderComments.STAYED_PAUSED + " 3"));
+        tap();
+        assertTrue("your tap didn't play it", TapToPlay.allowStart(reel, Trigger.BY_USER));
+        shadowOf(Looper.getMainLooper()).idleFor(2000, TimeUnit.MILLISECONDS);
+        assertTrue("it waited again after you played it", TapToPlay.allowStart(reel, Trigger.BY_USER));
+
+        // Swiped to the next reel: the one left behind waits no longer.
+        ReelCleanMode.markLeftClean(new Object[]{Boolean.FALSE});
+        assertFalse(TapToPlay.allowStart(reel, Trigger.BY_USER));
+        String next = "next reel";
+        View nextView = new View(screen);
+        screen.setContentView(nextView);
+        shadowOf(Looper.getMainLooper()).idle();
+        players.known.add(next);
+        players.reels.add(next);
+        players.views.put(next, nextView);
+        assertTrue("the next reel waited", TapToPlay.allowStart(next, Trigger.BY_AUTOPLAY));
+        assertTrue("the reel swiped away still waited", TapToPlay.allowStart(reel, Trigger.BY_AUTOPLAY));
+    }
+
+    /** A tap on the screen ending now, on Tap to play's clock. */
+    private static void tap() {
+        long now = SystemClock.uptimeMillis();
+        TapClock.record(MotionEvent.ACTION_DOWN, 10, 10, now, 8);
+        TapClock.record(MotionEvent.ACTION_UP, 10, 10, now, 8);
     }
 
     @Test
