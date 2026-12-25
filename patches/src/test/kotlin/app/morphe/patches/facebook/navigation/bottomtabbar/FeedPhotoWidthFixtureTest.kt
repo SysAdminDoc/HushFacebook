@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -23,8 +24,8 @@ import java.io.File
  * A feed photo's box on each declared Facebook build (#531): one method takes the insets, the
  * narrowest aspect, the width to fill and the photo's own width and height, and answers the box,
  * a class of two ints, for a method of its class that takes the post's GraphQLMedia. The width it
- * fills goes to the extension first thing, into its own register, and the rest of the method stays
- * as Facebook wrote it. The test names no obfuscated class.
+ * fills goes to the extension first thing, into its own register, then the narrowest aspect with
+ * it, and the rest of the method stays as Facebook wrote it. The test names no obfuscated class.
  */
 class FeedPhotoWidthFixtureTest {
     private fun bundles(check: (File) -> Unit) {
@@ -40,11 +41,14 @@ class FeedPhotoWidthFixtureTest {
     }
 
     @Test
-    fun `the extension answers the photo's width from a public static of the same shape`() {
-        val method = ExtensionDex.classDef(PHOTO_WIDTH.substringBefore("->")).methods.single { it.name == "photoWidth" }
-        assertEquals(PHOTO_WIDTH.substringAfter("->"), "${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}")
-        assertTrue("photoWidth is public and static",
-            AccessFlags.STATIC.isSet(method.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags))
+    fun `the extension answers the photo's width and aspect from public statics of the same shape`() {
+        for (call in listOf(PHOTO_WIDTH, PHOTO_ASPECT)) {
+            val name = call.substringAfter("->").substringBefore("(")
+            val method = ExtensionDex.classDef(call.substringBefore("->")).methods.single { it.name == name }
+            assertEquals(call.substringAfter("->"), "${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}")
+            assertTrue("$name is public and static",
+                AccessFlags.STATIC.isSet(method.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags))
+        }
     }
 
     @Test
@@ -71,12 +75,17 @@ class FeedPhotoWidthFixtureTest {
         assertEquals("$where: from the photo's width and height", listOf(width + 1, width + 2),
             listOf((first as TwoRegisterInstruction).registerA, first.registerB))
         assertTrue("$where: the width is read", code.any { it.opcode == Opcode.INT_TO_FLOAT && (it as TwoRegisterInstruction).registerB == width })
+        // The narrowest aspect is what a tall photo's own aspect is held to, through Math.max(F, F).
+        assertTrue("$where: the narrowest aspect is a floor on the photo's own", code.any {
+            it.opcode == Opcode.INVOKE_STATIC && (it as ReferenceInstruction).reference.toString() == "Ljava/lang/Math;->max(FF)F" &&
+                (it as FiveRegisterInstruction).registerD == width - 1
+        })
 
         hookFeedPhotoWidth(site)
         val body = context.mutableClassDefBy(site.method.definingClass).methods
             .single { it.name == site.method.name && it.parameterTypes == site.method.parameterTypes }
             .implementation!!.instructions.toList()
-        assertEquals("$where: two instructions added", code.size + 2, body.size)
+        assertEquals("$where: four instructions added", code.size + 4, body.size)
         val ask = body[0]
         assertEquals("$where: the ask's form", Opcode.INVOKE_STATIC_RANGE, ask.opcode)
         assertEquals("$where: the ask", PHOTO_WIDTH, (ask as ReferenceInstruction).reference.toString())
@@ -85,10 +94,18 @@ class FeedPhotoWidthFixtureTest {
         val answer = body[1]
         assertEquals("$where: the answer's form", Opcode.MOVE_RESULT, answer.opcode)
         assertEquals("$where: the answer replaces the width", width, (answer as OneRegisterInstruction).registerA)
+        val askAspect = body[2]
+        assertEquals("$where: the aspect ask's form", Opcode.INVOKE_STATIC_RANGE, askAspect.opcode)
+        assertEquals("$where: the aspect ask", PHOTO_ASPECT, (askAspect as ReferenceInstruction).reference.toString())
+        assertEquals("$where: it reads the aspect and the new width", listOf(width - 1, 2),
+            listOf((askAspect as RegisterRangeInstruction).startRegister, askAspect.registerCount))
+        val aspectAnswer = body[3]
+        assertEquals("$where: the aspect answer's form", Opcode.MOVE_RESULT, aspectAnswer.opcode)
+        assertEquals("$where: it replaces the aspect", width - 1, (aspectAnswer as OneRegisterInstruction).registerA)
         val jumps = setOf(Opcode.GOTO_16, Opcode.GOTO_32)
         for (index in code.indices) {
             val before = code[index].opcode.let { if (it in jumps) Opcode.GOTO else it }
-            val after = body[index + 2].opcode.let { if (it in jumps) Opcode.GOTO else it }
+            val after = body[index + 4].opcode.let { if (it in jumps) Opcode.GOTO else it }
             assertEquals("$where: instruction $index", before, after)
         }
     }

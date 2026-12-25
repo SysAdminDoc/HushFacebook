@@ -121,6 +121,8 @@ public final class CenteredFeed {
 
     /** Counted each time a feed photo's box is worked out from the column's width, not the window's. */
     static final String PHOTO_IN_COLUMN = "Feed photo sized for the column";
+    /** Counted each time a tall feed photo's box is kept to the window's height. */
+    static final String PHOTO_KEPT_TO_WINDOW = "Tall feed photo kept to the window's height";
     /** Feed column width's narrowest pick, in percent of the window (discussion #752). */
     public static final int MIN_PICKED_PERCENT = 40;
     /** Feed column width's widest pick: the whole window, so nothing's centered. */
@@ -198,6 +200,36 @@ public final class CenteredFeed {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "feed photo width", failure);
             return width;
+        }
+    }
+
+    /**
+     * Injection point, in Facebook's feed photo box sizer right after {@link #photoWidth}: [aspect],
+     * the narrowest a photo's box gets (its width over its height, 2/3 on 591), raised so a tall
+     * photo's box is no taller than the window, for a sizer filling [width] in a centered column
+     * with the tablet on its side (#531). A 920 dp column made a 2:3 photo 1380 dp tall in an
+     * 800 dp window. The box keeps the column's width, and Facebook fits the photo to it as it does a
+     * photo taller than 2:3 on a phone. A photo wider than it's tall never asks for it. [aspect] as
+     * it is held upright, whenever {@link #photoWidth} keeps the window's width, and when it already
+     * keeps the box to the window. Never throws.
+     */
+    public static float photoAspect(float aspect, int width) {
+        if (width <= 1 || !watching || !frontWatched || !on()) return aspect;
+        try {
+            Context context = Utils.getContext();
+            if (context == null) return aspect;
+            DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+            int window = metrics.widthPixels;
+            if (window <= metrics.heightPixels) return aspect;
+            int column = Math.round(columnDp(Math.round(window / metrics.density)) * metrics.density);
+            if (column >= window) return aspect;
+            float least = (float) width / metrics.heightPixels;
+            if (!(least > aspect)) return aspect;
+            HookStatus.counted(FAMILY, PHOTO_KEPT_TO_WINDOW);
+            return least;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "feed photo height", failure);
+            return aspect;
         }
     }
 

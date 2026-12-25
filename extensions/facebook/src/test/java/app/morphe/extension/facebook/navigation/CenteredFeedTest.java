@@ -618,6 +618,27 @@ public class CenteredFeedTest {
         assertEquals("a 600 dp window is the column already", 600, CenteredFeed.photoWidth(600));
     }
 
+    /**
+     * #531: with the tablet on its side the column is wider than the window is tall, so a 2:3 photo
+     * came out taller than the window. Its box keeps the column's width and the window's height.
+     */
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-mdpi")
+    public void aTallFeedPhotoKeepsToTheWindowOnItsSide() {
+        mainScreenInFront();
+        int width = CenteredFeed.photoWidth(1280);
+        assertEquals(853f / 800, CenteredFeed.photoAspect(2f / 3, width), 0.0001f);
+        assertTrue(statusLine(), statusLine().contains(CenteredFeed.PHOTO_KEPT_TO_WINDOW));
+        assertEquals("already keeps the box to the window", 1.2f, CenteredFeed.photoAspect(1.2f, width), 0f);
+
+        Settings.CENTER_FEED_ON_BIG_SCREENS.save(false);
+        assertEquals("off", 2f / 3, CenteredFeed.photoAspect(2f / 3, 1280), 0f);
+        Settings.CENTER_FEED_ON_BIG_SCREENS.save(true);
+        RuntimeEnvironment.setQualifiers("+w800dp-h1280dp");
+        assertEquals("upright", 2f / 3, CenteredFeed.photoAspect(2f / 3, 600), 0f);
+        assertFalse(statusLine(), statusLine().contains("threw"));
+    }
+
     @Test
     @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     public void aPhonesFeedPhotoKeepsFacebooksWidth() {

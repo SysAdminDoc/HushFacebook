@@ -33,18 +33,24 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * GraphQLMedia, float, int)`), one for the newer tree model (`A02`). On a tablet with Center the
  * feed on big screens on, the post sits in a column narrower than the window, so the photo came
  * out the window's width, taller than the column needs, and the column cut its sides off. The
- * width goes to the extension first thing, and the box is worked out from the column's.
+ * width goes to the extension first thing, and the box is worked out from the column's. The
+ * narrowest aspect goes next: with the tablet on its side the column is wider than the window is
+ * tall, so it's raised until a tall photo's box is no taller than the window. Read on 591: a photo
+ * at least as tall as it's wide is made the width over the larger of its own aspect and that one,
+ * and fitted within the width over that one, so the box never gets taller than that.
  */
 
 internal const val GRAPHQL_MEDIA = "Lcom/facebook/graphql/model/GraphQLMedia;"
 
 internal const val PHOTO_WIDTH = "$EXTENSION_PACKAGE/navigation/CenteredFeed;->photoWidth(I)I"
 
+internal const val PHOTO_ASPECT = "$EXTENSION_PACKAGE/navigation/CenteredFeed;->photoAspect(FI)F"
+
 /** The sizer's parameters: the insets, the narrowest aspect, the width to fill, the photo's width and height. */
 internal val PHOTO_SIZER_PARAMETERS = listOf("Landroid/graphics/Rect;", "F", "I", "I", "I")
 
-/** The feed's photo box sizer, and the parameter register holding the width it fills. */
-internal class PhotoSizerSite(val method: Method, val width: String)
+/** The feed's photo box sizer, and the parameter registers holding the narrowest aspect and the width it fills. */
+internal class PhotoSizerSite(val method: Method, val aspect: String, val width: String)
 
 /** Whether [method] takes the sizer's parameters, as an instance method with code, and answers a class. */
 internal fun takesPhotoSizerParameters(method: Method): Boolean =
@@ -89,10 +95,14 @@ internal fun feedPhotoSizer(): PhotoSizerSite {
     if (0 in branchTargets(code)) throw PatchException("$PATCH: the feed photo box sizer jumps back to its start")
     if (code.first().opcode == Opcode.MOVE_EXCEPTION) throw PatchException("$PATCH: the feed photo box sizer starts in a catch")
     // p0 is the sizer itself, then the insets, the narrowest aspect and the width.
-    return PhotoSizerSite(sizer, "p3")
+    return PhotoSizerSite(sizer, "p2", "p3")
 }
 
-/** Hands the width the sizer fills to the extension first thing, and works the box out from its answer. */
+/**
+ * Hands the width the sizer fills to the extension first thing, then the narrowest aspect with that
+ * width, and works the box out from their answers. The aspect sits just before the width, so one
+ * range reads both.
+ */
 internal fun hookFeedPhotoWidth(site: PhotoSizerSite) {
     val method = mutableClassDefBy(site.method.definingClass).findMutableMethodOf(site.method)
     method.addInstructions(
@@ -100,6 +110,8 @@ internal fun hookFeedPhotoWidth(site: PhotoSizerSite) {
         """
             invoke-static/range { ${site.width} .. ${site.width} }, $PHOTO_WIDTH
             move-result ${site.width}
+            invoke-static/range { ${site.aspect} .. ${site.width} }, $PHOTO_ASPECT
+            move-result ${site.aspect}
         """,
     )
 }
