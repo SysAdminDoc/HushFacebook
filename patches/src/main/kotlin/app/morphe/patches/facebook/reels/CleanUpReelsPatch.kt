@@ -30,14 +30,18 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.namedRegisters
+import app.morphe.util.readsAfter
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val DECLUTTER = "$EXTENSION_PACKAGE/reels/ReelDeclutter;"
 internal const val FILTER_CHIPS = "$DECLUTTER->filterChips(Ljava/lang/Object;)[Ljava/lang/Object;"
@@ -187,6 +191,12 @@ val cleanUpReelsPatch = patch(
         audioLine.returnNullWhenStory(HIDE_AUDIO_LINE, audioStory)
         hideFollowButtons()
         skipFooterQueries()
+        // #778: and the hot comment a reels query can bring back with the reels themselves.
+        try {
+            leaveHotCommentsOutOfQueries()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a reel's comment preview can still show on the first reels opened.")
+        }
         // #85, #441: the Threads card and the post carousels between reels go through reelMidCardsPatch's hook.
         startReelsInCleanMode()
         // #304: and its button over a clean reel switches Clean mode off and back on.
@@ -683,3 +693,100 @@ internal fun MutableMethod.returnVoidWhen(hook: String) {
 private fun MutableMethod.sameSignatureAs(other: MethodReference) =
     name == other.name && returnType == other.returnType &&
         parameterTypes.map { it.toString() } == other.parameterTypes.map { it.toString() }
+
+/**
+ * The two parameters a reels query asks the server for each reel's hot comment with (#778). 589's
+ * queries send "should_fetch_hot_comment" = the opposite of a MobileConfig flag (arm64
+ * `LX/05j5;->A01`, `LX/06LE;->BbB`); 591's first page, the one `VideoAppInits` prefetches at start
+ * (`LX/05ym;->A00`), still does, and its later pages send "skip_fb_shorts_hot_comment" = that flag
+ * and a second one (`LX/0E5Y;->A00`, called from `LX/05yl;->A04`, `A05`, `A07`, `A08`). Where the
+ * account's flag is off, the comment comes back with the reels and the footer draws it without
+ * starting the query runnables [skipFooterQueries] holds back. So each put of either name gets its
+ * value from the extension first.
+ */
+internal const val HOT_COMMENT_FETCH_PARAM = "should_fetch_hot_comment"
+internal const val HOT_COMMENT_SKIP_PARAM = "skip_fb_shorts_hot_comment"
+private const val BOOLEAN_OBJECT = "Ljava/lang/Boolean;"
+internal const val HOT_COMMENT_FETCH = "$DECLUTTER->hotCommentInReels(Z)Z"
+internal const val HOT_COMMENT_SKIP = "$DECLUTTER->hotCommentSkippedInReels(Z)Z"
+internal const val HOT_COMMENT_FETCH_BOXED = "$DECLUTTER->hotCommentInReels($BOOLEAN_OBJECT)$BOOLEAN_OBJECT"
+internal const val HOT_COMMENT_SKIP_BOXED = "$DECLUTTER->hotCommentSkippedInReels($BOOLEAN_OBJECT)$BOOLEAN_OBJECT"
+
+/**
+ * A put of a hot comment parameter: the method, the put's index, the register holding its value, and
+ * the hook that answers it, a boolean's or (for a Boolean put, 591's `GraphQlQueryParamSet`) an object's.
+ */
+internal class HotCommentPut(val method: Method, val index: Int, val value: Int, val hook: String) {
+    val boxed get() = hook.endsWith(BOOLEAN_OBJECT)
+}
+
+/**
+ * The puts of [name] in [method]: a const-string of it, then straight after a call taking
+ * (..., String, boolean or Boolean) whose last two registers are the name and the value. [hooks]
+ * answers a boolean put's hook first and a Boolean put's second. Another use of the name is no put
+ * and is left alone. Refuses a put whose value register is read after it, since the extension's
+ * answer replaces it there.
+ */
+internal fun hotCommentPuts(method: Method, name: String, hooks: Pair<String, String>): List<HotCommentPut> {
+    val code = method.implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.mapNotNull { at ->
+        val load = code[at]
+        if (load.opcode != Opcode.CONST_STRING && load.opcode != Opcode.CONST_STRING_JUMBO) return@mapNotNull null
+        if (((load as ReferenceInstruction).reference as? StringReference)?.string != name) return@mapNotNull null
+        val put = code.getOrNull(at + 1) ?: return@mapNotNull null
+        val call = (put as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+        val parameters = call.parameterTypes.map(CharSequence::toString)
+        if (!put.opcode.name.startsWith("invoke-") || call.returnType != "V" || parameters.size < 2) return@mapNotNull null
+        val hook = when (parameters.takeLast(2)) {
+            listOf("Ljava/lang/String;", "Z") -> hooks.first
+            listOf("Ljava/lang/String;", BOOLEAN_OBJECT) -> hooks.second
+            else -> return@mapNotNull null
+        }
+        val registers = put.namedRegisters()
+        if (registers[registers.size - 2] != (load as OneRegisterInstruction).registerA) return@mapNotNull null
+        val value = registers.last()
+        if (method.readsAfter(at + 1, value).isNotEmpty()) {
+            throw PatchException("$PATCH: ${method.definingClass}->${method.name} reads \"$name\"'s value v$value again after its put")
+        }
+        HotCommentPut(method, at + 1, value, hook)
+    }
+}
+
+/** Every put of either hot comment parameter in the methods [holders] finds holding its name. */
+internal fun hotCommentPuts(holders: (String) -> List<Method>): List<HotCommentPut> =
+    listOf(
+        HOT_COMMENT_FETCH_PARAM to (HOT_COMMENT_FETCH to HOT_COMMENT_FETCH_BOXED),
+        HOT_COMMENT_SKIP_PARAM to (HOT_COMMENT_SKIP to HOT_COMMENT_SKIP_BOXED),
+    ).flatMap { (name, hooks) -> holders(name).flatMap { hotCommentPuts(it, name, hooks) } }
+
+/** Has [put] take its hook's answer for its value instead of Facebook's, in this method (the put's own). */
+internal fun MutableMethod.askBeforePut(put: HotCommentPut) {
+    val value = put.value
+    val call = if (value < 16) "invoke-static { v$value }, ${put.hook}" else "invoke-static/range { v$value .. v$value }, ${put.hook}"
+    val result = if (put.boxed) "move-result-object v$value" else "move-result v$value"
+    addInstructions(put.index, "$call\n$result")
+}
+
+/**
+ * Asks before every put of a hot comment parameter, so with the switch on each reels query asks for
+ * no hot comment. A build sending neither name just keeps its separate query, which
+ * [skipFooterQueries] holds back. String tables (a static (int) -> String) are not puts.
+ */
+private fun leaveHotCommentsOutOfQueries() {
+    val puts = hotCommentPuts { name ->
+        classDefByStrings(name, StringComparisonType.EQUALS).flatMap { methodsHolding(it, name) }
+            .filterNot { it.parameterTypes.map(CharSequence::toString) == listOf("I") && it.returnType == "Ljava/lang/String;" }
+    }
+    if (puts.isEmpty()) {
+        patchLog.info("$PATCH: no reels query here asks for its hot comments, so the footer's own query is the one held back")
+        return
+    }
+    // Later puts first, so an earlier index in the same method stays where it was found.
+    puts.groupBy { "${it.method.definingClass}->${it.method.name}${it.method.parameterTypes}" }.values.forEach { inMethod ->
+        val mutable = mutableClassDefBy(inMethod.first().method.definingClass).methods.first { candidate ->
+            candidate.name == inMethod.first().method.name && candidate.returnType == inMethod.first().method.returnType &&
+                candidate.parameterTypes.map(CharSequence::toString) == inMethod.first().method.parameterTypes.map(CharSequence::toString)
+        }
+        inMethod.sortedByDescending { it.index }.forEach { mutable.askBeforePut(it) }
+    }
+}

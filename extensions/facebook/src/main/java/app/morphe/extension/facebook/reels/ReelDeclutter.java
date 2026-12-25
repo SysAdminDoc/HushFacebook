@@ -389,6 +389,8 @@ public final class ReelDeclutter {
     static final String HOT_COMMENT = "hot comment";
     static final String SOCIAL_BUBBLES = "friends' reactions";
     static final String CAPTION_COMMENT = "caption comment";
+    /** A reels query asked to leave each reel's hot comment out (#778). */
+    static final String HOT_COMMENT_IN_REELS = "hot comment sent with the reels";
 
     /** What has had its debug line, so each kind of change is logged once. */
     private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
@@ -743,6 +745,58 @@ public final class ReelDeclutter {
      */
     public static boolean skipCaptionComment() {
         return skipFooterQuery(CAPTION_COMMENT);
+    }
+
+    /**
+     * Injection point, at each put of "should_fetch_hot_comment" into a reels query, handed the
+     * value Facebook puts (#778). A reels query can bring each reel's hot comment back with the reel
+     * itself, and the footer then draws it without starting the query {@link #skipHotComment} holds
+     * back: the first reels Facebook prefetches at start show it that way. While the switch is on
+     * the answer is no; otherwise, before the settings are ready or when anything here fails, it's
+     * Facebook's own. Never throws.
+     */
+    public static boolean hotCommentInReels(boolean fetch) {
+        return fetch && !hotCommentLeftOut();
+    }
+
+    /** The same, for a put of the value as a Boolean. Null stays null. */
+    @Nullable
+    public static Boolean hotCommentInReels(@Nullable Boolean fetch) {
+        return fetch == null ? null : hotCommentInReels(fetch.booleanValue());
+    }
+
+    /**
+     * Injection point, at each put of "skip_fb_shorts_hot_comment" into a reels query (591's later
+     * pages), handed the value Facebook puts: yes while the switch is on, else Facebook's own. Never
+     * throws.
+     */
+    public static boolean hotCommentSkippedInReels(boolean skip) {
+        return skip || hotCommentLeftOut();
+    }
+
+    /** The same, for a put of the value as a Boolean. Null stays null. */
+    @Nullable
+    public static Boolean hotCommentSkippedInReels(@Nullable Boolean skip) {
+        return skip == null ? null : hotCommentSkippedInReels(skip.booleanValue());
+    }
+
+    /** Whether reels queries go out asking for no hot comment: the comment preview switch is on. */
+    private static boolean hotCommentLeftOut() {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            FeedFilterCounters.sawList(FOOTER_ROUTE, 1);
+            FeedFilterCounters.sawKind(FOOTER_ROUTE, HOT_COMMENT_IN_REELS);
+            boolean leave = Utils.settingsReady() && Settings.HIDE_REEL_SOCIAL_FOOTER.get();
+            if (leave) {
+                FeedFilterCounters.removed(FOOTER_ROUTE, 1, HOT_COMMENT_IN_REELS);
+                logOnce(HOT_COMMENT_IN_REELS, () -> "Reel footer: a reels query went out asking for no hot comment");
+            }
+            return leave;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, HOT_COMMENT_IN_REELS, failure);
+            Logger.printException(() -> "Reel footer: could not read its switch", failure);
+            return false;
+        }
     }
 
     private static boolean skipFooterQuery(String kind) {

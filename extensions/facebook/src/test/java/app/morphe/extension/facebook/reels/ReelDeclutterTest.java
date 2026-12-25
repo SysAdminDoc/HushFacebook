@@ -2352,6 +2352,33 @@ public class ReelDeclutterTest {
                 + ReelDeclutter.HOT_COMMENT + " 2", line(ReelDeclutter.FOOTER_ROUTE));
     }
 
+    /**
+     * #778: a reels query can bring each reel's hot comment back with the reels, and the first
+     * reels Facebook prefetches at start then show it with no footer query to skip. While the
+     * switch is on, every reels query asks for none, as a boolean or a Boolean; off, Facebook's
+     * value goes out as it was, and a null Boolean stays null either way.
+     */
+    @Test
+    public void reelsQueriesAskForNoHotCommentWhileTheSwitchIsOn() {
+        assertFalse("asked for the hot comment", ReelDeclutter.hotCommentInReels(true));
+        assertFalse(ReelDeclutter.hotCommentInReels(false));
+        assertTrue("didn't skip the hot comment", ReelDeclutter.hotCommentSkippedInReels(false));
+        assertEquals(Boolean.FALSE, ReelDeclutter.hotCommentInReels(Boolean.TRUE));
+        assertEquals(Boolean.TRUE, ReelDeclutter.hotCommentSkippedInReels(Boolean.FALSE));
+        assertNull(ReelDeclutter.hotCommentInReels((Boolean) null));
+        assertNull(ReelDeclutter.hotCommentSkippedInReels((Boolean) null));
+        assertEquals(ReelDeclutter.FOOTER_ROUTE + ": 4 lists, 4 items, 4 removed. Last reason: "
+                + ReelDeclutter.HOT_COMMENT_IN_REELS + ". Removed: " + ReelDeclutter.HOT_COMMENT_IN_REELS + " 4. Kinds: "
+                + ReelDeclutter.HOT_COMMENT_IN_REELS + " 4", line(ReelDeclutter.FOOTER_ROUTE));
+
+        Settings.HIDE_REEL_SOCIAL_FOOTER.save(false);
+        assertTrue(ReelDeclutter.hotCommentInReels(true));
+        assertFalse(ReelDeclutter.hotCommentSkippedInReels(false));
+        assertTrue(ReelDeclutter.hotCommentSkippedInReels(true));
+        assertEquals(Boolean.TRUE, ReelDeclutter.hotCommentInReels(Boolean.TRUE));
+        assertEquals(Boolean.FALSE, ReelDeclutter.hotCommentSkippedInReels(Boolean.FALSE));
+    }
+
     /** One switch never answers for another. */
     @Test
     public void eachSwitchRunsOnlyItsOwnHooks() {
