@@ -100,6 +100,28 @@ public class FeedStoriesTest {
         return new TreeJNI(type).with("story_buckets", new TreeJNI("StoryBucketsConnection").with("edges", edges));
     }
 
+    /**
+     * The key 591's item data reads its person's StoryBucket under, with
+     * getCachedNullableAbstractReinterpret (the GraphQL name isn't in the app).
+     */
+    private static final int ITEM_BUCKET = 0xfa79bec6;
+
+    /** An item of a 591 row holding [bucket] in its data, or no person when [bucket] is null. */
+    private static TreeJNI item(TreeJNI bucket) {
+        TreeJNI data = new TreeJNI("DiscoverFeedUnitItemData");
+        if (bucket != null) data.with(ITEM_BUCKET, bucket);
+        return new TreeJNI("DiscoverFeedUnitItem").with("data", data);
+    }
+
+    /**
+     * A row of Stories between posts as 591's own DiscoverFeedUnit model holds it: its people in
+     * content's item_objects, each the StoryBucket in an item's data (#737).
+     */
+    private static TreeJNI row591(TreeJNI... items) {
+        return new TreeJNI(ROW).with("content", new TreeJNI("DiscoverFeedUnitContent")
+                .with("item_objects", Arrays.asList(items)));
+    }
+
     private static boolean hidden(Object unit) {
         return FeedFilter.hideEdge(Category.ORGANIC, unit);
     }
@@ -141,6 +163,30 @@ public class FeedStoriesTest {
         Settings.SHOW_ONLY_WATCHED_STORIES.save(false);
         FeedStories.inBuildForTests = false;
         assertFalse("without the patch in the build", hidden(watched));
+    }
+
+    /**
+     * 591 gives the rows of Stories between posts a model of their own, which holds its people in
+     * content's item_objects rather than in story_buckets (#737), so both switches read them there.
+     */
+    @Test
+    public void a591RowIsJudgedByThePeopleInItsItems() {
+        Settings.HIDE_SEEN_STORIES.save(true);
+        assertTrue("a row of people you all watched", hidden(row591(item(bucket("d1", 2, true)), item(bucket("d2", 5, true)))));
+        assertFalse("one you haven't watched keeps the row",
+                hidden(row591(item(bucket("d1", 2, true)), item(bucket("d3", 5, false)))));
+        assertFalse("an item with no person keeps the row", hidden(row591(item(bucket("d1", 2, true)), item(null))));
+        assertFalse("no items", hidden(row591()));
+        Settings.HIDE_SEEN_STORIES.save(false);
+
+        Settings.HIDE_PASSED_STORIES.save(true);
+        TreeJNI friend = bucket("d4", 3, false);
+        TreeJNI one = row591(item(friend));
+        assertFalse(hidden(one));
+        SeenPosts.seen(one);
+        nextVisit();
+        assertTrue("one person's row you scrolled past leaves on your next visit", hidden(one));
+        assertTrue(PassedStories.listed("d4", (Long) FeedStories.TREES.expires(friend)));
     }
 
     @Test

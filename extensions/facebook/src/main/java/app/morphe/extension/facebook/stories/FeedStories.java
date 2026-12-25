@@ -25,8 +25,12 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>Facebook 590 reads a unit's people as {@code story_buckets}, a connection whose
  * {@code edges} each hold a bucket as their {@code node}
  * ({@code StoriesSingleBucketInlineViewerFeedUnitParser.parseStoryBucket}), and a single bucket can
- * come as {@code story_bucket}. Each bucket is a tree with the same id, expiration_time and
- * is_bucket_seen_by_viewer the tray's buckets carry, so the tray's own rules judge it here: a
+ * come as {@code story_bucket}. Facebook 591 gives the rows of several people, DiscoverFeedUnit, a
+ * model of their own, which holds them in {@code content}'s {@code item_objects}: each item's
+ * {@code data} holds its person's bucket, read with {@code getCachedNullableAbstractReinterpret}
+ * as a StoryBucket under {@link #ITEM_BUCKET}, whose GraphQL name the app doesn't carry. Each bucket
+ * is a tree with the same id, expiration_time and is_bucket_seen_by_viewer the tray's buckets
+ * carry, so the tray's own rules judge it here: a
  * bucket you watched leaves with Hide seen stories, unless Show only watched stories is on, and one
  * whose tile came into view on an earlier visit leaves with Hide stories you scrolled past. A unit
  * leaves only when every bucket it holds does, since the feed guard takes whole units. A unit that
@@ -45,6 +49,11 @@ public final class FeedStories {
     static final int STORY_BUCKET = "story_bucket".hashCode();
     static final int EDGES = "edges".hashCode();
     static final int NODE = "node".hashCode();
+    static final int CONTENT = "content".hashCode();
+    static final int ITEM_OBJECTS = "item_objects".hashCode();
+    static final int DATA = "data".hashCode();
+    /** The key 591's item data holds its StoryBucket under, the hash Facebook's own read passes. */
+    static final int ITEM_BUCKET = 0xfa79bec6;
     static final int SEEN_FLAG = SuggestedStories.SEEN_FIELD.hashCode();
     static final int ID = SuggestedStories.ID_FIELD.hashCode();
     static final int EXPIRATION = SuggestedStories.EXPIRATION_FIELD.hashCode();
@@ -171,9 +180,10 @@ public final class FeedStories {
     }
 
     /**
-     * The buckets [unit] holds: each edge's node of its {@code story_buckets}, or its one
-     * {@code story_bucket}. Empty when it holds none or an edge's bucket can't be read, so the unit
-     * is never judged by part of its people.
+     * The buckets [unit] holds: each edge's node of its {@code story_buckets}, its one
+     * {@code story_bucket}, or the bucket in each of its items' data (591's DiscoverFeedUnit). Empty
+     * when it holds none or one edge's or item's bucket can't be read, so the unit is never judged
+     * by part of its people.
      */
     static List<Object> buckets(Object unit) {
         Object connection = PostDetails.cachedTree(unit, STORY_BUCKETS);
@@ -188,6 +198,22 @@ public final class FeedStories {
             return found;
         }
         Object single = PostDetails.cachedTree(unit, STORY_BUCKET);
-        return TREES.isBucket(single) ? Collections.singletonList(single) : Collections.emptyList();
+        if (TREES.isBucket(single)) return Collections.singletonList(single);
+        return itemBuckets(unit);
+    }
+
+    /** The bucket in each item of [unit]'s content, or none when one item holds none. */
+    private static List<Object> itemBuckets(Object unit) {
+        Object content = PostDetails.cachedTree(unit, CONTENT);
+        List<?> items = content == null ? null : PostDetails.cachedTrees(content, ITEM_OBJECTS);
+        if (items == null || items.isEmpty()) return Collections.emptyList();
+        List<Object> found = new ArrayList<>(items.size());
+        for (Object item : items) {
+            Object data = item == null ? null : PostDetails.cachedTree(item, DATA);
+            Object bucket = data == null ? null : PostDetails.cachedTree(data, ITEM_BUCKET);
+            if (!TREES.isBucket(bucket)) return Collections.emptyList();
+            found.add(bucket);
+        }
+        return found;
     }
 }
