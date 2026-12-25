@@ -350,7 +350,7 @@ Pause, backup and diagnostics	Tạm dừng, sao lưu và chẩn đoán
 Updates	Cập nhật
 Stop update prompts	Dừng lời nhắc cập nhật
 Stops update nagging through Meta App Manager and hides chat promotions for older versions. A patched Facebook can't use Meta's updates anyway.	Ngừng nhắc cập nhật liên tục qua Meta App Manager và ẩn quảng bá trong chat dành cho phiên bản cũ. Dù sao Facebook đã vá cũng không dùng được bản cập nhật của Meta.
-Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay. Off by default, since it hasn't been tried on a real account yet.	Ẩn reel và video Watch mà Facebook đánh dấu là tạo bằng AI. Những video chỉ được người tạo gắn nhãn vẫn giữ lại. Mặc định tắt vì chưa được thử trên tài khoản thật.
+Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay, unless Also hide posts labeled as AI is on under News feed. Off by default, since it hasn't been tried on a real account yet.	Ẩn reel và video Watch mà Facebook đánh dấu là tạo bằng AI. Những video chỉ được người tạo gắn nhãn vẫn giữ lại, trừ khi Ẩn cả bài viết được gắn nhãn AI trong Bảng tin đang bật. Mặc định tắt vì chưa được thử trên tài khoản thật.
 Don't send reel watch history	Không gửi lịch sử xem reel
 Hold back analytics uploads	Chặn tải lên dữ liệu phân tích
 Stops Facebook sending usage statistics in the background and running its on-phone learning tasks. Restart Facebook to see the change.	Ngăn Facebook gửi thống kê sử dụng ở chế độ nền và chạy các tác vụ học máy trên điện thoại. Khởi động lại Facebook để thấy thay đổi.

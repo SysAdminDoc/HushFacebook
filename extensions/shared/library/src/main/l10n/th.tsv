@@ -350,7 +350,7 @@ Pause, backup and diagnostics	หยุดชั่วคราว การส�
 Updates	การอัปเดต
 Stop update prompts	หยุดการแจ้งเตือนให้อัปเดต
 Stops update nagging through Meta App Manager and hides chat promotions for older versions. A patched Facebook can't use Meta's updates anyway.	หยุดการแจ้งเตือนให้อัปเดตซ้ำๆ ผ่าน Meta App Manager และซ่อนการโปรโมตในแชทสำหรับเวอร์ชันเก่า ทั้งนี้ Facebook ที่ได้รับการแพตช์จะไม่สามารถใช้การอัปเดตของ Meta ได้อยู่แล้ว
-Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay. Off by default, since it hasn't been tried on a real account yet.	ซ่อน Reels และวิดีโอบน Watch ที่ Facebook ระบุว่าสร้างด้วย AI ทั้งนี้วิดีโอที่มีเพียงผู้สร้างระบุไว้จะยังคงอยู่ ปิดใช้งานตามค่าเริ่มต้นเนื่องจากยังไม่ได้ทดสอบกับบัญชีจริง
+Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay, unless Also hide posts labeled as AI is on under News feed. Off by default, since it hasn't been tried on a real account yet.	ซ่อน Reels และวิดีโอบน Watch ที่ Facebook ระบุว่าสร้างด้วย AI ทั้งนี้วิดีโอที่มีเพียงผู้สร้างระบุไว้จะยังคงอยู่ เว้นแต่จะเปิด "ซ่อนโพสต์ที่ระบุว่าสร้างด้วย AI ด้วย" ไว้ใน "ฟีดข่าว" ปิดใช้งานตามค่าเริ่มต้นเนื่องจากยังไม่ได้ทดสอบกับบัญชีจริง
 Don't send reel watch history	ไม่ต้องส่งประวัติการรับชม reel
 Hold back analytics uploads	ระงับการอัปโหลดข้อมูลการวิเคราะห์
 Stops Facebook sending usage statistics in the background and running its on-phone learning tasks. Restart Facebook to see the change.	หยุดไม่ให้ Facebook ส่งสถิติการใช้งานในเบื้องหลังและหยุดการประมวลผลการเรียนรู้บนโทรศัพท์ เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง

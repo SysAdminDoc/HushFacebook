@@ -2258,8 +2258,8 @@ final class L10nTableFr {
                 "Masque les cartes de produits des liens d'achat que les cr\u00e9ateurs ajoutent aux publications, aux reels et aux commentaires.");
         table.put("Hides prompts and promos under reels, like Remix, Use template, Add yours, Edits, Stars, games, partner apps and outside links. The song label stays.",
                 "Masque les invitations et promos sous les reels, comme Remix, Utiliser le mod\u00e8le, \u00c0 vous, Edits, \u00c9toiles, les jeux, les applis partenaires et les liens externes. L'\u00e9tiquette de la chanson reste.");
-        table.put("Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay. Off by default, since it hasn't been tried on a real account yet.",
-                "Masque les reels et les vid\u00e9os Watch que Facebook marque comme cr\u00e9\u00e9s avec l'IA. Ceux \u00e9tiquet\u00e9s seulement par leur cr\u00e9ateur restent. D\u00e9sactiv\u00e9e par d\u00e9faut, car l'option n'a pas encore \u00e9t\u00e9 test\u00e9e sur un vrai compte.");
+        table.put("Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay, unless Also hide posts labeled as AI is on under News feed. Off by default, since it hasn't been tried on a real account yet.",
+                "Masque les reels et les vid\u00e9os Watch que Facebook marque comme cr\u00e9\u00e9s avec l'IA. Ceux \u00e9tiquet\u00e9s seulement par leur cr\u00e9ateur restent, sauf si Masquer aussi les publications \u00e9tiquet\u00e9es IA est activ\u00e9 dans Fil d'actualit\u00e9. D\u00e9sactiv\u00e9e par d\u00e9faut, car l'option n'a pas encore \u00e9t\u00e9 test\u00e9e sur un vrai compte.");
         table.put("Hides rows of reels between posts, and the reels Facebook adds where your feed ends.",
                 "Masque les rang\u00e9es de reels entre les publications, et les reels que Facebook ajoute \u00e0 la fin de votre fil.");
         table.put("Hides short posts shown as big text on a colored background.",

@@ -343,7 +343,7 @@ Pause, backup and diagnostics	Pausa, backup e diagnóstico
 Updates	Atualizações
 Stop update prompts	Parar os avisos de atualização
 Stops update nagging through Meta App Manager and hides chat promotions for older versions. A patched Facebook can't use Meta's updates anyway.	Para os avisos de atualização do Meta App Manager e oculta as promoções do chat para versões antigas. Um Facebook com patch não consegue usar as atualizações da Meta.
-Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay. Off by default, since it hasn't been tried on a real account yet.	Oculta reels e vídeos do Watch que o Facebook marca como feitos com IA. Os que só o criador marcou continuam. Desligado por padrão, porque ainda não foi testado em uma conta real.
+Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay, unless Also hide posts labeled as AI is on under News feed. Off by default, since it hasn't been tried on a real account yet.	Oculta reels e vídeos do Watch que o Facebook marca como feitos com IA. Os que só o criador marcou continuam, a menos que “Ocultar também publicações marcadas como IA” esteja ativado em “Feed de notícias”. Desligado por padrão, porque ainda não foi testado em uma conta real.
 Don't send reel watch history	Não enviar o histórico de Reels assistidos
 Hold back analytics uploads	Segurar envios de análises
 Stops Facebook sending usage statistics in the background and running its on-phone learning tasks. Restart Facebook to see the change.	O Facebook deixa de enviar estatísticas de uso em segundo plano e de executar suas tarefas de aprendizado no celular. Reinicie o Facebook para ver a mudança.

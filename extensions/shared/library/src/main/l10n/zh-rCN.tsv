@@ -350,7 +350,7 @@ Pause, backup and diagnostics	暂停、备份和诊断
 Updates	更新
 Stop update prompts	停止更新提示
 Stops update nagging through Meta App Manager and hides chat promotions for older versions. A patched Facebook can't use Meta's updates anyway.	停止通过 Meta App Manager 反复提醒更新，并隐藏针对旧版本的聊天推广。已修补的 Facebook 本来也无法使用 Meta 的更新。
-Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay. Off by default, since it hasn't been tried on a real account yet.	隐藏 Facebook 标记为 AI 制作的 Reels 和 Watch 视频。仅由创作者自行标注的会保留。默认关闭，因为尚未在真实账号上试过。
+Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay, unless Also hide posts labeled as AI is on under News feed. Off by default, since it hasn't been tried on a real account yet.	隐藏 Facebook 标记为 AI 制作的 Reels 和 Watch 视频。仅由创作者自行标注的会保留，除非开启了“动态消息”下的“同时隐藏标有 AI 标签的帖子”。默认关闭，因为尚未在真实账号上试过。
 Don't send reel watch history	不发送 Reels 观看记录
 Hold back analytics uploads	限制分析数据上传
 Stops Facebook sending usage statistics in the background and running its on-phone learning tasks. Restart Facebook to see the change.	阻止 Facebook 在后台发送使用统计数据，并阻止它运行手机端的学习任务。重启 Facebook 后可看到更改。

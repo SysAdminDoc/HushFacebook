@@ -350,7 +350,7 @@ Pause, backup and diagnostics	일시 정지, 백업 및 진단
 Updates	업데이트
 Stop update prompts	업데이트 알림 중지
 Stops update nagging through Meta App Manager and hides chat promotions for older versions. A patched Facebook can't use Meta's updates anyway.	Meta App Manager를 통한 업데이트 독촉을 막고, 이전 버전용 채팅 홍보를 숨겨요. 패치된 Facebook은 어차피 Meta의 업데이트를 사용할 수 없어요.
-Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay. Off by default, since it hasn't been tried on a real account yet.	Facebook이 AI로 만들었다고 표시한 릴스와 Watch 동영상을 숨겨요. 작성자만 표시한 것은 그대로 남아요. 아직 실제 계정에서 테스트하지 않아서 기본적으로 꺼져 있어요.
+Hides reels and Watch videos that Facebook marks as made with AI. Ones only their creator labeled stay, unless Also hide posts labeled as AI is on under News feed. Off by default, since it hasn't been tried on a real account yet.	Facebook이 AI로 만들었다고 표시한 릴스와 Watch 동영상을 숨겨요. 작성자만 표시한 것은 그대로 남지만, "뉴스피드"의 "AI 표시 게시물도 숨기기"가 켜져 있으면 그것도 숨겨요. 아직 실제 계정에서 테스트하지 않아서 기본적으로 꺼져 있어요.
 Don't send reel watch history	릴스 시청 기록 전송하지 않기
 Hold back analytics uploads	분석 데이터 업로드 보류
 Stops Facebook sending usage statistics in the background and running its on-phone learning tasks. Restart Facebook to see the change.	Facebook이 백그라운드에서 사용 통계를 보내거나 휴대폰에서 학습 작업을 실행하지 못하게 해요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
