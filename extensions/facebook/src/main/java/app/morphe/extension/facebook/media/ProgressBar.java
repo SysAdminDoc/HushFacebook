@@ -707,6 +707,9 @@ public final class ProgressBar {
     /** The unit requested by the registry. Only consulted on its missing-ID branch. */
     @Nullable private static WeakReference<Object> requestedReel;
 
+    /** The player origin the registry was last asked with, for the debug lines of a stopped hand-over. */
+    @Nullable private static WeakReference<Object> askedOrigin;
+
     /** A load retry clears the bar info for the duration of the call. Keep its ID with its own label. */
     @Nullable private static Pick retryingLoad;
 
@@ -1099,6 +1102,7 @@ public final class ProgressBar {
             keptNow = null;
             askingRegistry = new WeakReference<>(registry);
             requestedReel = reel == null ? null : new WeakReference<>(reel);
+            askedOrigin = origin == null ? null : new WeakReference<>(origin);
             if (handingHeld) return;
             if (!askingAgain) {
                 noPlayerAsk = null;
@@ -1136,16 +1140,18 @@ public final class ProgressBar {
             HookStatus.bound(FAMILY, "reel registry");
             HookStatus.counted(FAMILY, REGISTRY_NO_PLAYER);
             if (ask == null) return;
+            // A registry asked with another origin than the player's never finds it (bare reels viewer link, ROADMAP P3).
+            Object origin = askedOrigin == null ? null : askedOrigin.get();
             if (noPlayerTries >= NO_PLAYER_TRIES) {
                 noPlayerAsk = null;
                 Logger.printDebug(() -> "Reel bar: the reel's player still wasn't made after " + NO_PLAYER_TRIES
-                        + " more hand-overs, so the bar is left as Facebook has it");
+                        + " more hand-overs for origin " + origin + ", so the bar is left as Facebook has it");
                 return;
             }
             int tries = ++noPlayerTries;
             noPlayerAsk = ask;
-            Logger.printDebug(() -> "Reel bar: Facebook's registry stopped short, the reel's player isn't made yet, so its hand-over runs again in "
-                    + NO_PLAYER_MS + " ms (" + tries + " of " + NO_PLAYER_TRIES + ")");
+            Logger.printDebug(() -> "Reel bar: Facebook's registry stopped short, the reel's player isn't made yet for origin "
+                    + origin + ", so its hand-over runs again in " + NO_PLAYER_MS + " ms (" + tries + " of " + NO_PLAYER_TRIES + ")");
             Utils.runOnMainThreadDelayed(() -> handOverForPlayer(ask), NO_PLAYER_MS);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel registry", failure);
@@ -1197,12 +1203,19 @@ public final class ProgressBar {
     private static void playsWithoutBar(WeakReference<Object> held) {
         try {
             Object player = held.get();
-            if (player == null || keptAsks.isEmpty() || !barKept()) return;
+            if (player == null || !barKept()) return;
             BackgroundPlay.PlayerReader reader = BackgroundPlay.reader;
             if (!reader.playing(player) || !BackgroundPlay.inReels(player) || PictureInPicture.offScreen(player)) return;
             String id = reader.videoId(player);
             KeptAsk ask = id == null ? null : keptAsks.get(id);
-            if (ask == null) return;
+            if (ask == null) {
+                // Whether Facebook gave this reel a scrubber at all (bare reels viewer link, ROADMAP P3).
+                if (id != null) {
+                    Logger.printDebug(() -> "Reel bar: " + reelName(id) + " plays from origin " + TapToPlay.origins.of(player)
+                            + " and Facebook's registry handed it no scrubber lately");
+                }
+                return;
+            }
             Pick pick = lastPicks.get(ask.registry.get());
             View label = pick == null ? null : pick.label.get();
             if (label == null || id.equals(pick.shown) || !label.isAttachedToWindow()) return;
@@ -1210,6 +1223,8 @@ public final class ProgressBar {
             Runnable call = ask.call();
             if (call == null) {
                 keptAsks.remove(id);
+                Logger.printDebug(() -> "Reel bar: " + reelName(id) + " plays on another reel's bar, and what Facebook asked "
+                        + "its registry with for it is gone, so its hand-over can't run again");
                 return;
             }
             HookStatus.invoked(FAMILY);
