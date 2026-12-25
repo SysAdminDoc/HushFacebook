@@ -716,6 +716,40 @@ function Assert-UrlReachable {
     Write-Host ("[release] ${Description} answers 200: " + $Uri)
 }
 
+function Get-GitHubRepositoryDescription {
+    <#
+    .SYNOPSIS
+        The description GitHub shows for [Slug]: through gh when it answers, else the public API.
+    .DESCRIPTION
+        The release facts check reads it on every release, and gh used to be its only way in, so a
+        machine without a signed-in gh stopped there although nothing else in the check needed one.
+        GitHub's public API answers a public repository with no token (60 requests an hour from one
+        address), plenty for one read. It wants a User-Agent, which names this script and no one.
+    #>
+    param([Parameter(Mandatory)][string]$Slug)
+    if (Get-Command gh -ErrorAction SilentlyContinue) {
+        $global:LASTEXITCODE = 0
+        $fromGh = "$(& gh api "repos/$Slug" --jq '.description' 2>$null)"
+        if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($fromGh)) { return $fromGh.Trim() }
+    }
+    $uri = "https://api.github.com/repos/$Slug"
+    try {
+        # -UseBasicParsing for Windows PowerShell, as in Assert-UrlReachable.
+        $response = Invoke-WebRequest -Uri $uri -TimeoutSec 60 -UseBasicParsing `
+            -Headers @{ 'User-Agent' = 'hushfacebook-release-facts'; Accept = 'application/vnd.github+json' }
+        $content = $response.Content
+        if ($content -is [byte[]]) { $content = [Text.Encoding]::UTF8.GetString($content) }
+        $fromApi = [string]($content | ConvertFrom-Json).description
+    } catch {
+        throw ("Could not read the description of $Slug, through gh or from ${uri}: $($_.Exception.Message). " +
+            'Run gh auth login, or pass -SkipUrlCheck to run the rest without it.')
+    }
+    if ([string]::IsNullOrWhiteSpace($fromApi)) {
+        throw ("GitHub gave no description for $Slug. Pass -SkipUrlCheck to run the rest without it.")
+    }
+    return $fromApi.Trim()
+}
+
 function Use-Utf8ConsoleOutput {
     <#
     .SYNOPSIS

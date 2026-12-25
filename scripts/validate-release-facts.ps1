@@ -352,16 +352,8 @@ Write-Host ("[release] README's version badge names $($badgeNamed[0]), and it na
 if ($SkipUrlCheck) {
     Write-Host '[release] the repository description was not read because -SkipUrlCheck was given'
 } else {
-    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
-        throw ('The gh CLI is needed to read the repository description of ' + $slug +
-            '. Install it, or pass -SkipUrlCheck to run the rest without it.')
-    }
-    $description = (& gh api "repos/$slug" --jq '.description' 2>$null)
-    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($description)) {
-        throw ("Could not read the description of $slug through gh. Run gh auth login, or pass " +
-            '-SkipUrlCheck to run the rest without it.')
-    }
-    $description = $description.Trim()
+    # Through gh when it's signed in, else GitHub's public API, which needs no token.
+    $description = Get-GitHubRepositoryDescription -Slug $slug
 
     # Its count and build are read the way the index description's are, all of them at once.
     $githubFacts = Get-DescriptionFacts -Text $description -Source "The GitHub description of $slug"

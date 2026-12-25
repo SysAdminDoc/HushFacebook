@@ -5208,6 +5208,38 @@ try {
         Assert-UrlReachable -Uri ([Uri]'https://github.com/example/patches.mpp') -Description 'test bundle URL' `
             -FailureHint 'hint' 6> $null
     }
+
+    # The repository description the release facts read: through gh when it answers, else from
+    # GitHub's public API, which needs no token, so a machine where gh isn't signed in still runs
+    # the check. Stand-ins for both, so no case needs the network.
+    & {
+        function gh { $global:LASTEXITCODE = 0; 'Patches for Facebook, from gh.' }
+        function Invoke-WebRequest { throw 'the public API was asked although gh answered' }
+        Assert-True ((Get-GitHubRepositoryDescription -Slug 'example/repo') -ceq 'Patches for Facebook, from gh.') `
+            'The description was not read through a signed-in gh.'
+    }
+    & {
+        function gh { $global:LASTEXITCODE = 1 }
+        $asked = New-Object System.Collections.Generic.List[string]
+        function Invoke-WebRequest {
+            param($Uri, $Headers, $TimeoutSec, [switch]$UseBasicParsing)
+            if (-not $UseBasicParsing) { throw "Invoke-WebRequest $Uri without -UseBasicParsing" }
+            if (-not $Headers -or -not $Headers['User-Agent']) { throw 'GitHub refuses an API request with no User-Agent.' }
+            $asked.Add([string]$Uri)
+            [pscustomobject]@{ StatusCode = 200; Content = '{"description":" Patches for Facebook, from the API. "}' }
+        }
+        Assert-True ((Get-GitHubRepositoryDescription -Slug 'example/repo') -ceq 'Patches for Facebook, from the API.') `
+            'With gh signed out, the description was not read from the public API.'
+        Assert-True ($asked.Count -eq 1 -and $asked[0] -ceq 'https://api.github.com/repos/example/repo') `
+            "The public API was asked for [$($asked -join ', ')]."
+    }
+    & {
+        function gh { $global:LASTEXITCODE = 1 }
+        function Invoke-WebRequest { throw (New-NotFoundAnswer) }
+        Assert-Throws { Get-GitHubRepositoryDescription -Slug 'example/none' } `
+            '*Could not read the description of example/none*-SkipUrlCheck*' `
+            'A description neither gh nor the public API could read came back as if it had been read.'
+    }
 } finally {
     $env:HUSHFACEBOOK_DESKTOP_JAR = $savedJar
     $env:HUSHFACEBOOK_WORKDIR = $savedWork
