@@ -776,7 +776,7 @@ try {
     Assert-True ($liteAlone.ExitCode -ne 0 -and $liteAlone.Text -notmatch $reached -and
         $liteAlone.Text -match "lite-542-storeless\.apk isn't there" -and -not $liteAlone.DexDiffArgs) `
         "Meta's Lite APK with no storeless APK beside it was compared (exit $($liteAlone.ExitCode)).`n$($liteAlone.Text)"
-    # Lite 543's arm64 build rotates from Facebook's older key to Meta's newer one, so Lite declares
+    # Lite's builds rotate from Facebook's older key to Meta's newer one (arm64 from 543, v7a from 544), so Lite declares
     # both of Facebook's keys and a stock APK carrying either one alone is Meta's.
     foreach ($declared in $liteSigner) {
         $liteDeclared = Invoke-VerifierWithStandIns -Name "lite-signer-$($declared.Substring(0, 8))" -DexDiffExit 0 -LiteShell 'same' -Signer $declared

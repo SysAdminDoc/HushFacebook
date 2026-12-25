@@ -158,7 +158,7 @@ Under Opening Facebook, **Opening pause** makes you wait a few seconds before Fa
 
 ## Facebook Lite
 
-Three patches are for Facebook Lite (`com.facebook.lite`), on Lite 543.0.0.6.108 for arm64-v8a and armeabi-v7a phones. Lite keeps most of its code in a compressed archive the patcher can't read, so take Lite's APK from APKMirror, run it through Hush Unpacker and patch the APK it makes. Manager lists them under Facebook Lite.
+Three patches are for Facebook Lite (`com.facebook.lite`), on Lite 544.0.0.11.106 for arm64-v8a and armeabi-v7a phones. Lite keeps most of its code in a compressed archive the patcher can't read, so take Lite's APK from APKMirror, run it through Hush Unpacker and patch the APK it makes. Manager lists them under Facebook Lite.
 
 | Patch | What it does |
 |---|---|

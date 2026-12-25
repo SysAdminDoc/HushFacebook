@@ -108,8 +108,9 @@ class AppCompatibilitiesMatchFixturesTest {
     /**
      * The same for Facebook Lite, on Meta's APK beside each unpacked one: Hush Unpacker's copy
      * carries no signature, and Manager holds the APK the user picked to the declared certificates.
-     * From 543 on the arm64 build rotates to Meta's newer key for Android 13 and newer, as Facebook
-     * does, so a set holding only the original key would warn on that phone.
+     * From 543 on the arm64 build, and from 544 on the armeabi-v7a one, rotates to Meta's newer key
+     * for Android 13 and newer, as Facebook does, so a set holding only the original key would warn
+     * on that phone.
      */
     @Test
     fun `every declared Lite build is signed by a declared certificate and carries its version code`() {

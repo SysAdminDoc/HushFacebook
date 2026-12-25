@@ -189,7 +189,7 @@ SHA-256 of the .apkm files the patches are checked against:
 
 On Windows, compare yours with `Get-FileHash -Algorithm SHA256 .\facebook.apkm`, or use `sha256sum facebook.apkm` on Linux and macOS. APKMirror sometimes adds files to a bundle after posting it, which changes the hash but not the build. If the build number matches, yours is fine to patch.
 
-For Facebook Lite (`com.facebook.lite`), use the plain [APKMirror APK](https://www.apkmirror.com/apk/facebook-2/lite/) for `543.0.0.6.108`. Pick build `517902000` for a 64-bit phone or `517902008` for a 32-bit phone. Run it through Hush Unpacker, then patch the APK it saves. Manager says that APK [fails its signature check](docs/help.md#fails-its-signature-check), and **Proceed anyway** is right for it.
+For Facebook Lite (`com.facebook.lite`), use the plain [APKMirror APK](https://www.apkmirror.com/apk/facebook-2/lite/) for `544.0.0.11.106`. Pick build `518002410` for a 64-bit phone or `518002426` for a 32-bit phone. Its other 64-bit builds, `518002418` and `518002427`, take the Lite patches too, though Manager calls them [another build](docs/help.md#unsupported-version). Run it through Hush Unpacker, then patch the APK it saves. Manager says that APK [fails its signature check](docs/help.md#fails-its-signature-check), and **Proceed anyway** is right for it.
 
 Along with [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), you can pick either video patch.
 
