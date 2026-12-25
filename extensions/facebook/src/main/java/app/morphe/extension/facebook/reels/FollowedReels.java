@@ -178,6 +178,12 @@ public final class FollowedReels {
      * Hide sponsored reels included (#710).
      */
     private static final Set<Object> LAUNCHED = Collections.newSetFromMap(new WeakHashMap<>());
+    /**
+     * Launch-list items whose reel isn't known by its model and id yet. The launch hook has no model
+     * class to read them with, so the next pass, which has, records them ({@link #knowLaunched}).
+     * Weak, and under {@link #VIEWERS}.
+     */
+    private static final Set<Object> LAUNCHED_UNKNOWN = Collections.newSetFromMap(new WeakHashMap<>());
 
     /** What {@link #followStatus} answers until the patch fills it in. */
     static final Object UNPATCHED = new Object();
@@ -222,7 +228,10 @@ public final class FollowedReels {
     /**
      * Facebook can refresh the same album video with a new story id after its first item consumed the
      * opening signal (#715). Only the controller's launch list reaches here. Keep the exact item
-     * through the insert and announcement, without exempting any later one-item page.
+     * through the insert and announcement, without exempting any later one-item page. Its reel is
+     * also known by its model and id from the next pass on, as an opening's is: when another page took
+     * the opening first, or none was heard, Facebook handing the tapped reel on again in a new item
+     * lost it, and the player showed another video or nothing (#565).
      */
     public static void injectedVideo(@Nullable Collection<?> page) {
         try {
@@ -232,9 +241,26 @@ public final class FollowedReels {
             synchronized (VIEWERS) {
                 KEPT.add(item);
                 LAUNCHED.add(item);
+                LAUNCHED_UNKNOWN.add(item);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, "injected reel", failure);
+        }
+    }
+
+    /** Records the reel of each launch-list item not known yet by its model and id. */
+    private static void knowLaunched(String modelClassName) {
+        List<Object> items;
+        synchronized (VIEWERS) {
+            if (LAUNCHED_UNKNOWN.isEmpty()) return;
+            items = new ArrayList<>(LAUNCHED_UNKNOWN);
+            LAUNCHED_UNKNOWN.clear();
+        }
+        for (Object item : items) {
+            if (item == null) continue;
+            String by = keepIdentity(item, modelClassName);
+            Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
+                    () -> "kept the reel of a viewer's launch list, known by " + by);
         }
     }
 
@@ -279,6 +305,7 @@ public final class FollowedReels {
     /** Whether [item] holds a reel a player lately opened on, whatever item it came in. Never throws. */
     private static boolean openedOn(@Nullable Object item, String modelClassName) {
         if (item == null) return false;
+        knowLaunched(modelClassName);
         synchronized (VIEWERS) {
             if (OPENED_IDS.isEmpty() && OPENED_MODELS.isEmpty()) return false;
         }
@@ -642,6 +669,7 @@ public final class FollowedReels {
             VIEWERS.clear();
             KEPT.clear();
             LAUNCHED.clear();
+            LAUNCHED_UNKNOWN.clear();
             OPENED_IDS.clear();
             OPENED_MODELS.clear();
         }

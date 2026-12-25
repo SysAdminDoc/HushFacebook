@@ -346,6 +346,43 @@ public class FollowedReelsTest {
     }
 
     /**
+     * The video tapped in the feed comes in the viewer's launch list, which keeps that item. When
+     * another page took the opening first, or no opening was heard at all, the reel wasn't known by its
+     * model, so Facebook handing it on again in a new item lost it: another video, or a black screen
+     * with Open feed videos on their own (#565). The launch list's reel is known by its model too now,
+     * and the reels after it are still filtered.
+     */
+    @Test
+    public void theLaunchListsReelSurvivesRewrappingWithoutTheOpening() {
+        Settings.FOLLOWED_REELS_ONLY.save(true);
+        FeedVideoAlone.feedVideoTapped();
+        // Another viewer's page comes first and takes the opening.
+        Item early = FollowedReelsForTests.reel(FollowStatus.CAN_SUBSCRIBE);
+        Item afterEarly = FollowedReelsForTests.reel(FollowStatus.CAN_SUBSCRIBE);
+        assertEquals(Collections.singletonList(early), new ArrayList<>(FollowedReelsForTests.followedOnly(page(early, afterEarly))));
+
+        Model tapped = new Model(FollowStatus.CAN_SUBSCRIBE);
+        List<Object> launch = Collections.singletonList(new Item(tapped));
+        FollowedReels.injectedVideo(launch);
+        assertEquals(launch, new ArrayList<>(FollowedReelsForTests.followedOnly(launch)));
+        Item wrapped = new Item(new Holder(tapped));
+        Item next = FollowedReelsForTests.reel(FollowStatus.CAN_SUBSCRIBE);
+        assertEquals("the tapped reel came off when Facebook handed it on again", Collections.singletonList(wrapped),
+                new ArrayList<>(FollowedReelsForTests.followedOnly(page(wrapped, next))));
+
+        // With no opening heard at all, as on a route neither hook sees.
+        FollowedReels.forgetViewers();
+        Model linked = new Model(FollowStatus.CAN_SUBSCRIBE);
+        List<Object> alone = Collections.singletonList(new Item(linked));
+        FollowedReels.injectedVideo(alone);
+        assertEquals(alone, new ArrayList<>(FollowedReelsForTests.followedOnly(alone)));
+        Item again = new Item(new Holder(linked));
+        assertEquals(Collections.singletonList(again),
+                new ArrayList<>(FollowedReelsForTests.followedOnly(page(again, FollowedReelsForTests.reel(FollowStatus.CAN_SUBSCRIBE)))));
+        assertTrue(FollowedReels.isOpenedReel(again, FollowedReelsForTests.MODEL));
+    }
+
+    /**
      * Only a page soon after a player opens brings the reel it opened on, so a page long after is
      * filtered as usual, and a page of cards alone leaves the opening waiting for its reel.
      */
