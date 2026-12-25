@@ -149,6 +149,13 @@ val bottomTabBarPatch = patch(
         } catch (moved: PatchException) {
             patchLog.warning("${moved.message}. The patch goes on with the Reels shelf's cards as Facebook sizes them.")
         }
+        // A feed photo's box is worked out from the centered column's width on a big screen (#531).
+        // A moved sizer only leaves photos sized for the window, so the rest of the patch goes on.
+        try {
+            hookFeedPhotoWidth(feedPhotoSizer())
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. The patch goes on with feed photos sized for the window.")
+        }
         // Search tab puts Facebook's own Search tab in the bar (#706). A moved flag only costs that
         // switch, so the rest of the patch goes on. See SearchTabFlag.kt.
         try {

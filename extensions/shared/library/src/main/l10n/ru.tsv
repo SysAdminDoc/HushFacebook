@@ -4051,3 +4051,7 @@ That folder can't be kept. Pick another one.	Эту папку нельзя со
 Backup file saved in that folder.	Файл резервной копии сохранён в этой папке.
 Couldn't save the backup file. It's tried again after the next change.	Не удалось сохранить файл резервной копии. Попытка повторится после следующего изменения.
 Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook больше не может открыть папку резервной копии, поэтому «Вести файл резервной копии» выключено. Включите, чтобы снова выбрать папку.
+Feed column width	Ширина колонки ленты
+Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Доля ширины экрана в процентах, которую занимает лента по центру, от %1$s до %2$s. Оставьте пустым для двух третей экрана, но не уже %3$s dp.
+The centered feed is %1$s percent of the screen wide.	Ширина ленты по центру: %1$s процентов ширины экрана.
+The centered feed is two thirds of the screen wide.	Ширина ленты по центру: две трети ширины экрана.

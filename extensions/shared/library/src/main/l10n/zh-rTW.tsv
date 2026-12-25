@@ -3997,3 +3997,7 @@ That folder can't be kept. Pick another one.	無法保留該資料夾。請另�
 Backup file saved in that folder.	備份檔案已儲存到該資料夾。
 Couldn't save the backup file. It's tried again after the next change.	無法儲存備份檔案。下次變更後會再試一次。
 Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook 無法再存取備份資料夾，因此「保留備份檔案」已關閉。重新開啟即可再選一個資料夾。
+Feed column width	動態消息欄寬度
+Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	置中的動態消息佔螢幕寬度的百分比，從 %1$s 到 %2$s。留空則為螢幕的三分之二，且不會窄於 %3$s dp。
+The centered feed is %1$s percent of the screen wide.	置中的動態消息寬度為螢幕的百分之 %1$s。
+The centered feed is two thirds of the screen wide.	置中的動態消息寬度為螢幕的三分之二。

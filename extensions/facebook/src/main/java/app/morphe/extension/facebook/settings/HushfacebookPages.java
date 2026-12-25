@@ -356,6 +356,8 @@ final class HushfacebookPages {
                     L10n.t("On a tablet or an unfolded phone, the feed and Facebook's other lists stay in a column down "
                             + "the middle of the screen instead of stretching from edge to edge. Reels keep the whole "
                             + "screen.")));
+            // Read at each check, so a change shows when these settings close (discussion #752).
+            appearance.addPreference(HushfacebookPreferenceFragment.feedColumnWidthRow(context));
             // Asked each time the Reels tab shows, so a change shows on the next visit to the tab.
             appearance.addPreference(toggle(context, Settings.LIGHT_REELS_TAB_BARS,
                     L10n.t("In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the "

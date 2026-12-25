@@ -3087,3 +3087,7 @@ That folder can't be kept. Pick another one.	لا يمكن الاحتفاظ به
 Backup file saved in that folder.	حُفظ ملف النسخة الاحتياطية في ذلك المجلد.
 Couldn't save the backup file. It's tried again after the next change.	تعذّر حفظ ملف النسخة الاحتياطية. ستُعاد المحاولة بعد التغيير التالي.
 Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	لم يعد Hushfacebook يصل إلى مجلد النسخة الاحتياطية، لذا أُوقف الاحتفاظ بملف نسخة احتياطية. فعّله لاختيار مجلد من جديد.
+Feed column width	عرض عمود الخلاصة
+Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	النسبة المئوية من عرض الشاشة التي تلتزم بها الخلاصة الموسّطة، من %1$s إلى %2$s. اتركه فارغًا لثلثي الشاشة، بحيث لا يقل أبدًا عن %3$s dp.
+The centered feed is %1$s percent of the screen wide.	الخلاصة الموسّطة بعرض %1$s بالمائة من الشاشة.
+The centered feed is two thirds of the screen wide.	الخلاصة الموسّطة بعرض ثلثي الشاشة.

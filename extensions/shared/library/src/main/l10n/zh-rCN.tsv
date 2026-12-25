@@ -3988,3 +3988,7 @@ That folder can't be kept. Pick another one.	无法保留该文件夹。请另�
 Backup file saved in that folder.	备份文件已保存到该文件夹。
 Couldn't save the backup file. It's tried again after the next change.	无法保存备份文件。下次更改后会再试一次。
 Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook 无法再访问备份文件夹，因此“保留备份文件”已关闭。重新开启即可再选一个文件夹。
+Feed column width	动态消息栏宽度
+Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	居中的动态消息占屏幕宽度的百分比，从 %1$s 到 %2$s。留空则为屏幕的三分之二，且不窄于 %3$s dp。
+The centered feed is %1$s percent of the screen wide.	居中的动态消息宽度为屏幕的百分之 %1$s。
+The centered feed is two thirds of the screen wide.	居中的动态消息宽度为屏幕的三分之二。

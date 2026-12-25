@@ -49,6 +49,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Speed button on feed videos` shows up when you tap a feed video open on Facebook 589 too. That build opens it in Facebook's upright viewer, not the full screen player, and the button never came there. It sits at the top right, under Facebook's own top row. Checked in tests, not yet on a phone. (#749)
 * With `Play reels once` on, reels you open from a Page's All tab stop at their end too. Facebook doesn't mark those as reels, so they kept replaying. Any video in the Reels viewer now counts as a reel. Checked in tests, not yet on a phone. (#136)
 * With `Speaker above the play button` on, the speaker on a paused reel should line up with the play button now. Facebook moves it back with its own animation, and the speaker stayed where Facebook puts it, with the wide gap. Checked in tests, not yet on a phone. (#665)
+* On a tablet or an unfolded phone with `Center the feed on big screens` on, photos in the feed are sized for the centered column instead of the whole screen, so they no longer come out too tall with their sides cut off. `Feed column width` under Appearance sets how wide the column is, as a percent of the screen. A narrower column makes photos smaller, so more posts fit on the screen. Left blank, the column is two thirds of the screen as before. Checked in tests, not yet on a phone. (#531, discussion #752)
 
 ## 0.29.0 (2026-12-22)
 

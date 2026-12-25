@@ -3993,3 +3993,7 @@ That folder can't be kept. Pick another one.	Ce dossier ne peut pas être conser
 Backup file saved in that folder.	Fichier de sauvegarde enregistré dans ce dossier.
 Couldn't save the backup file. It's tried again after the next change.	Impossible d'enregistrer le fichier de sauvegarde. Nouvel essai après la prochaine modification.
 Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook n'a plus accès au dossier de sauvegarde, donc Garder un fichier de sauvegarde est désactivé. Activez-le pour choisir à nouveau un dossier.
+Feed column width	Largeur de la colonne du fil
+Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Pourcentage de la largeur de l'écran que garde le fil centré, de %1$s à %2$s. Laissez vide pour deux tiers de l'écran, jamais moins de %3$s dp.
+The centered feed is %1$s percent of the screen wide.	Le fil centré fait %1$s pour cent de la largeur de l'écran.
+The centered feed is two thirds of the screen wide.	Le fil centré fait deux tiers de la largeur de l'écran.

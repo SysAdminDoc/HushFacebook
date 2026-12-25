@@ -1022,6 +1022,7 @@ public class SettingsBackupPreference extends Preference {
         if (row == SettingsBackup.BLUR) return L10n.t("Blur strength");
         if (row == SettingsBackup.TAB_BAR_WIDTH) return L10n.t("Tab bar width");
         if (row == SettingsBackup.TAB_BAR_HEIGHT) return L10n.t("Tab bar height");
+        if (row == SettingsBackup.FEED_COLUMN_WIDTH) return L10n.t("Feed column width");
         if (row == SettingsBackup.POST_PICTURE_SIZE) return L10n.t("Picture size on posts");
         if (row == SettingsBackup.COMMENT_PICTURE_SIZE) return L10n.t("Picture size on comments");
         if (row == SettingsBackup.REEL_PICTURE_SIZE) return L10n.t("Picture size on reels");

@@ -30,6 +30,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -564,6 +565,130 @@ public class CenteredFeedTest {
         } finally {
             TabBarScrollAway.listIdForTests = before;
         }
+    }
+
+    /** Facebook's main screen at the front, as it is when the feed binds its posts. */
+    private void mainScreenInFront() {
+        CenteredFeed.watch(activity.getApplication());
+        Activity main = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        new CenteredFeed.Screens().onActivityResumed(main);
+    }
+
+    /**
+     * #531: Facebook works a feed photo's box out from the whole window's width, less the post's
+     * insets, so on a tablet a photo came out sized for the screen, wider than the column, cut off
+     * at its sides and taller than it should be. The width that reaches Facebook's sizer is the
+     * column's: what the window is wider than the column comes off it, and the insets stay off.
+     */
+    @Test
+    public void aFeedPhotoIsSizedForTheColumnInsteadOfTheWindow() {
+        mainScreenInFront();
+        assertEquals("a 1000 dp window's 666 dp column", 666, CenteredFeed.photoWidth(1000));
+        assertEquals("Facebook's insets stay off", 642, CenteredFeed.photoWidth(976));
+        assertTrue(statusLine(), statusLine().contains(CenteredFeed.PHOTO_IN_COLUMN));
+        assertEquals("a width Facebook couldn't work out", 0, CenteredFeed.photoWidth(0));
+        assertEquals(1, CenteredFeed.photoWidth(1));
+
+        Settings.CENTER_FEED_ON_BIG_SCREENS.save(false);
+        assertEquals("off", 1000, CenteredFeed.photoWidth(1000));
+        Settings.CENTER_FEED_ON_BIG_SCREENS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("paused", 1000, CenteredFeed.photoWidth(1000));
+        PauseForTests.resume();
+
+        // A screen whose lists aren't centered keeps Facebook's photos.
+        new CenteredFeed.Screens().onActivityResumed(Robolectric.buildActivity(Activity.class).setup().get());
+        assertEquals("another screen", 1000, CenteredFeed.photoWidth(1000));
+        new CenteredFeed.Screens().onActivityResumed(Robolectric.buildActivity(ImmersiveActivity.class).setup().get());
+        assertEquals("a profile's, a group's or a Page's posts", 666, CenteredFeed.photoWidth(1000));
+        assertFalse(statusLine(), statusLine().contains("threw"));
+    }
+
+    /** As the tablet turns, a photo Facebook sizes next follows the window's column. */
+    @Test
+    public void aFeedPhotoFollowsTheColumnAsTheWindowChanges() {
+        mainScreenInFront();
+        RuntimeEnvironment.setQualifiers("+w1400dp-h1000dp");
+        assertEquals("a big tablet on its side, the widest column", 920, CenteredFeed.photoWidth(1400));
+        RuntimeEnvironment.setQualifiers("+w1280dp-h800dp");
+        assertEquals("two thirds of a 1280 dp window", 853, CenteredFeed.photoWidth(1280));
+        RuntimeEnvironment.setQualifiers("+w840dp-h1300dp");
+        assertEquals("an 840 dp window keeps the 600 dp column", 600, CenteredFeed.photoWidth(840));
+        RuntimeEnvironment.setQualifiers("+w600dp-h960dp");
+        assertEquals("a 600 dp window is the column already", 600, CenteredFeed.photoWidth(600));
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    public void aPhonesFeedPhotoKeepsFacebooksWidth() {
+        mainScreenInFront();
+        assertEquals(1233, CenteredFeed.photoWidth(1233));
+        RuntimeEnvironment.setQualifiers("+w891dp-h411dp");
+        assertEquals("on its side, its window's column", 1800, CenteredFeed.photoWidth(2673));
+    }
+
+    /**
+     * Discussion #752: on a small tablet the 600 dp column still filled most of the screen and a
+     * post took the whole of it. A picked width, a percent of the window, sets the column instead,
+     * never under 360 dp, and 100 is the whole width, so nothing's centered. A window no wider than
+     * 600 dp stays a phone's whatever's picked, and a blank pick is the two thirds rule. Facebook's
+     * photos follow the picked column too.
+     */
+    @Test
+    public void aPickedColumnWidthIsAPercentOfTheWindow() {
+        assertEquals("blank", -1, CenteredFeed.pickedPercent(""));
+        assertEquals("held to its range", CenteredFeed.MIN_PICKED_PERCENT, CenteredFeed.pickedPercent("30"));
+        assertEquals(CenteredFeed.MAX_PICKED_PERCENT, CenteredFeed.pickedPercent("150"));
+        assertEquals("not a number", -1, CenteredFeed.pickedPercent("abc"));
+        assertEquals(666, CenteredFeed.columnDp(1000, -1));
+        assertEquals(500, CenteredFeed.columnDp(1000, 50));
+        assertEquals("never under 360 dp", 360, CenteredFeed.columnDp(700, 40));
+        assertEquals("a phone keeps its window", 600, CenteredFeed.columnDp(600, 50));
+        assertEquals(1000, CenteredFeed.columnDp(1000, 100));
+
+        RecyclerView feed = listOf(true, 4, 300, ViewGroup.LayoutParams.MATCH_PARENT);
+        CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
+        Settings.CENTER_FEED_WIDTH.save("50");
+        try {
+            layOut(1000, 1400);
+            columns.check(0);
+            assertPadding("half the window", feed, 250, 0, 250, 0);
+            Settings.CENTER_FEED_WIDTH.save("30");
+            columns.check(100);
+            assertPadding("held to 40 percent", feed, 300, 0, 300, 0);
+            layOut(700, 1000);
+            columns.check(200);
+            assertPadding("never under 360 dp", feed, 170, 0, 170, 0);
+            Settings.CENTER_FEED_WIDTH.save("100");
+            layOut(1000, 1400);
+            columns.check(300);
+            assertPadding("the whole width", feed, 0, 0, 0, 0);
+            Settings.CENTER_FEED_WIDTH.save("80");
+            layOut(600, 1000);
+            columns.check(400);
+            assertPadding("a 600 dp window stays a phone's", feed, 0, 0, 0, 0);
+            layOut(823, 380);
+            columns.check(500);
+            assertPadding("a phone on its side", feed, 82, 0, 82, 0);
+
+            mainScreenInFront();
+            Settings.CENTER_FEED_WIDTH.save("50");
+            assertEquals("a photo in the picked column", 500, CenteredFeed.photoWidth(1000));
+            Settings.CENTER_FEED_WIDTH.save("");
+            layOut(1000, 1400);
+            columns.check(600);
+            assertPadding("blank, two thirds", feed, 167, 0, 167, 0);
+            assertEquals(666, CenteredFeed.photoWidth(1000));
+            assertFalse(statusLine(), statusLine().contains("threw"));
+        } finally {
+            Settings.CENTER_FEED_WIDTH.resetToDefault();
+        }
+    }
+
+    @Test
+    public void thePickedWidthStartsBlankAndNeedsNoRestart() {
+        assertEquals("", Settings.CENTER_FEED_WIDTH.defaultValue);
+        assertFalse("a change shows when the settings close", Settings.CENTER_FEED_WIDTH.rebootApp);
     }
 
     /** A list that scrolls sideways, like a row of cards. */

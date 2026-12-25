@@ -57,6 +57,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>The column is two thirds of the window, never narrower than {@link #COLUMN_DP} or wider than
  * {@link #MAX_COLUMN_DP} ({@link #columnDp}), so a window up to 900 dp wide keeps the 600 dp column
  * and a big tablet's feed doesn't sit in a narrow strip with most of the screen blank beside it.
+ * Feed column width picks it as a percent of the window instead, never under {@link #MIN_PICKED_DP}
+ * dp, and a window no wider than {@link #COLUMN_DP} keeps its whole width whatever's picked
+ * (discussion #752). Facebook works a feed photo's box out from the window's width, so the width
+ * it fills is the column's ({@link #photoWidth}) and a photo is sized for the column it shows in.
  * Story tiles Facebook sizes from the window's width are sized for a 600 dp screen instead
  * ({@link #tileInColumn}), so they keep one size whichever way the tablet is held. The Home feed's
  * Reels shelf makes its cards from a phone's width ({@link #shelfWidth}), so a tablet's cards are a
@@ -85,7 +89,7 @@ public final class CenteredFeed {
      */
     static final String PAGE_SCREEN = StartTabRoute.PAGE_SCREEN;
     /** The column's narrowest width, in dp: a small tablet's, and about what Facebook's web feed keeps to. */
-    static final int COLUMN_DP = 600;
+    public static final int COLUMN_DP = 600;
     /**
      * The column's widest, in dp: what Arnab11 picked for a Xiaomi Pad 8 held on its side (#680),
      * reached on a window 1380 dp wide.
@@ -115,7 +119,19 @@ public final class CenteredFeed {
 
     private static final String FAMILY = FamilyNames.BOTTOM_TAB_BAR;
 
+    /** Counted each time a feed photo's box is worked out from the column's width, not the window's. */
+    static final String PHOTO_IN_COLUMN = "Feed photo sized for the column";
+    /** Feed column width's narrowest pick, in percent of the window (discussion #752). */
+    public static final int MIN_PICKED_PERCENT = 40;
+    /** Feed column width's widest pick: the whole window, so nothing's centered. */
+    public static final int MAX_PICKED_PERCENT = 100;
+    /** The narrowest a picked column gets, in dp: about a small phone's width. */
+    static final int MIN_PICKED_DP = 360;
+
     private static boolean watching;
+
+    /** Whether the screen in front is one whose lists are centered: the main screen or the page screen. */
+    private static volatile boolean frontWatched;
 
     /** Each main or page screen's window and its columns. */
     static final Map<View, Columns> WINDOWS = new WeakHashMap<>();
@@ -157,6 +173,32 @@ public final class CenteredFeed {
         int windowDp = Math.round(metrics.widthPixels / metrics.density);
         if (windowDp <= COLUMN_DP) return width;
         return Math.max(1, Math.round(width * (float) COLUMN_DP / windowDp));
+    }
+
+    /**
+     * Injection point, first thing in Facebook's feed photo box sizer: [width], the width Facebook
+     * fills with a post's photo, the window's less the post's insets, made the column's while lists
+     * are centered on a tablet or an unfolded phone (#531). Worked out from the whole window, the
+     * photo came out wider than the column and taller than it needed, and the column cut its sides
+     * off. What the window is wider than the column comes off [width], so the insets stay off.
+     * [width] as it is with the switch off, paused, without the tab bar patch in the build, on a
+     * screen whose lists aren't centered, or in a window no wider than the column. Never throws.
+     */
+    public static int photoWidth(int width) {
+        if (width <= 1 || !watching || !frontWatched || !on()) return width;
+        try {
+            Context context = Utils.getContext();
+            if (context == null) return width;
+            DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+            int window = metrics.widthPixels;
+            int column = Math.round(columnDp(Math.round(window / metrics.density)) * metrics.density);
+            if (column >= window || width <= window - column) return width;
+            HookStatus.counted(FAMILY, PHOTO_IN_COLUMN);
+            return width - (window - column);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "feed photo width", failure);
+            return width;
+        }
     }
 
     /**
@@ -344,7 +386,27 @@ public final class CenteredFeed {
      * of the screen each instead of growing to most of it (#680).
      */
     static int columnDp(int windowDp) {
-        return Math.max(COLUMN_DP, Math.min(MAX_COLUMN_DP, windowDp * 2 / 3));
+        return columnDp(windowDp, Utils.settingsReady() ? pickedPercent(Settings.CENTER_FEED_WIDTH.get()) : -1);
+    }
+
+    /**
+     * The column's width in dp for a window [windowDp] wide with Feed column width at [picked]
+     * percent, or -1 for blank: two thirds then, as {@link #columnDp(int)} has it. A picked width is
+     * never under {@link #MIN_PICKED_DP}, and a window no wider than {@link #COLUMN_DP}, a phone's,
+     * keeps its whole width, so a phone held upright never gets a column (discussion #752).
+     */
+    static int columnDp(int windowDp, int picked) {
+        if (picked < 0) return Math.max(COLUMN_DP, Math.min(MAX_COLUMN_DP, windowDp * 2 / 3));
+        if (windowDp <= COLUMN_DP) return windowDp;
+        return Math.max(MIN_PICKED_DP, windowDp * picked / 100);
+    }
+
+    /**
+     * The Feed column width typed in [saved], held to {@link #MIN_PICKED_PERCENT} to
+     * {@link #MAX_PICKED_PERCENT}, or -1 when it's blank or not a number: the two thirds rule.
+     */
+    public static int pickedPercent(@Nullable String saved) {
+        return TranslucentBars.percent(saved, MIN_PICKED_PERCENT, MAX_PICKED_PERCENT, -1);
     }
 
     /** The lists in [view] and below it, to [depth] down, not looking inside a list. */
@@ -366,12 +428,16 @@ public final class CenteredFeed {
         return MAIN_SCREEN.equals(name) || PAGE_SCREEN.equals(name);
     }
 
-    /** Gives each main or page screen its checks as it resumes, and runs one. */
+    /**
+     * Gives each main or page screen its checks as it resumes, and runs one. Each screen that
+     * resumes also says whether the one in front has its lists centered, for {@link #photoWidth}.
+     */
     static final class Screens implements Application.ActivityLifecycleCallbacks {
         @Override
         public void onActivityResumed(Activity activity) {
             try {
-                if (!watches(activity.getClass().getName()) || activity.getWindow() == null) return;
+                frontWatched = watches(activity.getClass().getName());
+                if (!frontWatched || activity.getWindow() == null) return;
                 attach(activity.getWindow().getDecorView()).check();
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, "centered feed", failure);

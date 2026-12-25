@@ -3993,3 +3993,7 @@ That folder can't be kept. Pick another one.	Quella cartella non può essere man
 Backup file saved in that folder.	File di backup salvato in quella cartella.
 Couldn't save the backup file. It's tried again after the next change.	Impossibile salvare il file di backup. Si riprova dopo la prossima modifica.
 Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook non raggiunge più la cartella di backup, quindi Mantieni un file di backup è disattivato. Attivalo per scegliere di nuovo una cartella.
+Feed column width	Larghezza della colonna del feed
+Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Percentuale della larghezza dello schermo che occupa il feed centrato, da %1$s a %2$s. Lascia vuoto per due terzi dello schermo, mai meno di %3$s dp.
+The centered feed is %1$s percent of the screen wide.	Il feed centrato è largo il %1$s percento dello schermo.
+The centered feed is two thirds of the screen wide.	Il feed centrato è largo due terzi dello schermo.

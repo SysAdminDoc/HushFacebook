@@ -101,6 +101,7 @@ import app.morphe.extension.facebook.theme.AmoledLightBackground;
 import app.morphe.extension.facebook.theme.AmoledTheme;
 import app.morphe.extension.facebook.theme.MarkColors;
 import app.morphe.extension.facebook.theme.MarkColors.Mark;
+import app.morphe.extension.facebook.navigation.CenteredFeed;
 import app.morphe.extension.facebook.navigation.HiddenTabs;
 import app.morphe.extension.facebook.navigation.FeedsSubtab;
 import app.morphe.extension.facebook.navigation.StartTab;
@@ -3631,6 +3632,25 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** What the Tab bar width row says for [text], the digits typed there. */
     static String tabBarWidthSummary(String text) {
         return L10n.f("The rounded tab bar is %1$s percent of the screen wide.", RoundedTabBar.widthPercent(text));
+    }
+
+    /** Center the feed on big screens' Feed column width row (discussion #752). */
+    static ValueRows.PercentRow feedColumnWidthRow(Context context) {
+        return percentRow(context, Settings.CENTER_FEED_WIDTH, L10n.t("Feed column width"),
+                L10n.f("Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it "
+                        + "blank for two thirds of the screen, never narrower than %3$s dp.",
+                        CenteredFeed.MIN_PICKED_PERCENT, CenteredFeed.MAX_PICKED_PERCENT, CenteredFeed.COLUMN_DP),
+                FEED_COLUMN_HINT, HushfacebookPreferenceFragment::feedColumnWidthSummary);
+    }
+
+    /** The Feed column width field's hint: about two thirds, what a blank keeps. */
+    static final int FEED_COLUMN_HINT = 67;
+
+    /** What the Feed column width row says for [text], the digits typed there. */
+    static String feedColumnWidthSummary(String text) {
+        int picked = CenteredFeed.pickedPercent(text);
+        if (picked < 0) return L10n.t("The centered feed is two thirds of the screen wide.");
+        return L10n.f("The centered feed is %1$s percent of the screen wide.", picked);
     }
 
     /** Rounded tab bar's Tab bar height row (#425). */

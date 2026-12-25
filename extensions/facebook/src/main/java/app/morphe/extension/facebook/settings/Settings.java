@@ -4503,6 +4503,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_center_feed_big_screens", FALSE);
 
     /**
+     * Center the feed on big screens' Feed column width (discussion #752): the column's width as a
+     * percent of the window, from {@link app.morphe.extension.facebook.navigation.CenteredFeed#MIN_PICKED_PERCENT}
+     * to {@link app.morphe.extension.facebook.navigation.CenteredFeed#MAX_PICKED_PERCENT}, never under
+     * 360 dp. Blank keeps two thirds of the window, from 600 to 920 dp. Read at each check, so a
+     * change shows when the settings close.
+     */
+    public static final StringSetting CENTER_FEED_WIDTH =
+            new StringSetting("hushfacebook_center_feed_width", "");
+
+    /**
      * In light mode the Reels tab keeps the light status bar, top bar and tab bar the other tabs
      * have, where Facebook turns them dark (#423,
      * {@link app.morphe.extension.facebook.navigation.LightReelsTabBars}). Asked each time the tab
