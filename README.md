@@ -33,7 +33,7 @@ The latest release is [v0.29.0](https://github.com/SysAdminDoc/Hushfacebook/rele
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.12.0 or newer.
 2. Add Hushfacebook as a patch source: https://morphe.software/add-source?github=SysAdminDoc%2FHushfacebook
-3. Download Facebook 591.1.0.61.56 from [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/). Take the bundle labelled (arm64-v8a) (160-640dpi) (Android 11+), build 708120120, or on a phone with only a 32-bit processor the one labelled (arm-v7a) (320dpi) (Android 11+), build 708120119. Both are .apkm files. If you're still on 589.0.0.103.55, its builds 707827137 and 707827136 work too. Take the 64-bit one whenever your phone can run it. The 32-bit one only has images for 320 dpi screens, so on a sharper screen some icons look soft.
+3. Download Facebook 591.1.0.61.56 from [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/). Take the bundle labelled (arm64-v8a) (160-640dpi) (Android 11+), build 708120120, or on a phone with only a 32-bit processor the one labelled (arm-v7a) (320dpi) (Android 11+), build 708120119. Both are .apkm files. If you're still on 589.0.0.103.55, its builds 707827137 and 707827136 work too. Take the 64-bit one whenever your phone can run it. The 32-bit one only has images for 320 dpi screens, so on a sharper screen some icons look soft. For a phone older than Android 11, see [Older phones and 32-bit phones](#older-phones-and-32-bit-phones).
 4. In Morphe Manager, tap **Select other apps**, then **Open APK file**, and pick that file. Android may ask for file access the first time.
 5. Patch with the default selection and install. If Meta's own Facebook is on the phone, Android makes you uninstall it first, as [Package conflict](docs/help.md#package-conflict) explains.
 
@@ -195,6 +195,17 @@ Along with [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), you ca
 
 * **Video controls in Lite** adds a seek bar to short videos. Double tap the left side to go back or the right side to skip ahead.
 * **Download videos in Lite** works when Lite has a direct MP4 link. Hold the left third of the video and tap **Download video**. The file goes to Downloads. Hold anywhere else for Lite's usual menu.
+
+### Older phones and 32-bit phones
+
+Facebook 591 needs Android 11. On a 64-bit phone with Android 9 or 10, Facebook itself still works: take build `708120118` and run it through Hush Unpacker, as above. On Android 8 and older, and on a 32-bit phone below Android 11, there's no Facebook build Hushfacebook can patch, so use Facebook Lite 544.0.0.11.106:
+
+| Phone | Lite build |
+|---|---|
+| 64-bit, Android 8.0 or newer | `518002410` (`518002418` and `518002427` work too) |
+| 32-bit, or Android 6.0 and 7 | `518002426` |
+
+Lite 544 doesn't run on Android 5 or older. Lite gets the three Lite patches above. The rest of Hushfacebook, its settings page included, is for Facebook itself.
 
 ## Verify a download
 
