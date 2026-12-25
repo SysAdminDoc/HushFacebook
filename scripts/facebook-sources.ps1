@@ -21,6 +21,8 @@
       when that was checked, or the dated submission.
     - A repository an index lists on a host the audit can't read, like Codeberg, is recorded under
       otherHosts with the packages it was checked for, since none of the forge reads reach it.
+    - A fork whose name a tracked file may not hold, one the pre-push machine-name check refuses,
+      is recorded in forkIds by its repository id, and the census matches it by that id.
 
     scripts/audit-facebook-sources.ps1 refreshes the ledger against those indexes and the forges.
     validate-release-facts.ps1 refuses a release whose census is more than two weeks old. Nothing in
@@ -457,6 +459,17 @@ function Test-SourceLedger {
             } elseif ($null -ne $fork -and $key) {
                 $copiesByKey["$(($key -split '/')[0])/$fork".ToLowerInvariant()] = [pscustomobject]@{ Entry = $entry; What = 'fork' }
             }
+        }
+        # A fork whose name no tracked file may hold is recorded by its repository id on the
+        # entry's host instead, and the census matches it by that id.
+        $forkIds = @{}
+        foreach ($forkId in @(Get-SourceProperty $entry 'forkIds' | Where-Object { $null -ne $_ })) {
+            if (-not ($forkId -is [int] -or $forkId -is [long]) -or $forkId -le 0) {
+                $problems.Add("$label fork id '$forkId' must be a repository id, a whole number above 0.")
+            } elseif ($forkIds.ContainsKey("$forkId")) {
+                $problems.Add("$label records fork id $forkId twice.")
+            }
+            $forkIds["$forkId"] = $true
         }
         foreach ($hash in @(Get-SourceProperty $entry 'contentHashes')) {
             if ($null -ne $hash -and "$hash" -notmatch '^[0-9a-f]{40}$') { $problems.Add("$label content hash '$hash' is not a git blob id.") }

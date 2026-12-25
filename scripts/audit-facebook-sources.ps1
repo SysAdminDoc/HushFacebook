@@ -24,8 +24,9 @@
     is byte for byte a file the ledger already holds (the same git blob id), which makes it a copy
     of that lineage: it's reported under that lineage and not counted again. A removed or changed
     licence, a branch head that moved or a new branch with Facebook-family work, a fork the ledger
-    hasn't seen, a recorded fork or out-of-scope repository an index lists as a bundle of its own
-    (for an out-of-scope one, under a package its listedFor doesn't name), a repository that's
+    hasn't seen (by name, or by repository id for one recorded in forkIds), a recorded fork or
+    out-of-scope repository an index lists as a bundle of its own (for an out-of-scope one, under
+    a package its listedFor doesn't name), a repository that's
     gone, renamed or archived, and a listing that changed are the other findings. So is a bundle an
     index lists on a host the audit can't read, such as Codeberg, until the ledger's otherHosts
     names it for that package.
@@ -353,6 +354,8 @@ $packages = Get-SourcePackages
 $selfKey = ConvertTo-SourceKey $ledgerDocument.self.repository
 $selfOwner = ($selfKey -split '/')[1]
 $known = @{}
+# Forks recorded by repository id, host/id to the same record a fork named in forks gets.
+$knownForkIds = @{}
 $knownBlobs = @{}
 foreach ($entry in $entries) {
     $key = ConvertTo-SourceKey $entry.repository
@@ -368,6 +371,9 @@ foreach ($entry in $entries) {
         if (-not $known.ContainsKey($forkKey)) {
             $known[$forkKey] = [pscustomobject]@{ Kind = 'fork'; Lineage = [string]$entry.lineage; Entry = $entry; Record = $null }
         }
+    }
+    foreach ($forkId in @(Get-SourceProperty $entry 'forkIds' | Where-Object { $null -ne $_ })) {
+        $knownForkIds["$entryHost/$forkId"] = [pscustomobject]@{ Kind = 'fork'; Lineage = [string]$entry.lineage; Entry = $entry; Record = $null }
     }
 }
 foreach ($item in @(Get-SourceProperty $ledgerDocument 'outOfScope' | Where-Object { $_ })) {
@@ -809,6 +815,13 @@ foreach ($candidate in @($candidates.Values | Sort-Object Key)) {
                 Test-KnownRepository -Candidate $candidate -Key $resolved -Record $known[$resolved] -Blobs $blobs
                 continue
             }
+            $repoId = Get-SourceProperty $repo 'id'
+            $forkById = if ($null -ne $repoId) { $knownForkIds["github.com/$repoId"] } else { $null }
+            if ($resolved -and $forkById) {
+                $notes.Add("https://$key is the fork of $($forkById.Lineage) the ledger records by repository id $repoId")
+                Test-KnownRepository -Candidate $candidate -Key $resolved -Record $forkById -Blobs $blobs
+                continue
+            }
             $meta = [ordered]@{ fullName = [string]$repo.full_name; license = [string](Get-SourceProperty (Get-SourceProperty $repo 'license') 'spdx_id')
                 fork = [bool]$repo.fork; parent = [string](Get-SourceProperty (Get-SourceProperty $repo 'parent') 'full_name')
                 archived = [bool]$repo.archived; pushedAt = "$($repo.pushed_at)"; description = [string]$repo.description }
@@ -1015,6 +1028,18 @@ function Test-CommitContained {
     return $answer.ExitCode -eq 0
 }
 
+function Get-ForkIds {
+    # Each listed fork's name in lower case to its repository id, as text.
+    param($Items, [string]$Name)
+    $ids = @{}
+    # Not @($Items): on the List[object] Get-PagedItems returns, that threw "Argument types do not match".
+    foreach ($item in $Items) {
+        $id = Get-SourceProperty $item 'id'
+        if ($null -ne $id) { $ids[([string](Get-SourceProperty $item $Name)).ToLowerInvariant()] = [string]$id }
+    }
+    return $ids
+}
+
 function Read-GitHubSource {
     param($Entry, [string]$Path)
     $answer = Invoke-SourceRequest -Uri "https://api.github.com/repos/$Path" -Auth github
@@ -1040,7 +1065,8 @@ function Read-GitHubSource {
             Facebook = (Get-GitHubFacebookHead -Path $Path -Branch ([string]$branch.name) -WatchPaths $watch -Head ([string]$branch.commit.sha)) }
     }
     return [pscustomobject]@{ Status = 200; FullName = "github.com/$($repo.full_name)".ToLowerInvariant(); Archived = [bool]$repo.archived
-        License = $license; Branches = $branches; Forks = @($forkList.Items | ForEach-Object { [string]$_.full_name }) }
+        License = $license; Branches = $branches; Forks = @($forkList.Items | ForEach-Object { [string]$_.full_name })
+        ForkIds = (Get-ForkIds -Items $forkList.Items -Name 'full_name') }
 }
 
 function Read-GitLabSource {
@@ -1076,7 +1102,8 @@ function Read-GitLabSource {
     # GitLab renames a project waiting to be deleted after its own id. A scanner forks the mirror and deletes the fork again every few hours, faster than any census could record them.
     $keptForks = @($forkList.Items | Where-Object { [string]$_.path_with_namespace -cnotlike "*-deletion_scheduled-$($_.id)" })
     return [pscustomobject]@{ Status = 200; FullName = "gitlab.com/$($repo.path_with_namespace)".ToLowerInvariant(); Archived = [bool]$repo.archived
-        License = $license; Branches = $branches; Forks = @($keptForks | ForEach-Object { [string]$_.path_with_namespace }) }
+        License = $license; Branches = $branches; Forks = @($keptForks | ForEach-Object { [string]$_.path_with_namespace })
+        ForkIds = (Get-ForkIds -Items $keptForks -Name 'path_with_namespace') }
 }
 
 $forkCount = 0
@@ -1166,13 +1193,20 @@ foreach ($entry in $entries) {
             }
         }
         $recordedForks = @(Get-SourceProperty $entry 'forks' | Where-Object { $_ } | ForEach-Object { "$_".ToLowerInvariant() })
+        $recordedForkIds = @(Get-SourceProperty $entry 'forkIds' | Where-Object { $null -ne $_ } | ForEach-Object { "$_" })
         foreach ($fork in $live.Forks) {
-            if ($recordedForks -notcontains $fork.ToLowerInvariant()) {
-                Add-Finding -Kind 'unseen-fork' -Repository $repository -Detail "fork $fork isn't in the ledger" -Evidence ([ordered]@{ fork = $fork })
+            $forkId = [string]$live.ForkIds[$fork.ToLowerInvariant()]
+            if ($recordedForks -notcontains $fork.ToLowerInvariant() -and -not ($forkId -and $recordedForkIds -contains $forkId)) {
+                $withId = if ($forkId) { " (repository id $forkId)" } else { '' }
+                Add-Finding -Kind 'unseen-fork' -Repository $repository -Detail "fork $fork$withId isn't in the ledger" `
+                    -Evidence ([ordered]@{ fork = $fork; id = $(if ($forkId) { $forkId } else { $null }) })
             }
         }
         foreach ($fork in $recordedForks) {
             if (@($live.Forks | ForEach-Object { $_.ToLowerInvariant() }) -notcontains $fork) { $notes.Add("$repository no longer lists the fork $fork") }
+        }
+        foreach ($forkId in $recordedForkIds) {
+            if (@($live.ForkIds.Values) -notcontains $forkId) { $notes.Add("$repository no longer lists the fork with repository id $forkId") }
         }
         $script:forkCount += @($live.Forks).Count
         "$availability source, $(@($live.Branches.Keys).Count) branches, $(@($live.Forks).Count) forks, licence " +

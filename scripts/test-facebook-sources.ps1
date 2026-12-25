@@ -16,7 +16,8 @@
     A clean run stamps only dates and collapses a byte-for-byte copy into its lineage; an addition
     from an index or code search, a removed licence, a moved branch head, a new branch with
     Facebook-family work, an unseen fork, a repository that's gone and a changed listing each exit
-    1 with the ledger untouched. Through all of it the audit writes nothing but its report and the
+    1 with the ledger untouched. A fork recorded by repository id is seen by that id, whatever an
+    index or the forge calls it. Through all of it the audit writes nothing but its report and the
     ledger's dates, and a parse of its source finds nothing that clones, downloads to disk or
     copies files, with a copy that does each of those as the proof the parse can see them.
 
@@ -259,6 +260,12 @@ Test-Broken { param($c) } '*ports files from*only as a mirror of*' 'A ported pro
     Set-FirstPortedRule 'upstream' $recordedMirror }
 
 # The records themselves.
+Test-Broken { param($c) $c.entries[0] | Add-Member -NotePropertyName forkIds -NotePropertyValue @('12a') -Force } `
+    '*fork id ''12a'' must be a repository id*' 'A fork id that is not a number'
+Test-Broken { param($c) $c.entries[0] | Add-Member -NotePropertyName forkIds -NotePropertyValue @(0) -Force } `
+    '*fork id ''0'' must be a repository id*' 'A fork id of 0'
+Test-Broken { param($c) $c.entries[0] | Add-Member -NotePropertyName forkIds -NotePropertyValue @(77, 77) -Force } `
+    '*records fork id 77 twice*' 'A fork id recorded twice'
 Test-Broken { param($c) $c.indexes[0].hushfacebook.status = '' } '*records no Hushfacebook listing*' 'An index with no listing record'
 Test-Broken { param($c) $i = @($c.indexes | Where-Object { $_.hushfacebook.status -eq 'listed' })[0]; $i.hushfacebook.url = $null } `
     '*listed but records no https listing url*' 'A listing with no URL'
@@ -991,6 +998,30 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
 
     $fakeForge.Answers.alphaForks.Content = '[{"full_name":"someone/alpha-patches"},{"full_name":"stranger/alpha-patches"}]'
     Assert-Drift 'unseen-fork' '*alpha-patches*fork stranger/alpha-patches*' 'A fork the ledger has not seen'
+    $fakeForge.Answers = New-FakeAnswers
+
+    # A fork whose name no tracked file may hold is recorded by its repository id, and the census
+    # matches it by that id. stranger/alpha-patches stands in for such a name.
+    $withForkId = $fixtureLedgerText | ConvertFrom-Json
+    $withForkId.entries[0] | Add-Member -NotePropertyName forkIds -NotePropertyValue @(77) -Force
+    [IO.File]::WriteAllText($fixtureLedgerPath, ($withForkId | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding $false))
+    $fakeForge.Answers.alphaForks.Content = '[{"id":5,"full_name":"someone/alpha-patches"},{"id":77,"full_name":"stranger/alpha-patches"}]'
+    $byId = Invoke-Audit @{ NoStamp = $true }
+    Assert-True ($byId.ExitCode -eq 0) ("A fork the ledger records by its repository id was reported: " +
+        (@($byId.Report.findings | ForEach-Object { "$($_.kind): $($_.detail)" }) -join ' | ') + " $($byId.Said)")
+    $fakeForge.Answers.alphaForks.Content = '[{"id":5,"full_name":"someone/alpha-patches"},{"id":78,"full_name":"stranger/alpha-patches"}]'
+    Assert-Drift 'unseen-fork' '*alpha-patches*fork stranger/alpha-patches (repository id 78)*' 'A fork whose id the ledger doesn''t record'
+    $fakeForge.Answers.alphaForks.Content = '[{"id":5,"full_name":"someone/alpha-patches"}]'
+    $idGone = Invoke-Audit @{ NoStamp = $true }
+    Assert-True ($idGone.ExitCode -eq 0 -and
+        @($idGone.Report.notes | Where-Object { $_ -like '*alpha-patches no longer lists the fork with repository id 77*' }).Count -eq 1) `
+        "A fork recorded by id that is no longer listed went unremarked: $(@($idGone.Report.notes) -join ' | ') $($idGone.Said)"
+    # An index listing it is that fork, not an addition, and is held to a fork's checks.
+    $fakeForge.Answers = New-FakeAnswers
+    $fakeForge.Answers.directory.Content = $fakeForge.Answers.directory.Content -replace '"fixture-owner/alpha-patches"', '"fixture-owner/alpha-old"'
+    $fakeForge.Answers.oldNameMeta.Content = '{"id":77,"full_name":"stranger/alpha-patches","fork":true,"archived":false}'
+    Assert-Drift 'listed-as-bundle' '*github.com/stranger/alpha-patches*recorded fork of alpha*' 'A fork recorded by id that an index lists'
+    Reset-FixtureLedger
     $fakeForge.Answers = New-FakeAnswers
 
     # A GitLab fork waiting to be deleted carries its own id in its name; one whose suffix names another id is a real fork.
