@@ -26,6 +26,7 @@ import android.view.VelocityTracker;
 import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.EdgeEffect;
 
 import androidx.annotation.Nullable;
 
@@ -38,7 +39,9 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.LongSupplier;
 
 import app.morphe.extension.facebook.misc.AppLock;
@@ -1759,6 +1762,10 @@ public final class SavedChain {
             }
             int left = next.getLeft();
             int top = next.getTop();
+            // A stretch Facebook's slide left on the row's end would take the press (#599).
+            int settled = settleEdges(next);
+            if (settled > 0) Logger.printDebug(() -> name(current) + ": ended " + settled
+                    + " edge stretch" + (settled == 1 ? "" : "es") + " before the tap");
             tap(page, point[0], point[1]);
             Timeline.step("next card tapped");
             if (!current.feed) {
@@ -2159,6 +2166,68 @@ public final class SavedChain {
         int[] at = new int[2];
         tile.getLocationInWindow(at);
         return new float[]{at[0] + tile.getWidth() / 2f, at[1] + tile.getHeight() * TAP_DOWN};
+    }
+
+    /**
+     * Ends the edge stretch on the views holding [card], so the tap that follows reaches the card,
+     * and answers how many it ended (#599). Facebook slides the Reels row as a reel's viewer closes,
+     * and toward the row's last reel, with no end card after it, that slide runs into the row's end
+     * with speed left, which on Android 12 and later stretches the row's edge. A stretch moves no
+     * view, so the row looks still to {@link #rowStill}, but a press landing on a stretched row is
+     * the row's: 591's RecyclerView.onInterceptTouchEvent catches the stretch on ACTION_DOWN and
+     * keeps the press. In the reporter's 0.28.0 recording, a swipe up on the reel before the row's
+     * last opened nothing, and the cover held the last reel's picture for its whole time before the
+     * feed came back. The stretch is kept in the row's EdgeEffect fields, found by their type as
+     * 591 renames them, and the page is under the cover while they're ended. Main thread only.
+     */
+    static int settleEdges(View card) {
+        int settled = 0;
+        for (ViewParent parent = card.getParent(); parent instanceof View; parent = parent.getParent()) {
+            View holder = (View) parent;
+            int before = settled;
+            for (Field field : edgeFields(holder.getClass())) {
+                try {
+                    Object edge = field.get(holder);
+                    if (edge instanceof EdgeEffect && !((EdgeEffect) edge).isFinished()) {
+                        ((EdgeEffect) edge).finish();
+                        settled++;
+                    }
+                } catch (IllegalAccessException | RuntimeException unreadable) {
+                    // That edge stays as it is, and the tap still goes.
+                }
+            }
+            if (settled > before) holder.invalidate();
+        }
+        return settled;
+    }
+
+    /** The EdgeEffect fields of each view class {@link #settleEdges} met, by class. Main thread only. */
+    private static final Map<Class<?>, List<Field>> EDGE_FIELDS = new HashMap<>();
+
+    /**
+     * The instance fields holding an EdgeEffect that [type] and its superclasses declare, stopping
+     * at Android's own classes, whose fields an app can't count on reading.
+     */
+    private static List<Field> edgeFields(Class<?> type) {
+        List<Field> known = EDGE_FIELDS.get(type);
+        if (known != null) return known;
+        List<Field> found = new ArrayList<>();
+        for (Class<?> at = type; at != null; at = at.getSuperclass()) {
+            String name = at.getName();
+            if (name.startsWith("android.") || name.startsWith("java.")) break;
+            for (Field field : at.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || !EdgeEffect.class.isAssignableFrom(field.getType())) continue;
+                try {
+                    field.setAccessible(true);
+                    found.add(field);
+                } catch (RuntimeException closed) {
+                    // Left out: it can't be read from here.
+                }
+            }
+        }
+        known = found.isEmpty() ? Collections.emptyList() : found;
+        EDGE_FIELDS.put(type, known);
+        return known;
     }
 
     /** A finger press and lift at ([x], [y]) in [page]'s window, through the same dispatch a real one takes. */

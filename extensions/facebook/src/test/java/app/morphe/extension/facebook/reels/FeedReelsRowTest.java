@@ -23,6 +23,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.EdgeEffect;
 import android.widget.FrameLayout;
 
 import org.junit.After;
@@ -181,6 +182,14 @@ public class FeedReelsRowTest {
          * past the row's edge comes in as a scroll reaches it, and one scrolled off goes (#599).
          */
         boolean recycles;
+        /**
+         * With [stretches], a slide that meets the row's end with distance left stops there and its edge
+         * stretches, as a RecyclerView on Android 12 and later draws it, and a press while it still
+         * stretches only catches the stretch: no tile gets it (591's onInterceptTouchEvent, #599).
+         */
+        boolean stretches;
+        final EdgeEffect endEdge = new EdgeEffect(getContext());
+        int stretched;
 
         RowRecyclerView(Context context, int tiles, int gap, int endCard) {
             super(context);
@@ -277,7 +286,15 @@ public class FeedReelsRowTest {
         private int slideSteps;
         private final Runnable slideStep = () -> {
             if (slideSteps <= 0) return;
+            int before = offset;
             scrollBy(slideBy, 0);
+            if (stretches && offset - before != slideBy) {
+                // The slide met the row's end with speed left, and Android draws the edge stretching.
+                slideSteps = 0;
+                stretched++;
+                endEdge.onAbsorb(4000);
+                return;
+            }
             if (--slideSteps > 0) postDelayed(this.slideStep, SLIDE_STEP_MS);
         };
 
@@ -296,7 +313,8 @@ public class FeedReelsRowTest {
                 removeCallbacks(slideStep);
                 return true;
             }
-            return false;
+            // A press on an edge still stretching catches the stretch, and no tile gets it.
+            return event.getActionMasked() == MotionEvent.ACTION_DOWN && !endEdge.isFinished();
         }
     }
 
@@ -859,6 +877,47 @@ public class FeedReelsRowTest {
         assertTrue(statusLine(), statusLine().contains(SavedChain.ROW_NEXT + " 2"));
         viewer = playing(FEED, new Object());
         assertNotNull("the row's last tile started no chain", SavedChain.chainForTests());
+        assertFalse("the last reel's viewer was closed", viewer.isFinishing());
+    }
+
+    /**
+     * On the way to the row's last reel, Facebook's slide as the viewer closes meets the row's end with
+     * speed left, and Android 12 and later draw that end stretching. RecyclerView takes a press while
+     * its edge still stretches as a catch of the stretch and keeps it from the tile, so the chain's tap
+     * on the last reel opened nothing and the last reel's picture sat over the feed until the cover gave
+     * up (#599, a reporter's recording on 0.28.0: a four-reel row with no end card, the reel before the
+     * last swiped up, six seconds of the last reel's picture, then the feed with the row at its end).
+     */
+    @Test
+    public void theLastReelOpensWhenTheRowsSlideStretchesItsEnd() {
+        openFeed(4);
+        feed.row.stretches = true;
+        press(1);
+        SavedChainTest.ReelsViewer viewer = playing(FEED, new Object());
+        swipeUp(viewer);
+        assertTrue("a swipe up on the second reel left the viewer", viewer.isFinishing());
+        backToFeed();
+        idle(SavedChain.SETTLE_MS + SavedChain.SCROLL_SETTLE_MS * SavedChain.MAX_SCROLLS + SavedChain.PRESS_MS + 100);
+        assertEquals("the tile before the last wasn't tapped", TAP, touchesOf(2));
+        touchesOf(2).clear();
+
+        viewer = playing(FEED, new Object());
+        assertEquals("the chain's tile", "View reel by author 2", SavedChain.chainForTests().card.label);
+        swipeUp(viewer);
+        assertTrue("a swipe up on the reel before the last stayed", viewer.isFinishing());
+        backToFeed();
+        feed.row.slide(TILE_W / 3, 15);
+        idle(SavedChain.SETTLE_MS + 15 * SLIDE_STEP_MS + 2 * SavedChain.ROW_STILL_MS
+                + SavedChain.SCROLL_SETTLE_MS * SavedChain.MAX_SCROLLS + SavedChain.PRESS_MS + 100);
+        assertEquals("the row's slide never met its end", 1, feed.row.stretched);
+        assertFalse("the row still scrolls on", feed.row.canScrollHorizontally(1));
+        assertEquals("the row's last tile wasn't tapped while its end stretched", TAP, touchesOf(3));
+        assertTrue(statusLine(), statusLine().contains(SavedChain.ROW_NEXT + " 2"));
+
+        viewer = playing(FEED, new Object());
+        SavedChain.Chain chain = SavedChain.chainForTests();
+        assertNotNull("the row's last tile started no chain", chain);
+        assertEquals("the chain's tile", "View reel by author 3", chain.card.label);
         assertFalse("the last reel's viewer was closed", viewer.isFinishing());
     }
 

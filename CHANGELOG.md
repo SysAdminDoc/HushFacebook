@@ -24,6 +24,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Hide the Follow link on posts` takes the Follow link after a commenter's name off comments too, in groups and on Pages and profiles. Checked in tests, not yet on a phone. (#778)
 * `Icons when buttons don't fit` under News feed keeps the icons on the buttons under a post when there's no room for their icons and words together. Facebook shows only the words then, which happens on narrow phones once Save and Download are added. It starts off. Checked in tests, not yet on a phone. (#778)
 * Hush Unpacker says what to do when Morphe Manager warns that the unpacked APK fails its signature check. That warning is expected there, and Proceed anyway is the right button.
+* With `Play the feed's Reels row in order` on, a swipe up on the reel before the row's last one opens the last reel when no "See more reels" tile follows it. Facebook's row was still springing back from its end, which swallowed the tap, so the player showed the last reel's picture for a few seconds and dropped you back on the feed. Checked in tests, not yet on a phone. (#599)
 
 ## 0.29.0 (2026-12-22)
 
