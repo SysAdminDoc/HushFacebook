@@ -2936,8 +2936,8 @@ final class L10nTableVi {
                 "M\u1edbi");
         table.put("New posts",
                 "B\u00e0i vi\u1ebft m\u1edbi");
-        table.put("New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.",
-                "Tin m\u1edbi \u0111\u01b0\u1ee3c th\u00eam v\u00e0o cu\u1ed1i cho \u0111\u1ebfn khi b\u1ea1n k\u00e9o xu\u1ed1ng \u0111\u1ec3 l\u00e0m m\u1edbi Trang ch\u1ee7 ho\u1eb7c kh\u1edfi \u0111\u1ed9ng l\u1ea1i Facebook. Th\u1ee9 t\u1ef1 \u01b0u ti\u00ean c\u1ee7a b\u1ea1n v\u1eabn \u0111\u01b0\u1ee3c \u00e1p d\u1ee5ng.");
+        table.put("New stories go to the end until you pull to refresh Home or restart Facebook, and the row stays where you left it. Your story priorities still apply.",
+                "Tin m\u1edbi \u0111\u01b0\u1ee3c th\u00eam v\u00e0o cu\u1ed1i cho \u0111\u1ebfn khi b\u1ea1n k\u00e9o xu\u1ed1ng \u0111\u1ec3 l\u00e0m m\u1edbi Trang ch\u1ee7 ho\u1eb7c kh\u1edfi \u0111\u1ed9ng l\u1ea1i Facebook, v\u00e0 h\u00e0ng tin v\u1eabn \u1edf ch\u1ed7 b\u1ea1n \u0111\u00e3 d\u1eebng. Th\u1ee9 t\u1ef1 \u01b0u ti\u00ean c\u1ee7a b\u1ea1n v\u1eabn \u0111\u01b0\u1ee3c \u00e1p d\u1ee5ng.");
         table.put("Newest",
                 "M\u1edbi nh\u1ea5t");
         table.put("Newest reels first",

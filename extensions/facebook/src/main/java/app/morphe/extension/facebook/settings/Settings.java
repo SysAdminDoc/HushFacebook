@@ -548,7 +548,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SEEN_STORIES_LAST =
             new BooleanSetting("hushfacebook_seen_stories_last", FALSE);
 
-    /** Keep visible stories in order as background pages arrive (#715). */
+    /**
+     * Keep visible stories in order as background pages arrive (#715), and Home's stories row where
+     * it is as they do, as {@link #KEEP_STORIES_PLACE} keeps it.
+     */
     public static final BooleanSetting KEEP_STORY_ORDER =
             new BooleanSetting("hushfacebook_keep_story_order", FALSE);
 

@@ -2936,8 +2936,8 @@ final class L10nTableKo {
                 "\uc0c8\ub85c \ucd94\uac00\ub428");
         table.put("New posts",
                 "\uc0c8 \uac8c\uc2dc\ubb3c");
-        table.put("New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.",
-                "\ud648\uc744 \uc544\ub798\ub85c \ub2f9\uaca8 \uc0c8\ub85c\uace0\uce68\ud558\uac70\ub098 Facebook\uc744 \ub2e4\uc2dc \uc2dc\uc791\ud560 \ub54c\uae4c\uc9c0 \uc0c8 \uc2a4\ud1a0\ub9ac\uac00 \ub05d\uc5d0 \ucd94\uac00\ub429\ub2c8\ub2e4. \uc124\uc815\ud55c \uc2a4\ud1a0\ub9ac \uc6b0\uc120\uc21c\uc704\ub294 \uadf8\ub300\ub85c \uc801\uc6a9\ub429\ub2c8\ub2e4.");
+        table.put("New stories go to the end until you pull to refresh Home or restart Facebook, and the row stays where you left it. Your story priorities still apply.",
+                "\ud648\uc744 \uc544\ub798\ub85c \ub2f9\uaca8 \uc0c8\ub85c\uace0\uce68\ud558\uac70\ub098 Facebook\uc744 \ub2e4\uc2dc \uc2dc\uc791\ud560 \ub54c\uae4c\uc9c0 \uc0c8 \uc2a4\ud1a0\ub9ac\uac00 \ub05d\uc5d0 \ucd94\uac00\ub418\uace0, \uc2a4\ud1a0\ub9ac \uc904\uc740 \ubcf4\ub358 \uc790\ub9ac\uc5d0 \uadf8\ub300\ub85c \uc788\uc2b5\ub2c8\ub2e4. \uc124\uc815\ud55c \uc2a4\ud1a0\ub9ac \uc6b0\uc120\uc21c\uc704\ub294 \uadf8\ub300\ub85c \uc801\uc6a9\ub429\ub2c8\ub2e4.");
         table.put("Newest",
                 "\ucd5c\uc2e0\uc21c");
         table.put("Newest reels first",

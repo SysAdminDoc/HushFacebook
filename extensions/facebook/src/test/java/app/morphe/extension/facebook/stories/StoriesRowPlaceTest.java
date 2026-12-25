@@ -53,6 +53,7 @@ public class StoriesRowPlaceTest {
     public void restore() {
         PauseForTests.resume();
         Settings.KEEP_STORIES_PLACE.resetToDefault();
+        Settings.KEEP_STORY_ORDER.resetToDefault();
         StoriesRowPlace.forgetForTests();
         HookStatus.clear();
     }
@@ -77,6 +78,25 @@ public class StoriesRowPlaceTest {
         assertEquals("a second story closed", 1, StoriesRowPlace.hold());
         String line = statusLine();
         assertTrue(line, line.startsWith(FamilyNames.SUGGESTED_STORIES + ": invoked 2, 1 found, 0 missing"));
+    }
+
+    /**
+     * Keep story order holds the row too (#715): Facebook takes the row back on its own each time a
+     * page of stories arrives, so an order that holds still while the row jumps back to its start
+     * is no use. A refresh the person asks for still goes there.
+     */
+    @Test
+    public void keepStoryOrderHoldsTheRowAsWell() {
+        assertEquals(0, StoriesRowPlace.hold());
+        Settings.KEEP_STORY_ORDER.save(true);
+        assertEquals(1, StoriesRowPlace.hold());
+        SuggestedStories.feedRequested(FeedCause.PULL_TO_REFRESH);
+        assertEquals(0, StoriesRowPlace.hold());
+        StoriesRowPlace.forgetForTests();
+        SuggestedStories.feedRequested(FeedCause.AUTO_REFRESH);
+        assertEquals(1, StoriesRowPlace.hold());
+        Settings.KEEP_STORY_ORDER.save(false);
+        assertEquals("both off", 0, StoriesRowPlace.hold());
     }
 
     /** The stories a refresh brings arrive through the same road, so for a moment the trips go ahead. */

@@ -2936,8 +2936,8 @@ final class L10nTablePt_rBR {
                 "Novo");
         table.put("New posts",
                 "Novas publica\u00e7\u00f5es");
-        table.put("New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.",
-                "Os novos stories v\u00e3o para o fim at\u00e9 voc\u00ea puxar a tela inicial para baixo para atualizar ou reiniciar o Facebook. Suas prioridades continuam valendo.");
+        table.put("New stories go to the end until you pull to refresh Home or restart Facebook, and the row stays where you left it. Your story priorities still apply.",
+                "Os novos stories v\u00e3o para o fim at\u00e9 voc\u00ea puxar a tela inicial para baixo para atualizar ou reiniciar o Facebook, e a fileira fica onde voc\u00ea parou. Suas prioridades continuam valendo.");
         table.put("Newest",
                 "Mais recentes");
         table.put("Newest reels first",

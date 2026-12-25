@@ -3984,7 +3984,7 @@ Cancel selected	Отменить выбранные
 Daily cancellation limit reached.	Достигнут дневной лимит отмен.
 The list changed. Review sent requests again.	Список изменён. Проверьте заявки.
 Keep story order	Сохранять порядок историй
-New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Новые истории добавляются в конец, пока вы не потянете вниз для обновления главной страницы или не перезапустите Facebook. Заданные приоритеты историй сохраняются.
+New stories go to the end until you pull to refresh Home or restart Facebook, and the row stays where you left it. Your story priorities still apply.	Новые истории добавляются в конец, пока вы не потянете вниз для обновления главной страницы или не перезапустите Facebook, а лента историй остаётся там, где вы остановились. Заданные приоритеты историй сохраняются.
 Local profile badge	Локальный значок в профиле
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	Когда вы снова откроете свой профиль, рядом с именем появится синяя галочка. Она видна только вам на этом телефоне. Аккаунт при этом не проходит проверку.
 # context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories

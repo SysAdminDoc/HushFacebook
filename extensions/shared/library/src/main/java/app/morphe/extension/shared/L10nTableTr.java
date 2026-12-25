@@ -2936,8 +2936,8 @@ final class L10nTableTr {
                 "Yeni");
         table.put("New posts",
                 "Yeni g\u00f6nderiler");
-        table.put("New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.",
-                "Ana sayfay\u0131 yenilemek i\u00e7in a\u015fa\u011f\u0131 \u00e7ekene veya Facebook'u yeniden ba\u015flatana kadar yeni hik\u00e2yeler sona eklenir. Hik\u00e2ye \u00f6nceliklerin ge\u00e7erli kal\u0131r.");
+        table.put("New stories go to the end until you pull to refresh Home or restart Facebook, and the row stays where you left it. Your story priorities still apply.",
+                "Ana sayfay\u0131 yenilemek i\u00e7in a\u015fa\u011f\u0131 \u00e7ekene veya Facebook'u yeniden ba\u015flatana kadar yeni hik\u00e2yeler sona eklenir ve s\u0131ra b\u0131rakt\u0131\u011f\u0131n yerde kal\u0131r. Hik\u00e2ye \u00f6nceliklerin ge\u00e7erli kal\u0131r.");
         table.put("Newest",
                 "En yeni");
         table.put("Newest reels first",

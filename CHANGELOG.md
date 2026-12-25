@@ -4,6 +4,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+* `Keep story order` now also keeps Home's stories row where you left it, as `Keep my place in the stories row` does. Facebook went back to the start of the row each time a new page of stories came in, so the order stayed but the row still jumped. Pull down to refresh Home to go back to the start. Checked in tests, not yet on a phone. (#715, #773)
 * With `Search tab` on, Search shows up in `Tab order` and moves like the other tabs. It was missing from the list. Checked in tests, not yet on a phone. (#715)
 * `Hide For you in search` and `Hide "People you may know" in search` work again on Facebook 591. Facebook started sending some accounts that page in a new form, and the switches left it alone. (#774)
 * With `Keep the progress bar` on, the bar of a reel you only swiped to keeps trying until it moves. It used to give up once it had shown 0:00. (#575)

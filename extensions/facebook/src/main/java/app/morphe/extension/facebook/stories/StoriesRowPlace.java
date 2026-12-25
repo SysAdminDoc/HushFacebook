@@ -19,6 +19,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * again. The patch has those trips ask {@link #hold} first. The trips a person asks for never ask:
  * Back on Home, a tap on Home and the scroll to the top go to the start as they always did.
  *
+ * <p>Keep story order holds them as well (#715): a new page of stories is one of those changes, so
+ * with only the order kept, the row still went back each time one came in.
+ *
  * <p>Pulling Home down to refresh is the person's too, but its new stories arrive through the same
  * road as the ones Facebook loads on its own, so {@link #refreshAsked} lets the trips through for a
  * moment after one.
@@ -52,7 +55,8 @@ public final class StoriesRowPlace {
     public static int hold() {
         try {
             HookStatus.invoked(FamilyNames.SUGGESTED_STORIES);
-            if (!Utils.settingsReady() || !Settings.KEEP_STORIES_PLACE.get() || justRefreshed()) return 0;
+            if (!Utils.settingsReady() || justRefreshed()) return 0;
+            if (!Settings.KEEP_STORIES_PLACE.get() && !Settings.KEEP_STORY_ORDER.get()) return 0;
             HookStatus.bound(FamilyNames.SUGGESTED_STORIES, HOLD_HOOK);
             Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, "StoriesRowPlace",
                     () -> "Stories row: kept its place where Facebook would have gone back to the start.");

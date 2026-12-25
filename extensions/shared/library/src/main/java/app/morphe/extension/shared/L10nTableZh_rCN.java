@@ -2936,8 +2936,8 @@ final class L10nTableZh_rCN {
                 "\u65b0");
         table.put("New posts",
                 "\u65b0\u5e16\u5b50");
-        table.put("New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.",
-                "\u65b0\u5feb\u62cd\u4f1a\u6392\u5728\u672b\u5c3e\uff0c\u76f4\u5230\u4f60\u4e0b\u62c9\u5237\u65b0\u9996\u9875\u6216\u91cd\u542f Facebook\u3002\u4f60\u8bbe\u7f6e\u7684\u5feb\u62cd\u4f18\u5148\u7ea7\u4ecd\u7136\u6709\u6548\u3002");
+        table.put("New stories go to the end until you pull to refresh Home or restart Facebook, and the row stays where you left it. Your story priorities still apply.",
+                "\u65b0\u5feb\u62cd\u4f1a\u6392\u5728\u672b\u5c3e\uff0c\u76f4\u5230\u4f60\u4e0b\u62c9\u5237\u65b0\u9996\u9875\u6216\u91cd\u542f Facebook\uff0c\u5feb\u62cd\u680f\u4e5f\u4f1a\u505c\u5728\u4f60\u79bb\u5f00\u7684\u4f4d\u7f6e\u3002\u4f60\u8bbe\u7f6e\u7684\u5feb\u62cd\u4f18\u5148\u7ea7\u4ecd\u7136\u6709\u6548\u3002");
         table.put("Newest",
                 "\u6700\u65b0");
         table.put("Newest reels first",
