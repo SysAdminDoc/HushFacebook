@@ -172,6 +172,12 @@ public final class FollowedReels {
     private static final Map<Object, Viewer> VIEWERS = new WeakHashMap<>();
     /** The reels every route keeps: each viewer's first, and every reel of a viewer showing all. */
     private static final Set<Object> KEPT = Collections.newSetFromMap(new WeakHashMap<>());
+    /**
+     * The items the controller launched a viewer with ({@link #injectedVideo}), the reel a link, a
+     * chat or a feed tap opened. Weak, and under {@link #VIEWERS}. The other page rules leave these,
+     * Hide sponsored reels included (#710).
+     */
+    private static final Set<Object> LAUNCHED = Collections.newSetFromMap(new WeakHashMap<>());
 
     /** What {@link #followStatus} answers until the patch fills it in. */
     static final Object UNPATCHED = new Object();
@@ -225,6 +231,7 @@ public final class FollowedReels {
             if (item == null) return;
             synchronized (VIEWERS) {
                 KEPT.add(item);
+                LAUNCHED.add(item);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, "injected reel", failure);
@@ -316,7 +323,26 @@ public final class FollowedReels {
      */
     public static boolean isOpenedReel(@Nullable Object item, String modelClassName) {
         try {
-            return openedOn(item, modelClassName);
+            return isLaunchedItem(item) || openedOn(item, modelClassName);
+        } catch (Throwable failure) {
+            return false;
+        }
+    }
+
+    /**
+     * Whether [item] is the one the controller launched a viewer with, the reel a link, a chat or a
+     * feed tap opened, as the very item it handed over (#710). The opening window can pass before a
+     * cold start's first page, and the launch list holds the reel whatever came first. Hide
+     * sponsored reels asks this, since it has no reel model class to read a model with: a link to a
+     * reel a Page boosts brings it as an ad, and taking it started the viewer on the next reel.
+     * Never throws.
+     */
+    public static boolean isLaunchedItem(@Nullable Object item) {
+        if (item == null) return false;
+        try {
+            synchronized (VIEWERS) {
+                return LAUNCHED.contains(item);
+            }
         } catch (Throwable failure) {
             return false;
         }
@@ -615,6 +641,7 @@ public final class FollowedReels {
         synchronized (VIEWERS) {
             VIEWERS.clear();
             KEPT.clear();
+            LAUNCHED.clear();
             OPENED_IDS.clear();
             OPENED_MODELS.clear();
         }

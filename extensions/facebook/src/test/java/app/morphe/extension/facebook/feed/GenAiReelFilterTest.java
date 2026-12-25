@@ -30,6 +30,7 @@ import java.util.List;
 import app.morphe.extension.facebook.feed.FeedGuardForTests.ReelItem;
 import app.morphe.extension.facebook.feed.FeedGuardForTests.ReelModel;
 import app.morphe.extension.facebook.reels.FeedVideoAlone;
+import app.morphe.extension.facebook.reels.FollowedReels;
 import app.morphe.extension.facebook.reels.FollowedReelsForTests;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -338,6 +339,21 @@ public class GenAiReelFilterTest {
         Section first = new Section(new ArrayList<>(Arrays.asList(shared, reel(attribution(true)))));
         GenAiReelFilter.withoutAiSections(Collections.singletonList(first), MODEL, FINDER, NO_STORY_INFO);
         assertEquals(Collections.singletonList(shared), first.items);
+    }
+
+    /**
+     * #710: the reel the controller launched the viewer with stays even when no player opening was
+     * seen in time, as on a cold start from a link, and the next flagged reel still goes.
+     */
+    @Test
+    public void theReelAViewerWasLaunchedWithStaysWithoutAnOpening() {
+        Settings.HIDE_AI_DETECTED_REELS.save(true);
+        ReelItem linked = reel(attribution(true));
+        ReelItem flagged = reel(attribution(true));
+        FollowedReels.injectedVideo(Collections.singletonList(linked));
+
+        assertEquals(Collections.singletonList(linked), new ArrayList<>(filter(page(linked, flagged))));
+        assertTrue("a later page loses its flagged first reel", filter(page(reel(attribution(true)))).isEmpty());
     }
 
     /**

@@ -26,6 +26,8 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
+import app.morphe.extension.facebook.reels.FollowedReels;
+import app.morphe.extension.facebook.reels.FollowedReelsForTests;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
@@ -101,6 +103,50 @@ public class ReelsAdFilterTest {
     public void restoreSwitch() {
         Settings.HIDE_SPONSORED_REELS.resetToDefault();
         FeedFilterCounters.clear();
+        FollowedReelsForTests.forgetOpenings();
+    }
+
+    /**
+     * #710: a link opens the viewer on the reel it names, which the controller hands the collection as
+     * its launch list. A Page that boosts that reel has it arrive as an ad, or around a story with
+     * sponsored data, and the filter took it, so the viewer started on the next reel. Paused, the
+     * right one opened. The reel the viewer was launched with stays now, on the insert, the one-item
+     * insert and the listener walk, as a post a link opens on Home does (#306). Every other ad on
+     * the page still goes, and so does the same ad when it comes again in a page of its own.
+     */
+    @Test
+    public void theReelAViewerWasLaunchedWithStaysEvenAsAnAd() {
+        VideoAd linked = new VideoAd();
+        List<Object> launch = Collections.singletonList(linked);
+        FollowedReels.injectedVideo(launch);
+
+        assertSame(launch, ReelsAdFilter.withoutAds(launch, AD, ITEMS));
+        assertSame(launch, ReelsAdFilter.withoutAnnouncedAds(launch, AD));
+        Reel reel = new Reel();
+        assertEquals(Arrays.asList(linked, reel),
+                new ArrayList<>(ReelsAdFilter.withoutAds(Arrays.asList(linked, new VideoAd(), reel), AD, ITEMS)));
+
+        StoryReel boosted = new StoryReel(new SponsoredStory());
+        List<Object> shared = Collections.singletonList(boosted);
+        FollowedReels.injectedVideo(shared);
+        assertSame(shared, ReelsAdFilter.withoutAds(shared, AD, ITEMS));
+        assertTrue("another boosted reel still goes",
+                ReelsAdFilter.withoutAds(Collections.singletonList(new StoryReel(new SponsoredStory())), AD, ITEMS).isEmpty());
+
+        String pages = counterLine(ReelsAdFilter.PAGES_ROUTE);
+        assertNotNull(FeedFilterCounters.report().toString(), pages);
+        assertTrue(pages, pages.contains("reel a viewer opened on 3"));
+    }
+
+    /** A page of several items is no launch list, so its ad goes even when it's the first item. */
+    @Test
+    public void aLaunchListOfMoreThanOneItemKeepsNoAd() {
+        VideoAd first = new VideoAd();
+        Reel reel = new Reel();
+        FollowedReels.injectedVideo(Arrays.asList(first, reel));
+
+        assertEquals(Collections.singletonList(reel),
+                new ArrayList<>(ReelsAdFilter.withoutAds(Arrays.asList(first, reel), AD, ITEMS)));
     }
 
     @Test

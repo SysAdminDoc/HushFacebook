@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import app.morphe.extension.facebook.reels.FollowedReels;
 import app.morphe.extension.facebook.reels.ReelSections;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -131,6 +132,11 @@ public final class ReelsAdFilter {
     static final String NOT_AN_ITEM = "not a reel item";
     static final String NOT_PATCHED = "reader not patched";
     static final String READ_FAILED = "read failed";
+    /**
+     * The item the controller launched the viewer with, the reel a link, a chat or a feed tap opened
+     * ({@link FollowedReels#isLaunchedItem}). It stays even as an ad: the person asked for it (#710).
+     */
+    static final String LAUNCHED = "reel a viewer opened on";
 
     /** The field that marks a story an ad. */
     static final String SPONSORED_DATA = "sponsored_data";
@@ -408,11 +414,13 @@ public final class ReelsAdFilter {
     }
 
     /**
-     * What [item] counts as: an item of the ad class, an item whose story carries sponsored data, an
-     * item with an ordinary story or none, or something that isn't an item. Never throws.
+     * What [item] counts as: the item a viewer was launched with, an item of the ad class, an item
+     * whose story carries sponsored data, an item with an ordinary story or none, or something that
+     * isn't an item. Never throws.
      */
     static String kindOf(@Nullable Object item, String adClassName, Items access) {
         if (item == null) return NOT_AN_ITEM;
+        if (FollowedReels.isLaunchedItem(item)) return LAUNCHED;
         if (extendsAdBase(item, adClassName)) return AD_ITEM;
         try {
             if (!access.isItem(item)) return NOT_AN_ITEM;
