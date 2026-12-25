@@ -10,11 +10,14 @@ package app.morphe.extension.facebooklite.ads;
 
 import android.util.Log;
 
+import app.morphe.extension.facebooklite.settings.LiteSettings;
+
 /**
  * Facebook Lite's feed asks each feed unit for its height as it lays the feed out. The server marks
  * a unit's kind with a number in the unit's metadata, the same number Lite's own feed code parses
  * to pick a row type, and an ad carries the code of Lite's SPONSORED category. The patch reads both
- * from the APK it patches, so a later build that renumbers them keeps working.
+ * from the APK it patches, so a later build that renumbers them keeps working. The switch on Lite's
+ * Hushfacebook settings page is read only for an ad, so the feed's other units cost no lookup.
  */
 public final class HideSponsoredPosts {
     private static final String TAG = "morphe: HideSponsoredPosts";
@@ -41,6 +44,7 @@ public final class HideSponsoredPosts {
             return false;
         }
         if (code != sponsored) return false;
+        if (!LiteSettings.get(LiteSettings.Toggle.HIDE_SPONSORED)) return false;
         if (!logged) {
             logged = true;
             Log.i(TAG, "Hiding sponsored feed units (category " + sponsored + ")");

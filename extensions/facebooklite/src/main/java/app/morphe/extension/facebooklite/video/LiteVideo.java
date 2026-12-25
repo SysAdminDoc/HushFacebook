@@ -22,6 +22,8 @@ import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
+import app.morphe.extension.facebooklite.settings.LiteSettings;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -36,6 +38,11 @@ public final class LiteVideo {
     private LiteVideo() {
     }
 
+    /** The Video controls switch on Lite's Hushfacebook settings page. Downloads have their own patch. */
+    private static boolean controls() {
+        return LiteSettings.get(LiteSettings.Toggle.VIDEO_CONTROLS);
+    }
+
     private static boolean playable(JSONObject config) {
         String format = config.optString("player_format").toLowerCase(Locale.ROOT);
         String origin = config.optString("player_suborigin").toLowerCase(Locale.ROOT);
@@ -46,7 +53,7 @@ public final class LiteVideo {
 
     /** Let Lite calculate the skip interval and show its own feedback. */
     public static void skip(JSONObject config) {
-        if (!playable(config)) return;
+        if (!controls() || !playable(config)) return;
         try {
             config.put("force_enable_double_tap_skip", true);
         } catch (JSONException invalid) {
@@ -63,7 +70,7 @@ public final class LiteVideo {
     }
 
     public static void seekBar(JSONObject config) {
-        if (!shortVideo(config)) return;
+        if (!controls() || !shortVideo(config)) return;
         try {
             config.put("show_progress_bar", true);
             config.put("show_video_overlay", true);
@@ -100,7 +107,7 @@ public final class LiteVideo {
         if (bar == null) return;
         // Lite reuses the bar for the next row. It has no listener of its own.
         bar.setOnTouchListener(null);
-        if (options == null || player == null) return;
+        if (options == null || player == null || !controls()) return;
         try {
             if (!shortVideo(new JSONObject(options))) return;
         } catch (JSONException malformed) {

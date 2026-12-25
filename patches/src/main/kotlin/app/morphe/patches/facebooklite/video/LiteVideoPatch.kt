@@ -16,6 +16,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebooklite.liteExtensionPatch
+import app.morphe.patches.facebooklite.markLitePatched
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -38,7 +39,8 @@ private const val EVENT = "Landroid/view/MotionEvent;"
 val liteVideoControlsPatch = patch(
     name = "Video controls in Lite",
     description = "Double tap the left or right side of a video in Facebook Lite to skip back or ahead. " +
-        "Reels also get Lite's seek bar. Leave this patch out to keep the usual gestures.",
+        "Reels also get Lite's seek bar. On by default. Turn it off on Lite's Hushfacebook settings page: hold " +
+        "Lite's icon and tap Hushfacebook.",
     default = true,
 ) {
     category("Playback")
@@ -47,6 +49,7 @@ val liteVideoControlsPatch = patch(
     execute {
         enableLiteSkip()
         enableLiteSeekBar()
+        markLitePatched("videoControlsPatched")
     }
 }
 

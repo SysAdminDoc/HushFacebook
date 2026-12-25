@@ -158,10 +158,13 @@ Under Opening Facebook, **Opening pause** makes you wait a few seconds before Fa
 
 ## Facebook Lite
 
-Three patches are for Facebook Lite (`com.facebook.lite`), on Lite 544.0.0.11.106 for arm64-v8a and armeabi-v7a phones. Lite keeps most of its code in a compressed archive the patcher can't read, so take Lite's APK from APKMirror, run it through Hush Unpacker and patch the APK it makes. Manager lists them under Facebook Lite.
+Four patches are for Facebook Lite (`com.facebook.lite`), on Lite 544.0.0.11.106 for arm64-v8a and armeabi-v7a phones. Lite keeps most of its code in a compressed archive the patcher can't read, so take Lite's APK from APKMirror, run it through Hush Unpacker and patch the APK it makes. Manager lists them under Facebook Lite.
+
+Lite has its own Hushfacebook settings page, with a switch for each of these patches you picked except `Download videos in Lite`. To open it, hold Lite's icon on the home screen and tap **Hushfacebook**. That needs Android 7.1 or newer and a launcher that shows app shortcuts. Every switch starts on, and a change works from the next post, video or link without patching again.
 
 | Patch | What it does |
 |---|---|
 | `Download videos in Lite` | Hold the left third of a video in Facebook Lite, then tap Download video to save it in Downloads. Works on videos with a direct MP4 link. Hold elsewhere for Lite's usual action. |
-| `Hide sponsored posts in Lite` | Removes sponsored posts from Facebook Lite's news feed, with no gap left behind. On by default, with no switch, since Lite has no Hushfacebook settings. Unpack Lite with Hush Unpacker before you patch it. |
-| `Video controls in Lite` | Double tap the left or right side of a video in Facebook Lite to skip back or ahead. Reels also get Lite's seek bar. Leave this patch out to keep the usual gestures. |
+| `Hide sponsored posts in Lite` | Removes sponsored posts from Facebook Lite's news feed, with no gap left behind. On by default. Turn it off on Lite's Hushfacebook settings page: hold Lite's icon and tap Hushfacebook. Unpack Lite with Hush Unpacker before you patch it. |
+| `Open links in external browser in Lite` | Opens links to other websites in your own browser instead of Facebook Lite's, out of Facebook's link redirect when there is one. Facebook's own pages still open in Lite. On by default. Turn it off on Lite's Hushfacebook settings page: hold Lite's icon and tap Hushfacebook. |
+| `Video controls in Lite` | Double tap the left or right side of a video in Facebook Lite to skip back or ahead. Reels also get Lite's seek bar. On by default. Turn it off on Lite's Hushfacebook settings page: hold Lite's icon and tap Hushfacebook. |

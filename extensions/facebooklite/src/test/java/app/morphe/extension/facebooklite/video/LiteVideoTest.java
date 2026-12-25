@@ -12,8 +12,15 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.view.MotionEvent;
+import android.view.View;
+import android.widget.MediaController;
+import android.widget.ProgressBar;
+
+import app.morphe.extension.facebooklite.settings.LiteSettings;
+import app.morphe.extension.facebooklite.settings.LiteSettingsForTests;
 
 import org.json.JSONObject;
+import org.junit.After;
 import org.junit.Test;
 
 import java.util.HashMap;
@@ -42,6 +49,60 @@ public class LiteVideoTest {
         @Override public JSONObject put(String name, boolean value) {
             return with(name, value);
         }
+    }
+
+    @After
+    public void switchesBackToDefaults() {
+        LiteSettingsForTests.reset();
+    }
+
+    // Records the listener the hook leaves on the bar, which android.jar's ProgressBar doesn't keep.
+    private static final class Bar extends ProgressBar {
+        View.OnTouchListener listener;
+        int cleared;
+
+        Bar() {
+            super(null);
+        }
+
+        @Override public void setOnTouchListener(View.OnTouchListener touch) {
+            if (touch == null) cleared++;
+            listener = touch;
+        }
+    }
+
+    @Test
+    public void theSwitchOffLeavesLitesVideoOptionsAlone() {
+        LiteSettingsForTests.set(LiteSettings.Toggle.VIDEO_CONTROLS, false);
+        Config reel = new Config().with("is_reels", true).with("force_enable_double_tap_skip", false);
+        LiteVideo.skip(reel);
+        LiteVideo.seekBar(reel);
+        assertEquals(Boolean.FALSE, reel.fields.get("force_enable_double_tap_skip"));
+        assertEquals(2, reel.fields.size());
+    }
+
+    @Test
+    public void theSwitchOffTakesTheSeekOffABarLiteReuses() {
+        LiteSettingsForTests.set(LiteSettings.Toggle.VIDEO_CONTROLS, false);
+        Bar bar = new Bar();
+        bar.listener = (view, event) -> true;
+        LiteVideo.bindProgress(bar, new Control(), "{}");
+        assertNull("the last row's seek doesn't carry over", bar.listener);
+        assertEquals(1, bar.cleared);
+    }
+
+    private static final class Control implements MediaController.MediaPlayerControl {
+        @Override public void start() {}
+        @Override public void pause() {}
+        @Override public int getDuration() { return 6000; }
+        @Override public int getCurrentPosition() { return 0; }
+        @Override public void seekTo(int position) {}
+        @Override public boolean isPlaying() { return true; }
+        @Override public int getBufferPercentage() { return 0; }
+        @Override public boolean canPause() { return true; }
+        @Override public boolean canSeekBackward() { return true; }
+        @Override public boolean canSeekForward() { return true; }
+        @Override public int getAudioSessionId() { return 0; }
     }
 
     @Test

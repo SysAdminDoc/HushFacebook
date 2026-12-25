@@ -191,10 +191,13 @@ On Windows, compare yours with `Get-FileHash -Algorithm SHA256 .\facebook.apkm`,
 
 For Facebook Lite (`com.facebook.lite`), use the plain [APKMirror APK](https://www.apkmirror.com/apk/facebook-2/lite/) for `544.0.0.11.106`. Pick build `518002410` for a 64-bit phone or `518002426` for a 32-bit phone. Its other 64-bit builds, `518002418` and `518002427`, take the Lite patches too, though Manager calls them [another build](docs/help.md#unsupported-version). Run it through Hush Unpacker, then patch the APK it saves. Manager says that APK [fails its signature check](docs/help.md#fails-its-signature-check), and **Proceed anyway** is right for it.
 
-Along with [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), you can pick either video patch.
+Along with [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), you can pick any of these.
 
+* **Open links in external browser in Lite** opens links to other websites in your own browser. Facebook's own pages stay in Lite.
 * **Video controls in Lite** adds a seek bar to short videos. Double tap the left side to go back or the right side to skip ahead.
 * **Download videos in Lite** works when Lite has a direct MP4 link. Hold the left third of the video and tap **Download video**. The file goes to Downloads. Hold anywhere else for Lite's usual menu.
+
+Lite has its own small Hushfacebook settings page. Hold Lite's icon on the home screen and tap **Hushfacebook** to turn `Hide sponsored posts in Lite`, `Open links in external browser in Lite` and `Video controls in Lite` off and on again without patching again. That needs Android 7.1 or newer.
 
 ### Older phones and 32-bit phones
 
@@ -205,7 +208,7 @@ Facebook 591 needs Android 11. On a 64-bit phone with Android 9 or 10, Facebook 
 | 64-bit, Android 8.0 or newer | `518002410` (`518002418` and `518002427` work too) |
 | 32-bit, or Android 6.0 and 7 | `518002426` |
 
-Lite 544 doesn't run on Android 5 or older. Lite gets the three Lite patches above. The rest of Hushfacebook, its settings page included, is for Facebook itself.
+Lite 544 doesn't run on Android 5 or older. Lite gets the four Lite patches above and its own small settings page. The rest of Hushfacebook is for Facebook itself.
 
 ## Verify a download
 

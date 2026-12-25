@@ -2755,7 +2755,7 @@
     },
     {
       "name": "Hide sponsored posts in Lite",
-      "description": "Removes sponsored posts from Facebook Lite's news feed, with no gap left behind. On by default, with no switch, since Lite has no Hushfacebook settings. Unpack Lite with Hush Unpacker before you patch it.",
+      "description": "Removes sponsored posts from Facebook Lite's news feed, with no gap left behind. On by default. Turn it off on Lite's Hushfacebook settings page: hold Lite's icon and tap Hushfacebook. Unpack Lite with Hush Unpacker before you patch it.",
       "category": "Ads",
       "use": true,
       "dependencies": [
@@ -4481,6 +4481,43 @@
               "versionCodes": {
                 "ARM64_V8A": 707827137,
                 "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Open links in external browser in Lite",
+      "description": "Opens links to other websites in your own browser instead of Facebook Lite's, out of Facebook's link redirect when there is one. Facebook's own pages still open in Lite. On by default. Turn it off on Lite's Hushfacebook settings page: hold Lite's icon and tap Hushfacebook.",
+      "category": "Navigation",
+      "use": true,
+      "dependencies": [
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.lite": [
+          "544.0.0.11.106"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook Lite",
+          "packageName": "com.facebook.lite",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "544.0.0.11.106",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 518002410,
+                "ARMEABI_V7A": 518002426
               }
             }
           ]
@@ -6639,7 +6676,7 @@
     },
     {
       "name": "Video controls in Lite",
-      "description": "Double tap the left or right side of a video in Facebook Lite to skip back or ahead. Reels also get Lite's seek bar. Leave this patch out to keep the usual gestures.",
+      "description": "Double tap the left or right side of a video in Facebook Lite to skip back or ahead. Reels also get Lite's seek bar. On by default. Turn it off on Lite's Hushfacebook settings page: hold Lite's icon and tap Hushfacebook.",
       "category": "Playback",
       "use": true,
       "dependencies": [

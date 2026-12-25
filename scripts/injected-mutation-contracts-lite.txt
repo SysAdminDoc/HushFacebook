@@ -12,3 +12,12 @@ once-call Lapp/morphe/extension/facebooklite/video/LiteVideo;->skip(Lorg/json/JS
 once-call Lapp/morphe/extension/facebooklite/video/LiteVideo;->seekBar(Lorg/json/JSONObject;)V in instance (Ljava/lang/String;)V holding force_enable_double_tap_skip show_progress_bar
 once-call Lapp/morphe/extension/facebooklite/video/LiteVideo;->bindProgress(Landroid/widget/ProgressBar;Landroid/widget/MediaController$MediaPlayerControl;Ljava/lang/String;)V in instance (Landroid/media/MediaPlayer;)V holding mediacontroller_progress
 single-call Lapp/morphe/extension/facebooklite/video/LiteVideo;->offer(Landroid/view/View;Landroid/view/MotionEvent;Ljava/lang/String;)Z in onLongPress
+# Every Lite patch opens Lite's Hushfacebook settings page through Lite's launcher activity, which
+# hands the settings entry its intent first thing in onCreate and onNewIntent, once each. Left out, the
+# shortcut opens Lite and no page; twice, the page opens twice.
+single-call Lapp/morphe/extension/facebooklite/settings/LiteSettingsEntry;->onCreate(Landroid/app/Activity;)V in onCreate
+single-call Lapp/morphe/extension/facebooklite/settings/LiteSettingsEntry;->onNewIntent(Landroid/app/Activity;Landroid/content/Intent;)V in onNewIntent
+# Open links in external browser in Lite asks once in Facebook's browser activity's onCreate and once in
+# its onNewIntent, right after each superclass call. Left out, every link opens in Lite's browser.
+single-call Lapp/morphe/extension/facebooklite/links/LiteLinks;->onCreate(Landroid/app/Activity;Landroid/os/Bundle;)Z in onCreate
+single-call Lapp/morphe/extension/facebooklite/links/LiteLinks;->onNewIntent(Landroid/app/Activity;Landroid/content/Intent;)Z in onNewIntent

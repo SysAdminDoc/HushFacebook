@@ -7,10 +7,19 @@ package app.morphe.extension.facebooklite.ads;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import app.morphe.extension.facebooklite.settings.LiteSettings;
+import app.morphe.extension.facebooklite.settings.LiteSettingsForTests;
+
+import org.junit.After;
 import org.junit.Test;
 
 public class HideSponsoredPostsTest {
     private static final int SPONSORED = 5;
+
+    @After
+    public void switchesBackToDefaults() {
+        LiteSettingsForTests.reset();
+    }
 
     @Test
     public void anAdIsHidden() {
@@ -35,6 +44,14 @@ public class HideSponsoredPostsTest {
     public void theNumberComesFromThePatchNotTheExtension() {
         assertTrue(HideSponsoredPosts.hide("7", 7));
         assertFalse(HideSponsoredPosts.hide("5", 7));
+    }
+
+    @Test
+    public void adsStayWhenTheSwitchIsOff() {
+        LiteSettingsForTests.set(LiteSettings.Toggle.HIDE_SPONSORED, false);
+        assertFalse(HideSponsoredPosts.hide("5", SPONSORED));
+        LiteSettingsForTests.set(LiteSettings.Toggle.HIDE_SPONSORED, true);
+        assertTrue(HideSponsoredPosts.hide("5", SPONSORED));
     }
 
     @Test

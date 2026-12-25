@@ -17,6 +17,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebooklite.liteExtensionPatch
+import app.morphe.patches.facebooklite.markLitePatched
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.superclassChain
@@ -76,8 +77,8 @@ internal data class LiteSponsoredSites(
 val hideSponsoredPostsInLitePatch = patch(
     name = "Hide sponsored posts in Lite",
     description = "Removes sponsored posts from Facebook Lite's news feed, with no gap left behind. On by " +
-        "default, with no switch, since Lite has no Hushfacebook settings. Unpack Lite with Hush Unpacker " +
-        "before you patch it.",
+        "default. Turn it off on Lite's Hushfacebook settings page: hold Lite's icon and tap Hushfacebook. " +
+        "Unpack Lite with Hush Unpacker before you patch it.",
     default = true,
 ) {
     category("Ads")
@@ -86,6 +87,7 @@ val hideSponsoredPostsInLitePatch = patch(
 
     execute {
         hideLiteSponsoredUnits()
+        markLitePatched("hideSponsoredPatched")
     }
 }
 

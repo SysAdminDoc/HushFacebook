@@ -2733,6 +2733,19 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Facebook Lite 543 (#92, #451). Lite's video parser controls the skip gesture and seek bar. A hold on the left side offers the current video's direct MP4. All three Lite patches share one extension."
+    },
+    {
+      "paths": [
+        "extensions/facebooklite/src/main/java/app/morphe/extension/facebooklite/links/LiteLinks.java",
+        "extensions/facebooklite/src/main/java/app/morphe/extension/facebooklite/settings/LiteSettings.java",
+        "extensions/facebooklite/src/main/java/app/morphe/extension/facebooklite/settings/LiteSettingsEntry.java",
+        "extensions/facebooklite/src/main/java/app/morphe/extension/facebooklite/settings/LiteSettingsPage.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebooklite/links/LiteLinksPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Facebook Lite 544 (#92, #451): Lite's Hushfacebook settings page, a dialog over Lite opened from a launcher shortcut that Lite's launcher activity hands over, with a switch per Lite patch in Lite's own preferences, and Open links in external browser in Lite, which hooks Facebook's browser activity right after its superclass onCreate and onNewIntent and sends links to other websites to the phone's browser, out of Facebook's l.php redirect."
     }
   ]
 }
