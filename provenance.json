@@ -2689,6 +2689,13 @@
       "changes": "Written for Hushfacebook from Facebook 588 (#623): a screen with no window, declared in the manifest and closed to other apps, that opens the file picker for Export settings and Import settings and takes its answer, so an export is still written when Android ends Facebook while the picker is up."
     },
     {
+      "paths": ["extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/BackupFile.java"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: Keep a backup file saves what Export settings writes to one file in a folder Android's folder picker granted, a few seconds after the last setting change, under a name with the Hushfacebook and Facebook versions, and turns itself off with a toast when the folder can't be reached."
+    },
+    {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ReelsTextSize.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/reels/ReelsTextSize.kt"

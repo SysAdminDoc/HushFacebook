@@ -125,6 +125,8 @@ public class SettingsBackupPreference extends Preference {
     /** Reset settings and Undo the reset act at once, with no file and no picker. */
     static final int RESET = 7313;
     static final int UNDO_RESET = 7314;
+    /** Keep a backup file's folder picker, held by the same screen as the file pickers. */
+    static final int BACKUP_FOLDER = 7315;
 
     /** What a settings file is saved as. */
     static final String MIME_TYPE = "application/json";
@@ -281,7 +283,7 @@ public class SettingsBackupPreference extends Preference {
      * @return whether the request was one of these rows'.
      */
     static boolean onPageResult(HushfacebookPreferenceFragment page, int request, int result, @Nullable Intent data) {
-        if (request != EXPORT && request != IMPORT) return false;
+        if (request != EXPORT && request != IMPORT && request != BACKUP_FOLDER) return false;
         Activity activity = page.getActivity();
         Context context = activity != null ? activity.getApplicationContext() : Utils.getContext();
         if (context != null) picked(context, request, result, data);
@@ -291,6 +293,7 @@ public class SettingsBackupPreference extends Preference {
     /** The picker intent for [action], or null for a row that has none. */
     @Nullable
     static Intent picker(int action) {
+        if (action == BACKUP_FOLDER) return BackupFile.picker();
         if (action != EXPORT && action != IMPORT) return null;
         Intent intent = new Intent(action == EXPORT ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE);
@@ -316,6 +319,10 @@ public class SettingsBackupPreference extends Preference {
      * page left it says to pick the file again rather than dropping it without a word.
      */
     static void picked(Context context, int request, int result, @Nullable Intent data) {
+        if (request == BACKUP_FOLDER) {
+            BackupFile.picked(context, result, data);
+            return;
+        }
         if (request != EXPORT && request != IMPORT) return;
         Uri uri = result == Activity.RESULT_OK && data != null ? data.getData() : null;
         if (uri == null) return; // Cancelled: nothing to do and nothing to say.
@@ -330,6 +337,12 @@ public class SettingsBackupPreference extends Preference {
             return;
         }
         readForPreview(page, uri);
+    }
+
+    /** Opens Keep a backup file's folder picker, the way Export opens its file picker. */
+    static void pickFolder(HushfacebookPreferenceFragment page) {
+        if (OWNER.get() != null || stillStalled()) return;
+        pickFile(page, BACKUP_FOLDER);
     }
 
     /** Forgets the newest page, as a new process starts with none. For tests. */

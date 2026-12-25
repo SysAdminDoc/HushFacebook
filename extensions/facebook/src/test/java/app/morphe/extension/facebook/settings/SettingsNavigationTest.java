@@ -122,9 +122,9 @@ public class SettingsNavigationTest {
 
     @Test public void homeAndEveryCategoryAreReachableWithoutRemovingTheModel() {
         assertNotNull(page.navigation);
-        // The chips, five group names, every category, the eight rows that end the page and compact
+        // The chips, five group names, every category, the nine rows that end the page and compact
         // build details stay on the main list.
-        assertEquals(36, home);
+        assertEquals(37, home);
         assertEquals(21, page.sections().size());
         int total = page.getPreferenceScreen().getRootAdapter().getCount();
         Map<String, Object> before = savedValues();
@@ -254,9 +254,9 @@ public class SettingsNavigationTest {
         for (int i = report; i < home - 1; i++) bottom.add(((Preference) list().getItemAtPosition(i)).getKey());
         assertEquals(Arrays.asList(SettingsNavigation.REPORT,
                 SettingsNavigation.LIST_TOGGLE, SettingsNavigation.GRID_TOGGLE,
-                "action_export_settings", "action_import_settings", "action_meta_sees_switches",
+                "action_export_settings", "action_import_settings", BackupFile.ROW, "action_meta_sees_switches",
                 SettingsNavigation.SUSPENDED, HushfacebookPages.SUPPORT), bottom);
-        for (String key : new String[]{"action_export_settings", "action_import_settings"}) {
+        for (String key : new String[]{"action_export_settings", "action_import_settings", BackupFile.ROW}) {
             assertFalse(key + " still sits in a section's card",
                     page.findPreference(key).getParent() instanceof android.preference.PreferenceCategory);
         }

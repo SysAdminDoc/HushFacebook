@@ -116,3 +116,5 @@ If a new Hushfacebook release misbehaves, you can patch the same Facebook build 
 An older release that doesn't list your Facebook version won't patch it. Moving Facebook itself to an older version counts as a downgrade, and Android won't install that over the top.
 
 `Export settings` doesn't carry the signing key (Manager backs that up on its own), the Home header picture or a font file you picked, so keep those in mind before any reinstall.
+
+`Keep a backup file`, under `Import settings`, saves that same file to a folder you pick once, a few seconds after any setting changes. Its name has the Hushfacebook and Facebook versions in it, so an update starts a new file and leaves the one before. Pick a folder that survives an uninstall, such as one in Documents, and after a reinstall open the newest file with `Import settings`. If the folder is deleted or its access taken back, the switch turns off and says so.

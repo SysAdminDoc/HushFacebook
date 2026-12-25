@@ -609,6 +609,48 @@ final class SettingsRows {
     }
 
     /**
+     * Keep a backup file. A switch whose tap asks for the folder first: it goes on once Android's
+     * folder picker hands one over, and a tap while it's on turns it off at once. It stores nothing
+     * itself; {@link BackupFile} keeps the switch and the folder, and turns the row off when the
+     * folder can't be reached any more.
+     */
+    static final class BackupFileRow extends SwitchPreference {
+        private final HushfacebookPreferenceFragment page;
+
+        BackupFileRow(HushfacebookPreferenceFragment page, Context context) {
+            super(context);
+            this.page = page;
+            setKey(BackupFile.ROW);
+            setPersistent(false);
+            setTitle(L10n.t("Keep a backup file"));
+            setSummary(L10n.t("Pick a folder once, and your settings are saved to a file there a few seconds after any "
+                    + "change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it."));
+            setChecked(BackupFile.on());
+            BackupFile.showing(this);
+        }
+
+        @Override
+        protected void onClick() {
+            if (BackupFile.on()) {
+                BackupFile.turnOff(getContext());
+                setChecked(false);
+            } else {
+                SettingsBackupPreference.pickFolder(page);
+            }
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            showAllText(view);
+            ScreenColors.row(view, this);
+            View knob = view.findViewById(android.R.id.switch_widget);
+            if (knob != null) knob.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            view.setAccessibilityDelegate(new RowSemantics(this, Switch.class));
+        }
+    }
+
+    /**
      * What a screen reader hears about a row a tap acts on. The list itself gives such a row its
      * place and a click action and no role, and the switch drawn in a switch row can't take
      * focus, so on its own a switch row said neither that it was a switch nor whether it was on.

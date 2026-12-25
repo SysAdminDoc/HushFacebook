@@ -3081,3 +3081,9 @@ A video in the Reels viewer counts as a reel, even one you opened from a feed.	�
 Facebook links open in your browser	روابط فيسبوك تُفتح في متصفحك
 Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	يرسل Android روابط facebook.com إلى متصفحك حتى تُحدَّد عناوين هذا التطبيق. اضغط فتح، وفعّل فتح الروابط المدعومة، ثم أضف كل العناوين.
 Hide this card for good	إخفاء هذه البطاقة نهائيًا
+Keep a backup file	الاحتفاظ بملف نسخة احتياطية
+Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	اختر مجلدًا مرة واحدة، وستُحفظ إعداداتك في ملف داخله بعد ثوانٍ من أي تغيير. يحمل اسم الملف إصداري Hushfacebook وفيسبوك الحاليين، ويمكن فتحه من استيراد الإعدادات.
+That folder can't be kept. Pick another one.	لا يمكن الاحتفاظ بهذا المجلد. اختر مجلدًا آخر.
+Backup file saved in that folder.	حُفظ ملف النسخة الاحتياطية في ذلك المجلد.
+Couldn't save the backup file. It's tried again after the next change.	تعذّر حفظ ملف النسخة الاحتياطية. ستُعاد المحاولة بعد التغيير التالي.
+Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	لم يعد Hushfacebook يصل إلى مجلد النسخة الاحتياطية، لذا أُوقف الاحتفاظ بملف نسخة احتياطية. فعّله لاختيار مجلد من جديد.

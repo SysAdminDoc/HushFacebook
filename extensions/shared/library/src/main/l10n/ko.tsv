@@ -3987,3 +3987,9 @@ A video in the Reels viewer counts as a reel, even one you opened from a feed.	�
 Facebook links open in your browser	Facebook 링크가 브라우저에서 열려요
 Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	이 앱의 주소가 선택될 때까지 Android는 facebook.com 링크를 브라우저로 보내요. "열기"를 탭하고 "지원되는 링크 열기"를 켠 다음 모든 주소를 추가하세요.
 Hide this card for good	이 카드를 다시 표시하지 않기
+Keep a backup file	백업 파일 유지
+Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	폴더를 한 번 고르면 설정이 바뀔 때마다 몇 초 뒤 그 폴더의 파일에 저장돼요. 파일 이름에는 이 Hushfacebook과 Facebook 버전이 들어가고, "설정 가져오기"로 열 수 있어요.
+That folder can't be kept. Pick another one.	그 폴더는 유지할 수 없어요. 다른 폴더를 고르세요.
+Backup file saved in that folder.	그 폴더에 백업 파일을 저장했어요.
+Couldn't save the backup file. It's tried again after the next change.	백업 파일을 저장하지 못했어요. 다음에 바뀔 때 다시 시도해요.
+Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook이 더 이상 백업 폴더에 접근할 수 없어서 "백업 파일 유지"가 꺼졌어요. 다시 켜서 폴더를 고르세요.

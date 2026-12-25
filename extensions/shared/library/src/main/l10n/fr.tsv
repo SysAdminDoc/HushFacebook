@@ -3987,3 +3987,9 @@ A video in the Reels viewer counts as a reel, even one you opened from a feed.	U
 Facebook links open in your browser	Les liens Facebook s'ouvrent dans votre navigateur
 Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	Android envoie les liens facebook.com à votre navigateur tant que les adresses de cette appli ne sont pas sélectionnées. Touchez Ouvrir, activez Ouvrir les liens compatibles et ajoutez chaque adresse.
 Hide this card for good	Masquer cette carte définitivement
+Keep a backup file	Garder un fichier de sauvegarde
+Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	Choisissez un dossier une fois, et vos paramètres y sont enregistrés dans un fichier quelques secondes après chaque modification. Le nom du fichier porte la version de ce Hushfacebook et de Facebook, et Importer les paramètres l'ouvre.
+That folder can't be kept. Pick another one.	Ce dossier ne peut pas être conservé. Choisissez-en un autre.
+Backup file saved in that folder.	Fichier de sauvegarde enregistré dans ce dossier.
+Couldn't save the backup file. It's tried again after the next change.	Impossible d'enregistrer le fichier de sauvegarde. Nouvel essai après la prochaine modification.
+Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook n'a plus accès au dossier de sauvegarde, donc Garder un fichier de sauvegarde est désactivé. Activez-le pour choisir à nouveau un dossier.

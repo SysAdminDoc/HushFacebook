@@ -3987,3 +3987,9 @@ A video in the Reels viewer counts as a reel, even one you opened from a feed.	V
 Facebook links open in your browser	Liên kết Facebook mở trong trình duyệt
 Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	Android gửi liên kết facebook.com đến trình duyệt cho đến khi địa chỉ của ứng dụng này được chọn. Nhấn Mở, bật Mở đường liên kết được hỗ trợ và thêm mọi địa chỉ.
 Hide this card for good	Ẩn thẻ này vĩnh viễn
+Keep a backup file	Giữ tệp sao lưu
+Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	Chọn thư mục một lần, và cài đặt của bạn được lưu vào một tệp trong đó vài giây sau mỗi thay đổi. Tên tệp có phiên bản Hushfacebook và Facebook này, và Nhập cài đặt mở được tệp đó.
+That folder can't be kept. Pick another one.	Không thể giữ thư mục đó. Hãy chọn thư mục khác.
+Backup file saved in that folder.	Đã lưu tệp sao lưu vào thư mục đó.
+Couldn't save the backup file. It's tried again after the next change.	Không lưu được tệp sao lưu. Sẽ thử lại sau lần thay đổi tiếp theo.
+Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook không còn truy cập được thư mục sao lưu, nên Giữ tệp sao lưu đã tắt. Bật lại để chọn thư mục.

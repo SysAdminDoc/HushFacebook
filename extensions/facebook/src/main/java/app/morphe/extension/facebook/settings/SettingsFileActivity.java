@@ -15,7 +15,8 @@ import androidx.annotation.Nullable;
 import app.morphe.extension.shared.Logger;
 
 /**
- * Holds the file picker for Export settings and Import settings (#623). The picker used to answer
+ * Holds the file picker for Export settings and Import settings (#623), and the folder picker
+ * for Keep a backup file. The picker used to answer
  * the settings page itself. When Android ended Facebook while the picker was up, which some phones
  * do to an app in the background within seconds, the page was gone when the answer came back: the
  * picker had already made the new file, nothing wrote to it, and it stayed at 0 bytes with no word
@@ -26,7 +27,10 @@ import app.morphe.extension.shared.Logger;
  * as soon as the picker answers.
  */
 public final class SettingsFileActivity extends Activity {
-    /** Which row asked: {@link SettingsBackupPreference#EXPORT} or {@link SettingsBackupPreference#IMPORT}. */
+    /**
+     * Which row asked: {@link SettingsBackupPreference#EXPORT}, {@link SettingsBackupPreference#IMPORT}
+     * or {@link SettingsBackupPreference#BACKUP_FOLDER}.
+     */
     static final String EXTRA_ACTION = "hushfacebook_settings_file_action";
 
     /** The intent that opens this screen for [action] from [context]. */

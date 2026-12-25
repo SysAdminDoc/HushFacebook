@@ -485,8 +485,8 @@ final class HushfacebookPages {
     }
 
     /**
-     * Export settings and Import settings, rows of the main page itself, so a backup before trying
-     * a new switch is one tap from it (#608). The list shows them near its end, after Switches that
+     * Export settings, Import settings and Keep a backup file, rows of the main page itself, so a
+     * backup before trying a new switch is one tap from it (#608). The list shows them near its end, after Switches that
      * are on (SettingsNavigation.addBottom). They sat under the search box until 0.27.0.
      */
     static void backup(HushfacebookPreferenceFragment page, PreferenceScreen screen, Context context) {
@@ -501,6 +501,8 @@ final class HushfacebookPages {
                 L10n.t("Import settings"),
                 L10n.t("Choose a settings file you saved earlier. You'll see how many switches it changes before anything "
                         + "is applied.")), SettingsIcons.DOWNLOADS));
+        // The same file, saved again by itself after every change, for the reinstall nobody planned.
+        screen.addPreference(mark(new SettingsRows.BackupFileRow(page, context), SettingsIcons.EXPORT));
     }
 
     /** Pause, backup and diagnostics, in every build. */

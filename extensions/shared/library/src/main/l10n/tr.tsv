@@ -3987,3 +3987,9 @@ A video in the Reels viewer counts as a reel, even one you opened from a feed.	R
 Facebook links open in your browser	Facebook bağlantıları tarayıcıda açılıyor
 Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	Android, bu uygulamanın adresleri seçilene kadar facebook.com bağlantılarını tarayıcınıza gönderir. Aç'a dokunun, Desteklenen bağlantıları aç seçeneğini açın ve her adresi ekleyin.
 Hide this card for good	Bu kartı kalıcı olarak gizle
+Keep a backup file	Yedek dosyası tut
+Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	Bir kez klasör seçin; ayarlarınız her değişiklikten birkaç saniye sonra oradaki bir dosyaya kaydedilir. Dosya adında bu Hushfacebook ve Facebook sürümü bulunur ve Ayarları içe aktar onu açar.
+That folder can't be kept. Pick another one.	Bu klasör tutulamıyor. Başka bir klasör seçin.
+Backup file saved in that folder.	Yedek dosyası o klasöre kaydedildi.
+Couldn't save the backup file. It's tried again after the next change.	Yedek dosyası kaydedilemedi. Bir sonraki değişiklikten sonra yeniden denenir.
+Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook artık yedek klasörüne ulaşamıyor, bu yüzden Yedek dosyası tut kapatıldı. Yeniden klasör seçmek için açın.

@@ -293,6 +293,7 @@ public final class SettingsEntry {
         IconDensity.onFacebookStart(context);
         SaveLeftovers.sweepAfterStart(context);
         ResumePlayback.onFacebookStart();
+        BackupFile.onFacebookStart();
         publishShortcut(context);
     }
 

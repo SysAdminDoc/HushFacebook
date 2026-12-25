@@ -686,9 +686,9 @@ public class SettingsEntryTest {
         HushfacebookPreferenceFragment page = pageOver(activity.get());
         ListView list = page.getView().findViewById(android.R.id.list);
         // Each section opens on a page of its own, so the overview shows every group without the
-        // chips: five group names, every category, the seven rows that end the page, Switches Meta
+        // chips: five group names, every category, the eight rows that end the page, Switches Meta
         // can see (every patch is in, so some switch carries the mark) and build details.
-        org.junit.Assert.assertEquals(35, list.getCount());
+        org.junit.Assert.assertEquals(36, list.getCount());
         assertNotNull(page.findPreference(MetaSeesScreen.ROW));
         for (int i = 0; i < list.getCount(); i++) {
             org.junit.Assert.assertNotEquals(CategoryStripTest.STRIP, ((Preference) list.getItemAtPosition(i)).getKey());

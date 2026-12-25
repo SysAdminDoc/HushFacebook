@@ -3987,3 +3987,9 @@ A video in the Reels viewer counts as a reel, even one you opened from a feed.	�
 Facebook links open in your browser	ลิงก์ Facebook เปิดในเบราว์เซอร์
 Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	Android จะส่งลิงก์ facebook.com ไปยังเบราว์เซอร์จนกว่าจะเลือกที่อยู่ของแอพนี้ แตะ "เปิด" เปิด "เปิดลิงก์ที่รองรับ" แล้วเพิ่มทุกที่อยู่
 Hide this card for good	ซ่อนการ์ดนี้ถาวร
+Keep a backup file	เก็บไฟล์สำรองข้อมูล
+Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	เลือกโฟลเดอร์ครั้งเดียว แล้วการตั้งค่าจะถูกบันทึกลงไฟล์ในโฟลเดอร์นั้นไม่กี่วินาทีหลังการเปลี่ยนแปลงทุกครั้ง ชื่อไฟล์มีเวอร์ชันของ Hushfacebook และ Facebook นี้ และ "นำเข้าการตั้งค่า" เปิดไฟล์นี้ได้
+That folder can't be kept. Pick another one.	เก็บโฟลเดอร์นั้นไว้ไม่ได้ เลือกโฟลเดอร์อื่น
+Backup file saved in that folder.	บันทึกไฟล์สำรองข้อมูลในโฟลเดอร์นั้นแล้ว
+Couldn't save the backup file. It's tried again after the next change.	บันทึกไฟล์สำรองข้อมูลไม่ได้ จะลองใหม่หลังการเปลี่ยนแปลงครั้งถัดไป
+Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook เข้าถึงโฟลเดอร์สำรองข้อมูลไม่ได้แล้ว จึงปิด "เก็บไฟล์สำรองข้อมูล" เปิดอีกครั้งเพื่อเลือกโฟลเดอร์ใหม่

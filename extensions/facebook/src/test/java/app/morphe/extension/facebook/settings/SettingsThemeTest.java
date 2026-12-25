@@ -305,8 +305,9 @@ public class SettingsThemeTest {
     }
 
     /**
-     * Only HushGram's rows end the main page: Report a problem, the two view switches on a card of
-     * their own, Export and Import, Switches Meta can see on its own card where HushGram has its
+     * HushGram's rows end the main page, with one of Hushfacebook's own: Report a problem, the two
+     * view switches on a card of their own, Export and Import and then Keep a backup file, which keeps
+     * what Export writes up to date, Switches Meta can see on its own card where HushGram has its
      * Settings Meta can see, If your account gets suspended and Support. Restart Facebook, which
      * the green button stands in for while a change waits, and Switches that are on wait on
      * Pause, backup and diagnostics.
@@ -319,7 +320,7 @@ public class SettingsThemeTest {
         assertTrue(keys.toString(), report > 0 && support > report);
         assertEquals(Arrays.asList(SettingsNavigation.REPORT, LIST_TOGGLE, GRID_TOGGLE,
                 SettingsBackupPreference.keyFor(SettingsBackupPreference.EXPORT),
-                SettingsBackupPreference.keyFor(SettingsBackupPreference.IMPORT), MetaSeesScreen.ROW, SUSPENDED,
+                SettingsBackupPreference.keyFor(SettingsBackupPreference.IMPORT), BackupFile.ROW, MetaSeesScreen.ROW, SUSPENDED,
                 HushfacebookPages.SUPPORT), keys.subList(report, support + 1));
         float round = dp(ScreenColors.CARD_RADIUS_DP);
         assertEquals("Report a problem has a card of its own", round, card(rowView(SettingsNavigation.REPORT)).getCornerRadii()[4], 0.5f);

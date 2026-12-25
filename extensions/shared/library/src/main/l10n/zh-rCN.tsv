@@ -3982,3 +3982,9 @@ A video in the Reels viewer counts as a reel, even one you opened from a feed.	R
 Facebook links open in your browser	Facebook 链接会在浏览器中打开
 Android sends facebook.com links to your browser until this app's addresses are selected. Tap Open, turn on Open supported links and add every address.	在选中此应用的网址之前，Android 会把 facebook.com 链接发送到浏览器。点按“打开”，开启“打开支持的链接”，然后添加每个网址。
 Hide this card for good	永久隐藏此卡片
+Keep a backup file	保留备份文件
+Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	只需选一次文件夹，之后每次更改设置后几秒钟，设置就会保存到该文件夹中的一个文件里。文件名包含当前 Hushfacebook 和 Facebook 的版本，“导入设置”可以打开它。
+That folder can't be kept. Pick another one.	无法保留该文件夹。请另选一个。
+Backup file saved in that folder.	备份文件已保存到该文件夹。
+Couldn't save the backup file. It's tried again after the next change.	无法保存备份文件。下次更改后会再试一次。
+Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook 无法再访问备份文件夹，因此“保留备份文件”已关闭。重新开启即可再选一个文件夹。
