@@ -67,7 +67,8 @@ internal const val STORY_MODEL = "Lcom/facebook/graphql/model/GraphQLStory;"
  * The third switch, also off by default, takes the numbers off a post's Like, Comment and Share
  * buttons by having their one text builder give its zero answer (PostCounts.kt, #180). The fourth,
  * also off, leaves the reaction faces and the reactions count under a post undrawn, and blanks the
- * count text beside the faces (ReactionPreview.kt, #158). The fifth, also off, takes the X off the top
+ * count text beside the faces (ReactionPreview.kt, #158) and the reaction count on post cards in
+ * search results (#778). The fifth, also off, takes the X off the top
  * of feed posts by having the check that offers it answer no (PostXButton.kt, #389). The sixth, also
  * off, leaves out the friend bubbles Facebook lays over a post's photo or video by having their row's
  * render answer null (ReactionBubbles.kt, #483). The seventh, also off, leaves out the line under a
@@ -116,6 +117,12 @@ val hidePostPromptsPatch = patch(
             hideBlingBarCount()
         } catch (missing: PatchException) {
             patchLog.warning("${missing.message}, so the newer reaction bar keeps its count beside the hidden faces")
+        }
+        // #778: the reaction count on post cards in search results. A moved card costs only that count.
+        try {
+            hideSearchReactionCount()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so posts in search results keep their reaction count")
         }
         hideReactionBubbles()
         hideReactorNames()

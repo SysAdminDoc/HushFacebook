@@ -2017,7 +2017,7 @@ Takes the rewind and forward buttons away from beside the play button. A double 
 # context: switch title under News feed; the reaction preview is the stack of reaction icons and the line with the number of reactions under a post
 Hide the reaction preview on posts	隱藏貼文上的心情預覽
 # context: summary of that switch; "reactions" are Facebook's Like, Love, Haha and other reactions
-Hides the stacked reaction icons and the reactions count under posts. The space stays, so a tap where they were still opens the list of reactions. To take the number off the Like button too, turn on Hide counts on posts.	隱藏貼文下方重疊的心情圖示與心情數量。空間仍會保留，點按原本的位置仍可開啟心情清單。若也要移除「讚」按鈕上的數字，請啟用「隱藏貼文上的計數」。
+Hides the stacked reaction icons and the reactions count under posts. The space stays, so a tap where they were still opens the list of reactions. Posts in search results lose their reaction count too. To take the number off the Like button too, turn on Hide counts on posts.	隱藏貼文下方重疊的心情圖示與心情數量。空間仍會保留，點按原本的位置仍可開啟心情清單。搜尋結果中的貼文也不再顯示心情數量。若也要移除「讚」按鈕上的數字，請啟用「隱藏貼文上的計數」。
 # context: switch title under News feed; the reactions are the small stacked reaction icons (Like, Love, Haha) a post shows next to its count; the Like button is the button under a post, use Facebook's name for it
 Show reactions on the Like button	在「讚」按鈕上顯示心情
 # context: summary of that switch; the faces are those reaction icons; "Hide the reaction preview on posts" is another switch, match its own row

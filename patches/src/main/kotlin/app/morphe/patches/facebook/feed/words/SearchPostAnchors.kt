@@ -186,34 +186,7 @@ private fun requirePublic(type: String, what: String) {
  * that loads the key reads a post itself, the methods that build those cards are read instead.
  */
 internal fun postTextInTree(module: ClassDef): PostTextInTree {
-    class Route(val card: String, val views: List<MethodReference>, val read: List<MethodReference>)
-
-    fun routesOf(draw: Method): List<Route> {
-        val asked = castThenCalled(draw)
-        val answers = asked.map { it.returnType }.toSet()
-        // The card hands the post to more than one static call (588: 0E65's A00 builds the
-        // body, 0E5I's A0A reads something else), so the builder is the one that reads words.
-        return draw.readOnly().implementation!!.instructions.filter(::isStaticCall)
-            .map { (it as ReferenceInstruction).reference as MethodReference }
-            .filter { parametersOf(it).size == 1 && parametersOf(it).single() in answers }
-            .distinctBy { it.toString() }
-            .mapNotNull { builder ->
-                val read = wordsReadBy(builder) ?: return@mapNotNull null
-                Route(draw.definingClass, asked.filter { it.returnType == parametersOf(builder).single() }, read)
-            }
-    }
-
-    val cards = classDefByStrings(SEARCH_CARD_KEY, StringComparisonType.EQUALS)
-        .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-    val routes = cards.flatMap { card -> card.methods.filter { holdsString(it, SEARCH_CARD_KEY) } }.flatMap(::routesOf).ifEmpty {
-        val cardTypes = cards.map { it.type }.toSet()
-        val makers = mutableListOf<Method>()
-        classDefForEachReferencing(types = cardTypes) { classDef ->
-            if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
-            classDef.methods.filterTo(makers) { builds(it, cardTypes) }
-        }
-        makers.flatMap(::routesOf)
-    }
+    val routes = cardRoutes()
     // 590 also builds the keyed card in a merged lambda (arm64 LX/0bHe) for the posts other result
     // rows list, asking each item for its post the same way. Only a card the page builds from the
     // module's tree reads this module's post.
@@ -238,6 +211,59 @@ internal fun postTextInTree(module: ClassDef): PostTextInTree {
     requirePublic(node.returnType, "the search post's text holder")
     return PostTextInTree(tree, route.views, post, node, text)
 }
+
+/**
+ * One way a search results card reads a post: the card (or the method that builds it), the views it
+ * asks for the post, the static builder it hands the post to, and the three calls that builder reads
+ * the words with ([wordsReadBy]).
+ */
+private class Route(
+    val card: String,
+    val views: List<MethodReference>,
+    val builder: MethodReference,
+    val read: List<MethodReference>,
+)
+
+/** The routes [draw] reads a post by: each view it casts to and asks, then a builder that reads the words. */
+private fun routesOf(draw: Method): List<Route> {
+    val asked = castThenCalled(draw)
+    val answers = asked.map { it.returnType }.toSet()
+    // The card hands the post to more than one static call (588: 0E65's A00 builds the
+    // body, 0E5I's A0A reads something else), so the builder is the one that reads words.
+    return draw.readOnly().implementation!!.instructions.filter(::isStaticCall)
+        .map { (it as ReferenceInstruction).reference as MethodReference }
+        .filter { parametersOf(it).size == 1 && parametersOf(it).single() in answers }
+        .distinctBy { it.toString() }
+        .mapNotNull { builder ->
+            val read = wordsReadBy(builder) ?: return@mapNotNull null
+            Route(draw.definingClass, asked.filter { it.returnType == parametersOf(builder).single() }, builder, read)
+        }
+}
+
+/**
+ * Every route a card that loads [SEARCH_CARD_KEY] reads a post by, or, when none reads one itself
+ * (590 on, see [postTextInTree]), every route of the methods that build those cards.
+ */
+private fun cardRoutes(): List<Route> {
+    val cards = classDefByStrings(SEARCH_CARD_KEY, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+    return cards.flatMap { card -> card.methods.filter { holdsString(it, SEARCH_CARD_KEY) } }.flatMap(::routesOf).ifEmpty {
+        val cardTypes = cards.map { it.type }.toSet()
+        val makers = mutableListOf<Method>()
+        classDefForEachReferencing(types = cardTypes) { classDef ->
+            if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
+            classDef.methods.filterTo(makers) { builds(it, cardTypes) }
+        }
+        makers.flatMap(::routesOf)
+    }
+}
+
+/**
+ * The static builders Facebook's search results cards hand a post to, each reading the post's words
+ * and building what the card draws from it (591 arm64 LX/0EWG;->A01, 589 LX/0D1R;->A00), every
+ * card's, including the posts other result rows list. Empty when no card reads a post that way.
+ */
+internal fun searchPostBuilders(): List<MethodReference> = cardRoutes().map { it.builder }.distinctBy { it.toString() }
 
 /**
  * How [builder] reads the words of the post it's handed, its one parameter: its first interface

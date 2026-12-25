@@ -679,6 +679,8 @@ public class PausedHooksTest {
                 },
                 // So is the count beside a post's faces.
                 () -> PostPrompts.reactionCount("56") == null,
+                // And the count under a post card in search results.
+                () -> PostPrompts.searchReactionCount("13") == null,
                 // The friend bubbles over a post's media are left out.
                 PostPrompts::hideReactionBubbles,
                 // So is the line naming who reacted.

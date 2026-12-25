@@ -358,8 +358,9 @@ final class FeedPages {
                                 + "drawn after it.")));
                 feed.addPreference(toggle(context, Settings.HIDE_POST_REACTIONS,
                         L10n.t("Hides the stacked reaction icons and the reactions count under posts. The space stays, "
-                                + "so a tap where they were still opens the list of reactions. To take the number off the Like "
-                                + "button too, turn on Hide counts on posts.")));
+                                + "so a tap where they were still opens the list of reactions. Posts in search results lose "
+                                + "their reaction count too. To take the number off the Like button too, turn on Hide counts "
+                                + "on posts.")));
                 feed.addPreference(toggle(context, Settings.REACTIONS_ON_LIKE_BUTTON,
                         L10n.t("Moves a post's reaction faces from the end of its button row onto the Like button, "
                                 + "right before the count. The Like button likes and reacts as before. A video showing "

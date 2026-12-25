@@ -15,6 +15,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.methodsHolding
+import app.morphe.patches.facebook.feed.words.searchPostBuilders
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.layout.theme.INLINE_REACTIONS
 import app.morphe.patches.facebook.misc.extension.requireLocals
@@ -22,10 +23,15 @@ import app.morphe.patches.facebook.reels.watchhistory.callRegisters
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -249,4 +255,85 @@ internal fun hideBlingBarCount() {
     }
     val method = mutableClassDefBy(render.definingClass).findMutableMethodOf(render)
     calls.asReversed().forEach { method.askAboutBlingBarCountAt(it) }
+}
+
+/*
+ * The reaction count on a post card in search results (#778). Read from 591 and 589 arm64,
+ * 2026-12-25. Search's post cards, in All and Posts, aren't drawn by the feed's story, so nothing
+ * above reaches them. The static builder each card hands its post to (searchPostBuilders: 591
+ * LX/0EWG;->A01, 589 LX/0D1R;->A00) reads the one item the card shows under the post off an object
+ * with two Strings on one interface: the item's text, the count (591 0H1K's Eul, 589 0DrE's EnZ),
+ * and its icon's name (EVe, EP3), which the FDS icon enum's valueOf turns into the icon, the
+ * thumbs-up LIKE on the reporter's cards. The card leaves the item out, icon and count together,
+ * when its text is null, as on a post that has none (591 LX/0EZt's render, in both its layouts).
+ */
+internal const val SEARCH_REACTION_COUNT = "$POST_PROMPTS->searchReactionCount(Ljava/lang/String;)Ljava/lang/String;"
+
+/** Whether [reference] has an enum's valueOf shape: one String in, its own class out. */
+private fun isEnumValueOf(reference: MethodReference) =
+    reference.name == "valueOf" && reference.returnType == reference.definingClass &&
+        reference.parameterTypes.map(CharSequence::toString) == listOf(STRING)
+
+/** The interface call at [index] of [code] when it takes no arguments and answers a String, or null. */
+private fun stringGetterAt(code: List<Instruction>, index: Int): MethodReference? {
+    val call = code.getOrNull(index) ?: return null
+    if (call.opcode != Opcode.INVOKE_INTERFACE && call.opcode != Opcode.INVOKE_INTERFACE_RANGE) return null
+    val reference = (call as ReferenceInstruction).reference as? MethodReference ?: return null
+    return reference.takeIf { it.parameterTypes.isEmpty() && it.returnType == STRING }
+}
+
+/**
+ * The index of the move-result-object that takes the text of the item under a search post's card in
+ * [builder], or null unless there is exactly one. The icon's name reaches an enum's valueOf from a
+ * String getter with no arguments, taken by the move-result-object right after it (a null moved in
+ * on the way past a post without the item is let be), and the text is the one other String getter
+ * with no arguments on that getter's interface, its answer taken the same way.
+ */
+internal fun searchCountTextResult(builder: Method): Int? {
+    val view = builder.readOnly()
+    val code = view.implementation?.instructions?.toList() ?: return null
+    val icons = code.indices.flatMap { at ->
+        val call = code[at]
+        if (call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE) return@flatMap emptyList()
+        val reference = (call as ReferenceInstruction).reference as? MethodReference
+        if (reference == null || !isEnumValueOf(reference)) return@flatMap emptyList()
+        view.writersReaching(at, call.namedRegisters().single()).mapNotNull { writer ->
+            if (writer < 1 || code[writer].opcode != Opcode.MOVE_RESULT_OBJECT) null else stringGetterAt(code, writer - 1)
+        }
+    }.distinctBy { it.toString() }
+    val icon = icons.singleOrNull() ?: return null
+    val texts = code.indices.filter { at ->
+        stringGetterAt(code, at)?.let { it.definingClass == icon.definingClass && it.name != icon.name } == true &&
+            code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+    }
+    return texts.singleOrNull()?.plus(1)
+}
+
+/** Hands the item's text to the extension right after [result] takes it, the answer in the same register. */
+internal fun MutableMethod.askAboutSearchCountAt(result: Int) {
+    val text = getInstruction<OneRegisterInstruction>(result).registerA
+    addInstructions(
+        result + 1,
+        """
+            invoke-static/range { v$text .. v$text }, $SEARCH_REACTION_COUNT
+            move-result-object v$text
+        """,
+    )
+}
+
+/** Finds each search post builder and has the text of its item asked about. Refuses unless each holds one. */
+internal fun hideSearchReactionCount() {
+    val builders = searchPostBuilders().ifEmpty {
+        throw PatchException("$PATCH: no search results card hands its post to a builder that reads the post's words")
+    }
+    for (builder in builders) {
+        val method = classDefByOrNull(builder.definingClass)?.methods?.singleOrNull {
+            it.name == builder.name && it.returnType == builder.returnType &&
+                it.parameterTypes.map(CharSequence::toString) == builder.parameterTypes.map(CharSequence::toString)
+        } ?: throw PatchException("$PATCH: ${builder.definingClass}->${builder.name}, a search post builder, has no body")
+        val result = searchCountTextResult(method) ?: throw PatchException(
+            "$PATCH: ${builder.definingClass}->${builder.name} reads no one text beside an icon's name for the item under a search post",
+        )
+        mutableClassDefBy(builder.definingClass).findMutableMethodOf(method).askAboutSearchCountAt(result)
+    }
 }

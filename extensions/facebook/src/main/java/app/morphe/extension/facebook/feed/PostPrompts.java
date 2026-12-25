@@ -633,6 +633,36 @@ public final class PostPrompts {
         }
     }
 
+    /** Counted under the patch's name each time a post card in search results loses its reaction count. */
+    static final String SEARCH_COUNT_HIDDEN = "Search result reaction count kept out";
+
+    private static volatile boolean searchCountLogged;
+
+    /**
+     * The hook, in the builder of what a post card in search results draws, right after it reads the
+     * text of the one item under the post: the count ("13") Facebook shows beside a thumbs-up (#778).
+     * With the post switch on it answers null, the text the card is built with when a post has no
+     * such item, so the card leaves out the icon and the count together. Otherwise, and for a text
+     * Facebook already left empty, Facebook's own text comes back.
+     */
+    public static String searchReactionCount(String text) {
+        try {
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, "search result reaction count");
+            if (text == null || text.isEmpty()) return text;
+            if (!Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get()) return text;
+            HookStatus.counted(FAMILY, SEARCH_COUNT_HIDDEN);
+            if (!searchCountLogged) {
+                searchCountLogged = true;
+                Logger.printDebug(() -> "Post prompts: a search result post's reaction count was left out");
+            }
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "search result reaction count", failure);
+            return text;
+        }
+    }
+
     /** Counted under the patch's name each time a comment's reaction count is left out. */
     static final String COMMENT_COUNT_HIDDEN = "Comment reaction count kept out";
 

@@ -669,6 +669,37 @@ public class PostPromptsTest {
         assertEquals("resumed, the count didn't go again", "", PostPrompts.blingBarCount("15"));
     }
 
+    /**
+     * The count under a post card in search results (#778) answers to the post reactions switch:
+     * on it's null and counted on its own line, so the card leaves the item out; off, with only the
+     * counts or comment switch, paused or before the settings are ready it's Facebook's text, and a
+     * text Facebook left empty, or none, comes back as it was.
+     */
+    @Test
+    public void theSearchResultCountGoesWithThePostReactionsSwitch() {
+        assertEquals("a count went with the switch off", "13", PostPrompts.searchReactionCount("13"));
+        Settings.HIDE_POST_COUNTS.save(true);
+        Settings.HIDE_COMMENT_REACTIONS.save(true);
+        assertEquals("another switch hid a search post's count", "13", PostPrompts.searchReactionCount("13"));
+
+        Settings.HIDE_POST_REACTIONS.save(true);
+        assertNull("a count stayed with the switch on", PostPrompts.searchReactionCount("13"));
+        assertNull("a long count stayed with the switch on", PostPrompts.searchReactionCount("1.2K"));
+        assertTrue(String.valueOf(statusLine()), statusLine().contains(PostPrompts.SEARCH_COUNT_HIDDEN + " 2"));
+        assertEquals("an empty text was changed", "", PostPrompts.searchReactionCount(""));
+        assertNull("no text at all was changed", PostPrompts.searchReactionCount(null));
+        assertTrue("an empty text was counted", statusLine().contains(PostPrompts.SEARCH_COUNT_HIDDEN + " 2"));
+        assertFalse("a search post's count was counted as a feed post's",
+                statusLine().contains(PostPrompts.COUNT_HIDDEN + " "));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("a paused Hushfacebook hid the count", "13", PostPrompts.searchReactionCount("13"));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() ->
+                assertEquals("before the settings were ready, the count went", "13", PostPrompts.searchReactionCount("13")));
+        assertNull("resumed, the count didn't go again", PostPrompts.searchReactionCount("13"));
+    }
+
     @Test
     public void pausedOrBeforeTheSettingsAreReadyTheReactionCountIsShown() {
         Settings.HIDE_POST_REACTIONS.save(true);
