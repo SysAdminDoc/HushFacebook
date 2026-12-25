@@ -3796,7 +3796,7 @@ Takes the word Reels and its icon off the top of a row of reels in your feed. Th
 # context: switch title under Search; puts the groups with the most members first in search results (#683)
 Biggest groups first	Grup terbesar dulu
 # context: summary of the Biggest groups first switch under Search (#683)
-Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	Hasil pencarian menampilkan grup dengan anggota terbanyak lebih dulu, dan mengurutkan hasil yang sudah dimuat per kelompok saat Facebook mengirimnya. Grup yang tidak menampilkan jumlah anggota tetap di tempatnya.
+Search results put the groups with the most members first. Groups that load as you scroll go in order among the ones you haven't reached yet, and the ones you've already seen stay where they are. A group that shows no member count keeps its place.	Hasil pencarian menampilkan grup dengan anggota terbanyak lebih dulu. Grup yang dimuat saat kamu menggulir diurutkan di antara grup yang belum kamu capai, dan grup yang sudah kamu lihat tetap di tempatnya. Grup yang tidak menampilkan jumlah anggota tetap di tempatnya.
 # context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
 Search tab	Tab Pencarian
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)

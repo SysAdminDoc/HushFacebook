@@ -3963,8 +3963,8 @@ final class L10nTableIn {
                 "Cari foto dengan");
         table.put("Search results",
                 "Hasil pencarian");
-        table.put("Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.",
-                "Hasil pencarian menampilkan grup dengan anggota terbanyak lebih dulu, dan mengurutkan hasil yang sudah dimuat per kelompok saat Facebook mengirimnya. Grup yang tidak menampilkan jumlah anggota tetap di tempatnya.");
+        table.put("Search results put the groups with the most members first. Groups that load as you scroll go in order among the ones you haven't reached yet, and the ones you've already seen stay where they are. A group that shows no member count keeps its place.",
+                "Hasil pencarian menampilkan grup dengan anggota terbanyak lebih dulu. Grup yang dimuat saat kamu menggulir diurutkan di antara grup yang belum kamu capai, dan grup yang sudah kamu lihat tetap di tempatnya. Grup yang tidak menampilkan jumlah anggota tetap di tempatnya.");
         table.put("Search settings",
                 "Cari pengaturan");
         table.put("Search tab",

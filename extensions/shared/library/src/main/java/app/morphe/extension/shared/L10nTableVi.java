@@ -3963,8 +3963,8 @@ final class L10nTableVi {
                 "T\u00ecm b\u1eb1ng \u1ea3nh v\u1edbi");
         table.put("Search results",
                 "K\u1ebft qu\u1ea3 t\u00ecm ki\u1ebfm");
-        table.put("Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.",
-                "K\u1ebft qu\u1ea3 t\u00ecm ki\u1ebfm \u0111\u01b0a c\u00e1c nh\u00f3m c\u00f3 nhi\u1ec1u th\u00e0nh vi\u00ean nh\u1ea5t l\u00ean tr\u01b0\u1edbc, s\u1eafp x\u1ebfp c\u00e1c k\u1ebft qu\u1ea3 \u0111\u00e3 t\u1ea3i theo t\u1eebng \u0111\u1ee3t khi Facebook g\u1eedi \u0111\u1ebfn. Nh\u00f3m kh\u00f4ng hi\u1ec3n th\u1ecb s\u1ed1 th\u00e0nh vi\u00ean s\u1ebd gi\u1eef nguy\u00ean v\u1ecb tr\u00ed.");
+        table.put("Search results put the groups with the most members first. Groups that load as you scroll go in order among the ones you haven't reached yet, and the ones you've already seen stay where they are. A group that shows no member count keeps its place.",
+                "K\u1ebft qu\u1ea3 t\u00ecm ki\u1ebfm \u0111\u01b0a c\u00e1c nh\u00f3m c\u00f3 nhi\u1ec1u th\u00e0nh vi\u00ean nh\u1ea5t l\u00ean tr\u01b0\u1edbc. C\u00e1c nh\u00f3m t\u1ea3i th\u00eam khi b\u1ea1n cu\u1ed9n s\u1ebd \u0111\u01b0\u1ee3c x\u1ebfp theo th\u1ee9 t\u1ef1 gi\u1eefa nh\u1eefng nh\u00f3m b\u1ea1n ch\u01b0a cu\u1ed9n t\u1edbi, c\u00f2n nh\u1eefng nh\u00f3m b\u1ea1n \u0111\u00e3 xem s\u1ebd gi\u1eef nguy\u00ean ch\u1ed7. Nh\u00f3m kh\u00f4ng hi\u1ec3n th\u1ecb s\u1ed1 th\u00e0nh vi\u00ean s\u1ebd gi\u1eef nguy\u00ean v\u1ecb tr\u00ed.");
         table.put("Search settings",
                 "T\u00ecm trong c\u00e0i \u0111\u1eb7t");
         table.put("Search tab",

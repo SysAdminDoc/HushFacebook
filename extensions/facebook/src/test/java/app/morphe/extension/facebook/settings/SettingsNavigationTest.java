@@ -2607,14 +2607,17 @@ public class SettingsNavigationTest {
         assertNull("a build without the theme", page.findPreference(Settings.AMOLED_BLACK.key));
     }
 
-    /** #683: Search has the group order switch, off, saying it sorts what's loaded so far, only when the patch is in. */
+    /**
+     * #683: Search has the group order switch, off, only when the patch is in. #715: it says a later
+     * page's groups go in among the ones not reached yet, as they do.
+     */
     @Test
     public void searchHasTheBiggestGroupsFirstSwitch() {
         page.navigation.navigate("Search");
         Preference groups = page.findPreference(Settings.SORT_GROUP_SEARCH.key);
         assertNotNull("the group order switch", groups);
         assertEquals("Biggest groups first", groups.getTitle().toString());
-        assertTrue(groups.getSummary().toString(), groups.getSummary().toString().contains("loaded so far"));
+        assertTrue(groups.getSummary().toString(), groups.getSummary().toString().contains("among the ones you haven't reached yet"));
         assertFalse("off by default", ((SwitchPreference) groups).isChecked());
 
         PatchFamily.inBuildForTests.remove(PatchFamily.GROUP_SEARCH_ORDER);

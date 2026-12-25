@@ -3963,8 +3963,8 @@ final class L10nTableZh_rCN {
                 "\u4ee5\u56fe\u641c\u7d22\u65b9\u5f0f");
         table.put("Search results",
                 "\u641c\u7d22\u7ed3\u679c");
-        table.put("Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.",
-                "\u641c\u7d22\u7ed3\u679c\u4f1a\u5148\u663e\u793a\u6210\u5458\u6700\u591a\u7684\u5c0f\u7ec4\uff0c\u5df2\u52a0\u8f7d\u7684\u7ed3\u679c\u6309 Facebook \u53d1\u6765\u7684\u6279\u6b21\u9010\u6279\u6392\u5e8f\u3002\u4e0d\u663e\u793a\u6210\u5458\u6570\u7684\u5c0f\u7ec4\u4fdd\u6301\u539f\u4f4d\u3002");
+        table.put("Search results put the groups with the most members first. Groups that load as you scroll go in order among the ones you haven't reached yet, and the ones you've already seen stay where they are. A group that shows no member count keeps its place.",
+                "\u641c\u7d22\u7ed3\u679c\u4f1a\u5148\u663e\u793a\u6210\u5458\u6700\u591a\u7684\u5c0f\u7ec4\u3002\u6eda\u52a8\u65f6\u52a0\u8f7d\u7684\u5c0f\u7ec4\u4f1a\u6309\u987a\u5e8f\u6392\u8fdb\u4f60\u8fd8\u6ca1\u770b\u5230\u7684\u5c0f\u7ec4\u4e2d\uff0c\u5df2\u7ecf\u770b\u8fc7\u7684\u5c0f\u7ec4\u4fdd\u6301\u539f\u4f4d\u3002\u4e0d\u663e\u793a\u6210\u5458\u6570\u7684\u5c0f\u7ec4\u4fdd\u6301\u539f\u4f4d\u3002");
         table.put("Search settings",
                 "\u641c\u7d22\u8bbe\u7f6e");
         table.put("Search tab",

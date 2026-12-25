@@ -4,6 +4,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+* `Biggest groups first` under Search sorts across the batches Facebook sends as you scroll. A new batch's groups go in order among the ones you haven't reached yet, the end of the batch before it included. Groups you've already seen stay where they are, so nothing moves under your finger, and a big group that comes in late goes ahead of the ones still to come. Checked in tests, not yet on a phone. (#715)
 * `Don't save profile visits` under Search keeps the profiles and pages you open out of your Facebook search history, such as a profile you open to watch someone's story, while what you search for is still saved. It's off by default, and has a red `!` because Meta can see it's on. Checked in tests, not yet on a phone. (#780)
 * `Hide Facebook Plus offers in stories` under Meta's other products opens Facebook's usual menu when you hold a story, without the blurred preview asking you to unlock story previews with Facebook Plus. Nothing paid is unlocked. It's off by default. Checked in tests, not yet on a phone. (#773)
 * `Hide seen stories` and `Hide stories you scrolled past` work on the rows of stories between posts in the News feed on Facebook 591. Facebook 591 sends those rows in a new form, and both switches let them through. Checked in tests, not yet on a phone. (#737)

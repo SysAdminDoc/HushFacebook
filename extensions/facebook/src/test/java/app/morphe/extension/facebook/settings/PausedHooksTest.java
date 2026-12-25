@@ -1477,9 +1477,11 @@ public class PausedHooksTest {
         // A group with no order of its own remembered is given the chosen one.
         probes.put(PatchFamily.DEFAULT_GROUP_ORDER,
                 Collections.singletonList(DefaultGroupOrderForTests::opensAGroupInTheChosenOrder));
-        // A page of search results gets its groups in member order.
-        probes.put(PatchFamily.GROUP_SEARCH_ORDER,
-                Collections.singletonList(app.morphe.extension.facebook.search.GroupSearchOrderForTests::sortsAPage));
+        // A page of search results gets its groups in member order, and a later page's groups go in
+        // among the rows not yet on screen.
+        probes.put(PatchFamily.GROUP_SEARCH_ORDER, Arrays.asList(
+                app.morphe.extension.facebook.search.GroupSearchOrderForTests::sortsAPage,
+                app.morphe.extension.facebook.search.GroupSearchOrderForTests::sortsAcrossPages));
         // XAnalytics' upload and uploader resume are skipped, and the Papaya job finishes unrun.
         probes.put(PatchFamily.ANALYTICS_UPLOADS, Arrays.asList(
                 AnalyticsUploads::holdXAnalyticsUpload,

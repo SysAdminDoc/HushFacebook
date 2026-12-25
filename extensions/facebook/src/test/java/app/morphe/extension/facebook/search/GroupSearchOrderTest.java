@@ -19,6 +19,7 @@ import org.robolectric.annotation.Config;
 
 import com.facebook.graphservice.tree.TreeJNI;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -228,5 +229,123 @@ public class GroupSearchOrderTest {
         List<Object> page = Arrays.asList(heat, florida, person, addicted, home);
         assertEquals(Arrays.asList(addicted, home, person, heat, florida), GroupSearchOrder.sortedBy(page, TEMPLATE_READER));
         assertTrue(report(), report().contains(GroupSearchOrder.GROUPS + " 4"));
+    }
+
+    /**
+     * #715: a page Facebook sends as you scroll has its groups put in order among the rows its list
+     * hasn't had on screen yet, the end of the page before it included. A row once on screen stays.
+     */
+    @Test
+    public void aLaterPagesGroupsGoInOrderAmongTheRowsNotYetOnScreen() {
+        Group big = group("big", "900K members");
+        Group large = group("large", "300K members");
+        Group small = group("small", "4K members");
+        Group tiny = group("tiny", "80 members");
+        List<Object> rows = new ArrayList<>(Arrays.asList(big, large, small, tiny));
+        // The list has had its first two rows on screen when the next page comes in.
+        GroupSearchOrder.shown(rows, 1);
+        Group huge = group("huge", "2M members");
+        Group middle = group("middle", "50K members");
+        rows.addAll(Arrays.asList(huge, middle));
+        GroupSearchOrder.mergedBy(rows, READER);
+        assertEquals(Arrays.asList(big, large, huge, middle, small, tiny), rows);
+        assertTrue(report(), report().contains(GroupSearchOrder.ACROSS_PAGES + " 1"));
+    }
+
+    @Test
+    public void aRowOnceOnScreenStaysAfterScrollingBackUp() {
+        Group first = group("first", "100 members");
+        Group second = group("second", "50 members");
+        Group third = group("third", "10 members");
+        List<Object> rows = new ArrayList<>(Arrays.asList(first, second, third));
+        GroupSearchOrder.shown(rows, 2);
+        GroupSearchOrder.shown(rows, 0);
+        Group bigger = group("bigger", "1K members");
+        Group biggest = group("biggest", "5K members");
+        rows.addAll(Arrays.asList(bigger, biggest));
+        GroupSearchOrder.mergedBy(rows, READER);
+        assertEquals(Arrays.asList(first, second, third, biggest, bigger), rows);
+    }
+
+    @Test
+    public void beforeTheListSaysWhatItShowsNothingAlreadyThereMoves() {
+        Group small = group("small", "10 members");
+        Group tiny = group("tiny", "2 members");
+        Group huge = group("huge", "2M members");
+        List<Object> rows = new ArrayList<>(Arrays.asList(small, tiny, huge));
+        GroupSearchOrder.mergedBy(rows, READER);
+        assertEquals(Arrays.asList(small, tiny, huge), rows);
+        assertFalse(report(), report().contains(GroupSearchOrder.ACROSS_PAGES));
+    }
+
+    @Test
+    public void eachListKeepsWhatItShowedEvenWhenTwoHoldTheSameRows() {
+        Group a = group("a", "10 members");
+        Group b = group("b", "5 members");
+        Group c = group("c", "1 member");
+        Group d = group("d", "100 members");
+        List<Object> one = new ArrayList<>(Arrays.asList(a, b, c));
+        List<Object> two = new ArrayList<>(one);
+        GroupSearchOrder.shown(one, 0);
+        GroupSearchOrder.shown(two, 2);
+        one.add(d);
+        two.add(d);
+        GroupSearchOrder.mergedBy(one, READER);
+        GroupSearchOrder.mergedBy(two, READER);
+        assertEquals(Arrays.asList(a, d, b, c), one);
+        assertEquals(Arrays.asList(a, b, c, d), two);
+    }
+
+    @Test
+    public void onlyGroupsMoveAndOnlyIntoPlacesGroupsHeld() {
+        Group shown = group("shown", "500 members");
+        Group small = group("small", "10 members");
+        Group big = group("big", "900 members");
+        Group noCount = new Group("no count", "Private" + DOT + "10 posts a day");
+        List<Object> rows = new ArrayList<>(Collections.singletonList(shown));
+        GroupSearchOrder.shown(rows, 0);
+        rows.addAll(Arrays.asList("person", small, "header", noCount, big));
+        GroupSearchOrder.mergedBy(rows, READER);
+        assertEquals(Arrays.asList(shown, "person", big, "header", noCount, small), rows);
+    }
+
+    @Test
+    public void switchedOffPausedOrUnpatchedTheListKeepsFacebooksOrder() {
+        Group shown = group("shown", "10 members");
+        Group small = group("small", "1 member");
+        Group big = group("big", "100 members");
+        List<Object> rows = new ArrayList<>(Arrays.asList(shown, small, big));
+        GroupSearchOrder.shown(rows, 0);
+        Settings.SORT_GROUP_SEARCH.save(false);
+        GroupSearchOrder.mergedBy(rows, READER);
+        assertEquals("switched off", Arrays.asList(shown, small, big), rows);
+        Settings.SORT_GROUP_SEARCH.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        GroupSearchOrder.mergedBy(rows, READER);
+        assertEquals("paused", Arrays.asList(shown, small, big), rows);
+        PauseForTests.resume();
+        GroupSearchOrder.merged(rows);
+        assertEquals("the stub reads no group until the patch fills it", Arrays.asList(shown, small, big), rows);
+        GroupSearchOrder.mergedBy(rows, READER);
+        assertEquals(Arrays.asList(shown, big, small), rows);
+    }
+
+    @Test
+    public void onlyAnIndexTheListReportsCountsAndAReaderThatThrowsMovesNothing() {
+        Group shown = group("shown", "10 members");
+        Group small = group("small", "1 member");
+        Group big = group("big", "100 members");
+        List<Object> rows = new ArrayList<>(Arrays.asList(shown, small, big));
+        GroupSearchOrder.shown(rows, "not an index");
+        GroupSearchOrder.shown(rows, -1);
+        GroupSearchOrder.shown(null, 0);
+        GroupSearchOrder.merged(null);
+        GroupSearchOrder.mergedBy(rows, READER);
+        assertEquals(Arrays.asList(shown, small, big), rows);
+        GroupSearchOrder.shown(rows, 0);
+        GroupSearchOrder.mergedBy(rows, module -> {
+            throw new IllegalStateException("moved");
+        });
+        assertEquals(Arrays.asList(shown, small, big), rows);
     }
 }

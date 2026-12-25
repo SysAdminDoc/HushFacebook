@@ -49,6 +49,13 @@ import org.junit.Test
  * however many search patches ask for it.
  */
 class SortGroupSearchResultsFixtureTest {
+    private companion object {
+        const val ARRAY_LIST = "Ljava/util/ArrayList;"
+
+        /** What Facebook's results list logs when the rows on screen change. */
+        const val VIEWPORT = "on_viewport_changed"
+    }
+
     /** The GraphQL key of a native template view's bundles, as GroupTemplates reads it: its name's hash. */
     private val templateBundles = "native_template_bundles".hashCode()
 
@@ -279,6 +286,73 @@ class SortGroupSearchResultsFixtureTest {
         }
     }
 
+    /** Whether a method takes a page of search results of type [page] and answers nothing, as the results list's own does. */
+    private fun takesPage(page: String): (Method) -> Boolean = { method ->
+        method.returnType == "V" && method.parameterTypes.map { it.toString() } == listOf(page) &&
+            !AccessFlags.STATIC.isSet(method.accessFlags)
+    }
+
+    private fun fieldsRead(code: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>) =
+        code.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }.map(::smali)
+
+    /**
+     * #715: the results list each page's modules go into (591 arm64 LX/0EU5;->A00 adding them to
+     * LX/0GLw's A02) hands that list to GroupSearchOrder.merged right after Facebook adds them, and
+     * the list's viewport callback (LX/0GM1's invoke) hands GroupSearchOrder.shown the same list and
+     * its second argument, the last row on screen, first thing. Positive control: Facebook's own
+     * callback logs that argument as on_viewport_changed's and reads the list itself.
+     */
+    private fun assertResultsListHooks(
+        name: String,
+        context: BytecodePatchContext,
+        page: String,
+        takers: List<ClassDef>,
+        viewports: List<ClassDef>,
+    ) {
+        val merged = "$GROUP_SEARCH_ORDER_CLASS->merged(Ljava/util/List;)V"
+        val shown = "$GROUP_SEARCH_ORDER_CLASS->shown(Ljava/util/List;Ljava/lang/Object;)V"
+        val appenders = takers.map { with(context) { mutableClassDefBy(it.type) } }.flatMap { it.methods }
+            .filter(takesPage(page)).filter { method -> calls(method).any { smali(it) == merged } }
+        assertEquals("$name: one results list hands GroupSearchOrder each page it takes", 1, appenders.size)
+        val code = appenders.single().implementation!!.instructions.toList()
+        val hook = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let(::smali) == merged }
+        val add = code[hook - 1]
+        val added = (add as ReferenceInstruction).reference as MethodReference
+        assertEquals("$name: right after Facebook adds the page's modules to its list",
+            listOf("addAll", listOf("Ljava/util/Collection;")), listOf(added.name, added.parameterTypes.map { it.toString() }))
+        val list = (add as FiveRegisterInstruction).registerC
+        val handed = code[hook]
+        val handedRegister = if (handed is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction) {
+            assertEquals("$name: one register", 1, handed.registerCount)
+            handed.startRegister
+        } else {
+            (handed as FiveRegisterInstruction).registerC
+        }
+        assertEquals("$name: the hook gets the list Facebook added to", list, handedRegister)
+        val lists = fieldsRead(code).filter { it.endsWith(":$ARRAY_LIST") }
+        assertTrue("$name: the list is a field Facebook reads there", lists.isNotEmpty())
+
+        val callbacks = viewports.map { with(context) { mutableClassDefBy(it.type) } }.flatMap { it.methods }
+            .filter { method -> calls(method).any { smali(it) == shown } }
+        assertEquals("$name: one viewport callback hands GroupSearchOrder what's on screen", 1, callbacks.size)
+        val callback = callbacks.single()
+        val body = callback.implementation!!.instructions.toList()
+        val call = body.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let(::smali) == shown }
+        assertEquals("$name: first thing, before the callback's own code",
+            listOf(Opcode.IGET_OBJECT, Opcode.INSTANCE_OF), body.take(2).map { it.opcode })
+        assertTrue("$name: it reads the list Facebook adds each page to",
+            fieldsRead(body.take(call)).last() in lists)
+        val arguments = body[call] as FiveRegisterInstruction
+        val last = body[call - 1]
+        assertEquals("$name: the index is copied from the callback's second argument",
+            listOf(Opcode.MOVE_OBJECT_FROM16, arguments.registerD, callback.implementation!!.registerCount - 4),
+            listOf(last.opcode, (last as TwoRegisterInstruction).registerA, last.registerB))
+        val own = body.drop(call + 1)
+        assertTrue("$name: Facebook's own callback logs it as on_viewport_changed's", own.any {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == VIEWPORT
+        })
+    }
+
     @Test
     fun `each declared build reads a group result's lines and sorts the page through the shared hook`() {
         val versions = Fixtures.versions()
@@ -361,9 +435,29 @@ class SortGroupSearchResultsFixtureTest {
                 val further = FixtureDex.classes(bundle,
                     entities.values.flatMap { it.methods }.map { it.returnType }.toSet() - drawn.keys - answered.keys - entities.keys)
 
+                // #715: the classes with a method taking a page (the one that adds its modules to the
+                // results list among them), the classes of the list fields they read (the list's
+                // holder), and the list's viewport callback with the classes it casts to (its component).
+                val takers = mutableListOf<ClassDef>()
+                FixtureDex.forEach(bundle) { dex ->
+                    for (classDef in dex.classes) {
+                        if (classDef.methods.any(takesPage(page))) takers += ImmutableClassDef.of(classDef)
+                    }
+                }
+                val holders = takers.flatMap { it.methods }.flatMap { method ->
+                    method.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                        ?.filter { it.type == ARRAY_LIST }?.map { it.definingClass } ?: emptyList()
+                }.toSet()
+                val viewports = FixtureDex.classesHolding(bundle, VIEWPORT)
+                val casts = viewports.flatMap { it.methods }.flatMap { method ->
+                    method.implementation?.instructions?.filter { it.opcode == Opcode.CHECK_CAST }
+                        ?.map { ((it as ReferenceInstruction).reference as TypeReference).type } ?: emptyList()
+                }.toSet()
+                val listed = FixtureDex.classes(bundle, holders + casts)
+
                 val pool = (listOf(groupSearchOrder()) + reached.values + listOf(role, module) + builderClasses + support.values +
                     converters + cards + makers + makersOfMakers + drawn.values + answered.values + entities.values + further.values +
-                    templateCards)
+                    templateCards + takers + viewports + listed.values)
                     .distinctBy { it.type }
                 val context = PatchContexts.of(pool)
                 val found = with(context) { groupLines() }
@@ -455,6 +549,7 @@ class SortGroupSearchResultsFixtureTest {
                 constructor.filterPageModulesFirst("Hide sponsored search results")
                 constructor.filterPageModulesFirst("Hide Meta AI in search")
                 assertEquals("$name: one hook for every search patch", size, constructor.implementation!!.instructions.count())
+                assertResultsListHooks(name, context, page, takers, viewports)
                 checked += version
             }
         }

@@ -3963,8 +3963,8 @@ final class L10nTableEs {
                 "Buscar foto con");
         table.put("Search results",
                 "Resultados de b\u00fasqueda");
-        table.put("Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.",
-                "Los resultados de b\u00fasqueda muestran primero los grupos con m\u00e1s miembros y ordenan los resultados cargados hasta ahora tanda por tanda, a medida que Facebook los env\u00eda. Un grupo que no muestra su n\u00famero de miembros se queda en su lugar.");
+        table.put("Search results put the groups with the most members first. Groups that load as you scroll go in order among the ones you haven't reached yet, and the ones you've already seen stay where they are. A group that shows no member count keeps its place.",
+                "Los resultados de b\u00fasqueda muestran primero los grupos con m\u00e1s miembros. Los grupos que se cargan mientras te desplazas se ordenan entre los que a\u00fan no has alcanzado, y los que ya viste se quedan donde est\u00e1n. Un grupo que no muestra su n\u00famero de miembros se queda en su lugar.");
         table.put("Search settings",
                 "Buscar ajustes");
         table.put("Search tab",

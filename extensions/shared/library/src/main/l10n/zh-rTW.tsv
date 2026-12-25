@@ -3800,7 +3800,7 @@ Takes the word Reels and its icon off the top of a row of reels in your feed. Th
 # context: switch title under Search; puts the groups with the most members first in search results (#683)
 Biggest groups first	成員最多的社團優先
 # context: summary of the Biggest groups first switch under Search (#683)
-Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	搜尋結果會先顯示成員最多的社團，已載入的結果依 Facebook 送來的批次逐批排序。未顯示成員人數的社團會留在原位。
+Search results put the groups with the most members first. Groups that load as you scroll go in order among the ones you haven't reached yet, and the ones you've already seen stay where they are. A group that shows no member count keeps its place.	搜尋結果會先顯示成員最多的社團。捲動時載入的社團會依序排進你還沒看到的社團之間，已經看過的社團會留在原位。未顯示成員人數的社團會留在原位。
 # context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
 Search tab	搜尋分頁
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)

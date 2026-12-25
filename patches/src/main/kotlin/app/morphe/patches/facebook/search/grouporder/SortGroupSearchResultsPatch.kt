@@ -167,8 +167,10 @@ internal class GroupRows(
  * through the hook first in the page constructor that Hide sponsored search results and Hide Meta
  * AI in search share (SearchResultsPageHook.kt), where GroupSearchOrder runs after the filters,
  * behind its own switch. The server sends the page a batch at a time as you scroll, so each batch is
- * put in order as it is built, which is what the setting's row says. A module that holds several
- * results keeps its place.
+ * put in order as it is built. Facebook then adds the batch to its one list of results for the
+ * search, and right after it does, the groups of that list past the furthest row it has had on
+ * screen go in order together, the new batch's among them ([ResultsList], #715). A module that
+ * holds several results keeps its place.
  *
  * 590 dropped the converter: a group result is an entity card drawn straight from the module's tree
  * ([EntityGroupRows]), so there the stub takes that way to the same lines. 590's Groups tab draws
@@ -217,14 +219,17 @@ internal fun groupLines(): GroupLines {
 /**
  * Fills GroupSearchOrder's groupLine from [rows] and puts the shared page hook first in the page
  * constructor, which the extension then runs GroupSearchOrder in. The hook goes in once whichever
- * search patches ask for it.
+ * search patches ask for it. Then GroupSearchOrder's hooks go on the results list each page is
+ * added to ([sortAcrossPages]), found before anything changes.
  */
 internal fun sortGroupRows(rows: GroupLines) {
+    val list = resultsList(rows.pages)
     fillGroupLine(rows)
     val page = mutableClassDefBy(rows.pages.page)
     val constructor = pageConstructorOf(page.methods, page.superclass, PATCH)
     requireSharedPageShape(constructor, rows.pages.moduleList)
     constructor.filterPageModulesFirst(PATCH)
+    sortAcrossPages(list)
 }
 
 private fun parametersOf(method: MethodReference) = method.parameterTypes.map { it.toString() }

@@ -3963,8 +3963,8 @@ final class L10nTableTr {
                 "Foto\u011frafla \u015fununla ara");
         table.put("Search results",
                 "Arama sonu\u00e7lar\u0131");
-        table.put("Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.",
-                "Arama sonu\u00e7lar\u0131 en \u00e7ok \u00fcyesi olan gruplar\u0131 \u00f6nce g\u00f6sterir. \u015eimdiye kadar y\u00fcklenen sonu\u00e7lar, Facebook g\u00f6nderdik\u00e7e parti parti s\u0131ralan\u0131r. \u00dcye say\u0131s\u0131 g\u00f6r\u00fcnmeyen bir grup yerinde kal\u0131r.");
+        table.put("Search results put the groups with the most members first. Groups that load as you scroll go in order among the ones you haven't reached yet, and the ones you've already seen stay where they are. A group that shows no member count keeps its place.",
+                "Arama sonu\u00e7lar\u0131 en \u00e7ok \u00fcyesi olan gruplar\u0131 \u00f6nce g\u00f6sterir. Kayd\u0131rd\u0131k\u00e7a y\u00fcklenen gruplar hen\u00fcz ula\u015fmad\u0131\u011f\u0131n gruplar aras\u0131nda s\u0131raya girer, g\u00f6rd\u00fc\u011f\u00fcn gruplar ise yerinde kal\u0131r. \u00dcye say\u0131s\u0131 g\u00f6r\u00fcnmeyen bir grup yerinde kal\u0131r.");
         table.put("Search settings",
                 "Ayarlarda ara");
         table.put("Search tab",

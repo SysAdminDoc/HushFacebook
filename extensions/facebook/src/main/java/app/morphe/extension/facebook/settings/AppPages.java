@@ -370,9 +370,9 @@ final class AppPages {
             }
             if (build.contains(PatchFamily.GROUP_SEARCH_ORDER)) {
                 search.addPreference(toggle(context, Settings.SORT_GROUP_SEARCH,
-                        L10n.t("Search results put the groups with the most members first, sorting the results loaded "
-                                + "so far one batch at a time as Facebook sends them. A group that shows no member count "
-                                + "keeps its place.")));
+                        L10n.t("Search results put the groups with the most members first. Groups that load as you "
+                                + "scroll go in order among the ones you haven't reached yet, and the ones you've already "
+                                + "seen stay where they are. A group that shows no member count keeps its place.")));
             }
         }
     }

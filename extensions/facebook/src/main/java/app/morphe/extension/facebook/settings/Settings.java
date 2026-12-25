@@ -3651,8 +3651,9 @@ public class Settings extends BaseSettings {
 
     /**
      * The group results of each page of search results go in member order, biggest first, read
-     * off the line under each group's name ({@link app.morphe.extension.facebook.search.GroupSearchOrder},
-     * #683). Off by default. It's read as each page comes in, so it takes no restart.
+     * off the line under each group's name, and a later page's groups go in among the rows of the
+     * results list not yet on screen ({@link app.morphe.extension.facebook.search.GroupSearchOrder},
+     * #683, #715). Off by default. It's read as each page comes in, so it takes no restart.
      */
     public static final BooleanSetting SORT_GROUP_SEARCH =
             new BooleanSetting("hushfacebook_sort_group_search", FALSE);

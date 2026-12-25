@@ -464,7 +464,16 @@
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook, for issue #683: Sort group search results. Each page of search results goes through the shared page hook, and its group results are put in member order, biggest first, among the places group results held. The count is read from the line under the group's name in any of the 16 languages Hushfacebook speaks, and a group whose line shows none keeps its place. A group the server draws as a native template, as every group on Facebook 590's Groups tab is, is read from the strings of its template's text."
+      "changes": "Written for Hushfacebook, for issue #683: Sort group search results. Each page of search results goes through the shared page hook, and its group results are put in member order, biggest first, among the places group results held. For issue #715, a later page's groups also go in order among the rows of Facebook's results list not yet on screen. The count is read from the line under the group's name in any of the 16 languages Hushfacebook speaks, and a group whose line shows none keeps its place. A group the server draws as a native template, as every group on Facebook 590's Groups tab is, is read from the strings of its template's text."
+    },
+    {
+      "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/facebook/search/grouporder/ResultsList.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook, for issue #715: Biggest groups first across pages. It finds Facebook's one list of search results for a search, the method that adds each page's modules to its end and the list's viewport callback, and puts GroupSearchOrder's two hooks there: the callback hands over the last row on screen, and the list goes to the extension right after each page is added, so a later page's groups go in member order among the rows not yet on screen."
     },
     {
       "paths": [
