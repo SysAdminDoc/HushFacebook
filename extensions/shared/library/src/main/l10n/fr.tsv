@@ -3978,3 +3978,5 @@ Hide Facebook Plus offers in stories	Masquer les offres Facebook Plus dans les s
 Holding a story opens Facebook's usual menu, without the Facebook Plus offer to unlock story previews. Stories work as before.	Maintenir une story ouvre le menu habituel de Facebook, sans l'offre Facebook Plus pour débloquer les aperçus de stories. Les stories fonctionnent comme avant.
 # context: follows "Facebook's full screen player gets it too, at its top right." in the speed button's description; the screen is Facebook's upright video viewer
 So does the screen a feed video opens in when you tap it.	L'écran où s'ouvre une vidéo du fil quand vous la touchez l'a aussi.
+# context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
+A video in the Reels viewer counts as a reel, even one you opened from a feed.	Une vidéo dans la visionneuse Reels compte comme un reel, même ouverte depuis le fil.

@@ -3982,3 +3982,5 @@ Hide Facebook Plus offers in stories	隱藏限時動態中的 Facebook Plus 推�
 Holding a story opens Facebook's usual menu, without the Facebook Plus offer to unlock story previews. Stories work as before.	長按限時動態會開啟 Facebook 的一般選單，不再顯示解鎖限時動態預覽的 Facebook Plus 推廣。限時動態照常運作。
 # context: follows "Facebook's full screen player gets it too, at its top right." in the speed button's description; the screen is Facebook's upright video viewer
 So does the screen a feed video opens in when you tap it.	點按動態中的影片後開啟的畫面也會顯示它。
+# context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
+A video in the Reels viewer counts as a reel, even one you opened from a feed.	Reels 檢視器中的影片都算作 Reels，即使是從動態消息開啟的。

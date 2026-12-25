@@ -215,7 +215,8 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.PLAY_REELS_ONCE,
                     L10n.t("A reel stops on its last frame instead of starting over. Tap it to watch again, or swipe to "
                             + "the next one. Feed videos and stories aren't changed. Off by default, since it hasn't "
-                            + "been tried on a real account yet.")));
+                            + "been tried on a real account yet.")
+                            + " " + L10n.t("A video in the Reels viewer counts as a reel, even one you opened from a feed.")));
             // Asked as each video's audio is picked, so a change shows from the next video.
             reels.addPreference(toggle(context, Settings.ORIGINAL_AUDIO,
                     L10n.t("Reels and videos play with the sound they were made with, not a version Facebook dubbed "

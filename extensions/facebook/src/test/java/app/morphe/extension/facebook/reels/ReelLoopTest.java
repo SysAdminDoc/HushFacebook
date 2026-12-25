@@ -89,6 +89,59 @@ public class ReelLoopTest {
         assertFalse(statusLine().contains(ReelLoop.PLAYED_ONCE));
     }
 
+    /** Stands in for a player, whose origin {@link #origins} names. */
+    private static final class Player {
+        final String origin;
+        Player(String origin) { this.origin = origin; }
+    }
+
+    private static void origins() {
+        ReelLoop.originForTests = player -> ((Player) player).origin;
+    }
+
+    /**
+     * #136: a reel opened from a Page's All tab plays in the Reels viewer with params that don't mark
+     * it a reel (589, 2026-12-21: user_timeline::fb_shorts_viewer started over and over), so it
+     * looped until Facebook's own limit on loops stopped it, or for good. In the Reels viewer it's a
+     * reel whatever its params say.
+     */
+    @Test
+    public void aVideoInTheReelsViewerStopsAtItsEndEvenWhenItsParamsDontSayReel() {
+        origins();
+        Settings.PLAY_REELS_ONCE.save(true);
+        for (String viewer : new String[] {"user_timeline::fb_shorts_viewer", "page_timeline::fb_shorts_viewer",
+                "newsfeed::fb_shorts_viewer"}) {
+            assertFalse(viewer + " started over", ReelLoop.loops(true, VIDEO, new Player(viewer)));
+        }
+        String line = statusLine();
+        assertTrue(line, line.contains(ReelLoop.PLAYED_ONCE + " 3"));
+        assertTrue(line, line.contains(ReelLoop.VIEWER_PLAYED_ONCE + " 3"));
+        assertFalse("one that doesn't loop started looping",
+                ReelLoop.loops(false, VIDEO, new Player("user_timeline::fb_shorts_viewer")));
+        Settings.PLAY_REELS_ONCE.save(false);
+        assertTrue("off, it's Facebook's", ReelLoop.loops(true, VIDEO, new Player("user_timeline::fb_shorts_viewer")));
+    }
+
+    /** #136: outside the Reels viewer a video the params don't mark a reel keeps Facebook's answer. */
+    @Test
+    public void aVideoOutsideTheReelsViewerKeepsFacebooksAnswer() {
+        origins();
+        Settings.PLAY_REELS_ONCE.save(true);
+        for (String other : new String[] {"user_timeline::feed_story", "newsfeed", "fb_stories_video_view::fb_stories_viewer",
+                "fb_shorts_viewer", "unknown::fb_shorts_viewer_x"}) {
+            assertTrue(other + " stopped looping", ReelLoop.loops(true, VIDEO, new Player(other)));
+        }
+        assertTrue("no player, as an older hook hands over", ReelLoop.loops(true, VIDEO, null));
+        ReelLoop.originForTests = player -> null;
+        assertTrue("no origin", ReelLoop.loops(true, VIDEO, new Player("user_timeline::fb_shorts_viewer")));
+        ReelLoop.originForTests = player -> {
+            throw new IllegalStateException("for this test");
+        };
+        assertTrue("an origin that can't be read", ReelLoop.loops(true, VIDEO, new Player("user_timeline::fb_shorts_viewer")));
+        assertFalse("a reel still stops", ReelLoop.loops(true, REEL, new Player("user_timeline::fb_shorts_viewer")));
+        assertFalse(statusLine().contains(ReelLoop.VIEWER_PLAYED_ONCE));
+    }
+
     @Test
     public void pausedReelsLoopAgain() {
         Settings.PLAY_REELS_ONCE.save(true);

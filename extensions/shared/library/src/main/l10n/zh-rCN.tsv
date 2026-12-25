@@ -3973,3 +3973,5 @@ Hide Facebook Plus offers in stories	隐藏快拍中的 Facebook Plus 优惠
 Holding a story opens Facebook's usual menu, without the Facebook Plus offer to unlock story previews. Stories work as before.	长按快拍会打开 Facebook 的常规菜单，不再显示解锁快拍预览的 Facebook Plus 优惠。快拍照常使用。
 # context: follows "Facebook's full screen player gets it too, at its top right." in the speed button's description; the screen is Facebook's upright video viewer
 So does the screen a feed video opens in when you tap it.	点按动态里的视频后打开的界面也会显示它。
+# context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
+A video in the Reels viewer counts as a reel, even one you opened from a feed.	Reels 查看器中的视频都算作 Reels，即使是从动态消息中打开的。

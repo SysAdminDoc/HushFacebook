@@ -16,14 +16,19 @@ import app.morphe.patches.facebook.media.resume.VIDEO_PLAYER_PARAMS
 import app.morphe.patches.facebook.media.resume.reportedValues
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
+import app.morphe.util.ControlFlow
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /*
  * Where a video starts over at its end, read from 581 on 2026-10-09. The obfuscated names here are
@@ -42,11 +47,23 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
  * register beside it. The extension answers no for a reel, which the params' isFbShorts (581 A1e)
  * marks, while the switch is on, and Facebook's own answer for everything else. The params' one
  * public isFbShorts field is read through a stub the patch fills, as Tap to play's reel check is.
+ *
+ * A Page's reels opened from its All tab play in the Reels viewer with params that don't say
+ * isFbShorts (#136, 589 and 591, read 2026-12-25), so they looped on. The step reads the player's
+ * PlayerOrigin a little before the loop flag (589 LX/05n2;->FzM, 591 LX/05Eq;->G8r) to keep a video
+ * in that viewer from looping while it isn't playing, and the hook hands the extension the player
+ * from that call's register too, with a stub filled with the same getter. The extension then takes
+ * a video whose origin names the viewer ("user_timeline::fb_shorts_viewer") as a reel. Where the
+ * player can't be handed over safely the hook goes in without it, as before.
  */
 
 /** The extension class the hook asks. */
 internal const val REEL_LOOP = "$EXTENSION_PACKAGE/reels/ReelLoop;"
 internal const val LOOPS = "$REEL_LOOP->loops(ZLjava/lang/Object;)Z"
+internal const val LOOPS_WITH_PLAYER = "$REEL_LOOP->loops(ZLjava/lang/Object;Ljava/lang/Object;)Z"
+
+/** The extension's stub the patch fills with the player's PlayerOrigin getter (#136). */
+internal const val REEL_LOOP_ORIGIN = "playerOrigin"
 
 /** The extension's stub the patch fills with the params' isFbShorts read. */
 internal const val REEL_LOOP_FB_SHORTS = "fbShorts"
@@ -124,6 +141,56 @@ internal fun loopHookRefusal(read: LoopRead): String? = when {
     else -> null
 }
 
+/** The player at the loop read: the register a PlayerOrigin getter was last called on before it, and that getter. */
+internal data class PlayerAt(val register: Int, val getter: MethodReference)
+
+/** The zero-argument PlayerOrigin getter [instruction] calls on one register, or null. */
+private fun originGetter(instruction: Instruction): MethodReference? {
+    if (instruction.opcode != Opcode.INVOKE_VIRTUAL || (instruction as FiveRegisterInstruction).registerCount != 1) return null
+    val called = (instruction as ReferenceInstruction).reference as? MethodReference ?: return null
+    return called.takeIf { it.returnType == PLAYER_ORIGIN && it.parameterTypes.isEmpty() }
+}
+
+/** Whether [instruction] writes [register], as one register or as the top half of a pair. */
+private fun writes(instruction: Instruction, register: Int): Boolean {
+    if (!instruction.opcode.setsRegister()) return false
+    val written = (instruction as OneRegisterInstruction).registerA
+    return written == register || instruction.opcode.setsWideRegister() && written + 1 == register
+}
+
+/**
+ * The player the end-of-video step [method] works on at [read], or null: the receiver of the step's
+ * last zero-argument PlayerOrigin call before the read. The hook passes that register on, so every
+ * way back from the read, handlers included, has to meet the call before anything writes the
+ * register or the method starts, and the register has to be below v16 and apart from the flag and
+ * the params.
+ */
+internal fun playerAt(method: Method, read: LoopRead): PlayerAt? {
+    val flow = ControlFlow.of(method)
+    val code = flow.instructions
+    val call = (read.at - 1 downTo 0).firstOrNull { originGetter(code[it]) != null } ?: return null
+    val getter = originGetter(code[call])!!
+    val register = (code[call] as FiveRegisterInstruction).registerC
+    if (register > 15 || register == read.answer || register == read.params) return null
+    val before = Array(code.size) { mutableListOf<Int>() }
+    for (from in code.indices) {
+        for (to in flow.normal[from] + flow.exceptional[from]) before[to] += from
+    }
+    val seen = BooleanArray(code.size)
+    val left = ArrayDeque(listOf(read.at))
+    seen[read.at] = true
+    while (left.isNotEmpty()) {
+        val at = left.removeFirst()
+        if (at == 0 || writes(code[at], register)) return null
+        for (from in before[at]) {
+            if (from == call || seen[from]) continue
+            seen[from] = true
+            left += from
+        }
+    }
+    return PlayerAt(register, getter)
+}
+
 /** The methods of [holders] holding the completion string. */
 internal fun videoCompletes(holders: List<ClassDef>): List<Method> =
     holders.flatMap { it.methods }.filter { holdsString(it, VIDEO_COMPLETE_ANCHOR) }
@@ -146,12 +213,24 @@ internal fun hookReelLoops() {
     val read = reads.singleOrNull()
         ?: refuse("expected one read of $SHOULD_LOOP_VIDEO in ${complete.definingClass}->${complete.name}, found ${reads.size}")
     loopHookRefusal(read)?.let(::refuse)
+    // The stub calls the getter from the extension's package, so both have to be public.
+    val player = playerAt(complete, read)?.takeIf { at ->
+        val owner = classDefByOrNull(at.getter.definingClass) ?: return@takeIf false
+        AccessFlags.PUBLIC.isSet(owner.accessFlags) && owner.methods.any {
+            it.name == at.getter.name && it.parameterTypes.isEmpty() && it.returnType == PLAYER_ORIGIN &&
+                AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags)
+        }
+    }
 
     if (classDefByOrNull(REEL_LOOP) == null) refuse("the extension has no $REEL_LOOP")
     val stub = mutableClassDefBy(REEL_LOOP).methods.singleOrNull {
         it.name == REEL_LOOP_FB_SHORTS && it.returnType == "Z" && AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.parameterTypes.map(CharSequence::toString) == listOf(OBJECT)
     } ?: refuse("$REEL_LOOP has no static Z $REEL_LOOP_FB_SHORTS($OBJECT)")
+    val reader = mutableClassDefBy(REEL_LOOP).methods.singleOrNull {
+        it.name == REEL_LOOP_ORIGIN && it.returnType == OBJECT && AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.parameterTypes.map(CharSequence::toString) == listOf(OBJECT)
+    } ?: refuse("$REEL_LOOP has no static $OBJECT $REEL_LOOP_ORIGIN($OBJECT)")
     stub.addInstructions(
         0,
         """
@@ -161,11 +240,30 @@ internal fun hookReelLoops() {
         """,
     )
 
+    if (player != null) {
+        reader.addInstructions(
+            0,
+            """
+                check-cast p0, ${player.getter.definingClass}
+                invoke-virtual { p0 }, ${player.getter.definingClass}->${player.getter.name}()$PLAYER_ORIGIN
+                move-result-object p0
+                return-object p0
+            """,
+        )
+    }
+
     mutableClassDefBy(complete.definingClass).findMutableMethodOf(complete).addInstructions(
         read.at + 1,
-        """
-            invoke-static { v${read.answer}, v${read.params} }, $LOOPS
-            move-result v${read.answer}
-        """,
+        if (player != null) {
+            """
+                invoke-static { v${read.answer}, v${read.params}, v${player.register} }, $LOOPS_WITH_PLAYER
+                move-result v${read.answer}
+            """
+        } else {
+            """
+                invoke-static { v${read.answer}, v${read.params} }, $LOOPS
+                move-result v${read.answer}
+            """
+        },
     )
 }

@@ -1269,8 +1269,9 @@ public class Settings extends BaseSettings {
 
     /**
      * A reel stops on its last frame instead of starting over, so a tap plays it again and a swipe
-     * moves on. Feed videos, stories and every other video play as Facebook has them. Off until
-     * it's turned on, since nobody has seen it on a phone yet.
+     * moves on. Any video in Facebook's Reels viewer counts as a reel, as a Page's reels opened from
+     * its All tab do (#136). Feed videos in a feed, stories and every other video play as Facebook
+     * has them. Off until it's turned on, since nobody has seen it on a phone yet.
      */
     public static final BooleanSetting PLAY_REELS_ONCE =
             new BooleanSetting("hushfacebook_play_reels_once", FALSE);

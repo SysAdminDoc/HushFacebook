@@ -3978,3 +3978,5 @@ Hide Facebook Plus offers in stories	스토리의 Facebook Plus 제안 숨기기
 Holding a story opens Facebook's usual menu, without the Facebook Plus offer to unlock story previews. Stories work as before.	스토리를 길게 누르면 스토리 미리보기 잠금 해제를 위한 Facebook Plus 제안 없이 Facebook의 기본 메뉴가 열려요. 스토리는 전과 같이 작동해요.
 # context: follows "Facebook's full screen player gets it too, at its top right." in the speed button's description; the screen is Facebook's upright video viewer
 So does the screen a feed video opens in when you tap it.	피드 동영상을 탭해서 열리는 화면에도 나와요.
+# context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
+A video in the Reels viewer counts as a reel, even one you opened from a feed.	릴스 뷰어의 동영상은 피드에서 열었더라도 릴스로 간주돼요.

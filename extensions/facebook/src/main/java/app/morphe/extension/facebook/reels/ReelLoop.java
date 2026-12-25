@@ -8,6 +8,7 @@ import android.os.SystemClock;
 
 import androidx.annotation.Nullable;
 
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -29,6 +30,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * them, keeps Facebook's answer. Off, paused, before the settings are ready, or when anything here
  * fails, the answer is Facebook's own.
  *
+ * <p>A video in Facebook's Reels viewer counts as a reel too, by its player's origin, which names
+ * the viewer after "::" ("user_timeline::fb_shorts_viewer"). A Page's reels opened from its All
+ * tab play there with settings that don't say reel, and looped on (#136).
+ *
  * <p>The last answer is kept with its time, so a reel that ends in the picture-in-picture window is
  * started again only when its end loops (#626).
  */
@@ -36,11 +41,24 @@ public final class ReelLoop {
     /** Counted under the patch's name each time a reel stops at its end instead of starting over. */
     static final String PLAYED_ONCE = "Reel played once";
 
+    /**
+     * Counted beside it when the video stopped plays in the Reels viewer with params that don't mark
+     * it a reel, as a Page's All tab reel does (#136).
+     */
+    static final String VIEWER_PLAYED_ONCE = "Reels viewer video played once";
+
+    /** What Facebook's Reels viewer names itself after "::" in a player's origin. */
+    static final String REELS_VIEWER = "fb_shorts_viewer";
+
     private static final String FAMILY = FamilyNames.REEL_DECLUTTER;
 
     /** Stands in for {@link #fbShorts} when a test sets it. */
     @Nullable
     static volatile Predicate<Object> reelForTests;
+
+    /** Stands in for {@link #playerOrigin} when a test sets it. */
+    @Nullable
+    static volatile Function<Object, Object> originForTests;
 
     private static volatile boolean logged;
 
@@ -69,18 +87,31 @@ public final class ReelLoop {
      * @param params   the video's settings, Facebook's VideoPlayerParams.
      */
     public static boolean loops(boolean facebook, @Nullable Object params) {
-        boolean answer = answer(facebook, params);
+        return loops(facebook, params, null);
+    }
+
+    /**
+     * Injection point, as {@link #loops(boolean, Object)} with the player whose video ended, so
+     * its origin can say it plays in Facebook's Reels viewer. Never throws.
+     *
+     * @param player the player, FbGrootPlayer, or null when the build gave none.
+     */
+    public static boolean loops(boolean facebook, @Nullable Object params, @Nullable Object player) {
+        boolean answer = answer(facebook, params, player);
         lastAnswer = new Answer(SystemClock.uptimeMillis(), answer);
         return answer;
     }
 
-    private static boolean answer(boolean facebook, @Nullable Object params) {
+    private static boolean answer(boolean facebook, @Nullable Object params, @Nullable Object player) {
         try {
             HookStatus.invoked(FAMILY);
             // Settings mustn't load before the extension has its context.
             if (!facebook || params == null || !Utils.settingsReady() || !Settings.PLAY_REELS_ONCE.get()) return facebook;
             HookStatus.bound(FAMILY, "reel loop");
-            if (!isReel(params)) return facebook;
+            if (!isReel(params)) {
+                if (!inReelsViewer(player)) return facebook;
+                HookStatus.counted(FAMILY, VIEWER_PLAYED_ONCE);
+            }
             HookStatus.counted(FAMILY, PLAYED_ONCE);
             logOnce();
             return false;
@@ -107,9 +138,26 @@ public final class ReelLoop {
         return forced != null ? forced.test(params) : fbShorts(params);
     }
 
+    /** Whether [player] plays in Facebook's Reels viewer, by its origin. False without a player or an origin. */
+    static boolean inReelsViewer(@Nullable Object player) {
+        if (player == null) return false;
+        Function<Object, Object> forced = originForTests;
+        Object origin = forced != null ? forced.apply(player) : playerOrigin(player);
+        if (origin == null) return false;
+        String text = origin.toString();
+        int split = text.indexOf("::");
+        return split >= 0 && REELS_VIEWER.equals(text.substring(split + 2));
+    }
+
     /** Filled in by the patch: the field VideoPlayerParams' debug dump reports as isFbShorts. Only params may be passed. */
     public static boolean fbShorts(Object params) {
         return false;
+    }
+
+    /** Filled in by the patch: the player's PlayerOrigin getter, the one its end-of-video step reads. Only a player may be passed. */
+    @Nullable
+    public static Object playerOrigin(Object player) {
+        return null;
     }
 
     private static void logOnce() {
@@ -123,5 +171,6 @@ public final class ReelLoop {
         logged = false;
         lastAnswer = null;
         reelForTests = null;
+        originForTests = null;
     }
 }

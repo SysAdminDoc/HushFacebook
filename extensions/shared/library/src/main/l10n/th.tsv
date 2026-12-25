@@ -3978,3 +3978,5 @@ Hide Facebook Plus offers in stories	ซ่อนข้อเสนอ Facebook 
 Holding a story opens Facebook's usual menu, without the Facebook Plus offer to unlock story previews. Stories work as before.	การกดสตอรี่ค้างไว้จะเปิดเมนูปกติของ Facebook โดยไม่มีข้อเสนอ Facebook Plus เพื่อปลดล็อกการดูตัวอย่างสตอรี่ สตอรี่ยังทำงานเหมือนเดิม
 # context: follows "Facebook's full screen player gets it too, at its top right." in the speed button's description; the screen is Facebook's upright video viewer
 So does the screen a feed video opens in when you tap it.	หน้าจอที่เปิดขึ้นเมื่อคุณแตะวิดีโอในฟีดก็มีปุ่มนี้ด้วย
+# context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
+A video in the Reels viewer counts as a reel, even one you opened from a feed.	วิดีโอในหน้าดู Reels จะนับเป็น Reel แม้ว่าคุณจะเปิดจากฟีดก็ตาม

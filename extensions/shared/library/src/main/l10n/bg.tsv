@@ -3978,3 +3978,5 @@ Hide Facebook Plus offers in stories	Скриване на офертите за
 Holding a story opens Facebook's usual menu, without the Facebook Plus offer to unlock story previews. Stories work as before.	Задържането на история отваря обичайното меню на Facebook, без офертата на Facebook Plus за отключване на прегледите на истории. Историите работят както преди.
 # context: follows "Facebook's full screen player gets it too, at its top right." in the speed button's description; the screen is Facebook's upright video viewer
 So does the screen a feed video opens in when you tap it.	Получава го и екранът, в който се отваря видео от емисията, когато го докоснеш.
+# context: follows the Play reels once switch's description; the Reels viewer is the full screen page reels play in, a feed is Home's or a Page's
+A video in the Reels viewer counts as a reel, even one you opened from a feed.	Всяко видео в Reels се брои за клип, дори да си го отворил от новините.

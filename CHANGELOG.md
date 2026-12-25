@@ -37,6 +37,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * **Tooling:** The source ledger can record a fork by its repository id. One of KazeXor's forks sits under an account name the pre-push check refuses in any tracked file, and the census flags every fork the ledger doesn't record, so that fork could be neither written down nor left out. `forkIds` holds such a fork, and the audit matches it by id, both among a source's forks and when an index lists it.
 * **Tooling:** Clone install credits rushiforai/morphe-patches by its current address in NOTICE, provenance.json and its file header. rushiranpise renamed the repository in December, and the old address, which GitHub still redirects, matched nothing in the source ledger, so the check that a credited source is allowed passed it by. The ledger now keeps a renamed source's old addresses in `renamedFrom`, and a provenance rule or NOTICE line naming one is refused.
 * `Speed button on feed videos` shows up when you tap a feed video open on Facebook 589 too. That build opens it in Facebook's upright viewer, not the full screen player, and the button never came there. It sits at the top right, under Facebook's own top row. Checked in tests, not yet on a phone. (#749)
+* With `Play reels once` on, reels you open from a Page's All tab stop at their end too. Facebook doesn't mark those as reels, so they kept replaying. Any video in the Reels viewer now counts as a reel. Checked in tests, not yet on a phone. (#136)
 
 ## 0.29.0 (2026-12-22)
 
