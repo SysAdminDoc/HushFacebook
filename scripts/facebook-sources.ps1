@@ -19,6 +19,8 @@
       declares. A provenance rule can't name a source the ledger doesn't allow.
     - Every index people find patch sources through records whether Hushfacebook is listed there,
       when that was checked, or the dated submission.
+    - A repository an index lists on a host the audit can't read, like Codeberg, is recorded under
+      otherHosts with the packages it was checked for, since none of the forge reads reach it.
 
     scripts/audit-facebook-sources.ps1 refreshes the ledger against those indexes and the forges.
     validate-release-facts.ps1 refuses a release whose census is more than two weeks old. Nothing in
@@ -150,6 +152,23 @@ function ConvertTo-SourceKey {
         return $null
     }
     return ($sourceHost + '/' + ($segments -join '/')).ToLowerInvariant()
+}
+
+function ConvertTo-SourceAddress {
+    <#
+    .SYNOPSIS
+        One spelling for a repository on any host: host/path in lower case, with no scheme, .git
+        suffix or trailing slash, or $null when it isn't an http(s) address with a path.
+    .DESCRIPTION
+        For the repositories an index lists on a host the audit can't read (Codeberg, a project's
+        own forge), which ConvertTo-SourceKey has no spelling for.
+    #>
+    param([string]$Repository)
+    $uri = $null
+    if (-not [Uri]::TryCreate("$Repository".Trim(), [UriKind]::Absolute, [ref]$uri) -or $uri.Scheme -notin @('http', 'https')) { return $null }
+    $path = [Uri]::UnescapeDataString($uri.AbsolutePath).Trim('/') -replace '\.git$', ''
+    if (-not $path) { return $null }
+    return (($uri.Host -replace '^www\.', '') + '/' + $path).ToLowerInvariant()
 }
 
 function Test-SourceDate {
@@ -478,6 +497,32 @@ function Test-SourceLedger {
             }
         }
         Add-DateProblem (Get-SourceProperty $item 'lastChecked') "outOfScope $repository lastChecked"
+    }
+    # Repositories an index lists on a host the audit can't read, each checked by hand for the
+    # packages it's listed under. One on GitHub or GitLab is an entry or an outOfScope record.
+    $addresses = @{}
+    foreach ($item in @(Get-SourceProperty $Ledger 'otherHosts' | Where-Object { $null -ne $_ })) {
+        $repository = [string](Get-SourceProperty $item 'repository')
+        $label = "otherHosts $repository"
+        $address = ConvertTo-SourceAddress $repository
+        if (-not (Test-SourceHttpsUrl $repository) -or -not $address) {
+            $problems.Add("$label is not an https repository address.")
+        } elseif (ConvertTo-SourceKey $repository) {
+            $problems.Add("$label is on GitHub or GitLab, so it belongs in entries or outOfScope.")
+        } elseif ($addresses.ContainsKey($address)) {
+            $problems.Add("$label is listed twice.")
+        } else {
+            $addresses[$address] = $true
+        }
+        if ([string]::IsNullOrWhiteSpace([string](Get-SourceProperty $item 'reason'))) {
+            $problems.Add("$label gives no reason.")
+        }
+        $listedFor = @(Get-SourceProperty $item 'listedFor' | Where-Object { $null -ne $_ } | ForEach-Object { "$_" })
+        if ($listedFor.Count -eq 0) { $problems.Add("$label names no package it was checked for in listedFor.") }
+        foreach ($package in $listedFor) {
+            if ($packages -notcontains $package) { $problems.Add("$label listedFor names '$package', which is not a Facebook-family package.") }
+        }
+        Add-DateProblem (Get-SourceProperty $item 'lastChecked') "$label lastChecked"
     }
 
     # The adopted gates, and provenance.json held to the ledger.

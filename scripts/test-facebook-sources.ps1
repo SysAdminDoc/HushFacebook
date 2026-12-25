@@ -279,6 +279,26 @@ Test-Broken { param($c) $c.outOfScope[0] | Add-Member -NotePropertyName listedFo
     '*listedFor names ''com.instagram.android'', which is not a Facebook-family package*' 'An out-of-scope listing filed under another app'
 Test-Broken { param($c) $c.outOfScope[0] | Add-Member -NotePropertyName listedFor -NotePropertyValue @() -Force } `
     '*has an empty listedFor*' 'An out-of-scope record with an empty listedFor'
+# A repository on a host the audit can't read is recorded under otherHosts, checked for named packages.
+function Add-OtherHost {
+    param($Copy, [string]$Repository = 'https://codeberg.org/someone/lite-patches', $ListedFor = @('com.facebook.lite'), [string]$Reason = 'A Lite bundle on Codeberg.')
+    $record = [pscustomobject][ordered]@{ repository = $Repository; listedFor = $ListedFor; reason = $Reason; lastChecked = $today }
+    $Copy | Add-Member -NotePropertyName otherHosts -NotePropertyValue @(@(Get-SourceProperty $Copy 'otherHosts' | Where-Object { $_ }) + $record) -Force
+}
+$otherHostControl = Copy-Json $ledger
+Add-OtherHost $otherHostControl
+$otherHostResult = Test-SourceLedger -Ledger $otherHostControl -Root $rulesRoot -Today $today
+Assert-True $otherHostResult.Valid ("A well-formed otherHosts record was refused: " + ($otherHostResult.Problems -join ' | '))
+Test-Broken { param($c) Add-OtherHost $c -Repository 'https://github.com/someone/lite-patches' } '*is on GitHub or GitLab, so it belongs in entries or outOfScope*' `
+    'An otherHosts record for a GitHub repository'
+Test-Broken { param($c) Add-OtherHost $c -Repository 'http://codeberg.org/someone/lite-patches' } '*is not an https repository address*' `
+    'An otherHosts record that is not https'
+Test-Broken { param($c) Add-OtherHost $c; Add-OtherHost $c -Repository 'https://Codeberg.org/someone/Lite-Patches.git' } '*otherHosts*is listed twice*' `
+    'An otherHosts repository listed twice under two spellings'
+Test-Broken { param($c) Add-OtherHost $c -ListedFor @() } '*names no package it was checked for in listedFor*' 'An otherHosts record checked for no package'
+Test-Broken { param($c) Add-OtherHost $c -ListedFor @('com.instagram.android') } '*otherHosts*listedFor names ''com.instagram.android''*' `
+    'An otherHosts record checked for another app'
+Test-Broken { param($c) Add-OtherHost $c -Reason '' } '*otherHosts*gives no reason*' 'An otherHosts record with no reason'
 Test-Broken { param($c) (Get-Entry $c 'froggo-mben').availability.status = 'deleted' } '*availability must be active, retired or unavailable*' `
     'An unknown availability status'
 Test-Broken { param($c) (Get-Entry $c 'froggo-mben').availability.reason = '' } '*retired availability gives no reason*' `
@@ -333,6 +353,7 @@ function Save-GateLedger {
     # days would put a record after the gate's today and fail the case for the wrong reason.
     foreach ($entry in $copy.entries) { $entry.lastChecked = $CheckedAt }
     foreach ($item in @($copy.outOfScope)) { $item.lastChecked = $CheckedAt }
+    foreach ($item in @(Get-SourceProperty $copy 'otherHosts' | Where-Object { $_ })) { $item.lastChecked = $CheckedAt }
     [IO.File]::WriteAllText((Get-SourceLedgerPath -Root $gateRoot), ($copy | ConvertTo-Json -Depth 20))
 }
 Save-GateLedger -CheckedAt '2026-09-25'
@@ -1065,8 +1086,45 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
     $fakeForge.Answers = New-FakeAnswers
 
     $fakeForge.Answers.jman['com.facebook.orca'] = @(, @('https://codeberg.org/fixture-owner/delta-patches'))
-    Assert-Drift 'index-unresolved' "*Jman's catalog lists a Facebook-family bundle from 'https://codeberg.org/fixture-owner/delta-patches'*" 'A Jman bundle whose source is not on GitHub or GitLab'
+    Assert-Drift 'index-unresolved' "*Jman's catalog lists a Facebook-family bundle from 'https://codeberg.org/fixture-owner/delta-patches'*record it under otherHosts*" 'A Jman bundle whose source is not on GitHub or GitLab'
     $fakeForge.Answers = New-FakeAnswers
+
+    # A listing on a host the audit can't read stays quiet once an otherHosts record names its
+    # package, from whichever index lists it, and is a finding again under a package it doesn't name.
+    foreach ($listing in @('jman', 'directory', 'awesome', 'another package')) {
+        $hostLedger = $fixtureLedgerText | ConvertFrom-Json
+        $hostLedger | Add-Member -NotePropertyName otherHosts -NotePropertyValue @([pscustomobject][ordered]@{
+            repository = 'https://codeberg.org/Fixture-Owner/delta-patches'; listedFor = @('com.facebook.orca'); reason = 'A fixture bundle on Codeberg.'; lastChecked = '2026-09-01' })
+        [IO.File]::WriteAllText($fixtureLedgerPath, ($hostLedger | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding $false))
+        switch ($listing) {
+            'jman' { $fakeForge.Answers.jman['com.facebook.orca'] = @(, @('https://codeberg.org/fixture-owner/delta-patches.git')) }
+            'directory' {
+                $fakeForge.Answers.directory.Content = (@{
+                    bundles = @(@{ source = 'github'; repo = 'fixture-owner/alpha-patches'; name = 'Alpha'; targetApps = @('com.facebook.katana')
+                        patches = @(@{ name = 'Hide ads'; compatiblePackagesKey = 0 }) }
+                        @{ source = 'codeberg'; repo = 'fixture-owner/delta-patches'; name = 'Delta'; targetApps = @('com.facebook.orca'); patches = @() })
+                    compatibilities = @(@{ packageName = 'com.facebook.katana'; targets = @(@{ version = '580.0.0.51.74' }) }) } | ConvertTo-Json -Depth 8)
+            }
+            'awesome' {
+                $fakeForge.Answers.awesome.Content = $fakeForge.Answers.awesome.Content -replace '\}$', ',"codeberg:7":{"compatibilities":[[{"packageName":"com.facebook.orca"}]],"patches":[]}}'
+                $fakeForge.Answers.awesomeRepos.Content = $fakeForge.Answers.awesomeRepos.Content -replace '\}\}$', '},"codeberg:7":{"repo":"fixture-owner/delta-patches"}}'
+            }
+            'another package' { $fakeForge.Answers.jman['com.facebook.lite'] = @(@('https://gitlab.com/fixture-group/gamma-patches', 'https://codeberg.org/fixture-owner/delta-patches')) }
+        }
+        if ($listing -eq 'another package') {
+            Assert-Drift 'index-unresolved' "*codeberg.org/fixture-owner/delta-patches*otherHosts record's listedFor doesn't name com.facebook.lite*" `
+                'A listing on another host under a package its otherHosts record doesn''t name'
+        } else {
+            $quiet = Invoke-Audit
+            Assert-True ($quiet.ExitCode -eq 0 -and @($quiet.Report.notes | Where-Object { $_ -like '*delta-patches is on a host the audit can''t read*' }).Count -eq 1) `
+                ("The $listing listing on another host was a finding although its otherHosts record names its package: " +
+                    (@($quiet.Report.findings | ForEach-Object { "$($_.kind): $($_.detail)" }) -join ' | '))
+            Assert-True (([IO.File]::ReadAllText($fixtureLedgerPath) | ConvertFrom-Json).otherHosts[0].lastChecked -eq '2026-09-25') `
+                "The clean $listing run did not stamp the otherHosts record it checked."
+        }
+        $fakeForge.Answers = New-FakeAnswers
+        Reset-FixtureLedger
+    }
 
     # Jman's pages can run short of the limit, so a source only its second page lists is still read.
     $fakeForge.Answers.jman['com.facebook.katana'] = @(@('https://github.com/fixture-owner/alpha-patches'), @('https://github.com/newcomer/fb-patches'))

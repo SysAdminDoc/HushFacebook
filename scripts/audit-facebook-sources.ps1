@@ -26,7 +26,9 @@
     licence, a branch head that moved or a new branch with Facebook-family work, a fork the ledger
     hasn't seen, a recorded fork or out-of-scope repository an index lists as a bundle of its own
     (for an out-of-scope one, under a package its listedFor doesn't name), a repository that's
-    gone, renamed or archived, and a listing that changed are the other findings.
+    gone, renamed or archived, and a listing that changed are the other findings. So is a bundle an
+    index lists on a host the audit can't read, such as Codeberg, until the ledger's otherHosts
+    names it for that package.
     Any finding, or a source that couldn't be read or was skipped, writes the report and exits 1
     with the ledger untouched. The one exception is GitLab's global code search, which GitLab.com
     doesn't offer: a run that skips it may still stamp, and the census then names
@@ -379,6 +381,34 @@ $indexRepositories = @('github.com/nvbangg/awesome-morphe', 'github.com/drnx64/m
 # found, which is a pointer back to that repository.
 $archiveRepositories = @('github.com/rushiforai/morphe-archive', 'github.com/rushiforai/revanced-archive')
 
+# Repositories an index lists on a host the audit can't read. Each was checked by hand for the
+# packages its listedFor names, and a listing under any other package is a finding again.
+$otherHosts = @{}
+foreach ($item in @(Get-SourceProperty $ledgerDocument 'otherHosts' | Where-Object { $_ })) {
+    $otherHosts[(ConvertTo-SourceAddress ([string]$item.repository))] = $item
+}
+# The hosts behind the forge names the Morphe directory and Awesome Morphe give a bundle that
+# isn't on GitHub or GitLab.
+$otherForgeHosts = @{ codeberg = 'codeberg.org' }
+$otherHostNotes = @{}
+function Test-OtherHostListing {
+    param([string]$Url, [string[]]$Packages, [string]$Detail)
+    $address = ConvertTo-SourceAddress $Url
+    $record = if ($address -and $otherHosts.ContainsKey($address)) { $otherHosts[$address] } else { $null }
+    $reviewed = @(Get-SourceProperty $record 'listedFor' | Where-Object { $null -ne $_ } | ForEach-Object { "$_" })
+    $unreviewed = @($Packages | Where-Object { $_ -and $reviewed -notcontains $_ })
+    if ($null -ne $record -and $unreviewed.Count -eq 0) {
+        if (-not $otherHostNotes.ContainsKey($address)) {
+            $otherHostNotes[$address] = $true
+            $notes.Add("$($record.repository) is on a host the audit can't read, and its otherHosts record covers the listing")
+        }
+        return
+    }
+    $hint = if ($null -eq $record) { 'record it under otherHosts once its patches are checked' } else {
+        "its otherHosts record's listedFor doesn't name " + ($unreviewed -join ', ') }
+    Add-Finding -Kind 'index-unresolved' -Repository $null -Detail "$Detail; $hint" -Evidence ([ordered]@{ url = $Url; packages = @($Packages) })
+}
+
 $candidates = @{}
 function Add-Candidate {
     <#
@@ -475,7 +505,10 @@ Invoke-Source 'Morphe directory' {
                 @($compatibilities[[int]$index] | Where-Object { $packages -contains $_.packageName }).Count -gt 0
         } | ForEach-Object { [string]$_.name })
         if (-not $key) {
-            Add-Finding -Kind 'index-unresolved' -Repository $null -Detail "the Morphe directory lists $($bundle.repo) on $($bundle.source), which is not GitHub or GitLab" -Evidence $null
+            $detail = "the Morphe directory lists $($bundle.repo) on $($bundle.source), which is not GitHub or GitLab"
+            $otherHost = $otherForgeHosts["$($bundle.source)"]
+            if ($otherHost -and $bundle.repo) { Test-OtherHostListing -Url "https://$otherHost/$($bundle.repo)" -Packages $apps -Detail $detail }
+            else { Add-Finding -Kind 'index-unresolved' -Repository $null -Detail $detail -Evidence $null }
             continue
         }
         Add-Candidate -Key $key -Source 'Morphe directory' -Packages $apps -Features $features
@@ -520,8 +553,14 @@ Invoke-Source 'Awesome Morphe' {
             $null -ne $index -and $familyAt.ContainsKey([int]$index)
         } | ForEach-Object { [string]$_.name })
         if (-not $key) {
-            Add-Finding -Kind 'index-unresolved' -Repository $null `
-                -Detail "Awesome Morphe lists a Facebook-family bundle under '$($property.Name)', which its repository list doesn't name" -Evidence $null
+            $otherHost = $otherForgeHosts[$forge]
+            if ($otherHost -and $repoName) {
+                Test-OtherHostListing -Url "https://$otherHost/$repoName" -Packages $apps `
+                    -Detail "Awesome Morphe lists $repoName on $forge under '$($property.Name)', which is not GitHub or GitLab"
+            } else {
+                Add-Finding -Kind 'index-unresolved' -Repository $null `
+                    -Detail "Awesome Morphe lists a Facebook-family bundle under '$($property.Name)', which its repository list doesn't name" -Evidence $null
+            }
             continue
         }
         Add-Candidate -Key $key -Source 'Awesome Morphe' -Packages $apps -Features $features
@@ -567,11 +606,8 @@ Invoke-Source 'Jman''s bundle index' {
                 $url = [string](Get-SourceProperty (Get-SourceProperty $row 'source') 'url')
                 $key = ConvertTo-SourceKey $url
                 if (-not $key) {
-                    if (-not $unresolved.ContainsKey($url)) {
-                        $unresolved[$url] = $true
-                        Add-Finding -Kind 'index-unresolved' -Repository $null `
-                            -Detail "Jman's catalog lists a Facebook-family bundle from '$url', which is not a GitHub or GitLab repository" -Evidence $null
-                    }
+                    if (-not $unresolved.ContainsKey($url)) { $unresolved[$url] = @{} }
+                    $unresolved[$url][$package] = $true
                     continue
                 }
                 if ($key -eq $selfKey) { $listed['jman-bundles'] = $true }
@@ -584,6 +620,10 @@ Invoke-Source 'Jman''s bundle index' {
     }
     foreach ($key in $found.Keys) {
         Add-Candidate -Key $key -Source 'Jman''s bundle index' -Packages @($found[$key].Keys)
+    }
+    foreach ($url in @($unresolved.Keys | Sort-Object)) {
+        Test-OtherHostListing -Url $url -Packages @($unresolved[$url].Keys | Sort-Object) `
+            -Detail "Jman's catalog lists a Facebook-family bundle from '$url', which is not a GitHub or GitLab repository"
     }
     "$($found.Count) Facebook-family bundles; Hushfacebook " + $(if ($listed['jman-bundles']) { 'listed' } else { 'not listed' })
 }
