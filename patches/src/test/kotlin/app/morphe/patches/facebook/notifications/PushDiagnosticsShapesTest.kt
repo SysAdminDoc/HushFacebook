@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.notifications
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.FACEBOOK_APPLICATION
@@ -38,7 +38,7 @@ class PushDiagnosticsShapesTest {
         params.map { ImmutableMethodParameter(it, null, null) }, result, AccessFlags.PUBLIC.value or
             (if (static) AccessFlags.STATIC.value else 0), null, null,
         ImmutableMethodImplementation(locals + params.sumOf { if (it == "J" || it == "D") 2 else 1 } + (if (static) 0 else 1), emptyList(), null, null)))
-        .apply { addInstructionsWithLabels(0, code) }
+        .apply { addInstructions(0, code) }
     private fun owner(type: String, methods: List<Method> = emptyList(), parent: String = objectType): ClassDef =
         ImmutableClassDef(type, AccessFlags.PUBLIC.value, parent, null, null, null, emptyList(), methods)
     private fun extension() = owner(PUSH_DIAGNOSTICS, listOf("hasRegistrationObserver", "hasMqttObserver", "hasGatewayObserver", "hasFcmReceiptObserver").map {

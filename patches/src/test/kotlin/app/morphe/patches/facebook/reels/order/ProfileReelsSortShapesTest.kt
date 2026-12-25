@@ -6,7 +6,7 @@ package app.morphe.patches.facebook.reels.order
 
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.comments.summaries.descriptor
@@ -42,7 +42,7 @@ class ProfileReelsSortShapesTest {
             AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(6, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(0, """
+        addInstructions(0, """
             iget-object v0, p0, $grid->holder:Lfixture/Holder;
             invoke-virtual {v0}, Lfixture/Holder;->pages()$answers
             move-result-object v0

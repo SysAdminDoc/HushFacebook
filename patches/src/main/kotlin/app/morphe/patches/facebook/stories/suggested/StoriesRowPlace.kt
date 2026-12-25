@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.stories.suggested
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
@@ -125,7 +125,7 @@ internal fun holdStoriesRow() {
         mutableClassDefBy(run.definingClass).methods
             .single { it.name == "run" && it.parameterTypes.isEmpty() && it.returnType == "V" }
             .apply {
-                addInstructionsWithLabels(
+                addInstructions(
                     0,
                     """
                         invoke-static { }, $HOLD_ROW
@@ -144,7 +144,7 @@ internal fun holdStoriesRow() {
         .apply {
             val constant = anchors.resumedCall - 1
             val free = getInstruction<OneRegisterInstruction>(constant).registerA
-            addInstructionsWithLabels(
+            addInstructions(
                 constant,
                 """
                     invoke-static { }, $HOLD_ROW

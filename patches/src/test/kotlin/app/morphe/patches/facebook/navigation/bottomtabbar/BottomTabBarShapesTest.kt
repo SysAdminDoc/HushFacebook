@@ -6,7 +6,7 @@ package app.morphe.patches.facebook.navigation.bottomtabbar
 
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
@@ -45,7 +45,7 @@ class BottomTabBarShapesTest {
             if (static) AccessFlags.STATIC.value else AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
             null, null, ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     private fun classOf(type: String, vararg methods: Method): ClassDef = ImmutableClassDef(
         type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), methods.toList(),

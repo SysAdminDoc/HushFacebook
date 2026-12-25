@@ -6,7 +6,7 @@ package app.morphe.patches.facebook.reels.doubletap
 
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -66,7 +66,7 @@ class TurnOffDoubleTapLikeOrderingTest {
             AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     private fun classDef(type: String, vararg methods: Method): ClassDef = classDef(type, "Ljava/lang/Object;", *methods)
 

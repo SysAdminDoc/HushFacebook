@@ -10,7 +10,7 @@ import app.morphe.patches.facebook.search.KEPT_MODULES
 import app.morphe.patches.facebook.search.filterPageModulesFirst
 import app.morphe.patches.facebook.search.hasPageModulesHook
 import app.morphe.patches.facebook.search.pageConstructorOf
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.treeFieldKey
@@ -67,7 +67,7 @@ class SearchResultsShapesTest {
             null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }
+    ).apply { addInstructions(0, smali) }
 
     private fun field(owner: String, name: String, type: String, static: Boolean = false) =
         ImmutableField(owner, name, type, AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null, null)

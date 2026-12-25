@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.media.backgroundplay
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
@@ -59,7 +59,7 @@ class BackgroundPlayShapesTest {
             owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     private fun classDef(
         classType: String,

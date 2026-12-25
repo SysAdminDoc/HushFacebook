@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.downloads.photo
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
@@ -207,7 +206,7 @@ private fun pagePhotoHelper(page: String, photo: String, loaded: FieldReference)
     null,
     MutableMethodImplementation(3),
 ).toMutable().apply {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { p0, p1 }, $FULL_SIZE_PHOTO
@@ -232,7 +231,7 @@ private fun decodeRoomHelper(page: String, size: FieldReference) = ImmutableMeth
     null,
     MutableMethodImplementation(5),
 ).toMutable().apply {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $FULL_SIZE_ROOM

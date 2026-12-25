@@ -1,6 +1,6 @@
 package app.morphe.util
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -397,7 +397,7 @@ class RegisterLivenessTest {
                 return-void
             """,
         ).apply {
-            // addInstructionsWithLabels leaves .catch out, so the try block over one call is added by hand.
+            // addInstructions leaves .catch out, so the try block over one call is added by hand.
             implementation!!.addCatch("Ljava/lang/Exception;", implementation!!.newLabelForIndex(from),
                 implementation!!.newLabelForIndex(from + 1), implementation!!.newLabelForIndex(5))
         }
@@ -526,5 +526,5 @@ class RegisterLivenessTest {
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 }

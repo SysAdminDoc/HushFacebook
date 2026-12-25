@@ -37,15 +37,15 @@ class ConstantReturnSourceTest {
     /** Below this the scan has stopped finding the tree and the case proves nothing. */
     private val fewestCredibleSources = 25
 
-    /** `addInstructions` and `addInstructionsWithLabels`, at index 0, with a block string. */
+    /** `addInstructions`, at index 0, with a block string. */
     private val tripleQuoted = Regex(
-        "addInstructions(?:WithLabels)?\\s*\\(\\s*0\\s*,\\s*\"\"\"(.*?)\"\"\"",
+        "addInstructions\\s*\\(\\s*0\\s*,\\s*\"\"\"(.*?)\"\"\"",
         RegexOption.DOT_MATCHES_ALL,
     )
 
     /** The same, written on one line with escaped newlines in it. */
     private val singleQuoted = Regex(
-        "addInstructions(?:WithLabels)?\\s*\\(\\s*0\\s*,\\s*\"((?:[^\"\\\\]|\\\\.)*)\"",
+        "addInstructions\\s*\\(\\s*0\\s*,\\s*\"((?:[^\"\\\\]|\\\\.)*)\"",
     )
 
     /** Every constant mnemonic a whole-method override could be written with. */
@@ -128,7 +128,7 @@ class ConstantReturnSourceTest {
         // The spellings a scan written around one example misses. Every one of these is the
         // same override, and none of them is what the four sites happened to be written as.
         val otherSpellings = mapOf(
-            "with labels" to "        method.addInstructionsWithLabels(\n" +
+            "on lines of its own" to "        method.addInstructions(\n" +
                 "            0,\n" +
                 "            " + triple + "\n" +
                 "                const/4 v0, 0x0\n" +

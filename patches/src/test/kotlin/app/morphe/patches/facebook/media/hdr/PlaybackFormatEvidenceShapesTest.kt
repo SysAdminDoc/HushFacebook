@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.media.hdr
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.FACEBOOK_APPLICATION
@@ -41,7 +41,7 @@ class PlaybackFormatEvidenceShapesTest {
     private fun method(type: String, name: String, result: String, params: List<String> = emptyList(), code: String): Method =
         MutableMethod(ImmutableMethod(type, name, params.map { ImmutableMethodParameter(it, null, null) }, result,
             AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(params.size + 2, emptyList(), null, null)))
-            .apply { addInstructionsWithLabels(0, code) }
+            .apply { addInstructions(0, code) }
 
     private fun owner(type: String, vararg methods: Method): ClassDef = ImmutableClassDef(type, AccessFlags.PUBLIC.value,
         "Ljava/lang/Object;", listOf(iface), null, null, emptyList(), methods.toList())

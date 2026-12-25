@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.misc.resignedtrust
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
@@ -44,7 +44,7 @@ class RestoreTrustShapesTest {
             null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, "const/4 v0, 0x0\nreturn-object v0") }
+    ).apply { addInstructions(0, "const/4 v0, 0x0\nreturn-object v0") }
 
     private fun MutableMethod.body(): List<Instruction> = implementation!!.instructions.toList()
 

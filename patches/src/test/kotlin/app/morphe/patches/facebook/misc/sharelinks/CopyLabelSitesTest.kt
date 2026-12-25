@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.misc.sharelinks
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -32,7 +32,7 @@ class CopyLabelSitesTest {
             "Ljava/lang/String;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(5, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     private val start = """
         invoke-static {p0}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;

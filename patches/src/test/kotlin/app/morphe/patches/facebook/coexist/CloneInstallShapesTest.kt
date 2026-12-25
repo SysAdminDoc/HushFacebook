@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.coexist
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -48,7 +48,7 @@ class CloneInstallShapesTest {
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(5, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }.let(ImmutableMethod::of)
+    ).apply { addInstructions(0, smali) }.let(ImmutableMethod::of)
 
     private fun classDef(type: String, method: Method): ClassDef =
         ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), listOf(method))

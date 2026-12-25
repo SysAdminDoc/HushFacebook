@@ -6,7 +6,7 @@ package app.morphe.patches.facebook.font
 
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.bodyIsBuilt
@@ -55,7 +55,7 @@ class OwnFontHookTest {
             TYPEFACE, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(5, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }
+    ).apply { addInstructions(0, smali) }
 
     /** A builder's build, build(Context)Typeface on an instance, with two locals: this in v2. */
     private fun build(smali: String, static: Boolean = false): MutableMethod = MutableMethod(
@@ -64,7 +64,7 @@ class OwnFontHookTest {
             TYPEFACE, AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
             ImmutableMethodImplementation(if (static) 3 else 4, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }
+    ).apply { addInstructions(0, smali) }
 
     private val lookup = "invoke-static { v3, v4 }, Lfixture/Cache;->get(${family}I)$TYPEFACE"
 
@@ -194,7 +194,7 @@ class OwnFontHookTest {
                 type, "make", parameters.map { ImmutableMethodParameter(it, null, null) }, typefaceBuilder,
                 AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(5 + parameters.size, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, smali) }
+        ).apply { addInstructions(0, smali) }
 
     private val makerSmali = """
         iget-object v0, v5, $family->axes:Ljava/util/List;
@@ -226,7 +226,7 @@ class OwnFontHookTest {
                 typefaceBuilder, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
                 ImmutableMethodImplementation(2, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, "invoke-static { v0, v1 }, $fromFile\nmove-result-object v0\nreturn-object v0") }
+        ).apply { addInstructions(0, "invoke-static { v0, v1 }, $fromFile\nmove-result-object v0\nreturn-object v0") }
         val context = PatchContexts.of(
             listOf(fontsClass(fonts, maker()), fontsClass(extension, maker(type = extension)), fontsClass(TYPEFACE_BUILDERS, passOn)),
         )
@@ -306,7 +306,7 @@ class OwnFontHookTest {
                 fonts, "badge", parameters.map { ImmutableMethodParameter(it, null, null) }, "V",
                 AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(6 + parameters.size, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, smali) }
+        ).apply { addInstructions(0, smali) }
 
     /**
      * Through the patcher: right after the builder is kept, the family constant is read again into
@@ -365,7 +365,7 @@ class OwnFontHookTest {
                 TYPEFACE, AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
                 ImmutableMethodImplementation(if (static) 7 else 8, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, smali) }
+        ).apply { addInstructions(0, smali) }
 
     private val fromAsset =
         "invoke-static { v2, v4 }, $TYPEFACE->createFromAsset($ASSET_MANAGER$STRING)$TYPEFACE"
@@ -425,7 +425,7 @@ class OwnFontHookTest {
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(2, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, "const-string v0, \"$INVALID_FONT_VARIATION\"\nreturn-object v0") }
+    ).apply { addInstructions(0, "const-string v0, \"$INVALID_FONT_VARIATION\"\nreturn-object v0") }
 
     /**
      * Through the patcher: each return of the one resolver hands its answer and the family name to
@@ -496,7 +496,7 @@ class OwnFontHookTest {
                 ImmutableMethodImplementation(5, emptyList(), null, null),
             ),
         ).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { v3, v4 }, Lfixture/Robotos;->build(${CONTEXT}Lfixture/Weight;)$TYPEFACE
@@ -569,7 +569,7 @@ class OwnFontHookTest {
             ImmutableMethodImplementation(5, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 if-eqz v4, :plain
@@ -639,7 +639,7 @@ class OwnFontHookTest {
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     @Test
     fun `checking only the identity of the default keeps the original method body`() {
@@ -717,7 +717,7 @@ class OwnFontHookTest {
             AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     /**
      * Kotlin's areEqual, a static call on two objects answering a boolean under whatever name R8
@@ -1012,7 +1012,7 @@ class OwnFontHookTest {
             ImmutableMethodImplementation(13, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 iget v1, v6, $type->height:I
@@ -1173,7 +1173,7 @@ class OwnFontHookTest {
             AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value, null, null,
             ImmutableMethodImplementation(2, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali.trimIndent()) }
+    ).apply { addInstructions(0, smali.trimIndent()) }
 
     @Test
     fun `an inflater call with a discarded result does not require a mutable body`() {
@@ -1200,7 +1200,7 @@ class OwnFontHookTest {
             ImmutableMethodImplementation(8, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 if-eqz v6, :built

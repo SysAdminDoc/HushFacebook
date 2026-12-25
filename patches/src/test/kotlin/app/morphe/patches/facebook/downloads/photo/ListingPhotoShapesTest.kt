@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.downloads.photo
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -53,7 +53,7 @@ class ListingPhotoShapesTest {
                 owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags,
                 null, null, ImmutableMethodImplementation(locals + ins, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, smali) }
+        ).apply { addInstructions(0, smali) }
     }
 
     /** handleTouchEvent as Facebook's React Native builds it: the touch, the bridge's context and the event dispatcher. */

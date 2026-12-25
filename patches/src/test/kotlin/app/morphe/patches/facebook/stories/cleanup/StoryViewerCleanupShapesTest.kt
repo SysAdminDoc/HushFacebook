@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.stories.cleanup
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -50,7 +50,7 @@ class StoryViewerCleanupShapesTest {
             AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(8, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 :loop
@@ -148,7 +148,7 @@ class StoryViewerCleanupShapesTest {
             ImmutableMethodImplementation(8, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-interface { p1 }, Ljava/util/List;->iterator()Ljava/util/Iterator;
@@ -240,7 +240,7 @@ class StoryViewerCleanupShapesTest {
             AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(8, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 ${if (distance) "invoke-virtual { p1, p3 }, $view->setCameraDistance(F)V" else "nop"}

@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.feed.grouporder
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -180,7 +180,7 @@ internal fun openGroupsInTheChosenOrder() {
 private fun MutableMethod.askWhetherToRemember() {
     val locals = implementation!!.registerCount - MethodUtil.getParameterRegisterCount(this)
     if (locals < 1) throw PatchException("$PATCH: $definingClass->$name has no register to answer in")
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $GROUP_ORDER_CLASS->remembers()Z

@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.layout.theme
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -130,7 +130,7 @@ class StatusBarHookTest {
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value or (if (static) AccessFlags.STATIC.value else 0),
             null, null, ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }.let(ImmutableMethod::of)
+    ).apply { addInstructions(0, smali) }.let(ImmutableMethod::of)
 
     private fun statusBarUtil(vararg methods: Method, type: String = STATUS_BAR_UTIL) =
         ImmutableClassDef(type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;",

@@ -6,7 +6,7 @@ package app.morphe.patches.facebook.feed.aidetected
 
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
@@ -55,7 +55,7 @@ class GenAiReelTreeShapesTest {
             null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }
+    ).apply { addInstructions(0, smali) }
 
     private fun type(name: String, vararg fields: String, static: Boolean = false): ClassDef = ImmutableClassDef(
         name, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null,

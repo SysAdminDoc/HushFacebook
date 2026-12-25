@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.ads.sponsoredprofile
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -58,7 +58,7 @@ class ProfilePostsShapesTest {
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(0, buildString {
+        addInstructions(0, buildString {
             if (readsUnit) appendLine("iget-object v0, p0, $component->A03:$unitType")
             literals.forEach { appendLine("const-string v1, \"$it\"") }
             appendLine("const/4 v0, 0x0")

@@ -6,7 +6,7 @@ package app.morphe.patches.facebook.composer
 
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
@@ -77,7 +77,7 @@ class TagSuggestionsShapesTest {
             $skip
             $afterSkip
         """
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 const-string v0, "$literal"

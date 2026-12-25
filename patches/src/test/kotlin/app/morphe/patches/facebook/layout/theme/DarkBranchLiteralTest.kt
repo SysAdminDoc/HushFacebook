@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.layout.theme
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -46,7 +46,7 @@ class DarkBranchLiteralTest {
                 AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value,
                 null, null, ImmutableMethodImplementation(4, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, smali) }.let(ImmutableMethod::of)
+        ).apply { addInstructions(0, smali) }.let(ImmutableMethod::of)
 
     private fun app(): BytecodePatchContext = PatchContexts.of(listOf<ClassDef>(
         ImmutableClassDef(tile, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null,

@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.misc.analytics
 
 import app.morphe.Fixtures
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
@@ -350,7 +349,7 @@ class AnalyticsUploadsFixtureTest {
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(18, emptyList(), null, null)),
     ).apply {
-        addInstructionsWithLabels(0, """
+        addInstructions(0, """
             const-string v0, "$ANALYTICS2_JOB_RAN"
             const-string v0, "exitStateMachine"
             new-instance v15, Landroid/os/Bundle;
@@ -399,7 +398,7 @@ class AnalyticsUploadsFixtureTest {
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(2, emptyList(), null, null)),
     ).apply {
-        addInstructionsWithLabels(0, """
+        addInstructions(0, """
             packed-switch p0, :cases
             const-string v0, "unused"
             return-object v0

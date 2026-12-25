@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.feed.postdates
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.ControlFlow
@@ -34,7 +34,7 @@ class KeepPostDatesShapesTest {
             "Ljava/lang/Object;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
             null, null, ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     /**
      * The choice as 577 and 580 make it: a call's boolean answer, logged right away through

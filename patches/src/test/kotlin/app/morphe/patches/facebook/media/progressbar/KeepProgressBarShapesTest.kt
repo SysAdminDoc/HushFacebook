@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.media.progressbar
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -35,7 +35,7 @@ class KeepProgressBarShapesTest {
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(3, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     private val controls = "Lfixture/Controls;"
     private val other = "Lfixture/Other;"
@@ -47,7 +47,7 @@ class KeepProgressBarShapesTest {
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(6, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     /**
      * The controls extension's branch as 586 (`LX/0YE3;->A0J`) and 587 (`LX/0Oru;->A0K`) have it: drop
@@ -123,7 +123,7 @@ class KeepProgressBarShapesTest {
                 type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, "V",
                 AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(3, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, body.trimIndent()) },
+        ).apply { addInstructions(0, body.trimIndent()) },
     )
 
     /** 587's `LX/0Otp;`: a constructor keeping the controls' dispatcher, and a run() sending it the fade. */

@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.layout.theme
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.ReferenceIndex
@@ -27,7 +27,7 @@ class ColourCallContextTest {
     private fun method(owner: String, name: String, body: String): MutableMethod = MutableMethod(
         ImmutableMethod(owner, name, emptyList(), "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null, null, ImmutableMethodImplementation(4, emptyList(), null, null)),
-    ).apply { addInstructionsWithLabels(0, body) }
+    ).apply { addInstructions(0, body) }
 
     private fun type(owner: String, body: String): ClassDef = ImmutableClassDef(
         owner, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), listOf(method(owner, "run", body)),

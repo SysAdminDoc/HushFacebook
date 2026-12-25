@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.comments.options
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.reels.gesture.COMPOSER_ACTION
@@ -45,7 +45,7 @@ class ViewerButtonsShapesTest {
             null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }
+    ).apply { addInstructions(0, smali) }
 
     private fun classDef(type: String, vararg methods: Method): ClassDef =
         ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), methods.toList())

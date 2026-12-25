@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.feed
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.suggested.GROUPS_YOU_SHOULD_JOIN_TYPE
 import app.morphe.patches.facebook.feed.suggested.PEOPLE_YOU_MAY_KNOW_TYPE
@@ -50,7 +50,7 @@ class TaggedTypeNameShapesTest {
             definingClass, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returnType, flags,
             null, null, ImmutableMethodImplementation(3, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     /** A string table like the one Redex outlines literals into: index 0x107 and 0x108. */
     private fun table(first: String = friends, second: String = GROUPS_YOU_SHOULD_JOIN_TYPE) = method(

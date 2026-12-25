@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.chats
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -29,7 +29,7 @@ class ReadReceiptShapesTest {
             "Lfixture/Feature;", "markRead", listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)), future,
             AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(4, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     /** Up to 585 the future is the answer of a call, moved into the register the method returns. */
     @Test

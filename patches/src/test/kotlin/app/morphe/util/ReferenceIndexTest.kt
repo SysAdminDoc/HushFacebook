@@ -6,7 +6,7 @@ package app.morphe.util
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -48,7 +48,7 @@ class ReferenceIndexTest {
                 type, "run", emptyList(), "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
                 ImmutableMethodImplementation(4, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, smali) }
+        ).apply { addInstructions(0, smali) }
         val declared = fields.mapIndexed { at, fieldType ->
             ImmutableField(type, "f$at", fieldType, AccessFlags.PUBLIC.value, null, null, null)
         }
@@ -121,7 +121,7 @@ class ReferenceIndexTest {
         // Reading it built no body: a scan that only looks leaves nothing for the dex writer to keep.
         changed.methods.forEach { assertEquals(false, bodyIsBuilt(it)) }
         // An instruction a patch adds is named from the next walk on, and so is an added interface or field.
-        changed.methods.single().addInstructionsWithLabels(0, "const-string v0, \"absent\"")
+        changed.methods.single().addInstructions(0, "const-string v0, \"absent\"")
         assertEquals(listOf(unrelated.type), context.reached(strings = listOf("absent")))
         assertTrue(unrelated.type !in context.reached(types = listOf(target)))
         changed.interfaces.add(target)
@@ -170,7 +170,7 @@ class ReferenceIndexTest {
             val found = scan()
             assertNull(ReferenceIndex.current())
             val view = found.methods.single()
-            owner.findMutableMethodOf(view).addInstructionsWithLabels(0, "nop")
+            owner.findMutableMethodOf(view).addInstructions(0, "nop")
             assertEquals(3, view.implementation!!.instructions.count())
         } finally {
             ReferenceIndex.hasRoom = hasRoom

@@ -6,7 +6,7 @@ package app.morphe.util
 
 import app.morphe.PatchContexts
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -24,7 +24,7 @@ class FingerprintValidationTest {
         listOf(MutableMethod(ImmutableMethod(name, "run", emptyList(), "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(1, emptyList(), null, null))).apply {
-            addInstructionsWithLabels(0, "const-string v0, \"validation needle\"\nreturn-void")
+            addInstructions(0, "const-string v0, \"validation needle\"\nreturn-void")
         }),
     )
 

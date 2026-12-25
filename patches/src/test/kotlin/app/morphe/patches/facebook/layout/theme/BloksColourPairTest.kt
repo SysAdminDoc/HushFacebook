@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.layout.theme
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -44,7 +44,7 @@ class BloksColourPairTest {
                 owner, "pair", parameters, "I", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
                 null, null, ImmutableMethodImplementation(7, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, smali) }.let(ImmutableMethod::of)
+        ).apply { addInstructions(0, smali) }.let(ImmutableMethod::of)
     }
 
     private fun type(name: String, interfaces: List<String>, smali: String?): ClassDef {

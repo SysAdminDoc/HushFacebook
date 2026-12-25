@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.misc.externalbrowser
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
@@ -46,7 +46,7 @@ class OpenLinksSuperCallTest {
             null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }
+    ).apply { addInstructions(0, smali) }
 
     private fun onCreate(smali: String) = method("onCreate", bundle, smali)
 

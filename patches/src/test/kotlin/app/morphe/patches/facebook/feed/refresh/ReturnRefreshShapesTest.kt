@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.feed.refresh
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.ControlFlow
@@ -51,7 +51,7 @@ class ReturnRefreshShapesTest {
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value or (if (static) AccessFlags.STATIC.value else 0),
             null, null, ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     /** The check as 577 and 580 have it: is the feed empty, then the empty-feed load or the rest. */
     private fun warmStart(beforeTest: String = "", test: String = "if-eqz v1, :stories", stories: String = "") = method(

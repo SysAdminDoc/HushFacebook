@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.downloads.reel
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -59,7 +59,7 @@ class DownloadReelShapesTest {
             ImmutableMethodImplementation(40, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static { }, Lfixture/Lists;->buttons()Ljava/util/List;
@@ -120,7 +120,7 @@ class DownloadReelShapesTest {
             ImmutableMethodImplementation(40, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 const/4 v3, 0x0
@@ -181,7 +181,7 @@ class DownloadReelShapesTest {
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 $start
@@ -370,7 +370,7 @@ class DownloadReelShapesTest {
                 AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
                 ImmutableMethodImplementation(8, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, code) }
+        ).apply { addInstructions(0, code) }
 
     /**
      * 583's sidebar builder is the spec's method, handed the scoped context first and then the

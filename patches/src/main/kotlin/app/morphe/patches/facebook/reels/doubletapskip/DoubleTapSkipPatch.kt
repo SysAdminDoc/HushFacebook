@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.reels.doubletapskip
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -524,7 +523,7 @@ internal fun askAfterSkip(check: Method) {
     val mutable = mutableClassDefBy(check.definingClass).findMutableMethodOf(check)
     mutable.requireLocals(SKIP_PATCH, 1)
     if (check.parameterRegisterNumber(1) > 15) refuse("${check.definingClass}->${check.name} takes its view past v15")
-    mutable.addInstructionsWithLabels(
+    mutable.addInstructions(
         0,
         """
             invoke-static { ${check.parameterRegister(1)}, ${check.parameterRegister(0)} }, $SKIP_HOLDS_CALL

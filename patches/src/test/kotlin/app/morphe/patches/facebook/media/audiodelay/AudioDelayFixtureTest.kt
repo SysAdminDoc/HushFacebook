@@ -7,7 +7,7 @@ package app.morphe.patches.facebook.media.audiodelay
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -225,7 +225,7 @@ class AudioDelayFixtureTest {
         val read = renderers(bundle).flatMap { readsOf(bundle, it) }.first()
         val method = context.mutable(read.method)
         // A jump from the top of the method onto the compare's constant, past the move.
-        method.addInstructionsWithLabels(0, "goto :into", ExternalLabel("into", method.implementation!!.instructions.elementAt(read.at + 1)))
+        method.addInstructions(0, "goto :into", ExternalLabel("into", method.implementation!!.instructions.elementAt(read.at + 1)))
         try {
             checkRead(ClockRead(method, read.at + 1, read.position))
             fail("${bundle.name}: a read with a jump into it was hooked")

@@ -6,7 +6,7 @@ package app.morphe.patches.facebook.feed.hook
 
 import app.morphe.PatchContexts
 import app.morphe.RepoFiles
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.shared.AddNewEdgeToCollectionFingerprint
@@ -106,7 +106,7 @@ class FeedFilterHookPatchTest {
             ImmutableMethod(type, "run", emptyList(), "V", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
                 ImmutableMethodImplementation(8, emptyList(), null, null)),
         ).apply {
-            addInstructionsWithLabels(0, """
+            addInstructions(0, """
                 iget-object v5, v7, $type->holder:Lfixture/Holder;
                 invoke-interface {v5}, Lfixture/Holder;->edge()Ljava/lang/Object;
                 move-result-object v0

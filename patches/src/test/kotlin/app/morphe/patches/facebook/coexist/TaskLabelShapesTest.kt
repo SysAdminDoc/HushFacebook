@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.coexist
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -36,7 +36,7 @@ class TaskLabelShapesTest {
                 AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
                 ImmutableMethodImplementation(5, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, smali) }.let(ImmutableMethod::of)
+        ).apply { addInstructions(0, smali) }.let(ImmutableMethod::of)
         return ImmutableClassDef(holder, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null,
             emptyList(), listOf(method))
     }

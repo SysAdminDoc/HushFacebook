@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.media.feedsound
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -44,7 +44,7 @@ class StoryVolumeShapesTest {
                 AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
                 ImmutableMethodImplementation(5, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+        ).apply { addInstructions(0, body.trimIndent()) }
         return ImmutableClassDef(owner, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
             listOf(ImmutableMethod.of(method)))
     }

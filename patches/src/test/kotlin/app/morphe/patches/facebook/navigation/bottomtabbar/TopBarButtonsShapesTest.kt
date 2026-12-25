@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.navigation.bottomtabbar
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -38,7 +38,7 @@ class TopBarButtonsShapesTest {
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
             null, null, ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     /** The badge's first count as 0RRm has it: the store read by the key the badge keeps, into v2. */
     private fun read(
@@ -355,7 +355,7 @@ class TopBarButtonsShapesTest {
             null, null, ImmutableMethodImplementation(4, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 new-instance v0, $badge

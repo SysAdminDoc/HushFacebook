@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.feed.metaai
 
 import app.morphe.ExtensionDex
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.ControlFlow
@@ -42,7 +42,7 @@ class HideMetaAiQuestionsShapesTest {
             returnType, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null, null, ImmutableMethodImplementation(16, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     /**
      * The default way as 577 and 580 lay it out: a pill with no icon of its own gets Meta AI's
@@ -204,7 +204,7 @@ class HideMetaAiQuestionsShapesTest {
         val code = method.body()
         val call = code.indexOfFirst { it.opcode == Opcode.INVOKE_STATIC }
         val handler = code.indexOfFirst { it.opcode == Opcode.MOVE_EXCEPTION }
-        // addInstructionsWithLabels leaves .catch out, so the try block covering the call is added by hand.
+        // addInstructions leaves .catch out, so the try block covering the call is added by hand.
         method.implementation!!.apply {
             addCatch("Ljava/lang/Exception;", newLabelForIndex(call), newLabelForIndex(call + 1), newLabelForIndex(handler))
         }

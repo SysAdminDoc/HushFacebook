@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.stories.rings
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -31,7 +31,7 @@ class HideStoryRingsShapesTest {
                 AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
                 ImmutableMethodImplementation(registers, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+        ).apply { addInstructions(0, body.trimIndent()) }
 
     private fun classDef(type: String, vararg methods: Method): ClassDef =
         ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, methods.map(ImmutableMethod::of))

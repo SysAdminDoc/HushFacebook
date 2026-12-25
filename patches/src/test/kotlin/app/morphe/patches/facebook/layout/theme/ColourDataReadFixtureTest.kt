@@ -6,7 +6,7 @@ package app.morphe.patches.facebook.layout.theme
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -46,7 +46,7 @@ class ColourDataReadFixtureTest {
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(8, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }
+    ).apply { addInstructions(0, smali) }
 
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 

@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.downloads.video
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -73,7 +73,7 @@ class PostMenuShapesTest {
         ImmutableMethod("Lfixture/Viewer;", "A09", listOf("Lfixture/Menu;", "Lfixture/Post;", "Lfixture/Screen;")
             .map { ImmutableMethodParameter(it, null, null) }, "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null, null, ImmutableMethodImplementation(5, emptyList(), null, null)),
-    ).apply { addInstructionsWithLabels(0, body) }
+    ).apply { addInstructions(0, body) }
 
     private fun screenKeptTo(body: String): Boolean {
         val method = viewer(body)

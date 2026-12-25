@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.feed.sensitive
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -90,7 +89,7 @@ private fun MutableMethod.askWhetherItStays() {
 /** A post whose warning was skipped isn't covered by its older flags either. */
 private fun MutableMethod.askWhetherItWasSkipped() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { p0 .. p0 }, $SENSITIVE_COVERS_CLASS->mediaSkips($OBJECT)I

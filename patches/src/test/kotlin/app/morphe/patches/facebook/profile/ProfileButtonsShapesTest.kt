@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.profile
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -46,7 +46,7 @@ class ProfileButtonsShapesTest {
             null, null, ImmutableMethodImplementation(3, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 if-eqz p0, :empty
@@ -116,7 +116,7 @@ class ProfileButtonsShapesTest {
                 parser, "build", emptyList(), "Ljava/util/Map;", AccessFlags.STATIC.value, null, null,
                 ImmutableMethodImplementation(1, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, "const/4 v0, 0x0\nthrow v0") }
+        ).apply { addInstructions(0, "const/4 v0, 0x0\nthrow v0") }
         try {
             method.reportAttributes()
             fail("a method with no return was hooked")

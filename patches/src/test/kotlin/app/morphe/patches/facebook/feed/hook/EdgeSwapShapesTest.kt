@@ -6,7 +6,7 @@ package app.morphe.patches.facebook.feed.hook
 
 import app.morphe.ExtensionDex
 import app.morphe.RepoFiles
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.shared.FEED_STORY_CATEGORY
@@ -86,7 +86,7 @@ class EdgeSwapShapesTest {
         val flags = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value or (if (static) AccessFlags.STATIC.value else 0)
         return MutableMethod(
             ImmutableMethod(owner, name, emptyList(), returns, flags, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null)),
-        ).apply { addInstructionsWithLabels(0, body) }
+        ).apply { addInstructions(0, body) }
     }
 
     private fun runnable(run: Method = run(), runnable: Boolean = true, interfaces: List<String>? = null): ClassDef = ImmutableClassDef(

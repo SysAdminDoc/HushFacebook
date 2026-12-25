@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.stories.music
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.shared.MOBILE_CONFIG
@@ -38,7 +38,7 @@ class LongerStoryMusicShapesTest {
                 null,
                 ImmutableMethodImplementation(registers, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, smali) }
+        ).apply { addInstructions(0, smali) }
 
     /** A static `(Object, J)D` on [helperType]; [casts] says whether it casts the Object to the config first. */
     private fun helper(casts: Boolean): ClassDef {

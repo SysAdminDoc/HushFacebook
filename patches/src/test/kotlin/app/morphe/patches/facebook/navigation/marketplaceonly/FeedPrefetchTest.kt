@@ -6,7 +6,7 @@ package app.morphe.patches.facebook.navigation.marketplaceonly
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
@@ -33,7 +33,7 @@ class FeedPrefetchTest {
         val loadTrue = if (copiesTrue) "const/4 v2, 0x1\nmove v1, v2" else "const/4 v1, 0x1"
         val run = MutableMethod(ImmutableMethod(type, "run", emptyList(), "V", AccessFlags.PUBLIC.value,
             null, null, ImmutableMethodImplementation(5, emptyList(), null, null))).apply {
-            addInstructionsWithLabels(0, """
+            addInstructions(0, """
                 iget-object v0, p0, $type->pending:Ljava/util/concurrent/atomic/AtomicBoolean;
                 $loadTrue
                 const/4 v2, ${if (consumesFlag) "0x0" else "0x1"}

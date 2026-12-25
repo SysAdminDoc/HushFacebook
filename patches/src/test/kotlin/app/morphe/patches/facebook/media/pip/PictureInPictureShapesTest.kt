@@ -5,7 +5,7 @@
 package app.morphe.patches.facebook.media.pip
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.search.branchTarget
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -42,7 +42,7 @@ class PictureInPictureShapesTest {
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(parameters.size + 3, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     private fun gate(body: String) = method("gate", listOf(surface), "Z", body)
 
@@ -149,7 +149,7 @@ class PictureInPictureShapesTest {
             ImmutableMethodImplementation(4 + 1 + parameters.size, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 const/4 v3, 0x0

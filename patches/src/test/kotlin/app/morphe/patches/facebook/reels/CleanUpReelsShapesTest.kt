@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.reels
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -59,7 +59,7 @@ class CleanUpReelsShapesTest {
             null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }
+    ).apply { addInstructions(0, smali) }
 
     /** A static dump method: v0 to v4 are locals, p0 the writer, p1 the config, p2 a prefix. */
     private fun dump(smali: String) = method(
@@ -973,7 +973,7 @@ class CleanUpReelsShapesTest {
             "Ljava/lang/Object;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(3, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }
+    ).apply { addInstructions(0, smali) }
 
     /**
      * A merged lambda shaped like 584's: `invoke()` and its first hand-on switch have no case for
@@ -987,7 +987,7 @@ class CleanUpReelsShapesTest {
                 ImmutableMethodImplementation(2, emptyList(), null, null),
             ),
         ).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     iget v0, p0, $lambdaType->key:I
@@ -1066,7 +1066,7 @@ class CleanUpReelsShapesTest {
             "Ljava/lang/Object;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }
+    ).apply { addInstructions(0, smali) }
 
     /**
      * A merged lambda shaped like 585's Follow flags: key 1 calls a static method that reads the flag
@@ -1081,7 +1081,7 @@ class CleanUpReelsShapesTest {
                 ImmutableMethodImplementation(2, emptyList(), null, null),
             ),
         ).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     iget v0, p0, $lambdaType->key:I
@@ -1163,7 +1163,7 @@ class CleanUpReelsShapesTest {
                 lambdaType, "invoke", emptyList(), "Ljava/lang/Object;", AccessFlags.PUBLIC.value, null, null,
                 ImmutableMethodImplementation(2, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, "const/4 v0, 0x0\nreturn-object v0") }
+        ).apply { addInstructions(0, "const/4 v0, 0x0\nreturn-object v0") }
         return ImmutableClassDef(
             lambdaType, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), listOf(invoke),
         )

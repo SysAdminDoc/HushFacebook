@@ -1,6 +1,6 @@
 package app.morphe.patches.facebook.chats
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -30,7 +30,7 @@ class PickerButtonGateTest {
             "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(4, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     @Test
     fun `the flag's 1 and the button's test are found past the margin's test`() {
@@ -102,7 +102,7 @@ class PickerButtonGateTest {
                 "Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaginginblue/aibot/model/MetaAIThreadViewParam;)V",
             "return-object v0",
         )
-        addInstructionsWithLabels(0, lines.joinToString("\n"))
+        addInstructions(0, lines.joinToString("\n"))
     }
 
     /** A string table answering [literal] for 0x134, as 583's arm64 `DTM.A00` does for the entry. */
@@ -112,7 +112,7 @@ class PickerButtonGateTest {
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(2, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(0, """
+        addInstructions(0, """
             packed-switch p0, :cases
             const-string v0, "unused"
             return-object v0
@@ -153,7 +153,7 @@ class PickerButtonGateTest {
             ImmutableMethodImplementation(4, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(0, """
+        addInstructions(0, """
             $selector
             packed-switch v0, :cases
             :other

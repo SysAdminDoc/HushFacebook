@@ -6,7 +6,7 @@ package app.morphe.patches.facebook.feed.feedsheader
 
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
@@ -59,7 +59,7 @@ class HideFeedsHeaderShapesTest {
             owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns,
             AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     /** shouldInitializeNavBar as 580 writes it: the tab arguments' answer, or no without them. */
     private fun navBar(

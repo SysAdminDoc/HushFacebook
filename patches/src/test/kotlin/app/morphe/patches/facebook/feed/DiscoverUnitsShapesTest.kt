@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.feed
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -41,7 +41,7 @@ class DiscoverUnitsShapesTest {
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
             ImmutableMethodImplementation(4, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     private fun reads(call: String = "invoke-virtual {v0, v1}, $reader", between: String = "") = method(
         """
@@ -117,7 +117,7 @@ class DiscoverUnitsShapesTest {
             ImmutableMethodImplementation(2, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 const v0, $readKey

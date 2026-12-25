@@ -6,7 +6,7 @@ package app.morphe.patches.facebook.comments
 
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
@@ -70,7 +70,7 @@ class DefaultCommentOrderShapesTest {
                 owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,
                 ImmutableMethodImplementation(registers, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, smali) }
+        ).apply { addInstructions(0, smali) }
     }
 
     /**

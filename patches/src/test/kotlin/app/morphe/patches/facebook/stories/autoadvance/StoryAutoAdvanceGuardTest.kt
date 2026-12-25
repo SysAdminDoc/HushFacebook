@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.stories.autoadvance
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -39,7 +39,7 @@ class StoryAutoAdvanceGuardTest {
             "V", AccessFlags.PUBLIC.value, null, null,
             ImmutableMethodImplementation(locals + 4, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }
+    ).apply { addInstructions(0, smali) }
 
     /** The shape both builds have: v0 is done with by the time the call comes. */
     private val facebooksShape = """
@@ -58,7 +58,7 @@ class StoryAutoAdvanceGuardTest {
         val method = callback(1, facebooksShape)
         assertEquals(0, method.waitForTapRegister(5))
 
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             5,
             waitForTapBlock(0, "Lfixture/Controller;"),
             ExternalLabel("navigate", method.getInstruction(5)),
@@ -90,7 +90,7 @@ class StoryAutoAdvanceGuardTest {
         )
         val register = method.waitForTapRegister(4)
         assertEquals("the call still reads v0", 1, register)
-        method.addInstructionsWithLabels(4, releaseBlock(register), ExternalLabel("held", method.getInstruction(5)))
+        method.addInstructions(4, releaseBlock(register), ExternalLabel("held", method.getInstruction(5)))
         val body = method.implementation!!.instructions.toList()
         assertEquals(Opcode.IF_NEZ, body[6].opcode)
         assertEquals(Opcode.INVOKE_STATIC, body[7].opcode)

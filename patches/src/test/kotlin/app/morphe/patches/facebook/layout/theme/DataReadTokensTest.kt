@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.layout.theme
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -42,7 +42,7 @@ class DataReadTokensTest {
                 type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,
                 ImmutableMethodImplementation(8 + parameters.size, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, smali) }
+        ).apply { addInstructions(0, smali) }
     }
 
     private fun scan(vararg methods: Method): DataReadScan {
@@ -126,7 +126,7 @@ class DataReadTokensTest {
             .end packed-switch
         """))
         assertEquals(setOf("ACCENT", "WASH"), switched.tokens)
-        // addInstructionsWithLabels leaves .catch out, so the try block covering 1 and 2 is added by hand.
+        // addInstructions leaves .catch out, so the try block covering 1 and 2 is added by hand.
         // A const can't throw, so the DIVIDER it writes over never reaches the handler; the call after it can.
         val caught = scan(method("Lfixture/Catch;", "colour", listOf(theme), "I", """
             const v0, 0x7f040003

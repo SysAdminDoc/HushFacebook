@@ -6,7 +6,7 @@ package app.morphe.patches.facebook.navigation.starttab
 
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.feedsheader.FEED_FILTERS_FRAGMENT
@@ -105,7 +105,7 @@ class StartTabPatchTest {
             AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0),
             null, null, ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }
+    ).apply { addInstructions(0, smali) }
 
     /**
      * The start-up step that sanitizes the main screen's intent, as Facebook's dispatcher runs it

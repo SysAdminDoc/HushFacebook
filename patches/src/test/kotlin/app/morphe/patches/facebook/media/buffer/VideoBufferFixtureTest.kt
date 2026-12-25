@@ -8,7 +8,6 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -280,7 +279,7 @@ class VideoBufferFixtureTest {
                 code[it].opcode == Opcode.CMP_LONG && (code[it] as ThreeRegisterInstruction).registerC == hook.low
             }
             val method = context.mutable(loading)
-            method.addInstructionsWithLabels(0, "if-eqz v${hook.self}, :compare", ExternalLabel("compare", method.getInstruction(compare)))
+            method.addInstructions(0, "if-eqz v${hook.self}, :compare", ExternalLabel("compare", method.getInstruction(compare)))
             refuses("${bundle.name}: a jump straight to the low compare", "can be jumped into after its low mark") { heroAhead(method) }
         }
         // A wide store the next compare doesn't read, like 588 store-less's start time, isn't the low mark.
@@ -355,7 +354,7 @@ class VideoBufferFixtureTest {
             val owner = context.mutableClassDefBy(hook.handler.definingClass)
             val method = context.mutable(hook.handler)
             val last = method.implementation!!.instructions.indexOfLast { it.opcode == Opcode.RETURN }
-            method.addInstructionsWithLabels(last, "goto :start", ExternalLabel("start", method.getInstruction(0)))
+            method.addInstructions(last, "goto :start", ExternalLabel("start", method.getInstruction(0)))
             refuses("${bundle.name}: a jump to the start", "jumped to at its start") { restHook(owner) }
         }
         // A scheduler that no longer asks whether the player is meant to play.
