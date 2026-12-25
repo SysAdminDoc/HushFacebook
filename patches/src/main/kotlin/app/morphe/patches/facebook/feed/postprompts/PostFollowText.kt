@@ -4,13 +4,17 @@
  */
 package app.morphe.patches.facebook.feed.postprompts
 
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.classDefForEachReferencing
@@ -24,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /*
  * The two other "Follow" texts a post header can carry (#396). Read from 585, 2026-11-06, arm64; the
@@ -177,4 +182,52 @@ internal fun hideFollowRoute(check: Method) {
         """,
         ExternalLabel("facebooks_follow_route", mutable.getInstruction(index)),
     )
+}
+
+/*
+ * The "Follow" after a commenter's name and time in a post's comments (#778, a group post's and a
+ * Page's). Read from 589 and 591, 2026-12-25, arm64 and armv7. The comment title's plugin picker (one
+ * static (props, env, case) -> Z method behind a packed-switch, 589 `LX/054x;->A0A`, 591
+ * `LX/059y;->A0B`) answers each title plugin's isNeeded in its own case, and the case of
+ * InlineFollowInlinePlugin (a kept class name) opens with the trace name below, reads the comment's
+ * author, asks a static (author) -> Z whether to draw Follow and moves the answer into the register
+ * the case leaves with. The hook goes right after that move, so with the switch on the picker says
+ * the plugin isn't needed and the title is built without the dot and the word.
+ */
+internal const val COMMENT_FOLLOW_TRACE = "InlineFollowInlinePlugin.isNeeded"
+internal const val SHOW_COMMENT_FOLLOW = "$POST_PROMPTS->showCommentFollow(Z)Z"
+
+/**
+ * Where [method] answers whether a comment's title gets its Follow: the index of the first
+ * `move-result` after [COMMENT_FOLLOW_TRACE] taking a static boolean answer, which a goto follows.
+ * Null when [method] doesn't load the trace name or answers some other way.
+ */
+internal fun commentFollowAnswer(method: Method): Int? {
+    val code = method.implementation?.instructions?.toList() ?: return null
+    val trace = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == COMMENT_FOLLOW_TRACE }
+    if (trace < 0) return null
+    val move = (trace + 1 until code.size).firstOrNull { code[it].opcode == Opcode.MOVE_RESULT } ?: return null
+    val asked = (code[move - 1] as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    if (code[move - 1].opcode != Opcode.INVOKE_STATIC || asked.returnType != "Z") return null
+    val next = code.getOrNull(move + 1)?.opcode ?: return null
+    return move.takeIf { next == Opcode.GOTO || next == Opcode.GOTO_16 || next == Opcode.GOTO_32 }
+}
+
+/** Hands the comment title's Follow answer to the extension. Refuses unless one picker case is found. */
+internal fun hideCommentFollow() {
+    val pickers = classDefByStrings(COMMENT_FOLLOW_TRACE, StringComparisonType.EQUALS).flatMap { classDef ->
+        classDef.methods.filter { holdsString(it, COMMENT_FOLLOW_TRACE) }.map { classDef to it }
+    }
+    val (owner, picker) = pickers.singleOrNull()
+        ?: throw PatchException("$PATCH: expected one method loading \"$COMMENT_FOLLOW_TRACE\", found ${pickers.size}")
+    val move = commentFollowAnswer(picker)
+        ?: throw PatchException("$PATCH: ${owner.type}->${picker.name} doesn't move a static boolean answer after \"$COMMENT_FOLLOW_TRACE\"")
+    mutableClassDefBy(owner).findMutableMethodOf(picker).askCommentFollow(move)
+}
+
+/** Puts the hook right after the `move-result` at [move], into the register it writes. */
+internal fun MutableMethod.askCommentFollow(move: Int) {
+    val answer = (getInstruction(move) as OneRegisterInstruction).registerA
+    val call = if (answer < 16) "invoke-static { v$answer }, $SHOW_COMMENT_FOLLOW" else "invoke-static/range { v$answer .. v$answer }, $SHOW_COMMENT_FOLLOW"
+    addInstructions(move + 1, "$call\nmove-result v$answer")
 }

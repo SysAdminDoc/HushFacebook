@@ -194,6 +194,25 @@ public class PostPromptsTest {
     }
 
     /**
+     * #778: the Follow after a commenter's name in a group post's or a Page's comments goes with the
+     * Follow switch. Off, the picker's answer stands either way; on, a yes becomes no and is counted,
+     * and a no stays no. The Subscribe switch doesn't reach it.
+     */
+    @Test
+    public void aCommentsFollowGoesWithTheFollowSwitch() {
+        assertTrue("a comment lost its Follow with the switch off", PostPrompts.showCommentFollow(true));
+        assertFalse(PostPrompts.showCommentFollow(false));
+        Settings.HIDE_POST_SUBSCRIBE_LINK.save(true);
+        assertTrue("the Subscribe switch hid a comment's Follow", PostPrompts.showCommentFollow(true));
+
+        Settings.HIDE_POST_FOLLOW_LINK.save(true);
+        assertFalse("a comment kept its Follow", PostPrompts.showCommentFollow(true));
+        assertFalse(PostPrompts.showCommentFollow(false));
+        assertTrue("the status line doesn't count the hidden Follow",
+                statusLine().contains(PostPrompts.COMMENT_FOLLOW_HIDDEN + " 1"));
+    }
+
+    /**
      * The Follow link (#434): when the subscribe check says no, the plugin picker looks for a Follow,
      * Follow back or Following text, and that goes only while the Follow switch is on.
      */

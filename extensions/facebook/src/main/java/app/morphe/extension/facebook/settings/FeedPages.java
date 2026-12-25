@@ -335,8 +335,9 @@ final class FeedPages {
                         L10n.t("Hides the strip on some posts, like \"Are you interested in this post?\" or who recently commented, "
                                 + "plus follow and chat suggestions there. The post stays.")));
                 feed.addPreference(toggle(context, Settings.HIDE_POST_FOLLOW_LINK,
-                        L10n.t("Hides the \"Follow\" link next to the name on posts from Pages and people you don't follow. "
-                                + "Tapping the name still opens the profile. A change shows on the posts drawn after it.")));
+                        L10n.t("Hides the \"Follow\" link next to the name on posts and comments from Pages and people you "
+                                + "don't follow. Tapping the name still opens the profile. A change shows on the posts and "
+                                + "comments drawn after it.")));
                 feed.addPreference(toggle(context, Settings.HIDE_POST_SUBSCRIBE_LINK,
                         L10n.t("Hides the \"Subscribe\" link next to a creator's name on posts and videos. "
                                 + "Tapping the name still opens the profile. A change shows on the posts drawn after it.")));

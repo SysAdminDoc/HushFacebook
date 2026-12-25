@@ -2262,8 +2262,8 @@ final class L10nTableFr {
                 "Masque les publications courtes affich\u00e9es en grand texte sur fond color\u00e9.");
         table.put("Hides the \"Commission eligible\" label under the creator's name on reels.",
                 "Masque le libell\u00e9 \u00ab\u00a0\u00c9ligible \u00e0 une commission\u00a0\u00bb sous le nom du cr\u00e9ateur sur les reels.");
-        table.put("Hides the \"Follow\" link next to the name on posts from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts drawn after it.",
-                "Masque le lien \u00ab\u00a0Suivre\u00a0\u00bb \u00e0 c\u00f4t\u00e9 du nom sur les publications des Pages et des personnes que vous ne suivez pas. Toucher le nom ouvre toujours le profil. Le changement s'applique aux publications affich\u00e9es ensuite.");
+        table.put("Hides the \"Follow\" link next to the name on posts and comments from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts and comments drawn after it.",
+                "Masque le lien \u00ab Suivre \u00bb \u00e0 c\u00f4t\u00e9 du nom sur les publications et les commentaires des Pages et des personnes que vous ne suivez pas. Toucher le nom ouvre toujours le profil. Le changement s'applique aux publications et commentaires affich\u00e9s ensuite.");
         table.put("Hides the \"Related posts\" list Facebook adds under some posts, with its titles written by Meta AI. The post and its comments stay.",
                 "Masque la liste \u00ab\u00a0Publications associ\u00e9es\u00a0\u00bb que Facebook ajoute sous certaines publications, avec ses titres \u00e9crits par Meta AI. La publication et ses commentaires restent.");
         table.put("Hides the \"Subscribe\" link next to a creator's name on posts and videos. Tapping the name still opens the profile. A change shows on the posts drawn after it.",

@@ -1071,7 +1071,7 @@ Hides the strip on some posts, like "Are you interested in this post?" or who re
 # context: switch title under News feed; the Follow link is the small "Follow" text after a poster's name in a post's header
 Hide the Follow link on posts	게시물의 팔로우 링크 숨기기
 # context: description of that switch; "Follow" is Facebook's own word for the link, so use Facebook's wording in your language if you know it
-Hides the "Follow" link next to the name on posts from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts drawn after it.	팔로우하지 않는 페이지와 사람의 게시물에서 이름 옆의 "팔로우" 링크를 숨겨요. 이름을 탭하면 여전히 프로필이 열려요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
+Hides the "Follow" link next to the name on posts and comments from Pages and people you don't follow. Tapping the name still opens the profile. A change shows on the posts and comments drawn after it.	팔로우하지 않는 페이지와 사람의 게시물과 댓글에서 이름 옆의 "팔로우" 링크를 숨겨요. 이름을 탭하면 여전히 프로필이 열려요. 변경 사항은 이후에 표시되는 게시물과 댓글부터 적용돼요.
 # context: switch title under News feed, right under Hide the Follow link on posts; the Subscribe link is the small "Subscribe" text after a creator's name in a post's header, use Facebook's own word for it
 Hide the Subscribe link on posts	게시물의 구독 링크 숨기기
 # context: description of that switch; "Subscribe" is Facebook's own word for the link

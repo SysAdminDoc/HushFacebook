@@ -187,6 +187,35 @@ public final class PostPrompts {
         }
     }
 
+    private static volatile boolean commentFollowLogged;
+
+    /** Counted under the patch's name each time a comment's title is built without its Follow. */
+    static final String COMMENT_FOLLOW_HIDDEN = "Follow in comments kept out";
+
+    /**
+     * The hook in the comment title's plugin picker, handed its answer to whether a comment's title
+     * carries "Follow" after the commenter's name and time (#778, a group post's or a Page's
+     * comments). A yes becomes a no while the Follow switch is on, so the title is built as for a
+     * commenter you already follow. Everything else, and anything that fails here, is Facebook's own
+     * answer. Never throws.
+     */
+    public static boolean showCommentFollow(boolean needed) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (!needed || !Utils.settingsReady() || !Settings.HIDE_POST_FOLLOW_LINK.get()) return needed;
+            HookStatus.bound(FAMILY, "comment follow");
+            HookStatus.counted(FAMILY, COMMENT_FOLLOW_HIDDEN);
+            if (!commentFollowLogged) {
+                commentFollowLogged = true;
+                Logger.printDebug(() -> "Post prompts: a comment's Follow was kept out");
+            }
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "comment follow", failure);
+            return needed;
+        }
+    }
+
     private static volatile boolean joinLogged;
 
     /** Counted under the patch's name each time a header is built without its Join button. */

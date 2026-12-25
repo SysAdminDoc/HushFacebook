@@ -11,6 +11,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * A reel you paused stays paused when you leave Clean mode. Facebook starts it again at that point. (#770)
 * `Review sent requests` works on Facebook 591. The button never showed there, since Facebook draws that list in a new way. (#772)
 * With `Hide comment and reaction previews` on, the first reels you open from Home no longer show a comment under them. Facebook sent that comment along with the reels themselves, and only its later fetch was stopped. Checked in tests, not yet on a phone. (#778)
+* `Hide the Follow link on posts` takes the Follow link after a commenter's name off comments too, in groups and on Pages and profiles. Checked in tests, not yet on a phone. (#778)
 * Hush Unpacker says what to do when Morphe Manager warns that the unpacked APK fails its signature check. That warning is expected there, and Proceed anyway is the right button.
 
 ## 0.29.0 (2026-12-22)

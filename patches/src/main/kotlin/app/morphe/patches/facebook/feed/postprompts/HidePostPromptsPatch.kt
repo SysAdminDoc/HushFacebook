@@ -94,6 +94,12 @@ val hidePostPromptsPatch = patch(
 
     execute {
         hidePromptChecks()
+        // #778: the Follow switch also takes Follow off a commenter's name.
+        try {
+            hideCommentFollow()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so comments keep Follow after a commenter's name")
+        }
         hidePostJoinButton()
         try {
             hideReelJoinButton()
