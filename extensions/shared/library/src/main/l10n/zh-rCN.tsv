@@ -3986,8 +3986,8 @@ Keep a backup file	保留备份文件
 Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	只需选一次文件夹，之后每次更改设置后几秒钟，设置就会保存到该文件夹中的一个文件里。文件名包含当前 Hushfacebook 和 Facebook 的版本，“导入设置”可以打开它。
 That folder can't be kept. Pick another one.	无法保留该文件夹。请另选一个。
 Backup file saved in that folder.	备份文件已保存到该文件夹。
-Couldn't save the backup file. It's tried again after the next change.	无法保存备份文件。下次更改后会再试一次。
-Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook 无法再访问备份文件夹，因此“保留备份文件”已关闭。重新开启即可再选一个文件夹。
+Backup not saved. Retried on the next change.	无法保存备份文件。下次更改后会再试一次。
+Can't reach the backup folder. Backups are off.	无法访问备份文件夹，已关闭备份。
 Keep the profile tab	保留个人主页标签
 With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	开启“经典的主页和菜单标签”后，个人主页仍保留在标签栏末尾，菜单仍是顶栏里的按钮，和没有新布局的账户一样。重启 Facebook 后可看到更改。
 Feed column width	动态消息栏宽度

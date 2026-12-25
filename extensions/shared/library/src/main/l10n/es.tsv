@@ -3990,9 +3990,9 @@ Hide this card for good	Ocultar esta tarjeta para siempre
 Keep a backup file	Mantener un archivo de copia de seguridad
 Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	Elige una carpeta una vez y tu configuración se guarda en un archivo allí unos segundos después de cada cambio. El nombre del archivo lleva la versión de este Hushfacebook y de Facebook, e Importar configuración lo abre.
 That folder can't be kept. Pick another one.	No se puede conservar esa carpeta. Elige otra.
-Backup file saved in that folder.	Archivo de copia de seguridad guardado en esa carpeta.
-Couldn't save the backup file. It's tried again after the next change.	No se pudo guardar el archivo de copia de seguridad. Se vuelve a intentar tras el próximo cambio.
-Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook ya no puede acceder a la carpeta de la copia de seguridad, así que Mantener un archivo de copia de seguridad está desactivado. Actívalo para elegir una carpeta de nuevo.
+Backup file saved in that folder.	Copia de seguridad guardada en esa carpeta.
+Backup not saved. Retried on the next change.	Copia no guardada. Se reintenta al cambiar algo.
+Can't reach the backup folder. Backups are off.	Sin acceso a la carpeta, copias desactivadas.
 Keep the profile tab	Mantener la pestaña del perfil
 With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	Con Pestañas clásicas de Inicio y Menú activado, tu perfil conserva su pestaña al final de la barra y Menú sigue siendo un botón en la barra superior, como lo tienen las cuentas sin el diseño nuevo. Reinicia Facebook para ver el cambio.
 Feed column width	Ancho de la columna del feed

@@ -50,8 +50,7 @@ public class BackupFileTest {
 
     private static final int GRANT = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
     private static final String SAVED = "Backup file saved in that folder.";
-    private static final String LOST = "Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. "
-            + "Turn it on to pick a folder again.";
+    private static final String LOST = "Can't reach the backup folder. Backups are off.";
 
     @Before
     public void start() {

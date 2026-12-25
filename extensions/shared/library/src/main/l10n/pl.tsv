@@ -4049,8 +4049,8 @@ Keep a backup file	Zapisuj plik kopii zapasowej
 Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	Wybierz raz folder, a ustawienia będą zapisywane tam w pliku kilka sekund po każdej zmianie. Nazwa pliku zawiera wersję tego Hushfacebooka i Facebooka, a „Importuj ustawienia” go otwiera.
 That folder can't be kept. Pick another one.	Nie można zachować tego folderu. Wybierz inny.
 Backup file saved in that folder.	Zapisano plik kopii w tym folderze.
-Couldn't save the backup file. It's tried again after the next change.	Nie zapisano kopii. Ponowna próba po następnej zmianie.
-Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook nie ma już dostępu do folderu kopii, więc „Zapisuj plik kopii zapasowej” jest wyłączone. Włącz je, aby znowu wybrać folder.
+Backup not saved. Retried on the next change.	Nie zapisano kopii. Ponowna próba po następnej zmianie.
+Can't reach the backup folder. Backups are off.	Brak dostępu do folderu, kopie wyłączone.
 Keep the profile tab	Zachowaj kartę profilu
 With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	Gdy „Klasyczne karty Strona główna i Menu” jest włączone, twój profil zachowuje swoją kartę na końcu paska, a Menu zostaje przyciskiem w górnym pasku, tak jak na kontach bez nowszego układu. Uruchom ponownie Facebooka, aby zobaczyć zmianę.
 Feed column width	Szerokość kolumny kanału

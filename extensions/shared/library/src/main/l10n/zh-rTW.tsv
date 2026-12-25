@@ -3995,8 +3995,8 @@ Keep a backup file	保留備份檔案
 Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	只要選一次資料夾，之後每次變更設定的幾秒後，設定就會儲存到該資料夾中的一個檔案。檔名包含目前 Hushfacebook 和 Facebook 的版本，「匯入設定」可以開啟它。
 That folder can't be kept. Pick another one.	無法保留該資料夾。請另選一個。
 Backup file saved in that folder.	備份檔案已儲存到該資料夾。
-Couldn't save the backup file. It's tried again after the next change.	無法儲存備份檔案。下次變更後會再試一次。
-Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook 無法再存取備份資料夾，因此「保留備份檔案」已關閉。重新開啟即可再選一個資料夾。
+Backup not saved. Retried on the next change.	無法儲存備份檔案。下次變更後會再試一次。
+Can't reach the backup folder. Backups are off.	無法存取備份資料夾，已關閉備份。
 Keep the profile tab	保留個人檔案分頁
 With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	開啟「經典的首頁與選單分頁」後，個人檔案會留在分頁列的最後，選單仍是頂端列中的按鈕，就像沒有新版面配置的帳號一樣。重新啟動 Facebook 後生效。
 Feed column width	動態消息欄寬度

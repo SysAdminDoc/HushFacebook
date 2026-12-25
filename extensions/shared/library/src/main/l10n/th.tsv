@@ -3991,8 +3991,8 @@ Keep a backup file	เก็บไฟล์สำรองข้อมูล
 Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	เลือกโฟลเดอร์ครั้งเดียว แล้วการตั้งค่าจะถูกบันทึกลงไฟล์ในโฟลเดอร์นั้นไม่กี่วินาทีหลังการเปลี่ยนแปลงทุกครั้ง ชื่อไฟล์มีเวอร์ชันของ Hushfacebook และ Facebook นี้ และ "นำเข้าการตั้งค่า" เปิดไฟล์นี้ได้
 That folder can't be kept. Pick another one.	เก็บโฟลเดอร์นั้นไว้ไม่ได้ เลือกโฟลเดอร์อื่น
 Backup file saved in that folder.	บันทึกไฟล์สำรองข้อมูลในโฟลเดอร์นั้นแล้ว
-Couldn't save the backup file. It's tried again after the next change.	บันทึกไฟล์สำรองข้อมูลไม่ได้ จะลองใหม่หลังการเปลี่ยนแปลงครั้งถัดไป
-Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook เข้าถึงโฟลเดอร์สำรองข้อมูลไม่ได้แล้ว จึงปิด "เก็บไฟล์สำรองข้อมูล" เปิดอีกครั้งเพื่อเลือกโฟลเดอร์ใหม่
+Backup not saved. Retried on the next change.	บันทึกไฟล์สำรองข้อมูลไม่ได้ จะลองใหม่หลังการเปลี่ยนแปลงครั้งถัดไป
+Can't reach the backup folder. Backups are off.	เข้าถึงโฟลเดอร์สำรองข้อมูลไม่ได้ จึงปิดการสำรองข้อมูลแล้ว
 Keep the profile tab	เก็บแท็บโปรไฟล์ไว้
 With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	เมื่อเปิดแท็บหน้าหลักและเมนูแบบคลาสสิก โปรไฟล์ของคุณจะยังมีแท็บอยู่ท้ายแถบ และเมนูจะยังเป็นปุ่มในแถบด้านบน แบบเดียวกับบัญชีที่ไม่ได้รับเลย์เอาต์ใหม่ รีสตาร์ท Facebook เพื่อดูการเปลี่ยนแปลง
 Feed column width	ความกว้างของคอลัมน์ฟีด

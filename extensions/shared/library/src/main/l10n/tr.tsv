@@ -3991,8 +3991,8 @@ Keep a backup file	Yedek dosyası tut
 Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	Bir kez klasör seçin; ayarlarınız her değişiklikten birkaç saniye sonra oradaki bir dosyaya kaydedilir. Dosya adında bu Hushfacebook ve Facebook sürümü bulunur ve Ayarları içe aktar onu açar.
 That folder can't be kept. Pick another one.	Bu klasör tutulamıyor. Başka bir klasör seçin.
 Backup file saved in that folder.	Yedek dosyası o klasöre kaydedildi.
-Couldn't save the backup file. It's tried again after the next change.	Yedek dosyası kaydedilemedi. Bir sonraki değişiklikten sonra yeniden denenir.
-Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook artık yedek klasörüne ulaşamıyor, bu yüzden Yedek dosyası tut kapatıldı. Yeniden klasör seçmek için açın.
+Backup not saved. Retried on the next change.	Yedek kaydedilemedi. Sonraki değişiklikte tekrar denenir.
+Can't reach the backup folder. Backups are off.	Yedek klasörüne ulaşılamıyor, yedek kapalı.
 Keep the profile tab	Profil sekmesini koru
 With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	Klasik Ana Sayfa ve Menü sekmeleri açıkken profiliniz çubuğun sonundaki sekmesini korur ve Menü, yeni düzeni almamış hesaplardaki gibi üst çubukta bir düğme olarak kalır. Değişikliği görmek için Facebook'u yeniden başlatın.
 Feed column width	Akış sütunu genişliği

@@ -3085,8 +3085,8 @@ Keep a backup file	الاحتفاظ بملف نسخة احتياطية
 Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	اختر مجلدًا مرة واحدة، وستُحفظ إعداداتك في ملف داخله بعد ثوانٍ من أي تغيير. يحمل اسم الملف إصداري Hushfacebook وفيسبوك الحاليين، ويمكن فتحه من استيراد الإعدادات.
 That folder can't be kept. Pick another one.	لا يمكن الاحتفاظ بهذا المجلد. اختر مجلدًا آخر.
 Backup file saved in that folder.	حُفظ ملف النسخة الاحتياطية في ذلك المجلد.
-Couldn't save the backup file. It's tried again after the next change.	تعذّر حفظ ملف النسخة الاحتياطية. ستُعاد المحاولة بعد التغيير التالي.
-Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	لم يعد Hushfacebook يصل إلى مجلد النسخة الاحتياطية، لذا أُوقف الاحتفاظ بملف نسخة احتياطية. فعّله لاختيار مجلد من جديد.
+Backup not saved. Retried on the next change.	تعذّر حفظ النسخة. ستُعاد المحاولة عند التغيير التالي.
+Can't reach the backup folder. Backups are off.	تعذّر الوصول إلى المجلد، فأُوقفت النسخ الاحتياطية.
 Keep the profile tab	إبقاء تبويب الملف الشخصي
 With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	مع تفعيل تبويبا الرئيسية والقائمة الكلاسيكيان، يحتفظ ملفك الشخصي بتبويبه في نهاية الشريط وتبقى القائمة زرًا في الشريط العلوي، كما في الحسابات التي لم تحصل على التخطيط الأحدث. أعد تشغيل فيسبوك لترى التغيير.
 Feed column width	عرض عمود الخلاصة

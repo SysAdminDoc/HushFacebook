@@ -3991,8 +3991,8 @@ Keep a backup file	Simpan file cadangan
 Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	Pilih folder sekali, dan pengaturan Anda disimpan ke file di sana beberapa detik setelah setiap perubahan. Nama file memuat versi Hushfacebook dan Facebook ini, dan Impor pengaturan bisa membukanya.
 That folder can't be kept. Pick another one.	Folder itu tidak bisa disimpan. Pilih folder lain.
 Backup file saved in that folder.	File cadangan disimpan di folder itu.
-Couldn't save the backup file. It's tried again after the next change.	File cadangan tidak bisa disimpan. Akan dicoba lagi setelah perubahan berikutnya.
-Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook tidak bisa lagi menjangkau folder cadangan, jadi Simpan file cadangan dimatikan. Aktifkan untuk memilih folder lagi.
+Backup not saved. Retried on the next change.	Cadangan gagal. Dicoba lagi saat ada perubahan.
+Can't reach the backup folder. Backups are off.	Folder cadangan tak terjangkau, cadangan mati.
 Keep the profile tab	Pertahankan tab profil
 With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	Saat Tab Beranda dan Menu klasik aktif, profil Anda tetap punya tab di ujung bilah dan Menu tetap menjadi tombol di bilah atas, seperti pada akun tanpa tata letak baru. Mulai ulang Facebook untuk melihat perubahannya.
 Feed column width	Lebar kolom feed

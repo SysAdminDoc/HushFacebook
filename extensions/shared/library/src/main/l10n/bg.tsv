@@ -3991,8 +3991,8 @@ Keep a backup file	Поддържане на резервен файл
 Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	Избери папка веднъж и настройките ти се записват във файл там няколко секунди след всяка промяна. Името на файла съдържа версиите на този Hushfacebook и Facebook, а „Импортиране на настройки“ го отваря.
 That folder can't be kept. Pick another one.	Тази папка не може да бъде запазена. Избери друга.
 Backup file saved in that folder.	Резервният файл е записан в тази папка.
-Couldn't save the backup file. It's tried again after the next change.	Резервният файл не можа да бъде записан. Ще бъде опитано отново след следващата промяна.
-Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook вече няма достъп до папката за резервни копия, затова „Поддържане на резервен файл“ е изключено. Включи го, за да избереш папка отново.
+Backup not saved. Retried on the next change.	Копието не е записано. Нов опит при промяна.
+Can't reach the backup folder. Backups are off.	Няма достъп до папката, копията са спрени.
 Keep the profile tab	Запазване на раздела с профила
 With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	Когато Класически раздели Начало и Меню е включено, профилът ти запазва раздела си в края на лентата, а Меню остава бутон в горната лента, както е при профилите без новото оформление. Рестартирай Facebook, за да видиш промяната.
 Feed column width	Ширина на колоната с новини

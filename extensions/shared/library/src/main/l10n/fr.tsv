@@ -3989,10 +3989,10 @@ Android sends facebook.com links to your browser until this app's addresses are 
 Hide this card for good	Masquer cette carte définitivement
 Keep a backup file	Garder un fichier de sauvegarde
 Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	Choisissez un dossier une fois, et vos paramètres y sont enregistrés dans un fichier quelques secondes après chaque modification. Le nom du fichier porte la version de ce Hushfacebook et de Facebook, et Importer les paramètres l'ouvre.
-That folder can't be kept. Pick another one.	Ce dossier ne peut pas être conservé. Choisissez-en un autre.
+That folder can't be kept. Pick another one.	Dossier impossible à garder. Prenez-en un autre.
 Backup file saved in that folder.	Fichier de sauvegarde enregistré dans ce dossier.
-Couldn't save the backup file. It's tried again after the next change.	Impossible d'enregistrer le fichier de sauvegarde. Nouvel essai après la prochaine modification.
-Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook n'a plus accès au dossier de sauvegarde, donc Garder un fichier de sauvegarde est désactivé. Activez-le pour choisir à nouveau un dossier.
+Backup not saved. Retried on the next change.	Non sauvegardé. Nouvel essai au prochain changement.
+Can't reach the backup folder. Backups are off.	Dossier inaccessible, sauvegarde désactivée.
 Keep the profile tab	Garder l'onglet du profil
 With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	Avec Onglets Accueil et Menu classiques activé, votre profil garde son onglet au bout de la barre et Menu reste un bouton dans la barre du haut, comme sur les comptes sans la nouvelle disposition. Redémarrez Facebook pour voir le changement.
 Feed column width	Largeur de la colonne du fil

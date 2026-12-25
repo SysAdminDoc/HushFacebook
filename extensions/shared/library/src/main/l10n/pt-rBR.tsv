@@ -3877,8 +3877,8 @@ Keep a backup file	Manter um arquivo de backup
 Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	Escolha uma pasta uma vez e suas configurações são salvas em um arquivo nela alguns segundos depois de cada mudança. O nome do arquivo tem a versão deste Hushfacebook e do Facebook, e Importar configurações o abre.
 That folder can't be kept. Pick another one.	Não dá para manter essa pasta. Escolha outra.
 Backup file saved in that folder.	Arquivo de backup salvo nessa pasta.
-Couldn't save the backup file. It's tried again after the next change.	Não foi possível salvar o arquivo de backup. Ele é tentado de novo depois da próxima mudança.
-Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	O Hushfacebook não consegue mais acessar a pasta do backup, então Manter um arquivo de backup foi desligado. Ative para escolher uma pasta de novo.
+Backup not saved. Retried on the next change.	Backup não salvo. Tenta de novo na próxima mudança.
+Can't reach the backup folder. Backups are off.	Sem acesso à pasta, backup desligado.
 Keep the profile tab	Manter a aba do perfil
 With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	Com Abas Início e Menu clássicas ativado, seu perfil mantém a aba no fim da barra e o Menu continua sendo um botão na barra superior, como nas contas sem o layout novo. Reinicie o Facebook para ver a mudança.
 Feed column width	Largura da coluna do feed

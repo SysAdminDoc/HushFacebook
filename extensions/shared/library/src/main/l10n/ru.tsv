@@ -4049,8 +4049,8 @@ Keep a backup file	Вести файл резервной копии
 Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	Выберите папку один раз, и настройки будут сохраняться в файл в ней через несколько секунд после каждого изменения. В имени файла есть версии этого Hushfacebook и Facebook, а «Импортировать настройки» открывает его.
 That folder can't be kept. Pick another one.	Эту папку нельзя сохранить. Выберите другую.
 Backup file saved in that folder.	Файл резервной копии сохранён в этой папке.
-Couldn't save the backup file. It's tried again after the next change.	Не удалось сохранить файл резервной копии. Попытка повторится после следующего изменения.
-Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook больше не может открыть папку резервной копии, поэтому «Вести файл резервной копии» выключено. Включите, чтобы снова выбрать папку.
+Backup not saved. Retried on the next change.	Копия не сохранена. Повтор после следующего изменения.
+Can't reach the backup folder. Backups are off.	Нет доступа к папке, копии отключены.
 Keep the profile tab	Оставить вкладку профиля
 With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	При включённых классических вкладках «Главная» и «Меню» вкладка профиля остаётся в конце панели, а «Меню» остаётся кнопкой в верхней панели, как в аккаунтах без нового оформления. Перезапустите Facebook, чтобы увидеть изменения.
 Feed column width	Ширина колонки ленты

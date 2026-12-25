@@ -269,7 +269,7 @@ public final class BackupFile {
                 lost();
                 return;
             default:
-                if (said) Utils.showToastLong(L10n.t("Couldn't save the backup file. It's tried again after the next change."));
+                if (said) Utils.showToastLong(L10n.t("Backup not saved. Retried on the next change."));
                 break;
         }
         if (again) {
@@ -290,8 +290,7 @@ public final class BackupFile {
         if (context != null && !folder.isEmpty()) release(context.getContentResolver(), folder);
         SettingsRows.BackupFileRow shown = row.get();
         if (shown != null) shown.setChecked(false);
-        Utils.showToastLong(L10n.t("Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. "
-                + "Turn it on to pick a folder again."));
+        Utils.showToastLong(L10n.t("Can't reach the backup folder. Backups are off."));
     }
 
     /**

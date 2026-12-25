@@ -3991,8 +3991,8 @@ Keep a backup file	백업 파일 유지
 Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.	폴더를 한 번 고르면 설정이 바뀔 때마다 몇 초 뒤 그 폴더의 파일에 저장돼요. 파일 이름에는 이 Hushfacebook과 Facebook 버전이 들어가고, "설정 가져오기"로 열 수 있어요.
 That folder can't be kept. Pick another one.	그 폴더는 유지할 수 없어요. 다른 폴더를 고르세요.
 Backup file saved in that folder.	그 폴더에 백업 파일을 저장했어요.
-Couldn't save the backup file. It's tried again after the next change.	백업 파일을 저장하지 못했어요. 다음에 바뀔 때 다시 시도해요.
-Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook이 더 이상 백업 폴더에 접근할 수 없어서 "백업 파일 유지"가 꺼졌어요. 다시 켜서 폴더를 고르세요.
+Backup not saved. Retried on the next change.	백업을 저장하지 못했어요. 다음 변경 때 다시 시도해요.
+Can't reach the backup folder. Backups are off.	백업 폴더에 접근할 수 없어 백업이 꺼졌어요.
 Keep the profile tab	프로필 탭 유지
 With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	클래식 홈·메뉴 탭이 켜져 있으면 프로필은 탭 바 끝에 자기 탭을 그대로 두고, 메뉴는 새 레이아웃이 없는 계정처럼 상단 바의 버튼으로 남아요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 Feed column width	피드 열 너비
