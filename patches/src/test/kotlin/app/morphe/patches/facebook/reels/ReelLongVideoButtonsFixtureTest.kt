@@ -9,6 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -109,6 +110,68 @@ class ReelLongVideoButtonsFixtureTest {
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /**
+     * The side column's render (#525) hands the extension its story's id, made by the call right
+     * before, and the feedback state it read off its state container, the one whose String it
+     * compares with that id, on every declared build.
+     */
+    @Test
+    fun `each declared build's side column says whether its feedback state had come`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val updates = FixtureDex.classesHolding(bundle, FEEDBACK_STATE_UPDATE)
+                assertTrue("$name: no class posts $FEEDBACK_STATE_UPDATE", updates.isNotEmpty())
+                val named = updates.flatMap { it.methods }.flatMap { it.body() }
+                    .filter { it.opcode == Opcode.CONST_CLASS }
+                    .map { ((it as ReferenceInstruction).reference as TypeReference).type }.toSet()
+                val columns = FixtureDex.classes(bundle, named)
+                val context = PatchContexts.of(updates + columns.values)
+                logSideColumnFeedback()
+                val hooked = columns.keys.flatMap { type ->
+                    context.mutableClassDefBy(type).methods.filter { method ->
+                        method.body().any { it.called()?.text() == SIDE_COLUMN_DRAWN }
+                    }
+                }
+                assertEquals("$name: one render is hooked", 1, hooked.size)
+                val render = hooked.single()
+                assertEquals("$name: the render draws from the scoped context alone", 1, render.parameterTypes.size)
+                val body = render.body()
+                val at = body.indexOfFirst { it.called()?.text() == SIDE_COLUMN_DRAWN }
+                assertEquals("$name: hooked once", 1, body.count { it.called()?.text() == SIDE_COLUMN_DRAWN })
+                val call = body[at] as FiveRegisterInstruction
+                assertEquals("$name: right after the story's id is made", Opcode.MOVE_RESULT_OBJECT, body[at - 1].opcode)
+                assertEquals("$name: the id is handed first", (body[at - 1] as OneRegisterInstruction).registerA, call.registerC)
+                assertEquals("$name: the id is a String", "Ljava/lang/String;", body[at - 2].called()?.returnType)
+                val writers = render.writersReaching(at, call.registerD)
+                assertEquals("$name: the feedback state's register holds one read there", 1, writers.size)
+                val read = body[writers.single()]
+                assertEquals("$name: the feedback state is read off a field", Opcode.IGET_OBJECT, read.opcode)
+                val state = read.field()!!.type
+                assertTrue("$name: the render compares a String of the feedback state with String.equals", body.indices.any { i ->
+                    body[i].field()?.let { it.definingClass == state && it.type == "Ljava/lang/String;" } == true &&
+                        body.getOrNull(i + 1)?.called()?.text() == "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"
+                })
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
+    fun `the extension has the side column hook`() {
+        val declutter = ExtensionDex.classDef("$EXTENSION_PACKAGE/reels/ReelDeclutter;")
+        val method = declutter.methods.singleOrNull {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == SIDE_COLUMN_DRAWN
+        }
+        assertNotNull("the extension has no $SIDE_COLUMN_DRAWN", method)
+        assertTrue("$SIDE_COLUMN_DRAWN isn't public static",
+            AccessFlags.STATIC.isSet(method!!.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags))
     }
 
     @Test

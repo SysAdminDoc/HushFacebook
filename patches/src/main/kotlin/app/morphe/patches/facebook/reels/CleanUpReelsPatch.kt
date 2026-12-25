@@ -352,6 +352,12 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Side buttons on long videos leaves long videos as Facebook draws them.")
         }
+        // #525: whether a reel's side column is drawn before its feedback state comes, for the report.
+        try {
+            logSideColumnFeedback()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so the report doesn't say whether a side column was drawn before its feedback state.")
+        }
         try {
             sortSavedCollections()
         } catch (exception: PatchException) {

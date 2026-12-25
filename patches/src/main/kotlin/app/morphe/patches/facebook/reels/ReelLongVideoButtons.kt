@@ -10,12 +10,19 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.writersReaching
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /*
  * Like, Comment, Share and Save down a long video's right side in the Reels viewer (#525). Read
@@ -89,4 +96,99 @@ internal fun showLongVideoButtons() {
             check-cast v$list, $BUTTON_LIST
         """,
     )
+}
+
+/** The state update Facebook posts as a side column's feedback (UFI) state comes. Not obfuscated. */
+internal const val FEEDBACK_STATE_UPDATE = "updateState:UDDSideBarComponent.onUpdateUfiState"
+
+internal const val SIDE_COLUMN_DRAWN =
+    "$EXTENSION_PACKAGE/reels/ReelDeclutter;->sideColumnDrawn(Ljava/lang/Object;Ljava/lang/Object;)V"
+
+private const val STRING = "Ljava/lang/String;"
+private const val STRING_EQUALS = "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"
+
+private fun Instruction.called() = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+private fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
+
+private fun MethodReference.text() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+/**
+ * Where the side column's [render] has its story's id and its feedback (UFI) state, both as it
+ * found them: the instruction right after the story's id is made, the read of the state, and
+ * the two registers. The state is the one the render matches against the story by id: a String of
+ * its class compared with String.equals to the story's id (591 LX/0A6U;->A17 reads LX/0A87;->A07
+ * at 37, makes the id at 108 and compares at 120; 589 LX/09NU;->A18 at 37, 105 and 117). Proved:
+ * the id's one write is the move-result right before, and the state's register can hold nothing
+ * but that one read there. Null unless all of it holds exactly once.
+ */
+internal fun feedbackStatePlace(render: Method): FeedbackStatePlace? {
+    val code = render.implementation?.instructions?.toList() ?: return null
+    val compared = code.indices.mapNotNull { at ->
+        val call = code[at].called()
+        if (code[at].opcode != Opcode.INVOKE_VIRTUAL || call?.text() != STRING_EQUALS) return@mapNotNull null
+        val read = code.getOrNull(at - 1) ?: return@mapNotNull null
+        val field = read.field()
+        if (read.opcode != Opcode.IGET_OBJECT || field?.type != STRING || field.definingClass == STRING) return@mapNotNull null
+        val arguments = (code[at] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) }
+        val text = (read as TwoRegisterInstruction).registerA
+        if (text !in arguments || arguments[0] == arguments[1]) return@mapNotNull null
+        Triple(at, field.definingClass, arguments.single { it != text })
+    }
+    val (equals, type, story) = compared.singleOrNull() ?: return null
+    val reads = code.indices.filter { at ->
+        code[at].opcode == Opcode.IGET_OBJECT && code[at].field()?.let { it.type == type && it.definingClass != type } == true
+    }
+    val read = reads.singleOrNull() ?: return null
+    val made = render.writersReaching(equals, story).singleOrNull() ?: return null
+    if (made < 1 || code[made].opcode != Opcode.MOVE_RESULT_OBJECT || code[made - 1].called()?.returnType != STRING) return null
+    val feedback = (code[read] as TwoRegisterInstruction).registerA
+    if (feedback == story || render.writersReaching(made + 1, feedback) != listOf(read)) return null
+    return FeedbackStatePlace(index = made + 1, story = story, feedback = feedback)
+}
+
+/** Where [logSideColumnFeedback] goes: in front of [index], handing the extension [story] and [feedback]. */
+internal data class FeedbackStatePlace(val index: Int, val story: Int, val feedback: Int)
+
+/**
+ * Has the side column's render hand the extension its story's id and its feedback (UFI) state on
+ * every draw, so a report says whether a reel's column was drawn and whether its feedback had come
+ * yet (#525). Facebook's render doesn't stop without that state: it goes on without the feedback
+ * id. So this only logs. The column is the component Facebook's feedback update names, its render
+ * the one method drawing it from the scoped context alone. Refuses, having written nothing, unless
+ * all of it is found ([feedbackStatePlace]) and both registers fit a plain call.
+ */
+internal fun logSideColumnFeedback() {
+    val columns = mutableSetOf<String>()
+    classDefForEachReferencing(strings = listOf(FEEDBACK_STATE_UPDATE)) { classDef ->
+        classDef.methods.forEach { method ->
+            val code = method.implementation?.instructions?.toList() ?: return@forEach
+            code.indices.filter { ((code[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == FEEDBACK_STATE_UPDATE }
+                .forEach { at ->
+                    (maxOf(0, at - 3)..minOf(code.lastIndex, at + 3)).filter { code[it].opcode == Opcode.CONST_CLASS }
+                        .forEach { columns += ((code[it] as ReferenceInstruction).reference as TypeReference).type }
+                }
+        }
+    }
+    val column = columns.singleOrNull()
+        ?: throw PatchException("$PATCH: expected one side column named by $FEEDBACK_STATE_UPDATE, found ${columns.size}")
+    val owner = mutableClassDefBy(column)
+    val drawn = owner.methods.filter { it.name == "makeShallowCopy" && it.parameterTypes.isEmpty() }.map { it.returnType }.toSet()
+    val renders = owner.methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 1 && method.returnType in drawn &&
+            method.implementation != null
+    }
+    val render = renders.singleOrNull()
+        ?: throw PatchException("$PATCH: expected one render on $column, found ${renders.size}")
+    val place = feedbackStatePlace(render)
+        ?: throw PatchException("$PATCH: $column->${render.name} has no one feedback state matched to its story's id")
+    val call = when {
+        place.story <= 15 && place.feedback <= 15 -> "invoke-static { v${place.story}, v${place.feedback} }, $SIDE_COLUMN_DRAWN"
+        place.feedback == place.story + 1 -> "invoke-static/range { v${place.story} .. v${place.feedback} }, $SIDE_COLUMN_DRAWN"
+        else -> throw PatchException(
+            "$PATCH: the side column's story id sits in v${place.story} and its feedback state in v${place.feedback}, " +
+                "which no plain call can name",
+        )
+    }
+    render.addInstructions(place.index, call)
 }

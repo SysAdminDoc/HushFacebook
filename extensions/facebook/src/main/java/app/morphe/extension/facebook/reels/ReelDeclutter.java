@@ -13,6 +13,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -1207,6 +1208,67 @@ public final class ReelDeclutter {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, PRESET_SET_ASIDE, failure);
             return preset;
+        }
+    }
+
+    /** Hook status: a reel's side column first drawn with its feedback (UFI) state in hand (#525). */
+    static final String COLUMN_WITH_FEEDBACK = "Side column drawn with its feedback state";
+
+    /** Hook status: a reel's side column first drawn before its feedback (UFI) state came (#525). */
+    static final String COLUMN_BEFORE_FEEDBACK = "Side column drawn before its feedback state";
+
+    /** Hook status: a side column first drawn without its feedback state, drawn again with it (#525). */
+    static final String COLUMN_FEEDBACK_LATE = "Side column drawn again once its feedback state came";
+
+    /** How many reels' side columns {@link #sideColumnDrawn} remembers, the oldest let go first. */
+    static final int COLUMNS_MAX = 64;
+
+    /** Each recent reel's story id, and whether its column's first draw had its feedback state. */
+    private static final Map<Object, Boolean> COLUMNS = new LinkedHashMap<Object, Boolean>() {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Object, Boolean> eldest) {
+            return size() > COLUMNS_MAX;
+        }
+    };
+
+    private static long columnsGeneration = -1;
+
+    /**
+     * Injection point, in the side column's render right after it makes its story's id, handed that
+     * id and the feedback (UFI) state it read off its state container (#525). A reel's column draws
+     * many times. Its first draw is counted as with or before that state, and a column first drawn
+     * before it is counted once more when a draw has it, each with a debug line, so a report from
+     * someone whose first saved reel came without its buttons says whether that reel's column was
+     * drawn at all, and with what. Facebook's render goes on the same way either way, only without
+     * the feedback id until the state comes. Reads nothing else and changes nothing. Never throws.
+     *
+     * @param story the story's id, or null when it has none
+     * @param feedback the column's feedback state, or null before it comes
+     */
+    public static void sideColumnDrawn(@Nullable Object story, @Nullable Object feedback) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            if (story == null || !Utils.settingsReady()) return;
+            boolean has = feedback != null;
+            Boolean first;
+            synchronized (COLUMNS) {
+                long generation = HookStatus.generation();
+                if (generation != columnsGeneration) {
+                    columnsGeneration = generation;
+                    COLUMNS.clear();
+                }
+                first = COLUMNS.get(story);
+                if (first == null || (!first && has)) COLUMNS.put(story, has);
+            }
+            if (first == null) {
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, has ? COLUMN_WITH_FEEDBACK : COLUMN_BEFORE_FEEDBACK);
+                Logger.printDebug(() -> "Reel side column: first drawn " + (has ? "with" : "before") + " its feedback state");
+            } else if (!first && has) {
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, COLUMN_FEEDBACK_LATE);
+                Logger.printDebug(() -> "Reel side column: drawn again once its feedback state came");
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "side column feedback state", failure);
         }
     }
 

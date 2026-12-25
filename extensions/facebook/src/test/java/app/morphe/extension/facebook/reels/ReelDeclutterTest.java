@@ -781,6 +781,49 @@ public class ReelDeclutterTest {
     }
 
     /**
+     * A reel's side column draws many times (#525). The report counts each reel's first draw as with
+     * or before its feedback state, and once more when a column first drawn before it gets it. A
+     * draw with no story id, or before the settings are ready, counts nothing.
+     */
+    @Test
+    public void eachReelsSideColumnIsCountedOnceAsDrawnWithOrBeforeItsFeedback() {
+        Object feedback = new Object();
+        ReelDeclutter.sideColumnDrawn("first saved reel", null);
+        ReelDeclutter.sideColumnDrawn("first saved reel", null);
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ReelDeclutter.COLUMN_BEFORE_FEEDBACK + " 1"));
+        assertFalse(report, report.contains(ReelDeclutter.COLUMN_FEEDBACK_LATE));
+        assertFalse(report, report.contains(ReelDeclutter.COLUMN_WITH_FEEDBACK));
+
+        ReelDeclutter.sideColumnDrawn("first saved reel", feedback);
+        ReelDeclutter.sideColumnDrawn("first saved reel", feedback);
+        ReelDeclutter.sideColumnDrawn("first saved reel", null);
+        ReelDeclutter.sideColumnDrawn("first saved reel", feedback);
+        report = HookStatus.report().toString();
+        assertTrue("the feedback state's coming wasn't counted once: " + report,
+                report.contains(ReelDeclutter.COLUMN_FEEDBACK_LATE + " 1"));
+        assertTrue(report, report.contains(ReelDeclutter.COLUMN_BEFORE_FEEDBACK + " 1"));
+        assertFalse("a later draw was counted as a first one: " + report, report.contains(ReelDeclutter.COLUMN_WITH_FEEDBACK));
+
+        ReelDeclutter.sideColumnDrawn("next reel", feedback);
+        ReelDeclutter.sideColumnDrawn("next reel", null);
+        ReelDeclutter.sideColumnDrawn("next reel", feedback);
+        ReelDeclutter.sideColumnDrawn(null, null);
+        SettingsContextRule.withoutContext(() -> ReelDeclutter.sideColumnDrawn("early reel", null));
+        report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ReelDeclutter.COLUMN_WITH_FEEDBACK + " 1"));
+        assertTrue("a column drawn with its state was counted again: " + report,
+                report.contains(ReelDeclutter.COLUMN_FEEDBACK_LATE + " 1"));
+        assertTrue("a draw without a story or before the settings were counted: " + report,
+                report.contains(ReelDeclutter.COLUMN_BEFORE_FEEDBACK + " 1"));
+
+        for (int reel = 0; reel <= ReelDeclutter.COLUMNS_MAX; reel++) ReelDeclutter.sideColumnDrawn("reel " + reel, feedback);
+        ReelDeclutter.sideColumnDrawn("reel 0", feedback);
+        assertTrue("the oldest reel wasn't let go: " + HookStatus.report(),
+                HookStatus.report().toString().contains(ReelDeclutter.COLUMN_WITH_FEEDBACK + " " + (ReelDeclutter.COLUMNS_MAX + 3)));
+    }
+
+    /**
      * A reel's post date (#296) keeps the server's no until the switch is on, then shows, and the no
      * comes back paused, before the settings are ready, once the switch is off again and when it
      * can't be read. A yes stays yes throughout.
