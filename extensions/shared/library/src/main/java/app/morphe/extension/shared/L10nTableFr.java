@@ -5023,8 +5023,8 @@ final class L10nTableFr {
                 "Jusqu'\u00e0 ce que vous repreniez, toutes les options sauf Journal de d\u00e9bogage et Verrouiller Facebook agissent comme si elles \u00e9taient d\u00e9sactiv\u00e9es. Les modifications faites lors du patch restent en place.");
         table.put("Up to %1$s",
                 "Jusqu'\u00e0 %1$s");
-        table.put("Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.",
-                "Jusqu'\u00e0 %1$s par jour, toutes les 3 secondes. Apr\u00e8s un \u00e9chec, 25 par jour au maximum, toutes les 5 secondes.");
+        table.put("Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.",
+                "Jusqu'\u00e0 %1$s par jour, toutes les 3 \u00e0 6 secondes. Apr\u00e8s un \u00e9chec, 25 par jour au maximum, toutes les 5 \u00e0 9 secondes.");
         table.put("Update prompts and new releases",
                 "Invitations \u00e0 mettre \u00e0 jour et nouvelles versions");
         table.put("Updates",

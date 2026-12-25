@@ -887,7 +887,7 @@ public class Settings extends BaseSettings {
     /**
      * Delete your posts in bulk ({@link app.morphe.extension.facebook.profile.OwnPosts}, #635): while
      * on, the posts of yours your own profile shows are kept in memory for Your posts to delete, which
-     * deletes the ones you pick through Facebook's own delete, one every 3 seconds, up to
+     * deletes the ones you pick through Facebook's own delete, 3 to 6 seconds apart, up to
      * {@link #DELETE_POSTS_A_DAY} a day. Nothing is deleted unless you tap Delete there. Starts off.
      */
     public static final BooleanSetting DELETE_OWN_POSTS =

@@ -3846,7 +3846,7 @@ Deletes a day	Изтривания на ден
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
 Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Публикациите и прегледите на коментари имат общ дневен лимит от %1$s до %2$s. Оставете празно за %3$s.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
-Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	До %1$s на ден през 3 секунди. След грешка най-много 25 на ден през 5 секунди.
+Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	До %1$s на ден през 3 до 6 секунди. След грешка най-много 25 на ден през 5 до 9 секунди.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	Вашите коментари
 Review archived stories	Преглед на архивираните истории

@@ -5023,8 +5023,8 @@ final class L10nTableTr {
                 "Devam ettirene kadar Hata ay\u0131klama g\u00fcnl\u00fc\u011f\u00fc ve \u201cFacebook'u kilitle\u201d d\u0131\u015f\u0131ndaki her anahtar kapal\u0131ym\u0131\u015f gibi davran\u0131r. Yamalad\u0131\u011f\u0131nda ayarlananlar devrede kal\u0131r.");
         table.put("Up to %1$s",
                 "En fazla %1$s");
-        table.put("Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.",
-                "3 saniye arayla g\u00fcnde en fazla %1$s. Bir hata olursa 5 saniye arayla g\u00fcnde en fazla 25.");
+        table.put("Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.",
+                "3 ila 6 saniye arayla g\u00fcnde en fazla %1$s. Bir hata olursa 5 ila 9 saniye arayla g\u00fcnde en fazla 25.");
         table.put("Update prompts and new releases",
                 "G\u00fcncelleme uyar\u0131lar\u0131 ve yeni s\u00fcr\u00fcmler");
         table.put("Updates",

@@ -5023,8 +5023,8 @@ final class L10nTableIn {
                 "Sampai Anda melanjutkan, semua sakelar kecuali Pencatatan debug dan \u201cKunci Facebook\u201d dianggap nonaktif. Yang diatur saat Anda menambal tetap aktif.");
         table.put("Up to %1$s",
                 "Hingga %1$s");
-        table.put("Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.",
-                "Maksimal %1$s per hari, tiap 3 detik. Setelah gagal, maksimal 25 per hari, tiap 5 detik.");
+        table.put("Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.",
+                "Maksimal %1$s per hari, tiap 3 sampai 6 detik. Setelah gagal, maksimal 25 per hari, tiap 5 sampai 9 detik.");
         table.put("Update prompts and new releases",
                 "Permintaan pembaruan dan rilis baru");
         table.put("Updates",

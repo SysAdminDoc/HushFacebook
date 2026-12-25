@@ -3846,7 +3846,7 @@ Deletes a day	Số bài xóa mỗi ngày
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
 Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Bài viết và lượt xem xét bình luận có chung giới hạn từ %1$s đến %2$s mỗi ngày. Để trống để dùng %3$s.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
-Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	Tối đa %1$s mỗi ngày, cách nhau 3 giây. Sau khi có lỗi, tối đa 25 mỗi ngày, cách nhau 5 giây.
+Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	Tối đa %1$s mỗi ngày, cách nhau 3 đến 6 giây. Sau khi có lỗi, tối đa 25 mỗi ngày, cách nhau 5 đến 9 giây.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	Bình luận của bạn
 Review archived stories	Xem lại tin đã lưu trữ

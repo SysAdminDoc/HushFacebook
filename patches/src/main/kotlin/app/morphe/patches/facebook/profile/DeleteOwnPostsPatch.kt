@@ -194,7 +194,7 @@ val deleteOwnPostsPatch = patch(
     // The README table check reads this literal; DELETE_POSTS_PATCH carries the same text for the messages.
     name = "Delete your posts",
     description = "Keeps a list of the posts and shares of yours that your own profile shows while you scroll " +
-        "it, and deletes the ones you pick through Facebook's own Delete, one every 3 seconds, up to a daily " +
+        "it, and deletes the ones you pick through Facebook's own Delete, 3 to 6 seconds apart, up to a daily " +
         "limit you set. Nothing is deleted until you read the list and tap Delete under it. Starts off. Turn " +
         "it on in Hushfacebook settings > News feed, where the list is.",
 ) {

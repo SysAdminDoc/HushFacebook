@@ -3846,7 +3846,7 @@ Deletes a day	하루 삭제 수
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
 Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	게시물과 댓글 검토에 적용할 하루 한도를 %1$s~%2$s 사이로 입력하세요. 비워 두면 %3$s입니다.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
-Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	3초 간격으로 하루 최대 %1$s개입니다. 실패 후에는 5초 간격으로 하루 최대 25개입니다.
+Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	3~6초 간격으로 하루 최대 %1$s개입니다. 실패 후에는 5~9초 간격으로 하루 최대 25개입니다.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	내 댓글
 Review archived stories	보관된 스토리 검토

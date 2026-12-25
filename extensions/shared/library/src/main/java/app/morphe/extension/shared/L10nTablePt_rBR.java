@@ -5023,8 +5023,8 @@ final class L10nTablePt_rBR {
                 "At\u00e9 voc\u00ea retomar, todas as op\u00e7\u00f5es, menos o Registro de depura\u00e7\u00e3o e \u201cBloquear o Facebook\u201d, funcionam como se estivessem desligadas. O que foi definido ao aplicar os patches continua ativo.");
         table.put("Up to %1$s",
                 "At\u00e9 %1$s");
-        table.put("Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.",
-                "At\u00e9 %1$s por dia, a cada 3 segundos. Ap\u00f3s uma falha, no m\u00e1ximo 25 por dia, a cada 5 segundos.");
+        table.put("Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.",
+                "At\u00e9 %1$s por dia, a cada 3 a 6 segundos. Ap\u00f3s uma falha, no m\u00e1ximo 25 por dia, a cada 5 a 9 segundos.");
         table.put("Update prompts and new releases",
                 "Avisos de atualiza\u00e7\u00e3o e novas vers\u00f5es");
         table.put("Updates",

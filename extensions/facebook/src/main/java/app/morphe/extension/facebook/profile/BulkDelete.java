@@ -12,6 +12,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.concurrent.CancellationException;
@@ -20,13 +21,17 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * The engine behind Delete your posts (#635): what a run may delete and how fast.
  *
- * <p>A run takes a copy of the list you read and waits before each call, including the first.
- * Every attempt counts, even a failure or opening Facebook's confirmation for one item. That
- * confirmation ends the run without claiming the item was deleted. Stop cancels the next call.
+ * <p>A run takes a copy of the list you read and waits before each call, including the first: a
+ * few seconds drawn again each time ({@link #natural}), so the deletes don't keep a beat no person
+ * taps in. Every attempt counts, even a failure or opening Facebook's confirmation for one item.
+ * That confirmation ends the run without claiming the item was deleted. Stop cancels the next call.
  */
 public final class BulkDelete {
-    /** The wait between two deletes, about what a person tapping through the menus takes. */
+    /** The shortest wait between two deletes, about what a person tapping through the menus takes. */
     public static final long PACE_MS = 3_000L;
+
+    /** How much longer than {@link #PACE_MS} a wait can be: 3 to 6 seconds in all. */
+    static final long PACE_SPREAD_MS = 3_000L;
 
     /** The daily limit when the Deletes a day row is blank. */
     public static final int DEFAULT_CAP = 50;
@@ -35,6 +40,8 @@ public final class BulkDelete {
     public static final int MAX_CAP = DEFAULT_CAP;
     private static final int CAUTIOUS_CAP = 25;
     private static final long CAUTIOUS_PACE_MS = 5_000L;
+    /** After a refusal, 5 to 9 seconds. */
+    private static final long CAUTIOUS_SPREAD_MS = 4_000L;
 
     /** What an item is. */
     public enum Kind {
@@ -120,6 +127,29 @@ public final class BulkDelete {
         }
     }
 
+    /** How long a run waits before its next delete. */
+    public interface Pace {
+        /** The wait in milliseconds; [cautious] once Facebook refused a delete today. */
+        long next(boolean cautious);
+    }
+
+    /** Every wait the shortest one, for tests that count the seconds. */
+    public static final Pace STEADY = cautious -> cautious ? CAUTIOUS_PACE_MS : PACE_MS;
+
+    /**
+     * A new wait before each delete, drawn evenly from 3 to 6 seconds, or from 5 to 9 once Facebook
+     * refused a delete today. Never shorter than {@link #STEADY}'s.
+     */
+    public static Pace natural(Random random) {
+        return cautious -> cautious ? CAUTIOUS_PACE_MS + random.nextInt((int) CAUTIOUS_SPREAD_MS + 1)
+                : PACE_MS + random.nextInt((int) PACE_SPREAD_MS + 1);
+    }
+
+    /** {@link #natural(Random)} with a random source of its own. */
+    public static Pace natural() {
+        return natural(new Random());
+    }
+
     /** Time, and running a step later. Tests hand in a fake one. */
     public interface Clock {
         long now();
@@ -187,6 +217,14 @@ public final class BulkDelete {
     private BulkDelete() {
     }
 
+    /** [now]'s calendar day in [zone] as yyyymmdd. */
+    public static long day(long now, TimeZone zone) {
+        Calendar calendar = Calendar.getInstance(zone);
+        calendar.setTimeInMillis(now);
+        return calendar.get(Calendar.YEAR) * 10_000L + (calendar.get(Calendar.MONTH) + 1) * 100L
+                + calendar.get(Calendar.DAY_OF_MONTH);
+    }
+
     /** The daily limit from the Deletes a day row's digits: {@link #DEFAULT_CAP} for blank or anything that isn't 1 to {@link #MAX_CAP}. */
     public static int cap(@Nullable String saved) {
         if (saved == null) return DEFAULT_CAP;
@@ -208,6 +246,7 @@ public final class BulkDelete {
         private final int configuredCap;
         private volatile int cap;
         private final Listener listener;
+        private final Pace pace;
         private final AtomicBoolean started = new AtomicBoolean();
         private final AtomicBoolean ended = new AtomicBoolean();
         private volatile boolean stopped;
@@ -218,8 +257,14 @@ public final class BulkDelete {
         private volatile int deleted;
         private volatile int failed;
 
-        /** [reviewed] is copied: a list that changes after this never reaches the run. */
+        /** A run that waits a {@link #natural()} pause before each delete. */
         public Run(List<Item> reviewed, Deleter deleter, Clock clock, Tally tally, int cap, Listener listener) {
+            this(reviewed, deleter, clock, tally, cap, listener, natural());
+        }
+
+        /** [reviewed] is copied: a list that changes after this never reaches the run. */
+        public Run(List<Item> reviewed, Deleter deleter, Clock clock, Tally tally, int cap, Listener listener, Pace pace) {
+            this.pace = pace;
             this.items = Collections.unmodifiableList(new ArrayList<>(reviewed));
             this.deleter = deleter;
             this.clock = clock;
@@ -243,7 +288,8 @@ public final class BulkDelete {
 
         private void schedule() {
             boolean cautious = refreshLimit(clock.now());
-            clock.after(cautious ? CAUTIOUS_PACE_MS : PACE_MS, () -> step(cautious));
+            long wait = Math.max(0L, pace.next(cautious));
+            clock.after(wait, () -> step(cautious, wait));
         }
 
         /**
@@ -263,7 +309,8 @@ public final class BulkDelete {
             return items.size();
         }
 
-        private synchronized void step(boolean waitedCautiously) {
+        /** [waited] is how long this step has waited since the last one, [waitedCautiously] whether that was a cautious pause. */
+        private synchronized void step(boolean waitedCautiously, long waited) {
             if (ended.get()) return;
             if (next >= items.size()) {
                 end(End.DONE);
@@ -277,7 +324,9 @@ public final class BulkDelete {
                 return;
             }
             if (cautious && !waitedCautiously) {
-                clock.after(CAUTIOUS_PACE_MS - PACE_MS, () -> step(true));
+                // A refusal came during a normal pause: wait on until a cautious one has gone by.
+                long more = Math.max(0L, pace.next(true) - waited);
+                clock.after(more, () -> step(true, waited + more));
                 return;
             }
             inFlight = true;
@@ -364,10 +413,7 @@ public final class BulkDelete {
 
         /** [now]'s calendar day as yyyymmdd. */
         long dayOf(long now) {
-            Calendar calendar = Calendar.getInstance(zone);
-            calendar.setTimeInMillis(now);
-            return calendar.get(Calendar.YEAR) * 10_000L + (calendar.get(Calendar.MONTH) + 1) * 100L
-                    + calendar.get(Calendar.DAY_OF_MONTH);
+            return day(now, zone);
         }
 
         @Override

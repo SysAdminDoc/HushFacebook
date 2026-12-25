@@ -5023,8 +5023,8 @@ final class L10nTableKo {
                 "\uc7ac\uac1c\ud560 \ub54c\uae4c\uc9c0 \ub514\ubc84\uadf8 \ub85c\uadf8\uc640 Facebook \uc7a0\uae08\uc744 \uc81c\uc678\ud55c \ubaa8\ub4e0 \uc2a4\uc704\uce58\uac00 \uaebc\uc9c4 \uac83\ucc98\ub7fc \uc791\ub3d9\ud574\uc694. \ud328\uce58\ud560 \ub54c \uc801\uc6a9\ub41c \ubcc0\uacbd \uc0ac\ud56d\uc740 \uadf8\ub300\ub85c \uc720\uc9c0\ub3fc\uc694.");
         table.put("Up to %1$s",
                 "\ucd5c\ub300 %1$s");
-        table.put("Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.",
-                "3\ucd08 \uac04\uaca9\uc73c\ub85c \ud558\ub8e8 \ucd5c\ub300 %1$s\uac1c\uc785\ub2c8\ub2e4. \uc2e4\ud328 \ud6c4\uc5d0\ub294 5\ucd08 \uac04\uaca9\uc73c\ub85c \ud558\ub8e8 \ucd5c\ub300 25\uac1c\uc785\ub2c8\ub2e4.");
+        table.put("Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.",
+                "3~6\ucd08 \uac04\uaca9\uc73c\ub85c \ud558\ub8e8 \ucd5c\ub300 %1$s\uac1c\uc785\ub2c8\ub2e4. \uc2e4\ud328 \ud6c4\uc5d0\ub294 5~9\ucd08 \uac04\uaca9\uc73c\ub85c \ud558\ub8e8 \ucd5c\ub300 25\uac1c\uc785\ub2c8\ub2e4.");
         table.put("Update prompts and new releases",
                 "\uc5c5\ub370\uc774\ud2b8 \uc548\ub0b4 \ubc0f \uc0c8 \ubc84\uc804");
         table.put("Updates",

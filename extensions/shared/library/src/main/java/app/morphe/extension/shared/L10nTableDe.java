@@ -5023,8 +5023,8 @@ final class L10nTableDe {
                 "Bis zum Fortsetzen verh\u00e4lt sich jeder Schalter au\u00dfer der Debug-Protokollierung und \u201eFacebook sperren\u201c, als w\u00e4re er aus. Was beim Patchen festgelegt wurde, bleibt aktiv.");
         table.put("Up to %1$s",
                 "Bis %1$s");
-        table.put("Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.",
-                "Bis zu %1$s pro Tag, alle 3 Sekunden. Nach einem Fehler h\u00f6chstens 25 pro Tag, alle 5 Sekunden.");
+        table.put("Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.",
+                "Bis zu %1$s pro Tag, alle 3 bis 6 Sekunden. Nach einem Fehler h\u00f6chstens 25 pro Tag, alle 5 bis 9 Sekunden.");
         table.put("Update prompts and new releases",
                 "Update-Hinweise und neue Versionen");
         table.put("Updates",

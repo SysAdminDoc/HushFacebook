@@ -3841,7 +3841,7 @@ Deletes a day	每天删除数
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
 Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	帖子和评论审核共用每天的限额，可设为 %1$s 到 %2$s。留空则为 %3$s。
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
-Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	每天最多 %1$s 次，间隔 3 秒。失败后每天最多 25 次，间隔 5 秒。
+Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	每天最多 %1$s 次，间隔 3 到 6 秒。失败后每天最多 25 次，间隔 5 到 9 秒。
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	你的评论
 Review archived stories	查看已归档的快拍

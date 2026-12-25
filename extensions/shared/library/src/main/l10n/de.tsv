@@ -3846,7 +3846,7 @@ Deletes a day	Löschungen pro Tag
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
 Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Beiträge und die Prüfung von Kommentaren teilen sich ein Tageslimit von %1$s bis %2$s. Leer lassen für %3$s.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
-Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	Bis zu %1$s pro Tag, alle 3 Sekunden. Nach einem Fehler höchstens 25 pro Tag, alle 5 Sekunden.
+Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	Bis zu %1$s pro Tag, alle 3 bis 6 Sekunden. Nach einem Fehler höchstens 25 pro Tag, alle 5 bis 9 Sekunden.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	Deine Kommentare
 Review archived stories	Archivierte Storys prüfen

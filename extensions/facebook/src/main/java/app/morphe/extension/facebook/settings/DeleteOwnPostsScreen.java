@@ -55,7 +55,7 @@ import app.morphe.extension.shared.Utils;
  *
  * <p>Posts and Shared posts pick the kinds, From and To pick the dates, and Select all ticks every post the
  * filters show. The list is the check: Delete deletes exactly the ticked posts the filters show at
- * that moment, nothing else, one every 3 seconds ({@link BulkDelete}), and the line under the list
+ * that moment, nothing else, 3 to 6 seconds apart ({@link BulkDelete}), and the line under the list
  * counts them off. Stop ends the run before its next delete, the day's limit ends it on its own, and
  * a toast says how it ended. No question is asked before anything is deleted: the list you just
  * read is the question. The button stays off on a build the patch couldn't fill.

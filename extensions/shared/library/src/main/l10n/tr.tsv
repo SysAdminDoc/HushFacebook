@@ -3846,7 +3846,7 @@ Deletes a day	Günlük silme sayısı
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
 Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Gönderiler ve yorum incelemeleri için ortak günlük sınır %1$s ile %2$s arasındadır. %3$s için boş bırakın.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
-Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	3 saniye arayla günde en fazla %1$s. Bir hata olursa 5 saniye arayla günde en fazla 25.
+Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	3 ila 6 saniye arayla günde en fazla %1$s. Bir hata olursa 5 ila 9 saniye arayla günde en fazla 25.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	Yorumların
 Review archived stories	Arşivlenen hikayeleri incele

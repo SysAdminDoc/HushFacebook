@@ -3429,7 +3429,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
 
     /** What the Deletes a day row says for [text], the digits typed there. */
     static String deletesADaySummary(String text) {
-        return L10n.f("Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.", BulkDelete.cap(text));
+        return L10n.f("Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.",
+                BulkDelete.cap(text));
     }
 
     /** What the Fewest likes row says for [text], the digits typed there. */

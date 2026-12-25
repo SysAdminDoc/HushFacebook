@@ -3732,7 +3732,7 @@ Deletes a day	Publicações apagadas por dia
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
 Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	As publicações e as revisões de comentários compartilham um limite diário de %1$s a %2$s. Deixe em branco para usar %3$s.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
-Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	Até %1$s por dia, a cada 3 segundos. Após uma falha, no máximo 25 por dia, a cada 5 segundos.
+Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	Até %1$s por dia, a cada 3 a 6 segundos. Após uma falha, no máximo 25 por dia, a cada 5 a 9 segundos.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
 Your comments	Seus comentários
 Review archived stories	Revisar stories arquivados

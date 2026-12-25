@@ -29,7 +29,8 @@ import app.morphe.extension.facebook.profile.BulkDelete.Progress;
 import app.morphe.extension.facebook.profile.BulkDelete.Run;
 
 /**
- * Delete your posts' engine (#635), on a fake clock: one delete every 3 seconds through the list you
+ * Delete your posts' engine (#635), on a fake clock: a few seconds drawn again before each delete (the
+ * steady pace these tests mostly use waits the shortest, 3 seconds), through the list you
  * read and nothing else, the day's limit ends a run and says so, Stop ends it before the next delete,
  * and a delete Facebook refuses is counted and skipped.
  */
@@ -177,7 +178,7 @@ public class BulkDeleteTest {
     }
 
     private Run run(List<Item> reviewed, int cap) {
-        return new Run(reviewed, deleter, clock, tally, cap, heard);
+        return new Run(reviewed, deleter, clock, tally, cap, heard, BulkDelete.STEADY);
     }
 
     @Test
@@ -253,7 +254,7 @@ public class BulkDeleteTest {
         Run run = new Run(items(3), item -> {
             if ("story1".equals(item.id)) throw new CancellationException();
             return deleter.delete(item);
-        }, clock, tally, 50, heard);
+        }, clock, tally, 50, heard, BulkDelete.STEADY);
         run.start();
         clock.runUntil(MORNING + 60_000L);
         assertEquals(End.STOPPED, heard.end);
@@ -295,7 +296,7 @@ public class BulkDeleteTest {
         // Reopen the list, including the persisted day's count and warning.
         deleter.refused.clear();
         Heard again = new Heard();
-        new Run(items(30), deleter, clock, new BulkDelete.DayTally(store, ZONE), 50, again).start();
+        new Run(items(30), deleter, clock, new BulkDelete.DayTally(store, ZONE), 50, again, BulkDelete.STEADY).start();
         clock.runUntil(MORNING + 12_999L);
         assertEquals(2, deleter.at.size());
         clock.runUntil(MORNING + 300_000L);
@@ -354,8 +355,9 @@ public class BulkDeleteTest {
     /** Dismiss the first list and approve a different post while Facebook still owes an answer. */
     private Run reopenDuringRefusal(int cap) {
         List<Item> posts = items(2);
-        Run first = new Run(posts.subList(0, 1), deleter, clock, tally, 50, new Heard());
-        Run queued = new Run(posts.subList(1, 2), deleter, clock, new BulkDelete.DayTally(store, ZONE), cap, heard);
+        Run first = new Run(posts.subList(0, 1), deleter, clock, tally, 50, new Heard(), BulkDelete.STEADY);
+        Run queued = new Run(posts.subList(1, 2), deleter, clock, new BulkDelete.DayTally(store, ZONE), cap, heard,
+                BulkDelete.STEADY);
         deleter.refused.add("story1");
         deleter.during = () -> {
             deleter.during = null;
@@ -420,7 +422,7 @@ public class BulkDeleteTest {
         FakeClock nextDay = new FakeClock(tomorrow);
         FakeDeleter later = new FakeDeleter(nextDay);
         Heard again = new Heard();
-        new Run(items(5), later, nextDay, tally, 3, again).start();
+        new Run(items(5), later, nextDay, tally, 3, again, BulkDelete.STEADY).start();
         nextDay.runUntil(tomorrow + 60_000L);
         assertEquals(Arrays.asList("story1", "story2", "story3"), later.asked);
         assertEquals(End.CAP, again.end);
@@ -565,5 +567,109 @@ public class BulkDeleteTest {
         assertFalse(text, text.contains("123456789"));
         assertFalse(text, text.contains("987654321"));
         assertFalse(text, text.contains("my words"));
+    }
+
+    /** A pace that hands out the waits it was given, in order, and says which kind each call asked for. */
+    static final class ScriptedPace implements BulkDelete.Pace {
+        final List<Long> waits;
+        final List<Boolean> asked = new ArrayList<>();
+        private int next;
+
+        ScriptedPace(Long... waits) {
+            this.waits = Arrays.asList(waits);
+        }
+
+        @Override
+        public long next(boolean cautious) {
+            asked.add(cautious);
+            return waits.get(Math.min(next++, waits.size() - 1));
+        }
+    }
+
+    /**
+     * The pause before each delete is drawn again every time: a few seconds, never under 3 or over
+     * 6, and 5 to 9 once Facebook has refused one today. A pause that never changes would be a
+     * rhythm no person taps in.
+     */
+    @Test
+    public void theNaturalPauseIsAFewSecondsAndNeverTheSame() {
+        BulkDelete.Pace pace = BulkDelete.natural(new java.util.Random(635L));
+        Set<Long> seen = new HashSet<>();
+        for (int draw = 0; draw < 200; draw++) {
+            long wait = pace.next(false);
+            assertTrue("a pause of " + wait + " ms", wait >= 3_000L && wait <= 6_000L);
+            seen.add(wait);
+            long cautious = pace.next(true);
+            assertTrue("a cautious pause of " + cautious + " ms", cautious >= 5_000L && cautious <= 9_000L);
+        }
+        assertTrue("only " + seen.size() + " different pauses in 200", seen.size() > 150);
+    }
+
+    /** A run waits what its pace says before each delete, the first included. */
+    @Test
+    public void aRunWaitsItsPaceBeforeEveryDelete() {
+        ScriptedPace pace = new ScriptedPace(3_400L, 5_900L, 4_100L);
+        new Run(items(3), deleter, clock, tally, 50, heard, pace).start();
+        clock.runUntil(MORNING + 60_000L);
+
+        assertEquals(Arrays.asList(MORNING + 3_400L, MORNING + 9_300L, MORNING + 13_400L), deleter.at);
+        assertEquals(Arrays.asList(false, false, false), pace.asked);
+        assertEquals(End.DONE, heard.end);
+        assertEquals(3, heard.last.deleted);
+    }
+
+    /**
+     * A run made without a pace, the way the list starts one, waits a different few seconds before
+     * each delete.
+     */
+    @Test
+    public void theListsRunPausesNaturally() {
+        new Run(items(12), deleter, clock, tally, 50, heard).start();
+        clock.runUntil(MORNING + 120_000L);
+
+        assertEquals(12, deleter.at.size());
+        Set<Long> gaps = new HashSet<>();
+        long before = MORNING;
+        for (long at : deleter.at) {
+            long gap = at - before;
+            assertTrue("a pause of " + gap + " ms", gap >= 3_000L && gap <= 6_000L);
+            gaps.add(gap);
+            before = at;
+        }
+        assertTrue("the run kept one rhythm: " + gaps, gaps.size() > 6);
+    }
+
+    /** Stop during a long pause: nothing more goes out, and the count says what went. */
+    @Test
+    public void stopDuringALongPauseSendsNothingMoreAndCounts() {
+        ScriptedPace pace = new ScriptedPace(3_000L, 6_000L);
+        Run run = new Run(items(4), deleter, clock, tally, 50, heard, pace);
+        run.start();
+        clock.runUntil(MORNING + 8_999L);
+        assertEquals(Arrays.asList("story1"), deleter.asked);
+        run.stop();
+        clock.runUntil(MORNING + 60_000L);
+
+        assertEquals(Arrays.asList("story1"), deleter.asked);
+        assertEquals(End.STOPPED, heard.end);
+        assertEquals(1, heard.last.deleted);
+        assertEquals(1, tally.used(clock.now()));
+    }
+
+    /**
+     * A refusal elsewhere while a run waits a normal pause: before its next delete it waits until a
+     * cautious pause has gone by in all.
+     */
+    @Test
+    public void aWarningDuringANaturalPauseStretchesItToACautiousOne() {
+        ScriptedPace pace = new ScriptedPace(3_500L, 7_000L);
+        new Run(items(2), deleter, clock, tally, 50, heard, pace).start();
+        clock.runUntil(MORNING + 1_000L);
+        tally.warn(clock.now());
+        clock.runUntil(MORNING + 6_999L);
+        assertTrue(deleter.asked.isEmpty());
+        clock.runUntil(MORNING + 7_000L);
+        assertEquals(Arrays.asList("story1"), deleter.asked);
+        assertEquals(Arrays.asList(false, true), pace.asked.subList(0, 2));
     }
 }
