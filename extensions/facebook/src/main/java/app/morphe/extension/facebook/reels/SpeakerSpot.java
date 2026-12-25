@@ -53,8 +53,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * is not aligned vertically with the pause or play button"). Here the speaker's drawn circle sits
  * {@link #GAP_DP} dp over the play button's drawn circle, centered on it, wherever the play button is
  * laid out. What each button draws is read now and then ({@link #DRAWN_MS}); a button that draws
- * nothing that can be read lines up by its box. With the switch off, the speaker in the corner sits
- * 17 px left of the side column's middle; here it's centered under the column.
+ * nothing that can be read lines up by its box. Both go by where they're drawn, translation
+ * included: the controls' speaker carries a transition key ("mute_button_transition_key" in 589's
+ * controls render), and Litho animates such a view by setting its X and Y. On 0.28.0 and 0.29.0 the
+ * speaker sat exactly where Facebook puts it (#665, 2026-12-23, "Alignment is different"): a move of
+ * its box was taken back by that translation, and the next frame saw the box lined up and left it.
+ * With the switch off, the speaker in the corner sits 17 px left of the side column's middle; here
+ * it's centered under the column.
  *
  * <p>Each layout, and a frame now and then ({@link #LOOK_MS}), looks for speakers in the views at least
  * three quarters of the window tall (a reel's page and the controls fill it; a feed's rows don't),
@@ -249,8 +254,12 @@ public final class SpeakerSpot {
                 int gap = Math.round(GAP_DP * speaker.getResources().getDisplayMetrics().density);
                 Rect circle = drawnIn(speaker);
                 Rect under = drawnIn(with);
-                dx = with.getLeft() + under.centerX() - (speaker.getLeft() + circle.centerX());
-                dy = with.getTop() + under.top - gap - (speaker.getTop() + circle.bottom);
+                // Where each is drawn, its translation in: Litho animates the speaker by setting its X
+                // and Y, so a box moved under a translation it set would still be drawn at Facebook's spot.
+                dx = Math.round(with.getLeft() + with.getTranslationX() + under.centerX()
+                        - (speaker.getLeft() + speaker.getTranslationX() + circle.centerX()));
+                dy = Math.round(with.getTop() + with.getTranslationY() + under.top - gap
+                        - (speaker.getTop() + speaker.getTranslationY() + circle.bottom));
             } else {
                 ViewParent parent = speaker.getParent();
                 if (!(parent instanceof View)) {

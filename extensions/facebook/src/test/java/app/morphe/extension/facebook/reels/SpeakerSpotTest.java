@@ -182,6 +182,49 @@ public class SpeakerSpotTest {
         return new InsetDrawable(oval, left, top, right, bottom);
     }
 
+    /**
+     * #665 (lotslove, 2026-12-23, "Alignment is different"): on 0.29.0 the speaker sat exactly where
+     * Facebook puts it, as on 0.28.0. The controls' speaker carries a transition key
+     * ("mute_button_transition_key", 589's controls render), and Litho animates such a view by setting
+     * its X and Y, its translation, to where Facebook laid it out. A move of its box alone was taken
+     * back by that translation, and the next frame saw the box lined up and left it. Each frame now
+     * goes by where the speaker and the play button are drawn, translation included.
+     */
+    @Test
+    public void facebooksAnimationPuttingTheSpeakerBackIsFollowed() {
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(true);
+        controlsSpeaker();
+        SpeakerSpot spot = frame();
+        assertEquals(play.getTop() - gap, speaker.getBottom());
+
+        // The animation's last frame: Litho sets X and Y to Facebook's spot, 481,768 in the controls.
+        speaker.setX(481);
+        speaker.setY(768);
+        spot.place();
+        assertEquals("Facebook's animation put the speaker back and it stayed there",
+                play.getY() - gap, speaker.getY() + speaker.getHeight(), 0.5f);
+        assertEquals("the speaker isn't centered on the play button", play.getX() + play.getWidth() / 2f,
+                speaker.getX() + speaker.getWidth() / 2f, 0.5f);
+        spot.place();
+        assertEquals("a second frame moved it again", play.getY() - gap, speaker.getY() + speaker.getHeight(), 0.5f);
+    }
+
+    /** A speaker or play button still sliding in, with a translation of its own, lines up where it's drawn. */
+    @Test
+    public void theSpeakerLinesUpWhereBothAreDrawn() {
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(true);
+        controlsSpeaker();
+        speaker.setTranslationY(-50);
+        speaker.setTranslationX(30);
+        play.setTranslationY(20);
+        frame();
+        assertEquals("the speaker isn't the gap over the play button as drawn",
+                play.getY() - gap, speaker.getY() + speaker.getHeight(), 0.5f);
+        assertEquals("the speaker isn't centered on the play button as drawn", play.getX() + play.getWidth() / 2f,
+                speaker.getX() + speaker.getWidth() / 2f, 0.5f);
+        assertEquals("the play button moved", 931, play.getTop());
+    }
+
     @Test
     public void withTheSkipsHiddenThePlayButtonStillPlacesIt() {
         Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(true);
