@@ -160,7 +160,7 @@ public class SettingsL10nTest {
     @Test
     public void inEveryShippedLanguageNothingOnTheScreenStaysEnglish() throws Exception {
         String[][] languages = {{"ar", "ar"}, {"bg", "bg"}, {"de", "de"}, {"es", "es"}, {"fr", "fr"}, {"in-rID", "in"}, {"it", "it"},
-                {"ko", "ko"},
+                {"ko", "ko"}, {"pl", "pl"},
                 {"pt-rBR", "pt-rbr"}, {"tr", "tr"}, {"vi", "vi"}, {"ru", "ru"}, {"th", "th"}, {"zh-rCN", "zh-rcn"},
                 {"zh-rTW", "zh-rtw"}};
         for (String[] language : languages) {
@@ -247,8 +247,8 @@ public class SettingsL10nTest {
                 + "leave out its patch.";
         String[][] languages = {{"en", null}, {"ar", "ar"}, {"bg", "bg"}, {"de", "de"}, {"es", "es"}, {"fr", "fr"}, {"in-rID", "in"},
                 {"it", "it"},
-                {"ko", "ko"}, {"pt-rBR", "pt-rbr"}, {"tr", "tr"}, {"vi", "vi"}, {"ru", "ru"}, {"th", "th"},
-                {"zh-rCN", "zh-rcn"}, {"zh-rTW", "zh-rtw"}};
+                {"ko", "ko"}, {"pl", "pl"}, {"pt-rBR", "pt-rbr"}, {"tr", "tr"}, {"vi", "vi"}, {"ru", "ru"},
+                {"th", "th"}, {"zh-rCN", "zh-rcn"}, {"zh-rTW", "zh-rtw"}};
         for (String[] language : languages) {
             RuntimeEnvironment.setQualifiers("+" + language[0]);
             Map<String, String> table = language[1] == null ? null : TranslationsForTests.of(language[1]);
@@ -295,8 +295,8 @@ public class SettingsL10nTest {
                 "Disable Audience Network"));
 
         List<String> repeats = new ArrayList<>();
-        for (String language : new String[]{"en", "ar", "bg", "de", "es", "fr", "in-rID", "it", "ko", "pt-rBR", "ru", "th", "tr", "vi",
-                "zh-rCN", "zh-rTW"}) {
+        for (String language : new String[]{"en", "ar", "bg", "de", "es", "fr", "in-rID", "it", "ko", "pl", "pt-rBR", "ru", "th", "tr",
+                "vi", "zh-rCN", "zh-rTW"}) {
             RuntimeEnvironment.setQualifiers("+" + language);
             for (PatchFamily family : PatchFamily.values()) {
                 // An item that is its patch's name has no brackets to repeat it in.

@@ -295,8 +295,8 @@ public class HomeBackTest {
     /** The toast fits two lines of a narrow phone in every language Hushfacebook carries. */
     @Test public void theToastFitsTwoShortLinesInEveryLanguage() {
         assertTrue(NarrowPhone.fits(TOAST));
-        for (String language : new String[]{"ar", "bg", "de", "es", "fr", "in", "it", "ko", "pt-rbr", "ru", "th", "tr", "vi",
-                "zh-rcn", "zh-rtw"}) {
+        for (String language : new String[]{"ar", "bg", "de", "es", "fr", "in", "it", "ko", "pl", "pt-rbr", "ru", "th", "tr",
+                "vi", "zh-rcn", "zh-rtw"}) {
             String translated = L10nTablesForTests.of(language).get(TOAST);
             assertNotNull(language + " has no toast", translated);
             assertTrue(language + ": " + translated, NarrowPhone.fits(translated));

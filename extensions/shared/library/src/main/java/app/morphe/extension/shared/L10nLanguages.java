@@ -40,6 +40,7 @@ public final class L10nLanguages {
         NAMES.put("in", "Bahasa Indonesia");
         NAMES.put("it", "Italiano");
         NAMES.put("ko", "\ud55c\uad6d\uc5b4");
+        NAMES.put("pl", "Polski");
         NAMES.put("pt-rbr", "Portugu\u00eas (Brasil)");
         NAMES.put("ru", "\u0420\u0443\u0441\u0441\u043a\u0438\u0439");
         NAMES.put("th", "\u0e44\u0e17\u0e22");

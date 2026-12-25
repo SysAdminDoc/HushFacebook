@@ -58,8 +58,8 @@ import app.morphe.extension.shared.settings.PauseForTests;
 public class HomeTabAgesTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
-    private static final String[] LANGUAGES = {"ar", "bg", "de", "es", "fr", "in", "it", "ko", "pt-rbr", "ru", "th",
-            "tr", "vi", "zh-rcn", "zh-rtw"};
+    private static final String[] LANGUAGES = {"ar", "bg", "de", "es", "fr", "in", "it", "ko", "pl", "pt-rbr", "ru",
+            "th", "tr", "vi", "zh-rcn", "zh-rtw"};
 
     private ActivityController<Activity> main;
 

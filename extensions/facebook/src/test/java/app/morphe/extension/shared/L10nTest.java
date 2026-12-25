@@ -57,8 +57,8 @@ public class L10nTest {
 
     @Test
     public void everyLanguageTheBundleCarriesHasATableWithTheKey() {
-        assertEquals(Arrays.asList("ar", "bg", "de", "es", "fr", "in", "it", "ko", "pt-rbr", "ru", "th", "tr", "vi", "zh-rcn",
-                "zh-rtw"),
+        assertEquals(Arrays.asList("ar", "bg", "de", "es", "fr", "in", "it", "ko", "pl", "pt-rbr", "ru", "th", "tr", "vi",
+                "zh-rcn", "zh-rtw"),
                 Arrays.asList(L10nTranslations.LANGUAGES));
         for (String language : L10nTranslations.LANGUAGES) {
             Map<String, String> table = L10nTranslations.of(language);

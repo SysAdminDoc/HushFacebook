@@ -17,7 +17,7 @@ public final class L10nTranslations {
     }
 
     /** The language tags with a table, lower case. */
-    static final String[] LANGUAGES = {"ar", "bg", "de", "es", "fr", "in", "it", "ko", "pt-rbr", "ru", "th", "tr", "vi", "zh-rcn", "zh-rtw"};
+    static final String[] LANGUAGES = {"ar", "bg", "de", "es", "fr", "in", "it", "ko", "pl", "pt-rbr", "ru", "th", "tr", "vi", "zh-rcn", "zh-rtw"};
 
     /**
      * The table for one language tag, or null when nothing was translated into it.
@@ -43,6 +43,8 @@ public final class L10nTranslations {
                 return L10nTableIt.build();
             case "ko":
                 return L10nTableKo.build();
+            case "pl":
+                return L10nTablePl.build();
             case "pt-rbr":
                 return L10nTablePt_rBR.build();
             case "ru":
