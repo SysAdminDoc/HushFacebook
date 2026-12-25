@@ -1321,6 +1321,8 @@ Keep the progress bar	Запазване на лентата за напредъ
 A reel's progress bar stays full size, ready to drag. A full-screen video's controls stay until you tap.	Лентата за напредъка на клипа остава в пълен размер, готова за плъзгане. Контролите на видео на цял екран остават, докато не докоснеш.
 Show a reel's time	Показване на времето на клипа
 With Keep the progress bar on, a reel's elapsed and total time stay above the bar. Off, they show only while you drag it.	При включено „Запазване на лентата за напредъка“ изминалото и общото време на клипа остават над лентата. Когато е изключено, се показват само докато я плъзгаш.
+Put the time beside the bar	Времето до лентата
+With Show a reel's time on, the time sits at the end of the bar, on the same line, instead of above it, so it can't land on the caption.	При включено „Показване на времето на клипа“ времето стои в края на лентата, на същия ред, вместо над нея, така че не може да попадне върху описанието.
 # context: switch title under Playback; while you press a reel's progress bar, the poster's name and the like, comment and share buttons stay on screen
 Keep the name and buttons while seeking	Запазване на името и бутоните при превъртане
 # context: summary of that switch; the caption is the text under a reel

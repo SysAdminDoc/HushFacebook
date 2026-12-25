@@ -3144,6 +3144,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_keep_progress_bar_time", TRUE);
 
     /**
+     * With {@link #KEEP_PROGRESS_BAR_TIME} on, the time sits at the end of the bar, on the bar's line,
+     * and the bar's track ends before it, as TikTok has it, so the time can't land on a caption
+     * (#729, {@link app.morphe.extension.facebook.reels.SeekPreviewRoom}). Off by default: the time
+     * stays above the bar. The key says "at end": "beside" holds "sid", so a report hid its value.
+     */
+    public static final BooleanSetting KEEP_PROGRESS_BAR_TIME_BESIDE =
+            new BooleanSetting("hushfacebook_keep_progress_bar_time_at_end", FALSE);
+
+    /**
      * Pressing a reel's progress bar leaves its name, caption and buttons on screen
      * ({@link app.morphe.extension.facebook.media.ProgressBar}). Off by default. Off or paused,
      * Facebook clears them until you let go, as before.

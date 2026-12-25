@@ -9,15 +9,18 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.widget.AbsSeekBar;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.facebook.media.ProgressBar;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -50,6 +53,8 @@ public final class SeekPreviewRoom {
     static final String HOOK = "reel seek preview room";
     /** Counted each time a kept press's preview is raised over the reel's name and caption. */
     static final String LIFTED = "Reel seek preview raised over the kept name and caption";
+    /** Counted each time a bar's track is shortened for the time beside it (#729). */
+    static final String BESIDE = "Reel time put beside the bar";
 
     /** How far above the footer the box sits. */
     static final float GAP_DP = 8f;
@@ -59,6 +64,8 @@ public final class SeekPreviewRoom {
 
     /** The label's parents being watched. */
     private static final Map<View, Room> rooms = new WeakHashMap<>();
+    /** View's onSizeChanged, once looked up, or null. */
+    @Nullable private static Method sizeChanged;
     /** When a press of the bar last left the footer up, or 0. */
     private static volatile long pressedAt;
 
@@ -151,6 +158,44 @@ public final class SeekPreviewRoom {
         return Math.min(room, roomState.overlap(label, left, left + label.getWidth(), top - gap, bottom, true));
     }
 
+    /** The left, top, right and bottom of [label]'s shown text, in its own coordinates, or null. */
+    @Nullable
+    private static int[] textIn(ViewGroup label) {
+        int left = Integer.MAX_VALUE, top = Integer.MAX_VALUE, right = Integer.MIN_VALUE, bottom = Integer.MIN_VALUE;
+        for (int i = 0; i < label.getChildCount(); i++) {
+            View child = label.getChildAt(i);
+            if (!(child instanceof TextView) || child.getVisibility() != View.VISIBLE || child.getWidth() <= 0) continue;
+            left = Math.min(left, child.getLeft());
+            top = Math.min(top, child.getTop());
+            right = Math.max(right, child.getRight());
+            bottom = Math.max(bottom, child.getBottom());
+        }
+        return right > left && bottom > top ? new int[] {left, top, right, bottom} : null;
+    }
+
+    /**
+     * A SeekBar sizes its track only as its own size changes, so a new padding alone left the track
+     * running under the time. This has [bar] size it again at its size. False when it can't.
+     */
+    private static boolean resized(View bar) {
+        if (!(bar instanceof AbsSeekBar)) return true;
+        try {
+            Method method = sizeChanged;
+            if (method == null) {
+                method = View.class.getDeclaredMethod("onSizeChanged", int.class, int.class, int.class, int.class);
+                method.setAccessible(true);
+                sizeChanged = method;
+            }
+            int width = bar.getWidth();
+            int height = bar.getHeight();
+            method.invoke(bar, width, height, width, height);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+            return false;
+        }
+    }
+
     /** How far this currently shifted [label] down to clear a caption, or 0. */
     public static int timeShiftOf(@Nullable View label) {
         if (label == null) return 0;
@@ -185,6 +230,17 @@ public final class SeekPreviewRoom {
         private float raisedTo;
         /** Whether this show of the box has been measured. */
         private boolean measured;
+
+        /** #729: how far this moved the time to sit beside the bar, and the translations that left it at. */
+        private int besideX;
+        private int besideY;
+        private float besideToX;
+        private float besideToY;
+        /** The bar this shortened, its own right padding, the room kept for the time and the padding set. */
+        @Nullable private WeakReference<View> paddedBar;
+        private int barRight;
+        private int kept;
+        private int paddedTo = -1;
 
         Room(View label, ViewGroup frame, ViewTreeObserver tree) {
             heldLabel = new WeakReference<>(label);
@@ -248,14 +304,96 @@ public final class SeekPreviewRoom {
         /** Translations can move the footer or thumb between layouts without moving the label. */
         private void placeTime(View label, boolean visible) {
             View bar = heldBar == null ? null : heldBar.get();
-            boolean show = visible && bar != null && label instanceof ViewGroup && label.isShown()
+            boolean beside = bar != null && label instanceof ViewGroup && ProgressBar.timeBeside();
+            // Each way gives its move back before the other one measures.
+            if (!beside) placeBeside(label, null);
+            boolean show = !beside && visible && bar != null && label instanceof ViewGroup && label.isShown()
                     && Settings.KEEP_PROGRESS_BAR.get();
-            if (!show && timeShift == 0) return;
-            float current = label.getTranslationY();
-            int previous = current == shiftedTo ? timeShift : 0;
-            timeShift = show ? roomForTime((ViewGroup) label, bar, previous, this) : 0;
-            shiftedTo = current - previous + timeShift;
-            if (current != shiftedTo) label.setTranslationY(shiftedTo);
+            if (show || timeShift != 0) {
+                float current = label.getTranslationY();
+                int previous = current == shiftedTo ? timeShift : 0;
+                timeShift = show ? roomForTime((ViewGroup) label, bar, previous, this) : 0;
+                shiftedTo = current - previous + timeShift;
+                if (current != shiftedTo) label.setTranslationY(shiftedTo);
+            }
+            if (beside) placeBeside(label, bar);
+        }
+
+        /**
+         * #729: with the time beside the bar, the time's text ends where the bar's track ended, centered
+         * on the bar's line, and the track ends before it, clear of the digits by the thumb's overhang
+         * and {@link #GAP_DP}. The room kept only grows for a bar, so the track's end doesn't move as
+         * the digits change. A null [bar] gives both back, unless Facebook changed them since.
+         */
+        private void placeBeside(View label, @Nullable View bar) {
+            View padded = paddedBar == null ? null : paddedBar.get();
+            if (paddedBar != null && padded != bar) giveBarBack(padded);
+            if (bar == null) {
+                giveTimeBack(label);
+                return;
+            }
+            if (!bar.isShown() || bar.getWidth() <= 0) return;
+            int[] text = textIn((ViewGroup) label);
+            if (text == null) return;
+            if (paddedBar == null) {
+                paddedBar = new WeakReference<>(bar);
+                barRight = bar.getPaddingRight();
+                kept = 0;
+                HookStatus.bound(FAMILY, HOOK);
+                HookStatus.counted(FAMILY, BESIDE);
+                Logger.printDebug(() -> "Reel bar: the time sits beside the bar");
+            } else if (bar.getPaddingRight() != paddedTo) {
+                // Facebook set a padding of its own since.
+                barRight = bar.getPaddingRight();
+            }
+            kept = Math.max(kept, text[2] - text[0]);
+            int gap = Math.round(GAP_DP * label.getResources().getDisplayMetrics().density)
+                    + (bar instanceof AbsSeekBar ? Math.max(0, ((AbsSeekBar) bar).getThumbOffset()) : 0);
+            int want = barRight + kept + gap;
+            if (bar.getPaddingRight() != want) {
+                bar.setPadding(bar.getPaddingLeft(), bar.getPaddingTop(), want, bar.getPaddingBottom());
+                if (!resized(bar)) {
+                    bar.setPadding(bar.getPaddingLeft(), bar.getPaddingTop(), barRight, bar.getPaddingBottom());
+                    paddedBar = null;
+                    giveTimeBack(label);
+                    return;
+                }
+            }
+            paddedTo = want;
+            float currentX = label.getTranslationX();
+            float currentY = label.getTranslationY();
+            int ownX = currentX == besideToX ? besideX : 0;
+            int ownY = currentY == besideToY ? besideY : 0;
+            label.getLocationInWindow(at);
+            int textRight = at[0] - ownX + text[2];
+            int textLine = at[1] - ownY + (text[1] + text[3]) / 2;
+            bar.getLocationInWindow(at);
+            int top = bar.getPaddingTop();
+            besideX = at[0] + bar.getWidth() - barRight - textRight;
+            besideY = at[1] + top + (bar.getHeight() - top - bar.getPaddingBottom()) / 2 - textLine;
+            besideToX = currentX - ownX + besideX;
+            besideToY = currentY - ownY + besideY;
+            if (currentX != besideToX) label.setTranslationX(besideToX);
+            if (currentY != besideToY) label.setTranslationY(besideToY);
+        }
+
+        private void giveTimeBack(View label) {
+            if (besideX != 0 && label.getTranslationX() == besideToX) label.setTranslationX(besideToX - besideX);
+            if (besideY != 0 && label.getTranslationY() == besideToY) label.setTranslationY(besideToY - besideY);
+            besideX = 0;
+            besideY = 0;
+            besideToX = 0;
+            besideToY = 0;
+        }
+
+        private void giveBarBack(@Nullable View bar) {
+            if (bar != null && bar.getPaddingRight() == paddedTo) {
+                bar.setPadding(bar.getPaddingLeft(), bar.getPaddingTop(), barRight, bar.getPaddingBottom());
+                resized(bar);
+            }
+            paddedBar = null;
+            paddedTo = -1;
+            kept = 0;
         }
 
         @Override
@@ -320,6 +458,8 @@ public final class SeekPreviewRoom {
             settle();
             View label = heldLabel.get();
             if (label != null) placeTime(label, false);
+            if (label != null) placeBeside(label, null);
+            else if (paddedBar != null) giveBarBack(paddedBar.get());
             if (tree.isAlive()) {
                 tree.removeOnPreDrawListener(this);
                 tree.removeOnGlobalLayoutListener(this);

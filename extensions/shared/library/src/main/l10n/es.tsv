@@ -1321,6 +1321,8 @@ Keep the progress bar	Mantener la barra de progreso
 A reel's progress bar stays full size, ready to drag. A full-screen video's controls stay until you tap.	La barra de progreso de un reel se queda a tamaño completo, lista para arrastrar. Los controles de un vídeo a pantalla completa se quedan hasta que tocas.
 Show a reel's time	Mostrar el tiempo de un reel
 With Keep the progress bar on, a reel's elapsed and total time stay above the bar. Off, they show only while you drag it.	Con Mantener la barra de progreso activado, el tiempo transcurrido y el total de un reel se quedan encima de la barra. Desactivado, solo se ven mientras la arrastras.
+Put the time beside the bar	Poner el tiempo junto a la barra
+With Show a reel's time on, the time sits at the end of the bar, on the same line, instead of above it, so it can't land on the caption.	Con Mostrar el tiempo de un reel activado, el tiempo va al final de la barra, en la misma línea, en lugar de encima, así no puede quedar sobre el texto.
 # context: switch title under Playback; while you press a reel's progress bar, the poster's name and the like, comment and share buttons stay on screen
 Keep the name and buttons while seeking	Mantener el nombre y los botones al saltar
 # context: summary of that switch; the caption is the text under a reel

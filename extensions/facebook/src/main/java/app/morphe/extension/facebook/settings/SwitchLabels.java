@@ -453,6 +453,7 @@ final class SwitchLabels {
         if (setting == Settings.RESTORE_FEED_SOUND) return L10n.t("Restore feed sound after opened videos");
         if (setting == Settings.KEEP_PROGRESS_BAR) return L10n.t("Keep the progress bar");
         if (setting == Settings.KEEP_PROGRESS_BAR_TIME) return L10n.t("Show a reel's time");
+        if (setting == Settings.KEEP_PROGRESS_BAR_TIME_BESIDE) return L10n.t("Put the time beside the bar");
         if (setting == Settings.KEEP_REEL_OVERLAY) return L10n.t("Keep the name and buttons while seeking");
         if (setting == Settings.TAP_TO_SEEK) return L10n.t("Tap the bar to seek");
         if (setting == Settings.DOWNLOAD_VIDEOS) return L10n.t("Download feed and Watch videos");

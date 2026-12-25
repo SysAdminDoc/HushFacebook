@@ -806,6 +806,10 @@ final class VideoPages {
                 playback.addPreference(toggle(context, Settings.KEEP_PROGRESS_BAR_TIME,
                         L10n.t("With Keep the progress bar on, a reel's elapsed and total time stay above the bar. "
                                 + "Off, they show only while you drag it.")));
+                // Asked as the time draws, so it moves on the next frame.
+                playback.addPreference(toggle(context, Settings.KEEP_PROGRESS_BAR_TIME_BESIDE,
+                        L10n.t("With Show a reel's time on, the time sits at the end of the bar, on the same line, "
+                                + "instead of above it, so it can't land on the caption.")));
                 // Asked on every press of the bar, so it works from the next one.
                 playback.addPreference(toggle(context, Settings.KEEP_REEL_OVERLAY,
                         L10n.t("Pressing a reel's progress bar leaves the name, caption and buttons on screen. "

@@ -206,6 +206,8 @@ public final class TapToSeek {
         if (thumb == null) return false;
         float reach = thumb.width() / 2f + slop(bar);
         if (Math.abs(event.getX() - thumb.exactCenterX()) <= reach) return false;
+        // The time beside the bar sits past the track's end (#729): a press there isn't on the bar.
+        if (ProgressBar.timeBeside() && event.getX() > bar.getWidth() - bar.getPaddingRight() + reach) return false;
         if (onButtonUnder(bar, event)) {
             Logger.printDebug(() -> "Tap the bar to seek: a press on a button under the bar went to the button");
             return false;

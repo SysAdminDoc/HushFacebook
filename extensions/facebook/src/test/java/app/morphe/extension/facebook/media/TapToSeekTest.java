@@ -76,6 +76,7 @@ public class TapToSeekTest {
         Settings.TAP_TO_SEEK.resetToDefault();
         Settings.KEEP_PROGRESS_BAR.resetToDefault();
         Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
+        Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.resetToDefault();
         Settings.HIDE_VIDEO_COMMENT_COMPOSER.resetToDefault();
         HookStatus.clear();
     }
@@ -122,6 +123,24 @@ public class TapToSeekTest {
 
     private static void assertNear(String message, int expected, int actual) {
         assertTrue(message + ": expected about " + expected + ", got " + actual, Math.abs(expected - actual) <= 25);
+    }
+
+    /** #729: a press on the time beside the bar, past the end of the track, is no tap on the bar. */
+    @Test
+    public void aPressOnTheTimeBesideTheBarIsNoTap() {
+        Settings.TAP_TO_SEEK.save(true);
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        SeekBar bar = bar(1000, 100);
+        bar.setPadding(20, 0, 300, 0);
+        Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.save(true);
+        assertFalse("a press on the time was taken for a tap", touch(bar, MotionEvent.ACTION_DOWN, 850, Y));
+        touch(bar, MotionEvent.ACTION_UP, 850, Y);
+        assertTrue("a press on the track was left alone", touch(bar, MotionEvent.ACTION_DOWN, 600, Y));
+        assertTrue(touch(bar, MotionEvent.ACTION_UP, 600, Y));
+
+        Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.save(false);
+        assertTrue("with the time above the bar a press past its track stopped seeking", touch(bar, MotionEvent.ACTION_DOWN, 850, Y));
+        assertTrue(touch(bar, MotionEvent.ACTION_UP, 850, Y));
     }
 
     @Test

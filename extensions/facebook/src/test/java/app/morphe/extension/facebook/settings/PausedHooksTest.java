@@ -1533,7 +1533,7 @@ public class PausedHooksTest {
         // bar's thumb is held as a tap to seek, the next reel's bar starts over, a bar still in
         // Facebook's thin look takes the kept look, and the bar's seek on a live video goes through.
         probes.put(PatchFamily.PROGRESS_BAR, Arrays.asList(ProgressBar::keepsReelBar, ProgressBar::keepsControls,
-                ProgressBar::liftsFooter, PausedHooksTest::givesAPlayingCaptionRoom, ProgressBar::noFadedBar,
+                PausedHooksTest::liftsACaptionOverTheTime, PausedHooksTest::givesAPlayingCaptionRoom, ProgressBar::noFadedBar,
                 PausedHooksTest::holdsATapOnTheBar,
                 PausedHooksTest::startsTheNextReelOver, PausedHooksTest::givesAThinBarTheKeptLook,
                 PausedHooksTest::letsALiveSeekThrough, ProgressBarForTests::rewindsForTheBarsSeek,
@@ -1648,6 +1648,16 @@ public class PausedHooksTest {
 
     /** Stands in for Facebook's footer status enum: the hook goes by the value's name. */
     private enum FooterStatus { HIDDEN }
+
+    /** A playing reel's caption kept over the time above the bar: with the time beside the bar there's no row to keep (#729). */
+    private static boolean liftsACaptionOverTheTime() {
+        Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.save(false);
+        try {
+            return ProgressBar.liftsFooter();
+        } finally {
+            Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.save(true);
+        }
+    }
 
     /** A playing reel's footer column with Show a reel's time off, where Facebook adds no lift. */
     private static boolean givesAPlayingCaptionRoom() {

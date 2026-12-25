@@ -506,7 +506,7 @@ final class ReelBarFollow {
             } else {
                 footer.room(page, 0, 0);
             }
-            if (kept && !barless && ProgressBar.showsTime() && label.isShown() && !Settings.REEL_BUTTON_ROW.get()
+            if (kept && !barless && ProgressBar.showsTimeAbove() && label.isShown() && !Settings.REEL_BUTTON_ROW.get()
                     && !bar.isPressed() && !touchTarget(bar).isPressed()) {
                 label.getLocationInWindow(at);
                 columns.alignColumns(page, at[1] - SeekPreviewRoom.timeShiftOf(label));

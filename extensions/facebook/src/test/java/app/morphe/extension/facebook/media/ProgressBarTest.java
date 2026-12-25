@@ -261,6 +261,33 @@ public class ProgressBarTest {
         assertTrue(line, line.endsWith(ProgressBar.FOOTER_LEFT_DOWN + " 1, " + ProgressBar.FOOTER_LIFTED + " 1"));
     }
 
+    /**
+     * #729: with the time beside the bar there's no time row to keep above the bar, so a playing
+     * reel's caption sits down by the bar and gets the bar's room, as with the time off.
+     */
+    @Test
+    public void withTheTimeBesideTheBarAPlayingReelsCaptionSitsDownByTheBar() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.save(true);
+        try {
+            assertTrue(ProgressBar.timeBeside());
+            assertFalse("the time beside the bar kept a row for it", ProgressBar.liftsFooter());
+            ProgressBar.footerStatus(FooterStatus.HIDDEN);
+            assertEquals("a playing reel's caption was left on the bar", 24f, ProgressBar.playingRoom(45f), 0f);
+            String line = statusLine();
+            assertTrue(line, line.contains(ProgressBar.FOOTER_LEFT_DOWN + " 1") && line.contains(ProgressBar.FOOTER_BAR_ROOM + " 1"));
+            Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+            assertFalse("with the time off the time sat beside the bar", ProgressBar.timeBeside());
+            Settings.KEEP_PROGRESS_BAR_TIME.save(true);
+            Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.save(false);
+            assertFalse(ProgressBar.timeBeside());
+            assertTrue("the time above the bar lost its row", ProgressBar.liftsFooter());
+        } finally {
+            Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.resetToDefault();
+            Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
+        }
+    }
+
     /** Stands in for Facebook's footer status enum: the hook goes by the value's name. */
     private enum FooterStatus { HIDDEN, VISIBLE, DRAGGING }
 

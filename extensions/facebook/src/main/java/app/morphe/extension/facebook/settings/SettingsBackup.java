@@ -555,6 +555,7 @@ public final class SettingsBackup {
             Settings.RESTORE_FEED_SOUND,
             Settings.KEEP_PROGRESS_BAR,
             Settings.KEEP_PROGRESS_BAR_TIME,
+            Settings.KEEP_PROGRESS_BAR_TIME_BESIDE,
             Settings.KEEP_REEL_OVERLAY,
             Settings.TAP_TO_SEEK,
             Settings.USE_SYSTEM_FONT,

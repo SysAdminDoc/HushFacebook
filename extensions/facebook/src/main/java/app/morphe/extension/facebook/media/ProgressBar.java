@@ -2528,8 +2528,7 @@ public final class ProgressBar {
      */
     public static boolean liftsFooter() {
         try {
-            if (Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get() && !Settings.KEEP_PROGRESS_BAR_TIME.get()
-                    && !keepsCornerSpeaker()) {
+            if (Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get() && !timeRow() && !keepsCornerSpeaker()) {
                 HookStatus.invoked(FAMILY);
                 HookStatus.bound(FAMILY, "reel caption lift");
                 HookStatus.counted(FAMILY, FOOTER_LEFT_DOWN);
@@ -2584,7 +2583,7 @@ public final class ProgressBar {
             if (status == null || !Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()) {
                 return 0f;
             }
-            boolean time = Settings.KEEP_PROGRESS_BAR_TIME.get();
+            boolean time = timeRow();
             float room = 0f;
             if (time || STATUS_DRAGGING.equals(status)) {
                 if (!STATUS_VISIBLE.equals(status)) {
@@ -2818,6 +2817,24 @@ public final class ProgressBar {
     /** Whether the reel's time label stays up: the bar is kept and the time switch is on. */
     static boolean showsTime() {
         return Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get() && Settings.KEEP_PROGRESS_BAR_TIME.get();
+    }
+
+    /** Whether the kept time stays up in a row of its own above the bar. */
+    static boolean showsTimeAbove() {
+        return showsTime() && !Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.get();
+    }
+
+    /**
+     * Whether the kept time stays up at the end of the bar, on its line (#729). The footer then needs
+     * no row for it, as with the time off ({@link #liftsFooter}, {@link #playingRoom}).
+     */
+    public static boolean timeBeside() {
+        return showsTime() && Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.get();
+    }
+
+    /** With the settings ready: whether the time switch asks for a row above the bar. */
+    private static boolean timeRow() {
+        return Settings.KEEP_PROGRESS_BAR_TIME.get() && !Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.get();
     }
 
     private static boolean keeps(String hook, String counted) {

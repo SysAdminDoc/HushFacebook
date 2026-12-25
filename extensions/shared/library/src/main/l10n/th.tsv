@@ -1321,6 +1321,8 @@ Keep the progress bar	คงแถบแสดงความคืบหน้�
 A reel's progress bar stays full size, ready to drag. A full-screen video's controls stay until you tap.	แถบแสดงความคืบหน้าของ Reel จะยังคงมีขนาดเต็มและพร้อมให้ลาก ส่วนปุ่มควบคุมของวิดีโอแบบเต็มหน้าจอจะแสดงอยู่จนกว่าคุณจะแตะ
 Show a reel's time	แสดงเวลาของ Reel
 With Keep the progress bar on, a reel's elapsed and total time stay above the bar. Off, they show only while you drag it.	เมื่อเปิด "คงแถบแสดงความคืบหน้าไว้" เวลาที่ผ่านไปและเวลาทั้งหมดของ Reel จะแสดงอยู่เหนือแถบ หากปิด จะแสดงเฉพาะตอนที่คุณลากแถบเท่านั้น
+Put the time beside the bar	วางเวลาไว้ข้างแถบ
+With Show a reel's time on, the time sits at the end of the bar, on the same line, instead of above it, so it can't land on the caption.	เมื่อเปิด "แสดงเวลาของ Reel" เวลาจะอยู่ที่ปลายแถบในบรรทัดเดียวกันแทนที่จะอยู่เหนือแถบ จึงไม่ทับคำบรรยาย
 # context: switch title under Playback; while you press a reel's progress bar, the poster's name and the like, comment and share buttons stay on screen
 Keep the name and buttons while seeking	คงชื่อและปุ่มต่างๆ ไว้ขณะเลื่อนหาช่วงเวลา
 # context: summary of that switch; the caption is the text under a reel

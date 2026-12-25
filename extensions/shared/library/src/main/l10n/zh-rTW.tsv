@@ -1325,6 +1325,8 @@ Keep the progress bar	保持顯示進度列
 A reel's progress bar stays full size, ready to drag. A full-screen video's controls stay until you tap.	Reels 進度列保持完整大小，隨時可拖曳。全螢幕影片的控制項會持續顯示，直到你點按。
 Show a reel's time	顯示 Reels 時間
 With Keep the progress bar on, a reel's elapsed and total time stay above the bar. Off, they show only while you drag it.	啟用「保持顯示進度列」後，Reels 的已播放時間與總時間會持續顯示在進度列上方。停用時只會在拖曳進度列時顯示。
+Put the time beside the bar	時間顯示在進度列旁
+With Show a reel's time on, the time sits at the end of the bar, on the same line, instead of above it, so it can't land on the caption.	啟用「顯示 Reels 時間」後，時間會顯示在進度列末端的同一行，而不是進度列上方，因此不會壓在說明上。
 # context: switch title under Playback; while you press a reel's progress bar, the poster's name and the like, comment and share buttons stay on screen
 Keep the name and buttons while seeking	跳轉時保留名稱與按鈕
 # context: summary of that switch; the caption is the text under a reel

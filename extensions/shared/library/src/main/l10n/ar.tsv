@@ -2216,6 +2216,8 @@ With a reel or video paused, tap its right side to step one frame forward and it
 With Block Instant Games ads on, a game's rewarded ad counts as watched. No ad plays and the game still gives its reward.	مع تشغيل حجب إعلانات Instant Games، يُحسب إعلان لعبة مكافئ كمشاهد. لا يُعرض إعلان واللعبة لا تزال تعطي مكافأتها.
 With Download feed and Watch videos on, coming back to Facebook with a reel or video link copied offers to download it, once per link. Off, Facebook doesn't look at what you copied.	مع تشغيل تنزيل فيديوهات الخلاصة وWatch، العودة إلى فيسبوك مع رابط ريل أو فيديو منسوخ يعرض تنزيله، مرة واحدة لكل رابط. متوقف، فيسبوك لا ينظر إلى ما نسخته.
 With Keep the progress bar on, a reel's elapsed and total time stay above the bar. Off, they show only while you drag it.	مع تشغيل الاحتفاظ بشريط التقدم، وقت الريل المنقضي والكلي يبقيان فوق الشريط. متوقف، تُظهر فقط أثناء سحبها.
+Put the time beside the bar	وضع الوقت بجانب الشريط
+With Show a reel's time on, the time sits at the end of the bar, on the same line, instead of above it, so it can't land on the caption.	مع تشغيل إظهار وقت الريل، يظهر الوقت في نهاية الشريط على السطر نفسه بدلًا من فوقه، فلا يقع على الوصف.
 With Lock Facebook on, it will lock as soon as you leave it.	مع تشغيل قفل فيسبوك، سيُقفل بمجرد أن تغادره.
 With Lock Facebook on, it will lock once you've been away for %1$s.	مع تشغيل قفل فيسبوك، سيُقفل بعد أن تبتعد لمدة %1$s.
 With Opening pause on, Facebook will wait %1$s before it opens.	مع تشغيل فتح الانتظار المؤقت، سينتظر فيسبوك %1$s قبل أن يفتح.

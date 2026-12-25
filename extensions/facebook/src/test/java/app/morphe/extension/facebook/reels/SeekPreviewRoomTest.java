@@ -10,12 +10,14 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.graphics.drawable.ShapeDrawable;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import com.facebook.litho.ComponentHost;
@@ -93,6 +95,7 @@ public class SeekPreviewRoomTest {
         Settings.KEEP_REEL_OVERLAY.resetToDefault();
         Settings.KEEP_PROGRESS_BAR.resetToDefault();
         Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
+        Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.resetToDefault();
         SeekPreviewRoom.reset();
         HookStatus.clear();
     }
@@ -138,6 +141,76 @@ public class SeekPreviewRoomTest {
         layOut();
         frame();
         assertEquals("the incoming reel has room", 0f, label.getTranslationY(), 0f);
+    }
+
+    /**
+     * #729: with Put the time beside the bar on, the time ends where the bar's track ended, centered on
+     * the bar's line, and the track ends before it, clear by the thumb's overhang and the gap. Wider
+     * digits widen the room, narrower ones keep it, and with the switch off both go back.
+     */
+    @Test
+    public void theTimeBesideTheBarEndsTheTrackBeforeIt() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.save(true);
+        // The caption well clear of the time, so the time above the bar stays where Facebook put it.
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) overlay.getLayoutParams();
+        params.topMargin -= 90;
+        overlay.setLayoutParams(params);
+        frame.removeViewAt(1);
+        SeekBar bar = new SeekBar(activity);
+        ShapeDrawable thumb = new ShapeDrawable();
+        thumb.setIntrinsicWidth(36);
+        thumb.setIntrinsicHeight(36);
+        bar.setThumb(thumb);
+        bar.setThumbOffset(18);
+        bar.setProgressDrawable(new ShapeDrawable());
+        bar.setPadding(45, 0, 45, 0);
+        place(frame, bar, 0, 984, 1080, 1080);
+        place(label, new TextView(activity), 0, 0, 133, 60);
+        TextView total = new TextView(activity);
+        place(label, total, 145, 0, 285, 60);
+        layOut();
+        ProgressBar.refreshesTime(label, bar);
+        frame();
+
+        int gap = Math.round(8 * activity.getResources().getDisplayMetrics().density) + 18;
+        assertEquals("the track runs under the time", 45 + 285 + gap, bar.getPaddingRight());
+        assertEquals("the track wasn't sized again", 1080 - 45 - (45 + 285 + gap),
+                bar.getProgressDrawable().getBounds().width());
+        // The text ends at the track's old end, 1035, its middle (30 into the label) on the bar's line, 48 into it.
+        assertEquals(750f, label.getTranslationX(), 0f);
+        assertEquals(984 + 48 - 918 - 30, label.getTranslationY(), 0f);
+        frame();
+        assertEquals("no drift", 750f, label.getTranslationX(), 0f);
+        assertEquals("no drift", 84f, label.getTranslationY(), 0f);
+        assertTrue(HookStatus.report().toString().contains(SeekPreviewRoom.BESIDE + " 1"));
+
+        total.layout(145, 0, 315, 60);
+        frame();
+        assertEquals("wider digits", 45 + 315 + gap, bar.getPaddingRight());
+        assertEquals(720f, label.getTranslationX(), 0f);
+        total.layout(145, 0, 285, 60);
+        frame();
+        assertEquals("the track's end moved back for narrower digits", 45 + 315 + gap, bar.getPaddingRight());
+        assertEquals(750f, label.getTranslationX(), 0f);
+
+        Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.save(false);
+        frame();
+        assertEquals("the switch off kept the time beside the bar", 0f, label.getTranslationX(), 0f);
+        assertEquals(0f, label.getTranslationY(), 0f);
+        assertEquals("the switch off kept the track short", 45, bar.getPaddingRight());
+        assertEquals(1080 - 90, bar.getProgressDrawable().getBounds().width());
+
+        // Facebook's own translation stays under the move and comes back as it was.
+        label.setTranslationY(-15);
+        Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.save(true);
+        frame();
+        assertEquals(84f, label.getTranslationY(), 0f);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        frame();
+        assertEquals("with the time off nothing sits beside the bar", -15f, label.getTranslationY(), 0f);
+        assertEquals(0f, label.getTranslationX(), 0f);
+        assertEquals(45, bar.getPaddingRight());
     }
 
     @Test
