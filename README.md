@@ -249,7 +249,7 @@ Hush Unpacker's APK has its own line there too. It's signed with a key whose cer
 
 ## Building from source
 
-You need JDK 17 or newer and the Android SDK. No GitHub token is needed: the Morphe patcher comes from Maven Central (`io.github.morpheapp:morphe-patcher`), the same jar MorpheApp publishes on GitHub Packages. On Windows, run the tests on JDK 25 or newer, such as the JBR that comes with Android Studio.
+You need JDK 17 or newer and the Android SDK. No GitHub token is needed: the Morphe patcher comes from Maven Central (`io.github.morpheapp:morphe-patcher`), the same jar MorpheApp publishes on GitHub Packages. On Windows, run the tests on the JetBrains Runtime, such as the JBR that comes with Android Studio: other JDKs can't rename or delete a file that is still open, and about 40 tests fail on them.
 
 ```bash
 ./gradlew :patches:generatePatchesList

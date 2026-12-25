@@ -210,17 +210,19 @@ tasks.withType<Test>().configureEach {
     inputs.property("codecToolOrder", codecExecutables.map { found -> found.map { it.absolutePath } })
     inputs.files(codecExecutables).withPropertyName("codecExecutables").withPathSensitivity(PathSensitivity.NONE)
     testLogging.events("skipped")
-    // Robolectric's AtomicFile at API 30 finishes a write by renaming the new file over the old
-    // one. On Windows, JDKs before 25 won't rename over an existing file, so a second crash report
-    // never lands and ClearLogBufferPreferenceTest fails although a phone replaces it. Say so up
-    // front instead of leaving one unexplained failure.
-    val testJdk = javaLauncher.map { it.metadata.languageVersion.asInt() }
+    // On Windows, a file still open or mapped can be renamed or deleted only if it was opened with
+    // delete sharing. The JetBrains Runtime opens files that way; other JDKs (Microsoft's and
+    // Temurin's 21 and 25 checked) don't. Then a font copy can't move in while Typeface.Builder
+    // still maps it, Robolectric's AtomicFile can't put a new crash report or push record in place,
+    // and a save can't remove its work files, so about 40 tests fail although a phone does all of
+    // it. Say so up front instead of leaving them unexplained.
+    val testVendor = javaLauncher.map { it.metadata.vendor }
     doFirst {
-        val jdk = testJdk.orNull ?: JavaVersion.current().majorVersion.toInt()
-        if (System.getProperty("os.name").startsWith("Windows") && jdk < 25) {
-            logger.warn("Unit tests on Windows need JDK 25 or newer (Android Studio's bundled JBR works): " +
-                "JDK $jdk can't rename a file over an existing one, which Robolectric's AtomicFile relies on, " +
-                "so ClearLogBufferPreferenceTest will fail here.")
+        val vendor = testVendor.orNull ?: System.getProperty("java.vendor").orEmpty()
+        if (System.getProperty("os.name").startsWith("Windows") && !vendor.contains("JetBrains", ignoreCase = true)) {
+            logger.warn("Unit tests on Windows need the JetBrains Runtime (the JBR in Android Studio): " +
+                "$vendor's JDK opens files without delete sharing, so tests that rename or delete a file " +
+                "Robolectric still holds open or mapped fail here.")
         }
     }
 }
