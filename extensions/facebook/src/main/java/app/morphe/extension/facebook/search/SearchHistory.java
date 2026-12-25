@@ -32,7 +32,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * {@value #STORY_PROFILE_VISIT} with the story's owner first. Every analytics event is made by one
  * factory, and {@code AnalyticsEvents} asks {@link #keepVisitOut} first thing there; while the switch is on, those
  * two events come back as Facebook's own "not logged" event, so they're never sent. The story one
- * is kept out while View stories anonymously is on as well.
+ * is kept out while View stories anonymously is on as well. Don't save profile visits (#780) keeps
+ * both out on its own, for anyone who wants what they search for saved but not every profile they
+ * open, such as one opened to watch someone's story.
  *
  * <p>Searches already in your history stay there until you delete them.
  */
@@ -112,7 +114,7 @@ public final class SearchHistory {
     /**
      * The hook, first thing where Facebook makes an analytics event, handed the event's name. True,
      * so the event isn't logged, for {@link #PROFILE_VISIT} and {@link #STORY_PROFILE_VISIT} while
-     * Don't save search history is on, and for {@link #STORY_PROFILE_VISIT} while View stories
+     * Don't save search history or Don't save profile visits is on, and for {@link #STORY_PROFILE_VISIT} while View stories
      * anonymously is on too, since a story you watch anonymously shouldn't leave its owner among your
      * visits; every other event, and a throw, answers false. Every event the app logs comes through
      * here, so the name is checked before anything else.
@@ -123,7 +125,8 @@ public final class SearchHistory {
         try {
             HookStatus.bound(FAMILY, VISIT_EVENT);
             if (!Utils.settingsReady()) return false;
-            if (!Settings.DONT_SAVE_SEARCH_HISTORY.get() && !(fromStory && Settings.VIEW_STORIES_ANONYMOUSLY.get())) {
+            if (!Settings.DONT_SAVE_SEARCH_HISTORY.get() && !Settings.DONT_SAVE_PROFILE_VISITS.get()
+                    && !(fromStory && Settings.VIEW_STORIES_ANONYMOUSLY.get())) {
                 return false;
             }
             HookStatus.counted(FAMILY, KEPT_VISIT_OUT);

@@ -65,6 +65,7 @@ final class MetaSees {
             Settings.BLOCK_SCREENSHOT_DETECTION,
             Settings.HOLD_LINK_HISTORY,
             Settings.DONT_SAVE_SEARCH_HISTORY,
+            Settings.DONT_SAVE_PROFILE_VISITS,
             // The chat connection opened without calls, ad requests held back or answered as watched.
             Settings.LEAVE_CALLS_AND_CHATS_TO_MESSENGER,
             Settings.BLOCK_GAME_ADS,

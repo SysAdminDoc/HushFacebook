@@ -1207,7 +1207,7 @@
     },
     {
       "name": "Don't save search history",
-      "description": "Stops Facebook from adding what you search for, and the pages and profiles you open from a search, to your search history, so there's nothing to clear by hand. Searches already there stay until you delete them. Starts off. Turn it on in Hushfacebook settings > Search.",
+      "description": "Stops Facebook from adding what you search for, and the pages and profiles you open from a search, to your search history, so there's nothing to clear by hand. A second switch keeps out only the profiles you open, such as one you open to watch a story, and still saves your searches. Searches already there stay until you delete them. Starts off. Turn it on in Hushfacebook settings > Search.",
       "category": "Privacy",
       "use": true,
       "dependencies": [

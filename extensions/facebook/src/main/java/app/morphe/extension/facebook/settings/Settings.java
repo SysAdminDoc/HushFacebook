@@ -3553,6 +3553,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_dont_save_search_history", FALSE);
 
     /**
+     * Profiles and pages you open stop going into your Facebook search history, while what you
+     * search for still does (#780): the two profile visit events Don't save search history keeps
+     * out ({@link app.morphe.extension.facebook.search.SearchHistory#keepVisitOut}) are kept out
+     * on their own, so a profile you open to watch someone's story, or a story's owner you open
+     * from the story viewer, isn't added. Off by default.
+     */
+    public static final BooleanSetting DONT_SAVE_PROFILE_VISITS =
+            new BooleanSetting("hushfacebook_dont_save_profile_visits", FALSE);
+
+    /**
      * The Posted date filter in post search opens Facebook's own from and to month picker, with a
      * day wheel for each end, in place of the list of years
      * ({@link app.morphe.extension.facebook.search.SearchDateRange}, #279).

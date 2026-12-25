@@ -35,7 +35,8 @@ import app.morphe.extension.shared.settings.PauseForTests;
  * counted. Off, paused, or before the settings are ready, Facebook's own answer comes back. The
  * same goes for the Recent list: on, a search doesn't go to its top; otherwise Facebook's put runs.
  * And for profile visits (#221): on, the visit event isn't logged and every other event is. A
- * profile opened from a story stays out while View stories anonymously is on as well.
+ * profile opened from a story stays out while View stories anonymously is on as well. Don't save
+ * profile visits (#780) keeps both visit events out on its own and leaves searches saved.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -51,6 +52,7 @@ public class SearchHistoryTest {
     public void restore() {
         PauseForTests.resume();
         Settings.DONT_SAVE_SEARCH_HISTORY.resetToDefault();
+        Settings.DONT_SAVE_PROFILE_VISITS.resetToDefault();
         Settings.VIEW_STORIES_ANONYMOUSLY.resetToDefault();
         HookStatus.clear();
     }
@@ -159,6 +161,33 @@ public class SearchHistoryTest {
         assertFalse("paused", SearchHistory.keepVisitOut(SearchHistory.STORY_PROFILE_VISIT));
     }
 
+    /**
+     * Don't save profile visits on its own (#780): a profile opened anywhere, a story's owner opened
+     * from the story viewer among them, stays out, while a search is still saved, still goes to the
+     * top of Recent, and every other event is logged.
+     */
+    @Test
+    public void profileVisitsOnTheirOwnStayOutWhileSearchesAreSaved() {
+        Settings.DONT_SAVE_PROFILE_VISITS.save(true);
+        assertTrue("a profile visit was logged", SearchHistory.keepVisitOut(SearchHistory.PROFILE_VISIT));
+        assertTrue("a profile opened from a story was logged",
+                SearchHistory.keepVisitOut(SearchHistory.STORY_PROFILE_VISIT));
+        assertFalse("another event was kept out", SearchHistory.keepVisitOut("merlin_unified_protocol_event"));
+        assertFalse("a search was kept out of the history", SearchHistory.skipSave(false));
+        Map<Object, Object> recent = new HashMap<>();
+        SearchHistory.keepRecent(recent, "filter", "list");
+        assertEquals("a search was kept off Recent", "list", recent.get("filter"));
+        String line = String.valueOf(statusLine());
+        assertTrue(line, line.contains(SearchHistory.KEPT_VISIT_OUT + " 2"));
+        assertFalse(line, line.contains(SearchHistory.KEPT_OUT));
+        assertFalse(line, line.contains(SearchHistory.KEPT_OFF_RECENT));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("paused", SearchHistory.keepVisitOut(SearchHistory.PROFILE_VISIT));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() ->
+                assertFalse("before the settings were ready", SearchHistory.keepVisitOut(SearchHistory.PROFILE_VISIT)));
+    }
+
     @Test
     public void onEveryOtherEventIsLogged() {
         Settings.DONT_SAVE_SEARCH_HISTORY.save(true);
@@ -184,6 +213,7 @@ public class SearchHistoryTest {
     public void startsOff() {
         Settings.DONT_SAVE_SEARCH_HISTORY.resetToDefault();
         assertFalse(Settings.DONT_SAVE_SEARCH_HISTORY.get());
+        assertFalse(Settings.DONT_SAVE_PROFILE_VISITS.get());
         assertNull("nothing was reported before a search", statusLine());
     }
 }

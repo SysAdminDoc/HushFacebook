@@ -336,6 +336,9 @@ final class AppPages {
                 search.addPreference(toggle(context, Settings.DONT_SAVE_SEARCH_HISTORY,
                         L10n.t("What you search for, and the pages and profiles you open from a search, aren't added to "
                                 + "your Facebook search history. Searches already there stay until you delete them.")));
+                search.addPreference(toggle(context, Settings.DONT_SAVE_PROFILE_VISITS,
+                        L10n.t("Profiles and pages you open, like one you open to watch someone's story, aren't added to "
+                                + "your Facebook search history. What you search for is still saved.")));
             }
             if (build.contains(PatchFamily.SEARCH_DATE_RANGE)) {
                 search.addPreference(toggle(context, Settings.SEARCH_DATE_RANGE,

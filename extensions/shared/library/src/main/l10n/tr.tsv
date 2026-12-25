@@ -3956,3 +3956,5 @@ Your list of Marketplace sellers to hide will be empty.	Gizlenecek Marketplace s
 Your list of Marketplace sellers to hide will hold %1$d seller.	Gizlenecek Marketplace satıcıları listende %1$d satıcı olacak.
 # context: in the check before a settings file is imported; %1$d is a number
 Your list of Marketplace sellers to hide will hold %1$d sellers.	Gizlenecek Marketplace satıcıları listende %1$d satıcı olacak.
+Don't save profile visits	Profil ziyaretlerini kaydetme
+Profiles and pages you open, like one you open to watch someone's story, aren't added to your Facebook search history. What you search for is still saved.	Açtığınız profiller ve sayfalar, örneğin birinin hikayesini izlemek için açtığınız bir profil, Facebook arama geçmişinize eklenmez. Aradıklarınız yine kaydedilir.

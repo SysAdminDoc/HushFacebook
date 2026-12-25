@@ -3956,3 +3956,5 @@ Your list of Marketplace sellers to hide will be empty.	Votre liste de vendeurs 
 Your list of Marketplace sellers to hide will hold %1$d seller.	Votre liste de vendeurs Marketplace à masquer contiendra %1$d vendeur.
 # context: in the check before a settings file is imported; %1$d is a number
 Your list of Marketplace sellers to hide will hold %1$d sellers.	Votre liste de vendeurs Marketplace à masquer contiendra %1$d vendeurs.
+Don't save profile visits	Ne pas enregistrer les visites de profils
+Profiles and pages you open, like one you open to watch someone's story, aren't added to your Facebook search history. What you search for is still saved.	Les profils et pages que vous ouvrez, par exemple pour voir la story de quelqu'un, ne sont pas ajoutés à votre historique de recherche Facebook. Ce que vous recherchez est toujours enregistré.

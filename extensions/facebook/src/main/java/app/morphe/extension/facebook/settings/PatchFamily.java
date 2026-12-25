@@ -386,7 +386,7 @@ public enum PatchFamily {
     META_AI_SEARCH(FamilyNames.META_AI_SEARCH, "metaAiSearch", null,
             Settings.HIDE_META_AI_IN_SEARCH),
     SEARCH_HISTORY(FamilyNames.SEARCH_HISTORY, "searchHistory", null,
-            Settings.DONT_SAVE_SEARCH_HISTORY),
+            Settings.DONT_SAVE_SEARCH_HISTORY, Settings.DONT_SAVE_PROFILE_VISITS),
     SEARCH_DATE_RANGE(FamilyNames.SEARCH_DATE_RANGE, "searchDateRange", null,
             Settings.SEARCH_DATE_RANGE),
     SEARCH_POSTS_TAB(FamilyNames.SEARCH_POSTS_TAB, "searchPostsTab", null,

@@ -88,6 +88,10 @@ internal const val MAP_LOAD_REACH = 4
  * true sends Facebook's own "not logged" event back, which the profile's code already handles. A
  * build without that factory still keeps searches out, and the patch log says a visit may still show.
  *
+ * Don't save profile visits, a second switch (#780), keeps only those visit events out, so what you
+ * search for is still saved but a profile you open, such as one opened to watch someone's story,
+ * isn't. It rides on the same factory hook and needs nothing more from the build.
+ *
  * In the default selection with its switch off, so nothing changes until it's turned on.
  */
 @Suppress("unused")
@@ -95,8 +99,9 @@ val dontSaveSearchHistoryPatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "Don't save search history",
     description = "Stops Facebook from adding what you search for, and the pages and profiles you open from a " +
-        "search, to your search history, so there's nothing to clear by hand. Searches already there stay until " +
-        "you delete them. Starts off. Turn it on in Hushfacebook settings > Search.",
+        "search, to your search history, so there's nothing to clear by hand. A second switch keeps out only the " +
+        "profiles you open, such as one you open to watch a story, and still saves your searches. Searches already " +
+        "there stay until you delete them. Starts off. Turn it on in Hushfacebook settings > Search.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch, facebookExtensionPatch, analyticsEventsPatch)

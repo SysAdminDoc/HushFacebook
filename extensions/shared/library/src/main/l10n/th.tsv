@@ -3956,3 +3956,5 @@ Your list of Marketplace sellers to hide will be empty.	รายชื่อผ
 Your list of Marketplace sellers to hide will hold %1$d seller.	รายชื่อผู้ขายใน Marketplace ที่จะซ่อนของคุณจะมี %1$d คน
 # context: in the check before a settings file is imported; %1$d is a number
 Your list of Marketplace sellers to hide will hold %1$d sellers.	รายชื่อผู้ขายใน Marketplace ที่จะซ่อนของคุณจะมี %1$d คน
+Don't save profile visits	ไม่บันทึกการเข้าชมโปรไฟล์
+Profiles and pages you open, like one you open to watch someone's story, aren't added to your Facebook search history. What you search for is still saved.	โปรไฟล์และเพจที่คุณเปิด เช่น โปรไฟล์ที่คุณเปิดเพื่อดูสตอรี่ของใครบางคน จะไม่ถูกเพิ่มลงในประวัติการค้นหาบน Facebook ของคุณ สิ่งที่คุณค้นหายังคงถูกบันทึก

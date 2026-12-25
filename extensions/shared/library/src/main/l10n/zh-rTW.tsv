@@ -3960,3 +3960,5 @@ Your list of Marketplace sellers to hide will be empty.	要隱藏的 Marketplace
 Your list of Marketplace sellers to hide will hold %1$d seller.	要隱藏的 Marketplace 賣家清單將包含 %1$d 位賣家。
 # context: in the check before a settings file is imported; %1$d is a number
 Your list of Marketplace sellers to hide will hold %1$d sellers.	要隱藏的 Marketplace 賣家清單將包含 %1$d 位賣家。
+Don't save profile visits	不儲存個人檔案造訪紀錄
+Profiles and pages you open, like one you open to watch someone's story, aren't added to your Facebook search history. What you search for is still saved.	你開啟的個人檔案和粉絲專頁（例如為了觀看某人的限時動態而開啟的個人檔案）不會加入 Facebook 搜尋紀錄。你搜尋的內容仍會儲存。

@@ -1440,12 +1440,13 @@ public class PausedHooksTest {
                 MetaAiSearchForTests::hidesAnswer,
                 MetaAiSearchForTests::dropsPrompts,
                 MetaAiSearchForTests::stopsSuggestionRoute));
-        // A search Facebook would add to your history is kept out, and off the Recent list.
+        // A search Facebook would add to your history is kept out, and off the Recent list, and a
+        // profile visit isn't logged.
         probes.put(PatchFamily.SEARCH_HISTORY, Arrays.asList(() -> SearchHistory.skipSave(false), () -> {
             Map<Object, Object> recent = new LinkedHashMap<>();
             SearchHistory.keepRecent(recent, "filter", "list");
             return recent.isEmpty();
-        }));
+        }, () -> SearchHistory.keepVisitOut("profile_engagement")));
         // The Posted date filter keeps its list of years.
         probes.put(PatchFamily.SEARCH_DATE_RANGE, Arrays.asList(
                 () -> SearchDateRange.kind(new SearchDateRangeTest.Filter("rp_creation_time"),

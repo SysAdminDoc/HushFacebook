@@ -710,6 +710,7 @@ public final class SettingsBackup {
             Settings.HIDE_FORUM_OFFER,
             Settings.HIDE_META_AI_IN_SEARCH,
             Settings.DONT_SAVE_SEARCH_HISTORY,
+            Settings.DONT_SAVE_PROFILE_VISITS,
             Settings.SEARCH_DATE_RANGE,
             Settings.SEARCH_POSTS_TAB,
             Settings.SEARCH_VIDEOS_TAB,

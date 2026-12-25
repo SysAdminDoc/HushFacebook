@@ -3956,3 +3956,5 @@ Your list of Marketplace sellers to hide will be empty.	Danh sách người bán
 Your list of Marketplace sellers to hide will hold %1$d seller.	Danh sách người bán Marketplace cần ẩn sẽ có %1$d người bán.
 # context: in the check before a settings file is imported; %1$d is a number
 Your list of Marketplace sellers to hide will hold %1$d sellers.	Danh sách người bán Marketplace cần ẩn sẽ có %1$d người bán.
+Don't save profile visits	Không lưu lượt truy cập trang cá nhân
+Profiles and pages you open, like one you open to watch someone's story, aren't added to your Facebook search history. What you search for is still saved.	Các trang cá nhân và trang bạn mở, chẳng hạn trang bạn mở để xem tin của ai đó, sẽ không được thêm vào lịch sử tìm kiếm Facebook của bạn. Những gì bạn tìm kiếm vẫn được lưu.

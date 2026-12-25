@@ -521,6 +521,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_FORUM_OFFER) return L10n.t("Skip the Forum app offer");
         if (setting == Settings.HIDE_META_AI_IN_SEARCH) return L10n.t("Hide Meta AI in search");
         if (setting == Settings.DONT_SAVE_SEARCH_HISTORY) return L10n.t("Don't save search history");
+        if (setting == Settings.DONT_SAVE_PROFILE_VISITS) return L10n.t("Don't save profile visits");
         if (setting == Settings.SEARCH_DATE_RANGE) return L10n.t("Search date range");
         if (setting == Settings.SEARCH_POSTS_TAB) return L10n.t("Show Posts in search");
         if (setting == Settings.SEARCH_VIDEOS_TAB) return L10n.t("Show Videos in search");
