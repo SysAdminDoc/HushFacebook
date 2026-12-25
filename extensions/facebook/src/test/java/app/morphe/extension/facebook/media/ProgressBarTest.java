@@ -86,6 +86,7 @@ public class ProgressBarTest {
         ProgressBar.forgetSheetsForTests();
         ReelBarRedraw.forgetForTests();
         OpenSheets.reset();
+        BackgroundPlayForTests.forget();
         HookStatus.clear();
     }
 
@@ -2043,6 +2044,186 @@ public class ProgressBarTest {
         assertEquals("the update ran again after c drew", 2, runs.size());
         String line = statusLine();
         assertTrue(line, line.contains(ProgressBar.UPDATE_AGAIN + " 2"));
+    }
+
+    /**
+     * Facebook's registry for #575: each reel that shows has it pick the one scrubber, hand that the
+     * reel unless it holds it already, and mount it. A hand-over the extension runs again goes the
+     * same way. Not marked as an override, so it compiles against an extension without it.
+     */
+    private static final class SwipeRegistry implements ProgressBar.HandOverAgain {
+        final LinearLayout label;
+        final SeekBar bar;
+        final Object scrubber = new Object();
+        /** The reel the scrubber holds. */
+        String held;
+        /** The reels the extension had the registry hand over again. */
+        final List<Object> again = new ArrayList<>();
+
+        SwipeRegistry(LinearLayout label, SeekBar bar) {
+            this.label = label;
+            this.bar = bar;
+        }
+
+        /** [reel] shows, and Facebook asks its registry to hand the scrubber that reel. */
+        void shows(String reel) {
+            ProgressBar.asksHandOver("registry", "context", "session", reel, "host", "surface", "origin", 7, 3);
+            ProgressBar.registryAsks(false, null);
+            ProgressBar.handsOver(label, bar, held, reel);
+            if (!reel.equals(held)) {
+                held = reel;
+                ProgressBar.mounts(label, scrubber);
+            }
+            ProgressBar.leftOnLastReel();
+        }
+
+        @Override
+        public Object swapBarInfo(Object scrubber, Object info) {
+            return null;
+        }
+
+        @Override
+        public void handOver(Object registry, Object context, Object session, Object reel, Object host, Object surface,
+                             Object origin, Integer key, int index) {
+            assertEquals("the hand-over ran on other arguments than Facebook's",
+                    Arrays.asList("registry", "context", "session", "host", "surface", "origin", 7, 3),
+                    Arrays.asList(registry, context, session, host, surface, origin, key, index));
+            again.add(reel);
+            shows((String) reel);
+        }
+    }
+
+    /** The registry for [label] and [bar], with reel players read as the stand-ins in the Reels viewer. */
+    private static SwipeRegistry swipeRegistry(LinearLayout label, SeekBar bar) {
+        SwipeRegistry registry = new SwipeRegistry(label, bar);
+        ProgressBar.handOverAgainForTests = registry;
+        ProgressBar.updateAgainForTests = scrubber -> { };
+        BackgroundPlay.reader = BackgroundPlayForTests.READER;
+        TapToPlay.origins = player -> "newsfeed::fb_shorts_viewer";
+        return registry;
+    }
+
+    /** A playing player of the reel with id [video]. */
+    private static BackgroundPlayForTests.Player reelPlayer(String video) {
+        BackgroundPlayForTests.Player player = new BackgroundPlayForTests.Player();
+        player.video = video;
+        return player;
+    }
+
+    /**
+     * #575 (591, 2026-12-24): a reel's bar was dragged, then the viewer went back a reel and on again,
+     * and Facebook never asked its registry for the reel swiped back to. The scrubber stayed on the
+     * reel swiped away from, its time and length over the reel playing, standing still once that reel
+     * paused. Once the reel plays, the hand-over Facebook asked for it the first time runs again, and
+     * a bar hidden for holding the reel swiped away from comes back with it (#738).
+     */
+    @Test
+    public void aReelSwipedBackToWithNoHandOverIsHandedTheBarOnceItPlays() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        ActivityController<Activity> window = Robolectric.buildActivity(Activity.class).setup();
+        try {
+            Activity activity = window.get();
+            LinearLayout label = new LinearLayout(activity);
+            SeekBar bar = new SeekBar(activity);
+            activity.setContentView(scrubberViews(label, bar));
+            idle(1000);
+            SwipeRegistry registry = swipeRegistry(label, bar);
+            BackgroundPlayForTests.Player baby = reelPlayer("baby");
+            BackgroundPlayForTests.Player body = reelPlayer("body");
+            // baby plays, the viewer goes back to body, and body's bar is dragged.
+            registry.shows("baby");
+            ProgressBar.reelPlays(baby);
+            idle(ProgressBar.PLAY_LOOK_MS);
+            baby.playing = false;
+            registry.shows("body");
+            ProgressBar.reelPlays(body);
+            idle(ProgressBar.PLAY_LOOK_MS);
+            ProgressBar.barReleased(registry.scrubber, bar);
+            idle(1000);
+            assertEquals("a reel Facebook handed the bar was handed it again", Collections.emptyList(), registry.again);
+            // On to baby again, and the registry isn't asked: the scrubber still holds body.
+            body.playing = false;
+            baby.playing = true;
+            // Tap to play's start hook sees every start.
+            assertTrue(TapToPlay.allowStart(baby, TapToPlayForTests.Trigger.BY_SHORT_FORM_VIDEO_FULLY_VISIBLE));
+            assertTrue("the bar left on body wasn't hidden", ProgressBar.strandedOn(label, bar));
+            idle(ProgressBar.PLAY_LOOK_MS - 1);
+            assertEquals("the bar went to baby before Facebook's own hand-over had its time", Collections.emptyList(), registry.again);
+            idle(1);
+            assertEquals("the bar stayed with the reel swiped away from", Collections.singletonList("baby"), registry.again);
+            assertEquals("baby", registry.held);
+            assertEquals("the bar hidden for holding body stayed hidden", View.VISIBLE, bar.getVisibility());
+            String line = statusLine();
+            assertTrue(line, line.contains(ProgressBar.PLAYING_HANDED + " 1"));
+            // It holds baby now, so baby playing on asks for nothing more.
+            ProgressBar.reelPlays(baby);
+            idle(ProgressBar.PLAY_LOOK_MS);
+            assertEquals(Collections.singletonList("baby"), registry.again);
+        } finally {
+            window.pause().stop().destroy();
+        }
+    }
+
+    /** What happens after baby and then body showed, with the registry's pick left on body and baby playing. */
+    private interface Swipe {
+        void run(SwipeRegistry registry, BackgroundPlayForTests.Player baby);
+    }
+
+    /** The reels handed over again by the time every look after [swipe] ran, with the bar on screen when [shown]. */
+    private static List<Object> handedOnPlay(boolean shown, Swipe swipe) {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        ActivityController<Activity> window = Robolectric.buildActivity(Activity.class).setup();
+        try {
+            Activity activity = window.get();
+            LinearLayout label = new LinearLayout(activity);
+            SeekBar bar = new SeekBar(activity);
+            LinearLayout views = scrubberViews(label, bar);
+            if (shown) activity.setContentView(views);
+            idle(1000);
+            SwipeRegistry registry = swipeRegistry(label, bar);
+            BackgroundPlayForTests.Player baby = reelPlayer("baby");
+            registry.shows("baby");
+            registry.shows("body");
+            swipe.run(registry, baby);
+            idle(2 * ProgressBar.PLAY_LOOK_MS);
+            return registry.again;
+        } finally {
+            PauseForTests.resume();
+            ProgressBar.forgetWatchesForTests();
+            ProgressBar.forgetHandOversForTests();
+            window.pause().stop().destroy();
+        }
+    }
+
+    @Test
+    public void onlyAReelPlayingOnScreenWhileTheBarHoldsAnotherIsHandedItAgain() {
+        assertEquals("the reel playing wasn't handed the bar", Collections.singletonList("baby"),
+                handedOnPlay(true, (registry, baby) -> ProgressBar.reelPlays(baby)));
+        assertEquals("a reel swiped past was handed the bar", Collections.emptyList(), handedOnPlay(true, (registry, baby) -> {
+            ProgressBar.reelPlays(baby);
+            baby.playing = false;
+        }));
+        assertEquals("a reel the registry was never asked for was handed the bar", Collections.emptyList(),
+                handedOnPlay(true, (registry, baby) -> ProgressBar.reelPlays(reelPlayer("never shown"))));
+        assertEquals("a reel Facebook handed the bar itself was handed it again", Collections.emptyList(),
+                handedOnPlay(true, (registry, baby) -> {
+                    ProgressBar.reelPlays(baby);
+                    registry.shows("baby");
+                }));
+        assertEquals("a video outside Reels was handed the bar", Collections.emptyList(), handedOnPlay(true, (registry, baby) -> {
+            TapToPlay.origins = player -> "newsfeed::newsfeed";
+            ProgressBar.reelPlays(baby);
+        }));
+        assertEquals("a bar off screen was handed to a reel", Collections.emptyList(),
+                handedOnPlay(false, (registry, baby) -> ProgressBar.reelPlays(baby)));
+        assertEquals("a reel was handed the bar with the switch off", Collections.emptyList(), handedOnPlay(true, (registry, baby) -> {
+            Settings.KEEP_PROGRESS_BAR.save(false);
+            ProgressBar.reelPlays(baby);
+        }));
+        assertEquals("a reel was handed the bar while paused", Collections.emptyList(), handedOnPlay(true, (registry, baby) -> {
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            ProgressBar.reelPlays(baby);
+        }));
     }
 
     /**

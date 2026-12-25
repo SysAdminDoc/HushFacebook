@@ -273,6 +273,8 @@ public final class TapToPlay {
         VideoStarts.started(player, trigger, allowed ? VideoStarts.PLAYED
                 : comments ? VideoStarts.HELD_COMMENTS : clean ? VideoStarts.HELD_CLEAN : VideoStarts.HELD_TAP);
         FeedVideoControls.changed(player);
+        // A reel can play with the kept bar left on another one (#575).
+        if (allowed) ProgressBar.reelPlays(player);
         return allowed;
     }
 
