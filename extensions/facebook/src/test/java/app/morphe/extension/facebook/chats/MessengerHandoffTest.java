@@ -691,6 +691,25 @@ public class MessengerHandoffTest {
     }
 
     /**
+     * #595: a copy of Facebook sends a profile's chat to the copy of Messenger beside it first, then
+     * to Meta's Messenger, and only then leaves it to Facebook. A copy with no handler for either
+     * chat link used to hand the tap straight back to Facebook with Meta's Messenger right there.
+     */
+    @Test
+    public void aCopyOfFacebooksMessageButtonTriesMetasMessengerWhenTheCopyCantOpenTheChat() {
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        installMessengerWithLinks();
+        MessengerIconForTests.installLauncher(MessengerIconForTests.CLONE_HOME);
+        assertTrue("the copy of Facebook kept its own chat screen with Meta's Messenger able to open the chat",
+                MessengerHandoff.openProfileChat(running("com.facebook.katana.hush"), Long.valueOf(4)));
+        Intent started = MessengerIconForTests.nextStarted();
+        assertEquals(MessengerCard.MESSENGER, started.getPackage());
+        assertEquals("fb-messenger://user-thread/4", String.valueOf(started.getData()));
+        assertTrue("Messenger got extras", started.getExtras() == null || started.getExtras().isEmpty());
+        assertTrue(statusLine(), statusLine().contains(MessengerHandoff.PROFILE_CHAT + " 1"));
+    }
+
+    /**
      * #614, from PR #732: a profile has no chat list to fall back on. A Messenger with no handler for
      * either chat link used to open at its home screen, its chat list, and the button still answered
      * true, so the tap ended on the inbox, not the person. It answers false now, starts nothing, and

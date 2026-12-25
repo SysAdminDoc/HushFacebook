@@ -411,7 +411,8 @@ public final class MessengerHandoff {
      *
      * A copy of Facebook, under another package name as Clone install makes it, opens a copy of
      * Messenger whenever one is there, Meta's installed or not: someone who cloned both apps wants
-     * the two copies talking to each other (#595).
+     * the two copies talking to each other (#595). When that copy has no handler for a profile's
+     * chat, Meta's Messenger gets it if it has one, and only then Facebook.
      *
      * Messenger gets the chat's link, the one in Facebook's intent or else the one Facebook passed
      * along as [link], when it has a handler for it, or else its home screen. None of Facebook's
@@ -438,6 +439,7 @@ public final class MessengerHandoff {
             String route = shape(intent);
             String self = context.getPackageName();
             Intent home = MessengerIcon.isFacebookCopy(self) ? MessengerIcon.copyLaunch(packages, self) : null;
+            boolean copyFirst = home != null;
             String counted = OPENED_IN_COPY;
             if (home != null) {
                 // A copy of Facebook goes with a copy of Messenger, Meta's beside it or not (#595).
@@ -454,14 +456,19 @@ public final class MessengerHandoff {
             }
             ComponentName homeScreen = home == null ? null : home.getComponent();
             if (homeScreen == null) return false;
-            String messenger = homeScreen.getPackageName();
-            Intent open = linkIn(packages, messenger, intent == null ? null : intent.getData());
-            if (links != null) {
-                for (String link : links) {
-                    if (open != null) break;
-                    if (link != null && !link.isEmpty()) open = linkIn(packages, messenger, Uri.parse(link));
+            String target = homeScreen.getPackageName();
+            Intent open = chatLink(packages, target, intent, links);
+            if (open == null && requireChat && copyFirst && MessengerCard.lookUp(packages)
+                    && !goesTo(packages, intent, MessengerCard.MESSENGER)) {
+                // The copy beside this Facebook copy can't open the chat, so Meta's Messenger gets
+                // it before Facebook does (#595).
+                open = chatLink(packages, MessengerCard.MESSENGER, intent, links);
+                if (open != null) {
+                    target = MessengerCard.MESSENGER;
+                    counted = OPENED_PAST_KEY_CHECK;
                 }
             }
+            String messenger = target;
             if (open == null && requireChat) {
                 Logger.printDebug(() -> "Messenger launch (" + route + ") left to Facebook: " + messenger
                         + " has no handler for the chat's link");
@@ -585,6 +592,21 @@ public final class MessengerHandoff {
         if (link == null || link.getScheme() == null) return null;
         Intent view = new Intent(Intent.ACTION_VIEW, link).setPackage(app);
         return packages.resolveActivity(view, 0) != null ? view : null;
+    }
+
+    /**
+     * A view in [app] of the chat's link from [intent], or else of the first of [links] it has a
+     * handler for, or null when it has one for none.
+     */
+    @Nullable
+    private static Intent chatLink(PackageManager packages, String app, @Nullable Intent intent, @Nullable String... links) {
+        Intent open = linkIn(packages, app, intent == null ? null : intent.getData());
+        if (links == null) return open;
+        for (String link : links) {
+            if (open != null) break;
+            if (link != null && !link.isEmpty()) open = linkIn(packages, app, Uri.parse(link));
+        }
+        return open;
     }
 
     /**
