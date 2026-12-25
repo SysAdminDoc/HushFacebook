@@ -51,8 +51,9 @@ val postActionButtonsPatch = patch(
     description = "Adds Facebook's own Save button next to Like, Comment and Share under posts, and a Download " +
         "button on posts with a video or photos that saves them the way the post's menu does. It can also take " +
         "Like, Comment, Share, Send, Save or the Stars and gifts button out of that row, hide the Messenger Send " +
-        "message bar some posts get, and keep a tap on the row's empty part from opening the comments. Each has its " +
-        "own switch, and they all start off. Find them in Hushfacebook settings > News feed.",
+        "message bar some posts get, keep a tap on the row's empty part from opening the comments, and keep the " +
+        "buttons' icons instead of their words when there's no room for both. Each has its own switch, and they all " +
+        "start off. Find them in Hushfacebook settings > News feed.",
 ) {
     category("Feed")
     dependsOn(settingsPatch, facebookExtensionPatch)
@@ -65,6 +66,7 @@ val postActionButtonsPatch = patch(
         hookDownload(row)
         ignoreRowTaps()
         hideSendMessage()
+        keepIconsWhenWordsOnly()
         enableStatus("postActionButtons")
     }
 }

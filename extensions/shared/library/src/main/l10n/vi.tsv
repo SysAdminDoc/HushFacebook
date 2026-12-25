@@ -621,6 +621,10 @@ Takes this button out of the row under posts in the feed. The other buttons stay
 Ignore taps beside the buttons	Bỏ qua chạm bên cạnh các nút
 # context: description of that switch; the reaction icons are the small stacked emoji at the end of that row, and who reacted is the list of people who reacted
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	Chạm vào phần trống của hàng dưới bài viết, giữa các nút và biểu tượng cảm xúc, sẽ không làm gì thay vì mở bình luận hoặc danh sách người đã bày tỏ cảm xúc. Các nút vẫn hoạt động như trước.
+# context: switch title under News feed, right under Ignore taps beside the buttons; when the buttons under a post have no room for their icons and words together, Facebook shows only the words, and this keeps only the icons instead
+Icons when buttons don't fit	Biểu tượng khi nút không vừa
+# context: summary of that switch
+When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	Khi các nút dưới bài viết không đủ chỗ cho cả biểu tượng và chữ, chúng giữ biểu tượng thay cho chữ. Thay đổi hiện trên các bài viết hiển thị sau đó.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	Không mở được ở đây. Nhấn giữ logo Facebook.

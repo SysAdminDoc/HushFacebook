@@ -325,6 +325,7 @@ public final class SettingsBackup {
             Settings.HIDE_POST_SAVE_BUTTON,
             Settings.HIDE_POST_SEND_MESSAGE,
             Settings.IGNORE_POST_ROW_TAPS,
+            Settings.POST_BUTTON_ICONS,
             Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS,
             Settings.MARKETPLACE_ADVANCED_SEARCH,
             Settings.MARKETPLACE_FILTERS_BUTTON,

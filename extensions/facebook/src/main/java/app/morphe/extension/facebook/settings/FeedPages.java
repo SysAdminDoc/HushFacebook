@@ -416,6 +416,9 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.IGNORE_POST_ROW_TAPS,
                         L10n.t("A tap on the empty part of the row under a post, between the buttons and the reaction "
                                 + "icons, does nothing instead of opening the comments or who reacted. The buttons work as before.")));
+                feed.addPreference(toggle(context, Settings.POST_BUTTON_ICONS,
+                        L10n.t("When the buttons under a post have no room for their icons and words together, they keep "
+                                + "their icons instead of their words. A change shows on the posts drawn after it.")));
             }
             if (build.contains(PatchFamily.ASK_BEFORE_LIKE)) {
                 // Read on each tap, so a change shows on the next one.

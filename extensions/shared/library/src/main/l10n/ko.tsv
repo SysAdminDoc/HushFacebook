@@ -621,6 +621,10 @@ Takes this button out of the row under posts in the feed. The other buttons stay
 Ignore taps beside the buttons	버튼 옆 탭 무시
 # context: description of that switch; the reaction icons are the small stacked emoji at the end of that row, and who reacted is the list of people who reacted
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	게시물 아래 줄에서 버튼과 감정 표현 아이콘 사이의 빈 곳을 탭해도 댓글이나 감정 표현을 남긴 사람 목록이 열리지 않아요. 버튼은 이전처럼 작동해요.
+# context: switch title under News feed, right under Ignore taps beside the buttons; when the buttons under a post have no room for their icons and words together, Facebook shows only the words, and this keeps only the icons instead
+Icons when buttons don't fit	버튼이 다 안 들어갈 때 아이콘으로
+# context: summary of that switch
+When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	게시물 아래 버튼에 아이콘과 글자를 함께 넣을 공간이 없으면, 글자 대신 아이콘을 보여 줘요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	여기선 안 열려요. Facebook 로고를 길게 누르세요.

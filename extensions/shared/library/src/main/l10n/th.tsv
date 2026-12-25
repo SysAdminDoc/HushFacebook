@@ -621,6 +621,10 @@ Takes this button out of the row under posts in the feed. The other buttons stay
 Ignore taps beside the buttons	ไม่สนใจการแตะข้างปุ่ม
 # context: description of that switch; the reaction icons are the small stacked emoji at the end of that row, and who reacted is the list of people who reacted
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	การแตะส่วนที่ว่างของแถวใต้โพสต์ ระหว่างปุ่มกับไอคอนแสดงความรู้สึก จะไม่ทำอะไรเลยแทนการเปิดความคิดเห็นหรือรายชื่อผู้แสดงความรู้สึก ปุ่มต่าง ๆ ยังทำงานเหมือนเดิม
+# context: switch title under News feed, right under Ignore taps beside the buttons; when the buttons under a post have no room for their icons and words together, Facebook shows only the words, and this keeps only the icons instead
+Icons when buttons don't fit	แสดงไอคอนเมื่อปุ่มไม่พอที่
+# context: summary of that switch
+When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	เมื่อปุ่มใต้โพสต์ไม่มีที่พอสำหรับทั้งไอคอนและคำ ปุ่มจะแสดงไอคอนแทนคำ การเปลี่ยนแปลงจะมีผลกับโพสต์ที่โหลดหลังจากนั้น
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	เปิดที่นี่ไม่ได้ ให้แตะโลโก้ Facebook ค้างไว้แทน

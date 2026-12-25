@@ -167,6 +167,10 @@ A tap on Like beside a reel asks first, and only Continue likes or unlikes it.	�
 A tap on Like under a comment, or a reaction picked on a held comment, asks first, and only Continue goes ahead.	نقرة على إعجاب تحت تعليق، أو تفاعل تختاره بعد الضغط مطولًا على تعليق، تسأل أولًا، وفقط متابعة تُكمل.
 A tap on Like under a post asks first, and only Continue likes or unlikes it.	نقرة على إعجاب تحت منشور تسأل أولًا، وفقط متابعة تُعجب به أو تلغي إعجابك.
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	النقر على الجزء الفارغ من الصف تحت منشور، بين الأزرار وأيقونات التفاعل، لا يفعل شيئًا بدلًا من فتح التعليقات أو من تفاعل. الأزرار تعمل كما كانت.
+# context: switch title under News feed, right under Ignore taps beside the buttons; when the buttons under a post have no room for their icons and words together, Facebook shows only the words, and this keeps only the icons instead
+Icons when buttons don't fit	أيقونات عندما لا تتسع الأزرار
+# context: summary of that switch
+When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	عندما لا تتسع الأزرار أسفل المنشور لأيقوناتها وكلماتها معًا، تبقي أيقوناتها بدلًا من كلماتها. يظهر التغيير على المنشورات المرسومة بعده.
 A thin gray line between posts in the feed, so posts without photos don't run together on the black page.	خط رمادي رفيع بين المنشورات في الخلاصة، حتى لا تلتصق المنشورات بلا صور ببعضها في الصفحة السوداء.
 A video comment gets Save video when you long-press it.	تعليق فيديو يحصل على حفظ الفيديو عند الضغط المطوّل عليه.
 A video you open from Saved goes on to the next one in Saved when it ends or when you swipe up, instead of a suggested reel. Swipe down to go back one.	فيديو تفتحه من المحفوظات يستمر إلى التالي في المحفوظات عندما ينتهي أو عندما تسحب لأعلى، بدلًا من ريل مقترح. اسحب لأسفل للعودة واحدًا.

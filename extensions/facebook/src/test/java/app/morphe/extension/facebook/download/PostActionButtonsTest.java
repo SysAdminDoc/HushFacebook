@@ -29,6 +29,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import app.morphe.extension.facebook.feed.PostButtonIcons;
 import app.morphe.extension.facebook.feed.PostRowTaps;
 import app.morphe.extension.facebook.feed.PostSaveButton;
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -88,6 +89,7 @@ public class PostActionButtonsTest {
         for (BooleanSetting hide : hides()) hide.resetToDefault();
         Settings.HIDE_POST_SAVE_BUTTON.resetToDefault();
         Settings.IGNORE_POST_ROW_TAPS.resetToDefault();
+        Settings.POST_BUTTON_ICONS.resetToDefault();
         PostDownloadButton.videoInBuildForTests = null;
         PostDownloadButton.photoInBuildForTests = null;
         HookStatus.clear();
@@ -250,6 +252,25 @@ public class PostActionButtonsTest {
         assertTrue(statusLine(), statusLine().contains("post row tap left off"));
         Settings.IGNORE_POST_ROW_TAPS.save(false);
         assertFalse(PostRowTaps.ignoreRowTaps());
+    }
+
+    /**
+     * #778: a row whose words fit alone, but not with their icons, shows its words unless the switch
+     * is on; with it on the row is told its words don't fit, so it goes on to its icons. A row whose
+     * words don't fit anyway is left alone, and so is everything while the switch is off.
+     */
+    @Test
+    public void aRowKeepsItsIconsInsteadOfItsWordsWhileTheSwitchIsOn() {
+        assertFalse(Settings.POST_BUTTON_ICONS.get());
+        assertEquals(300, PostButtonIcons.wordsWidth(300, 360));
+        assertEquals(400, PostButtonIcons.wordsWidth(400, 360));
+        Settings.POST_BUTTON_ICONS.save(true);
+        assertTrue("the row's compare (if-ge) has to send it to the icons", PostButtonIcons.wordsWidth(300, 360) >= 360);
+        assertEquals(400, PostButtonIcons.wordsWidth(400, 360));
+        assertEquals(360, PostButtonIcons.wordsWidth(360, 360));
+        assertTrue(statusLine(), statusLine().contains("row kept its icons instead of its words 1"));
+        Settings.POST_BUTTON_ICONS.save(false);
+        assertEquals(300, PostButtonIcons.wordsWidth(300, 360));
     }
 
     @Test

@@ -44,6 +44,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_POST_SEND_MESSAGE) return L10n.t("Hide Send message under posts");
         if (setting == Settings.HIDE_POST_SAVE_BUTTON) return L10n.t("Hide Save under posts");
         if (setting == Settings.IGNORE_POST_ROW_TAPS) return L10n.t("Ignore taps beside the buttons");
+        if (setting == Settings.POST_BUTTON_ICONS) return L10n.t("Icons when buttons don't fit");
         if (setting == Settings.HIDE_AFFILIATE_LINKS) return L10n.t("Hide affiliate product links");
         if (setting == Settings.HIDE_COMMISSION_LABEL) return L10n.t("Hide the Commission eligible label");
         if (setting == Settings.HIDE_SUGGESTED_POSTS) return L10n.t("Hide page suggestions and Facebook's own promos");

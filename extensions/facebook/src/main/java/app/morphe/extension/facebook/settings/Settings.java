@@ -976,6 +976,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_ignore_post_row_taps", FALSE);
 
     /**
+     * When the buttons under a post have no room for their icons and words together, Facebook's
+     * classic row shows the words alone; with this on it shows the icons alone (#778, {@link
+     * app.morphe.extension.facebook.feed.PostButtonIcons}). Read as each row picks its layout, so a
+     * change shows on the posts drawn after it. Starts off.
+     */
+    public static final BooleanSetting POST_BUTTON_ICONS =
+            new BooleanSetting("hushfacebook_post_button_icons", FALSE);
+
+    /**
      * The ads and boosted listings of Marketplace's feed: its query asks the server to skip them,
      * and its ads-only queries aren't sent.
      */

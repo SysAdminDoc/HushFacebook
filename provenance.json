@@ -2622,6 +2622,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/feed/PostButtonIcons.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/feed/actionrow/ButtonIcons.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #778 from Facebook 591 and 589: the classic bar under posts, one of the two methods naming FeedUFIButtonBarComponent, casts what a call handed a new lambda answers to an abstract layout class built with an icon flag and a words flag. That lambda's one layout with no icon and words sits behind an if-ge of the words' width against the room that goes to an icons-only layout. Right before that compare the width and the room go to the extension, which answers a width of at least the room while Icons when buttons don't fit is on, so the bar shows its icons instead of its words."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/AppIcon.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/misc/appicons/PickAppIconPatch.kt"
       ],
