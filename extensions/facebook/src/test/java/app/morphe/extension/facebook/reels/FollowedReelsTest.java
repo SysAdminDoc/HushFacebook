@@ -160,6 +160,38 @@ public class FollowedReelsTest {
         assertTrue(viewerPage(next, notFollowedSection()).isEmpty());
     }
 
+    /**
+     * #769: on 591 the Reels tab is handed one reel per page as you swipe, about three seconds apart
+     * (S22 2026-12-22), so ten filtered reels in a row stopped all filtering for the viewer and every
+     * reel came back mid-scroll. Pages that far apart are swipes, not Facebook fetching page after
+     * empty page: the viewer stays filtered and says nothing. A burst of emptied pages, each within
+     * milliseconds of the last, still stops it.
+     */
+    @Test
+    public void aRunAtThePaceOfSwipesKeepsTheViewerFiltered() {
+        Settings.FOLLOWED_REELS_ONLY.save(true);
+        ShadowToast.reset();
+        long[] clock = {5_000L};
+        FollowedReels.clockForTests = () -> clock[0];
+        Object viewer = new Object();
+        viewerPage(viewer, notFollowedSection());
+        for (int i = 1; i <= 3 * FollowedReels.EMPTIED_PAGES_LIMIT; i++) {
+            clock[0] += 2_800;
+            assertTrue("page " + i, viewerPage(viewer, notFollowedSection()).isEmpty());
+        }
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertNull("a toast for a run of swipes", ShadowToast.getLatestToast());
+        assertFalse(line(FollowedReels.SECTIONS_ROUTE).contains(FollowedReels.SHOWING_ALL));
+
+        for (int i = 0; i < FollowedReels.EMPTIED_PAGES_LIMIT; i++) {
+            clock[0] += 40;
+            viewerPage(viewer, notFollowedSection());
+        }
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Filters ran out of reels, so these aren't filtered.", ShadowToast.getTextOfLatestToast());
+        assertTrue(line(FollowedReels.SECTIONS_ROUTE).contains(FollowedReels.SHOWING_ALL + " 1"));
+    }
+
     /** A page that keeps a followed reel ends the run, so a viewer that finds some keeps filtering. */
     @Test
     public void aKeptReelEndsTheRunOfEmptiedPages() {

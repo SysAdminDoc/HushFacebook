@@ -55,9 +55,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * ended on "Something went wrong" (the 0.21.0 release walk, 2026-11-05), even with one reel kept. So
  * the controller comes in with each page of sections. The first reel of its first page is kept and
  * remembered, so the viewer opens on something. If {@link #EMPTIED_PAGES_LIMIT} pages lose every
- * reel without one getting through, the viewer stops being filtered and a toast says so. Pages of
- * photos alone have their own fallback because Search can send a dozen between videos (#267).
- * A new viewer starts filtering again.
+ * reel without one getting through, each within {@link #RUN_GAP_MS} of the one before, the viewer
+ * stops being filtered and a toast says so. Only such a burst is Facebook fetching page after page:
+ * on 591 the Reels tab is handed one reel per page as you swipe, about three seconds apart (S22
+ * 2026-12-22), so counting every emptied page switched every rule off after ten filtered reels in a
+ * row, and links and AI reels came back mid-scroll (#769). Pages of photos alone have their own
+ * fallback because Search can send a dozen between videos (#267). A new viewer starts filtering
+ * again.
  *
  * <p>The same pages fill the full-screen player a video tapped in the feed opens, or a reel opened
  * from a link, a chat or Saved. The reel that player opened on is the first one through after
@@ -119,6 +123,13 @@ public final class FollowedReels {
      */
     static final int EMPTIED_PAGES_LIMIT = 10;
 
+    /**
+     * The longest wait between two emptied pages of one run. Facebook's own fetch after an empty page
+     * comes within milliseconds; a page a swipe asked for comes seconds after the last, and starts
+     * the run over (#769).
+     */
+    static final long RUN_GAP_MS = 1_000;
+
     /** After this many empty pages, admit one page of photos or one video below the minimum. */
     static final int EMPTY_PAGE_LIMIT = 30;
 
@@ -126,6 +137,8 @@ public final class FollowedReels {
     private static final class Viewer {
         boolean hadFirstReel;
         int emptiedReelPages;
+        /** When the last page that lost a reel to a rule came, or {@link #NONE}. */
+        long lastEmptiedAt = NONE;
         int emptyPages;
         boolean showingAll;
     }
@@ -562,19 +575,24 @@ public final class FollowedReels {
 
     /**
      * Cards leave both runs alone. Only a page that lost a reel to a rule other than a minimum spends the ten-page
-     * budget. A kept reel ends both runs, even on a page that lost some photos.
+     * budget, and only while each comes within {@link #RUN_GAP_MS} of the one before. A kept reel ends both runs,
+     * even on a page that lost some photos.
      */
     private static void countPage(Viewer viewer, ReelSections.Result result, Pass pass) {
         boolean holdsReel = ReelSections.firstItem(result.page, pass::isViewerReel) != null;
+        long at = now();
         synchronized (VIEWERS) {
             if (holdsReel) {
                 viewer.emptiedReelPages = 0;
+                viewer.lastEmptiedAt = NONE;
                 viewer.emptyPages = 0;
                 return;
             }
             if (result.dropped == 0 || viewer.showingAll) return;
             viewer.emptyPages++;
             if (result.dropped == pass.photoPosts + (pass.minimums == null ? 0 : pass.minimums.dropped())) return;
+            if (viewer.lastEmptiedAt == NONE || at - viewer.lastEmptiedAt > RUN_GAP_MS) viewer.emptiedReelPages = 0;
+            viewer.lastEmptiedAt = at;
             if (++viewer.emptiedReelPages < EMPTIED_PAGES_LIMIT) return;
             viewer.showingAll = true;
         }

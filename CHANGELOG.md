@@ -11,6 +11,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With `Search tab` on, Search shows up in `Tab order` and moves like the other tabs. It was missing from the list. Checked in tests, not yet on a phone. (#715)
 * `Hide For you in search` and `Hide "People you may know" in search` work again on Facebook 591. Facebook started sending some accounts that page in a new form, and the switches left it alone. (#774)
 * With `Keep the progress bar` on, the bar of a reel you only swiped to keeps trying until it moves. It used to give up once it had shown 0:00. (#575)
+* The Reels tab keeps filtering after ten reels in a row are taken out. Facebook 591 sends the tab one reel at a time as you swipe, so `Hide link posts`, `Only reels from accounts I follow`, `Hide posts with words you choose` and `Hide posts in other languages` used to give up after ten and let everything through, links included. They still give up when Facebook sends a quick burst of pages with nothing left in them, as before. Checked in tests, not yet on a phone. (#769)
 * With `Also hide posts labeled as AI` on, reels their creator labeled as AI go too, not just the ones Facebook's own detection marks. `Hide AI-detected reels and videos` still has to be on. (#769)
 * Pausing a reel after you spread two fingers to hide its buttons no longer takes the play button along. You couldn't get the reel going again until you brought the buttons back. (#776)
 * A reel you paused stays paused when you leave Clean mode. Facebook starts it again at that point. (#770)

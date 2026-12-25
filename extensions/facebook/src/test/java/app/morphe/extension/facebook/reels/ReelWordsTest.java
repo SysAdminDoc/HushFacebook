@@ -54,6 +54,8 @@ public class ReelWordsTest {
     private static final String PLAIN = "Morning walk by the lake with the dog";
     private static final String SPOILER = "Big spoiler for the finale tonight";
     private static final String KEPT_SPOILER = "Big spoiler for the finale tonight, recipe inside";
+    /** The caption of #769's reel, a shop link on its own line and tags under it. */
+    private static final String SHOP_LINK = "https://s.shopee.vn/60SsVOnqJ9\n#reels #xuhuong #tinhyeu";
 
     /** Each story's caption, null for a reel with none. */
     private final Map<Object, String> captions = new IdentityHashMap<>();
@@ -83,6 +85,7 @@ public class ReelWordsTest {
         Settings.KEPT_WORDS.resetToDefault();
         Settings.FOLLOWED_REELS_ONLY.resetToDefault();
         PostWordsForTests.forget();
+        FollowedReels.forgetViewers();
         FeedFilterCounters.clear();
         HookStatus.clear();
     }
@@ -248,6 +251,44 @@ public class ReelWordsTest {
         List<Object> page = Arrays.asList(reel(SPOILER), reel(DRAMA));
 
         assertSame(page, filter(page));
+    }
+
+    /**
+     * #769: on 591 the Reels tab is handed one reel per page as you swipe, about three seconds apart
+     * (S22 2026-12-22). The reporter's shop link reel came well past the first reel, after a run of
+     * other linked reels had emptied ten pages in a row, which switched every rule off for that
+     * viewer. A run at the pace of swipes isn't Facebook fetching page after empty page, so every
+     * linked reel keeps coming off, and a plain one still stays.
+     */
+    @Test
+    public void linkedReelsKeepComingOffWhenEachPageHoldsOneAndComesWithASwipe() {
+        Settings.HIDE_LINK_POSTS.save(true);
+        long[] clock = {5_000L};
+        FollowedReels.clockForTests = () -> clock[0];
+        Object viewer = new Object();
+        Reel first = reel(PLAIN);
+        Section opening = new Section(new ArrayList<>(Collections.singletonList(first)));
+        assertEquals(Collections.singletonList(opening), viewerPage(viewer, opening));
+
+        for (int i = 1; i <= 3 * FollowedReels.EMPTIED_PAGES_LIMIT; i++) {
+            clock[0] += 2_800;
+            Section shop = new Section(new ArrayList<>(Collections.singletonList(reel(SHOP_LINK))));
+            assertTrue("linked reel " + i + " stayed", viewerPage(viewer, shop).isEmpty());
+        }
+        clock[0] += 2_800;
+        Reel plain = reel(PLAIN);
+        Section kept = new Section(new ArrayList<>(Collections.singletonList(plain)));
+        assertEquals(Collections.singletonList(kept), viewerPage(viewer, kept));
+        assertEquals(Collections.singletonList(plain), kept.items);
+        String sections = line(FollowedReels.SECTIONS_ROUTE);
+        assertNotNull(FeedFilterCounters.report().toString(), sections);
+        assertFalse(sections, sections.contains(FollowedReels.SHOWING_ALL));
+        assertTrue(sections, sections.contains(FollowedReels.LINKS_REASON + " " + 3 * FollowedReels.EMPTIED_PAGES_LIMIT));
+    }
+
+    private List<?> viewerPage(Object viewer, Section section) {
+        return FollowedReels.followedSections(viewer, Collections.singletonList(section),
+                FollowedReelsForTests.MODEL, FollowedReelsForTests.STATUSES, readers);
     }
 
     /** A caption reader that throws keeps the reel and says so. */
