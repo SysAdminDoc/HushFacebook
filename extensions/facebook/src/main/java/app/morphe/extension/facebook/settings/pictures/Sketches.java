@@ -91,6 +91,7 @@ public final class Sketches {
         toggle("hushfacebook_search_tab", Sketches::searchTab);
         toggle("hushfacebook_keep_top_bar", Sketches::keepTopBar);
         toggle("hushfacebook_hide_facebook_logo", topBarPart(0));
+        toggle("hushfacebook_hide_top_bar", Sketches::hideTopBar);
         toggle("hushfacebook_hide_create_button", topBarPart(1));
         toggle("hushfacebook_hide_search_button", topBarPart(2));
         toggle("hushfacebook_hide_messenger_button", topBarPart(3));
@@ -493,6 +494,18 @@ public final class Sketches {
         }
         p.tabBar(top, false);
         p.feed(top + TAB_BAR, HEIGHT);
+    }
+
+    /** The whole top bar in the accent, then gone, with the tabs and the feed moving up into its place. */
+    private static void hideTopBar(Phone p, boolean on) {
+        p.statusBar(false);
+        float top = STATUS;
+        if (!on) {
+            p.topBar(top, p.accent, p.accent, p.accent, p.accent);
+            top += TOP_BAR;
+        }
+        p.tabBar(top, false);
+        p.feed(top + TAB_BAR + 2, HEIGHT);
     }
 
     /** One part of the top bar in the accent, then gone: the wordmark, Create, Search or Messenger. */

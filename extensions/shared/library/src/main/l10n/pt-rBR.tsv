@@ -1850,6 +1850,10 @@ Keeps the Messenger button but drops the unread count on it.	Mantém o botão do
 Hide the Facebook logo	Ocultar o logotipo do Facebook
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; press and hold is a long press
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	Oculta o logotipo do Facebook na barra superior. O espaço vazio tem o mesmo tamanho e, ao ser mantido pressionado, ainda abre as configurações do Hushfacebook. Reinicie o Facebook para ver a mudança.
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	Ocultar a barra superior
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Remove toda a barra superior da Página inicial, junto com o espaço que ela ocupava, para o feed começar no topo da tela. Tudo o que está na barra some com ela; as abas ficam se estiverem no topo. A barra fica se o “Menu” estiver nela. As configurações do Hushfacebook continuam abrindo pelo atalho no ícone do Facebook. Reinicie o Facebook para ver a mudança.
 Hide the Create button	Ocultar o botão Criar
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	Tira da barra superior o botão + para criar publicações, reels e stories. Reinicie o Facebook para ver a mudança.
 Hide the search button	Ocultar o botão de busca

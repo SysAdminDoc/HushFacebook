@@ -1964,6 +1964,10 @@ Keeps the Messenger button but drops the unread count on it.	Mantiene el botón 
 Hide the Facebook logo	Ocultar el logotipo de Facebook
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; press and hold is a long press
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	Oculta el logotipo de Facebook en la barra superior. El hueco tiene el mismo tamaño y, al mantenerlo pulsado, sigue abriendo los ajustes de Hushfacebook. Reinicia Facebook para ver el cambio.
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	Ocultar la barra superior
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Quita toda la barra superior de Inicio, también el espacio que ocupaba, para que el feed empiece en la parte de arriba de la pantalla. Todo lo que hay en la barra se va con ella; si las pestañas están arriba, se quedan. La barra se queda si “Menú” está en ella. Los ajustes de Hushfacebook se siguen abriendo desde el acceso directo del icono de Facebook. Reinicia Facebook para ver el cambio.
 Hide the Create button	Ocultar el botón Crear
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	Quita de la barra superior el botón + para crear publicaciones, reels e historias. Reinicia Facebook para ver el cambio.
 Hide the search button	Ocultar el botón de búsqueda

@@ -672,6 +672,7 @@ public final class SettingsBackup {
             Settings.HIDE_MESSENGER_BUTTON,
             Settings.HIDE_MESSENGER_COUNT,
             Settings.HIDE_FACEBOOK_LOGO,
+            Settings.HIDE_TOP_BAR,
             Settings.HIDE_CREATE_BUTTON,
             Settings.HIDE_SEARCH_BUTTON,
             Settings.SEARCH_TAB,

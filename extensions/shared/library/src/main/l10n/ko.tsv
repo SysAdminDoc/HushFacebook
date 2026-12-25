@@ -1964,6 +1964,10 @@ Keeps the Messenger button but drops the unread count on it.	메신저 버튼은
 Hide the Facebook logo	Facebook 로고 숨기기
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; press and hold is a long press
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	상단 바의 Facebook 로고를 숨겨요. 빈자리는 크기가 그대로이며 길게 누르면 여전히 Hushfacebook 설정이 열려요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	상단 바 숨기기
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	홈의 상단 바 전체를 차지하던 공간까지 없애서 피드가 화면 맨 위에서 시작돼요. 바에 있던 것도 함께 사라지고, 탭이 위에 있으면 탭은 남아요. 바에 "메뉴"가 있으면 바는 그대로 남아요. Hushfacebook 설정은 Facebook 앱 아이콘의 바로가기에서 계속 열 수 있어요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 Hide the Create button	만들기 버튼 숨기기
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	상단 바에서 게시물, 릴스, 스토리를 만드는 + 버튼을 없애요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 Hide the search button	검색 버튼 숨기기

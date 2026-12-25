@@ -1964,6 +1964,10 @@ Keeps the Messenger button but drops the unread count on it.	Garde le bouton Mes
 Hide the Facebook logo	Masquer le logo Facebook
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; press and hold is a long press
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	Masque le logo Facebook dans la barre du haut. L'espace vide garde la même taille et ouvre toujours les paramètres Hushfacebook quand vous le maintenez. Redémarrez Facebook pour voir le changement.
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	Masquer la barre du haut
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Retire toute la barre du haut de l'Accueil, et la place qu'elle prenait, pour que le fil commence en haut de l'écran. Tout ce qu'elle contient part avec elle ; les onglets restent s'ils sont en haut. La barre reste si Menu s'y trouve. Les réglages de Hushfacebook s'ouvrent toujours depuis le raccourci de l'icône de Facebook. Redémarrez Facebook pour voir le changement.
 Hide the Create button	Masquer le bouton Créer
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	Retire de la barre du haut le bouton + pour créer une publication, un reel ou une story. Redémarrez Facebook pour voir le changement.
 Hide the search button	Masquer le bouton de recherche

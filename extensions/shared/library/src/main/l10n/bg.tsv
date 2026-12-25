@@ -1964,6 +1964,10 @@ Keeps the Messenger button but drops the unread count on it.	Оставя бут
 Hide the Facebook logo	Скриване на логото на Facebook
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; press and hold is a long press
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	Скрива логото на Facebook в горната лента. Празното място е със същия размер и пак отваря настройките на Hushfacebook, когато го натиснеш и задържиш. Рестартирай Facebook, за да видиш промяната.
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	Скриване на горната лента
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Премахва цялата горна лента на „Начало“ заедно с мястото ѝ, така че новините започват от горния край на екрана. Всичко в лентата изчезва с нея, а разделите остават, ако са горе. Лентата остава, ако в нея е „Меню“. Настройките на Hushfacebook пак се отварят от прекия път на иконата на Facebook. Рестартирайте Facebook, за да видите промяната.
 Hide the Create button	Скриване на бутона „Създай“
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	Премахва бутона + за създаване на публикация, клип или история от горната лента. Рестартирай Facebook, за да видиш промяната.
 Hide the search button	Скриване на бутона за търсене

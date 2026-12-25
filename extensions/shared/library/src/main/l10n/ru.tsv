@@ -2004,6 +2004,10 @@ Keeps the Messenger button but drops the unread count on it.	Оставляет 
 Hide the Facebook logo	Скрывать логотип Facebook
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; press and hold is a long press
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	Скрывает логотип Facebook в верхней панели. Пустая область сохраняет прежний размер, и долгое нажатие на нее по-прежнему открывает настройки Hushfacebook. Перезапустите Facebook, чтобы увидеть изменения.
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	Скрывать верхнюю панель
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Убирает всю верхнюю панель вкладки «Главная» вместе с занятым ею местом, чтобы лента начиналась от верхнего края экрана. Всё, что было на панели, исчезает вместе с ней, а вкладки, если они сверху, остаются. Панель остается, если на ней есть «Меню». Настройки Hushfacebook по-прежнему открываются из ярлыка на значке Facebook. Перезапустите Facebook, чтобы увидеть изменение.
 Hide the Create button	Скрывать кнопку «Создать»
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	Удаляет кнопку «+» для создания публикации, Reels или Истории из верхней панели. Перезапустите Facebook, чтобы увидеть изменения.
 Hide the search button	Скрывать кнопку поиска

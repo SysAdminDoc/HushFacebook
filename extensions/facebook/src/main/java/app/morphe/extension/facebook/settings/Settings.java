@@ -4539,6 +4539,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_facebook_logo", FALSE, true);
 
     /**
+     * Home's whole top bar goes, the space it took included, so the feed starts right under the
+     * status bar (#781, {@link app.morphe.extension.facebook.navigation.TopBarButtons}). With the
+     * tabs at the top only the bar above them goes. The bar stays when Menu or anything else of
+     * Facebook's lives in it. Facebook builds the bar as the main screen starts, so a change waits
+     * for a restart.
+     */
+    public static final BooleanSetting HIDE_TOP_BAR =
+            new BooleanSetting("hushfacebook_hide_top_bar", FALSE, true);
+
+    /**
      * The home top bar loses its Create (+) button and the buttons beside it close up (#257,
      * {@link app.morphe.extension.facebook.navigation.TopBarButtons}). A change waits for a restart.
      */

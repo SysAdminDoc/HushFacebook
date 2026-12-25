@@ -1964,6 +1964,10 @@ Keeps the Messenger button but drops the unread count on it.	Giữ nút Messenge
 Hide the Facebook logo	Ẩn logo Facebook
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; press and hold is a long press
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	Ẩn logo Facebook trên thanh trên cùng. Chỗ trống có cùng kích thước và vẫn mở phần cài đặt Hushfacebook khi nhấn giữ. Hãy khởi động lại Facebook để thấy thay đổi.
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	Ẩn thanh trên cùng
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Bỏ toàn bộ thanh trên cùng của Trang chủ, cả khoảng trống nó chiếm, để bảng tin bắt đầu từ đầu màn hình. Mọi thứ trên thanh cũng mất theo; các tab vẫn còn nếu đang ở trên cùng. Thanh vẫn giữ lại nếu có Menu trong đó. Cài đặt Hushfacebook vẫn mở được từ lối tắt trên biểu tượng ứng dụng Facebook. Khởi động lại Facebook để thấy thay đổi.
 Hide the Create button	Ẩn nút Tạo
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	Gỡ nút + để tạo bài viết, thước phim và tin khỏi thanh trên cùng. Hãy khởi động lại Facebook để thấy thay đổi.
 Hide the search button	Ẩn nút tìm kiếm

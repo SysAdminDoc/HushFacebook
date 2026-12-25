@@ -362,7 +362,7 @@ public enum PatchFamily {
             Settings.HIDE_STATUS_BAR, Settings.REELS_BELOW_CAMERA,
             Settings.CENTER_FEED_ON_BIG_SCREENS, Settings.LIGHT_REELS_TAB_BARS, Settings.LIGHT_TAB_BAR_IN_DARK_MODE,
             Settings.HIDE_REELS_TAB_BAR, Settings.HIDE_TAB_BAR_LINE,
-            Settings.TAB_BAR_IN_GROUPS, Settings.PROFILE_TAB_ACTIVITY_LOG, Settings.HOME_TAB_SETTINGS, Settings.HOME_TAB_POST_AGE, Settings.HIDE_MESSENGER_BUTTON, Settings.HIDE_MESSENGER_COUNT, Settings.HIDE_FACEBOOK_LOGO,
+            Settings.TAB_BAR_IN_GROUPS, Settings.PROFILE_TAB_ACTIVITY_LOG, Settings.HOME_TAB_SETTINGS, Settings.HOME_TAB_POST_AGE, Settings.HIDE_MESSENGER_BUTTON, Settings.HIDE_MESSENGER_COUNT, Settings.HIDE_FACEBOOK_LOGO, Settings.HIDE_TOP_BAR,
             Settings.HIDE_CREATE_BUTTON, Settings.HIDE_SEARCH_BUTTON, Settings.SEARCH_TAB, Settings.CLASSIC_TABS, Settings.SEARCH_WITH_PICTURE),
     FORCE_DARK_MODE(FamilyNames.FORCE_DARK_MODE, "forceDarkMode", null,
             Settings.FORCE_DARK_MODE),

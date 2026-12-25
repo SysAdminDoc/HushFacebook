@@ -6,11 +6,16 @@ package app.morphe.extension.facebook.navigation;
 
 import android.app.Activity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -34,7 +39,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *       button. With the switch on the count is 0, which Facebook draws as no badge.
  *   <li>{@link #facebookLogo} runs right after the bar builds the logo. With the switch on the
  *       logo is drawn fully transparent. It keeps its size and its touch listener, so the empty
- *       spot still opens Hushfacebook settings on a long press.
+ *       spot still opens Hushfacebook settings on a long press. With Hide the top bar on (#781) the
+ *       same hook takes the whole bar away once the logo is in a window ({@link #hideTopBar}).
  *   <li>{@link #createButton} runs right after the bar adds the Create button, and sets it GONE
  *       like the Messenger button.
  *   <li>{@link #searchButton} runs right after the bar adds the search button (#321), and
@@ -67,6 +73,10 @@ public final class TopBarButtons {
     static final String LOGO_HIDDEN = "Facebook logo hidden";
     static final String CREATE_HIDDEN = "Create button hidden";
     static final String SEARCH_HIDDEN = "Search button hidden";
+    /** Counted each time Hide the top bar takes Home's top bar away (#781). */
+    static final String TOP_BAR_HIDDEN = "Top bar hidden";
+    /** Counted each time Hide the top bar leaves the bar because Menu, or another button of Facebook's, is in it. */
+    static final String TOP_BAR_KEPT = "Top bar kept, Menu or another button is in it";
 
     /** The newer bar's spec name for the Messenger button. */
     static final String MESSENGER_SPEC = "messenger";
@@ -88,7 +98,36 @@ public final class TopBarButtons {
     /** The Litho bar's badge store keys for its Messenger button. Weak, so a dropped key goes. */
     private static final Set<Object> BAR_MESSENGER_KEYS = Collections.newSetFromMap(new WeakHashMap<>());
 
+    /**
+     * The Messenger, Create and search buttons the hooks have seen, shown or hidden, weakly. Hide the
+     * top bar finds the bar's row by them and knows them from anything else in it, such as Menu.
+     */
+    private static final Set<View> BAR_ITEMS = Collections.newSetFromMap(new WeakHashMap<>());
+
+    /** The part of Home's top bar Hide the top bar took away, weakly, and its height then (0 before it was laid out). */
+    private static volatile WeakReference<View> hiddenBar = new WeakReference<>(null);
+    private static volatile int hiddenBarHeight;
+
+    /** How deep a part of the bar is looked through for the tab bar. */
+    private static final int TAB_BAR_LEVELS = 12;
+
     private TopBarButtons() {
+    }
+
+    /** Forgets the top bar hidden here and the buttons seen, for a test that builds a new one. */
+    static void forgetTopBar() {
+        hiddenBar = new WeakReference<>(null);
+        hiddenBarHeight = 0;
+        synchronized (BAR_ITEMS) {
+            BAR_ITEMS.clear();
+        }
+    }
+
+    private static void remember(@Nullable View button) {
+        if (button == null) return;
+        synchronized (BAR_ITEMS) {
+            BAR_ITEMS.add(button);
+        }
     }
 
     /** Injection point, after the bar adds the Messenger button. Never throws. */
@@ -100,6 +139,7 @@ public final class TopBarButtons {
                     CLASSIC_MESSENGER_BUTTONS.add(button);
                 }
             }
+            remember(button);
             hideButton(button);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "Messenger button", failure);
@@ -138,6 +178,7 @@ public final class TopBarButtons {
         try {
             HookStatus.invoked(FAMILY);
             if (button == null) return;
+            if (CREATE_SPEC.equals(name) || MESSENGER_SPEC.equals(name)) remember(button);
             if (CREATE_SPEC.equals(name)) {
                 hideCreate(button);
                 return;
@@ -164,6 +205,7 @@ public final class TopBarButtons {
     public static void createButton(View button) {
         try {
             HookStatus.invoked(FAMILY);
+            remember(button);
             hideCreate(button);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "Create button", failure);
@@ -199,6 +241,7 @@ public final class TopBarButtons {
     private static void searchButton(View button, boolean onHome) {
         try {
             HookStatus.invoked(FAMILY);
+            if (onHome) remember(button);
             if (button == null || !Utils.settingsReady()) return;
             // With Search tab on, search is a tab, so Home's top bar drops its button too (#706).
             if (!onHome || !(Settings.HIDE_SEARCH_BUTTON.get() || Settings.SEARCH_TAB.get())) {
@@ -306,7 +349,9 @@ public final class TopBarButtons {
     public static void facebookLogo(View logo) {
         try {
             HookStatus.invoked(FAMILY);
-            if (logo == null || !Utils.settingsReady() || !Settings.HIDE_FACEBOOK_LOGO.get()) return;
+            if (logo == null || !Utils.settingsReady()) return;
+            if (Settings.HIDE_TOP_BAR.get()) hideTopBarOnceShown(logo);
+            if (!Settings.HIDE_FACEBOOK_LOGO.get()) return;
             // Alpha keeps the view's size and its long press. The image alpha also survives a later
             // drawable swap, such as the words or picture Home header text dresses the logo with.
             if (logo instanceof ImageView) {
@@ -320,5 +365,127 @@ public final class TopBarButtons {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "Facebook logo", failure);
         }
+    }
+
+    /** Takes the top bar [logo] sits in away once the logo is in a window, where all its parents are. */
+    private static void hideTopBarOnceShown(View logo) {
+        if (logo.isAttachedToWindow()) {
+            hideTopBar(logo);
+            return;
+        }
+        logo.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                view.removeOnAttachStateChangeListener(this);
+                hideTopBar(view);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) {
+            }
+        });
+    }
+
+    /**
+     * Hide the top bar (#781): with Messenger, search and the logo hidden, a blank strip stayed where
+     * they were. From the logo, the bar's row is the nearest parent that also holds a Messenger,
+     * Create or search button the hooks saw. Menu, or any other button of Facebook's in that row,
+     * leaves the bar where it is, since Menu would be out of reach. Otherwise the part that goes is
+     * the row and each parent above it that holds nothing else, stopping below one holding the tab
+     * bar: the whole entry over the pages with the tabs elsewhere (S22, 591), only the bar above them
+     * with the tabs at the top. GONE takes it out of the layout, and {@link #pagesTopWithoutBar} takes
+     * its room off the pages' padding. Off, paused or before the settings are ready the bar stays.
+     * Hushfacebook settings still open from the app icon's shortcut. Never throws.
+     */
+    static void hideTopBar(View logo) {
+        try {
+            if (!Utils.settingsReady() || !Settings.HIDE_TOP_BAR.get()) return;
+            List<View> items;
+            synchronized (BAR_ITEMS) {
+                items = new ArrayList<>(BAR_ITEMS);
+            }
+            ViewGroup row = rowOf(logo, items);
+            if (row == null || foreignButtonIn(row, logo, items)) {
+                HookStatus.counted(FAMILY, TOP_BAR_KEPT);
+                boolean found = row != null;
+                Logger.printDebug(() -> "Top bar: kept, " + (found ? "Menu or another button is in it" : "its buttons weren't found"));
+                return;
+            }
+            View part = row;
+            while (part.getParent() instanceof ViewGroup) {
+                ViewGroup up = (ViewGroup) part.getParent();
+                if (up.getId() == android.R.id.content || up.getChildCount() != 1
+                        || GroupTabBar.tabBarIn(up, TAB_BAR_LEVELS) != null) break;
+                part = up;
+            }
+            if (GroupTabBar.tabBarIn(part, TAB_BAR_LEVELS) != null) return;
+            hiddenBarHeight = part.getHeight();
+            hiddenBar = new WeakReference<>(part);
+            part.setVisibility(View.GONE);
+            HookStatus.bound(FAMILY, "top bar hidden");
+            HookStatus.counted(FAMILY, TOP_BAR_HIDDEN);
+            int height = hiddenBarHeight;
+            Logger.printDebug(() -> "Top bar: hid it, " + height + " px");
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "top bar hidden", failure);
+        }
+    }
+
+    /** The nearest parent of [logo] that also holds one of [items], or null below the screen's content. */
+    @Nullable
+    private static ViewGroup rowOf(View logo, List<View> items) {
+        for (ViewParent up = logo.getParent(); up instanceof ViewGroup; up = up.getParent()) {
+            ViewGroup group = (ViewGroup) up;
+            if (group.getId() == android.R.id.content) return null;
+            for (View item : items) {
+                if (item != null && holds(group, item)) return group;
+            }
+        }
+        return null;
+    }
+
+    /** Whether a shown child of [row] that holds neither [logo] nor one of [items] has something to tap. */
+    private static boolean foreignButtonIn(ViewGroup row, View logo, List<View> items) {
+        children:
+        for (int index = 0; index < row.getChildCount(); index++) {
+            View child = row.getChildAt(index);
+            if (child.getVisibility() == View.GONE || holds(child, logo)) continue;
+            for (View item : items) {
+                if (item != null && holds(child, item)) continue children;
+            }
+            if (tappable(child)) return true;
+        }
+        return false;
+    }
+
+    /** Whether [view] is [inner] or one of its parents. */
+    private static boolean holds(View view, View inner) {
+        for (View at = inner; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null) {
+            if (at == view) return true;
+        }
+        return false;
+    }
+
+    /** Whether [view], or a shown view in it, takes a tap or a long press. */
+    private static boolean tappable(View view) {
+        if (view.getVisibility() == View.GONE) return false;
+        if (view.isClickable() || view.isLongClickable()) return true;
+        if (!(view instanceof ViewGroup)) return false;
+        ViewGroup group = (ViewGroup) view;
+        for (int index = 0; index < group.getChildCount(); index++) {
+            if (tappable(group.getChildAt(index))) return true;
+        }
+        return false;
+    }
+
+    /**
+     * The top padding Facebook gives the pages, less the bar {@link #hideTopBar} took away: none with
+     * the tabs elsewhere, since the bar was all of it, and the bar's height with the tabs at the top,
+     * so the pages keep the tabs' room. [padding] itself while no bar is gone.
+     */
+    static int pagesTopWithoutBar(int padding, boolean tabsOnTop) {
+        View bar = hiddenBar.get();
+        if (bar == null || bar.getVisibility() != View.GONE) return padding;
+        return tabsOnTop ? Math.max(0, padding - hiddenBarHeight) : 0;
     }
 }

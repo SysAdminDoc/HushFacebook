@@ -163,6 +163,11 @@ final class HushfacebookPages {
             tabs.addPreference(toggle(context, Settings.HIDE_FACEBOOK_LOGO,
                     L10n.t("Hides the Facebook logo in the top bar. The empty spot is the same size and still opens "
                             + "Hushfacebook settings when you press and hold it. Restart Facebook to see the change.")));
+            tabs.addPreference(toggle(context, Settings.HIDE_TOP_BAR,
+                    L10n.t("Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the "
+                            + "screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar "
+                            + "stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's "
+                            + "app icon. Restart Facebook to see the change.")));
             tabs.addPreference(toggle(context, Settings.HIDE_CREATE_BUTTON,
                     L10n.t("Takes the + button for making a post, reel or story out of the top bar. "
                             + "Restart Facebook to see the change.")));

@@ -1964,6 +1964,10 @@ Keeps the Messenger button but drops the unread count on it.	Messenger düğmesi
 Hide the Facebook logo	Facebook logosunu gizle
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; press and hold is a long press
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	Üst çubuktaki Facebook logosunu gizler. Boş alan aynı boyuttadır ve uzun basıldığında yine Hushfacebook ayarlarını açar. Değişikliği görmek için Facebook'u yeniden başlatın.
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	Üst çubuğu gizle
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Ana Sayfa'nın üst çubuğunu kapladığı alanla birlikte tamamen kaldırır, böylece akış ekranın en üstünden başlar. Çubuktaki her şey onunla gider; sekmeler üstteyse kalır. Çubukta “Menü” varsa çubuk kalır. Hushfacebook ayarları Facebook uygulama simgesindeki kısayoldan açılmaya devam eder. Değişikliği görmek için Facebook'u yeniden başlatın.
 Hide the Create button	Oluştur düğmesini gizle
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	Gönderi, reels ve hikâye oluşturmak için kullanılan + düğmesini üst çubuktan kaldırır. Değişikliği görmek için Facebook'u yeniden başlatın.
 Hide the search button	Arama düğmesini gizle

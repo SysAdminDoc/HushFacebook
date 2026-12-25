@@ -282,6 +282,8 @@ public final class TabBarScrollAway {
 
     /** Counted each time the top padding under the top bars is dropped so the reel fills the screen. */
     static final String REEL_UNDER_BAR = "Reel run under the top bars";
+    /** Counted each time the pages' top padding loses the room of the top bar Hide the top bar took away (#781). */
+    static final String PAGES_UP = "Pages moved up into the hidden top bar's room";
 
     /**
      * The hook at the return of each method that answers how far down Facebook pads a page's
@@ -297,7 +299,8 @@ public final class TabBarScrollAway {
      * bar. Reels further along a bar that isn't at the top keeps Facebook's number: Facebook hides
      * the title bar there itself. A bar Facebook put at the top on its own counts as at the top, so
      * Reels further along it runs under it too instead of leaving a black band where the title bar
-     * was (#390). Anywhere else, paused, before the settings are ready or on a failure, it's
+     * was (#390). With Hide the top bar on, the room of the bar it took away comes off first, on every
+     * tab (#781). Anywhere else, paused, before the settings are ready or on a failure, it's
      * Facebook's own number.
      */
     public static int pagesTop(int padding) {
@@ -305,6 +308,13 @@ public final class TabBarScrollAway {
             if (padding == 0) return padding;
             HookStatus.invoked(FAMILY);
             if (!Utils.settingsReady() || Setting.isPaused()) return padding;
+            int left = TopBarButtons.pagesTopWithoutBar(padding, tabsOnTop());
+            if (left != padding) {
+                HookStatus.bound(FAMILY, "pages under the hidden top bar");
+                HookStatus.counted(FAMILY, PAGES_UP);
+                if (left == 0) return 0;
+                padding = left;
+            }
             if (!reelUnderBars(tabsOnTop())) {
                 loggedUnder = false;
                 return padding;

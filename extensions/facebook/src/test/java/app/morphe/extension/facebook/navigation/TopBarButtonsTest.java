@@ -8,17 +8,26 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
+import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+
+import com.facebook.bookmark.tab.BookmarkTab;
+import com.facebook.feed.tab.FeedTab;
+import com.facebook.katana.activity.FbMainTabActivity;
+import com.facebook.navigation.tabbar.ui.TabBarContainerLayout;
 
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
@@ -49,7 +58,163 @@ public class TopBarButtonsTest {
         Settings.HIDE_FACEBOOK_LOGO.resetToDefault();
         Settings.HIDE_CREATE_BUTTON.resetToDefault();
         Settings.HIDE_SEARCH_BUTTON.resetToDefault();
+        Settings.HIDE_TOP_BAR.resetToDefault();
+        Settings.TOP_TAB_BAR.resetToDefault();
+        TopBarButtons.forgetTopBar();
+        TabBarScrollAway.mainScreenCreated(null);
+        TabBarScrollAway.forgetBuilt();
         HookStatus.clear();
+    }
+
+    /** Home's top bar as the S22 lays it out on 591: its entry over the pages, one child each down to the row. */
+    private static final class Bar {
+        FrameLayout frame;
+        FrameLayout pages;
+        LinearLayout entry;
+        FrameLayout title;
+        View tabs;
+        ImageView logo;
+    }
+
+    /**
+     * A top bar with Create, Search and Messenger beside the logo, the tabs under it in the same entry
+     * when [tabsOnTop], and a Menu button first in the row when [menu]. Laid out 124 tall, the tabs
+     * another 126, and not in a window yet, as Facebook builds it.
+     */
+    private static Bar bar(boolean tabsOnTop, boolean menu) {
+        Context context = RuntimeEnvironment.getApplication();
+        Bar bar = new Bar();
+        bar.frame = new FrameLayout(context);
+        bar.pages = new FrameLayout(context);
+        bar.frame.addView(bar.pages);
+        bar.entry = new LinearLayout(context);
+        bar.entry.setOrientation(LinearLayout.VERTICAL);
+        bar.frame.addView(bar.entry);
+        bar.title = new FrameLayout(context);
+        bar.entry.addView(bar.title);
+        if (tabsOnTop) {
+            bar.tabs = new TabBarContainerLayout(context);
+            bar.entry.addView(bar.tabs);
+        }
+        FrameLayout holder = new FrameLayout(context);
+        holder.setClickable(true);
+        bar.title.addView(holder);
+        LinearLayout row = new LinearLayout(context);
+        holder.addView(row);
+        if (menu) row.addView(clickable(button()));
+        FrameLayout logoFrame = new FrameLayout(context);
+        row.addView(logoFrame);
+        bar.logo = logo();
+        bar.logo.setLongClickable(true);
+        logoFrame.addView(bar.logo);
+        View create = clickable(button());
+        View search = clickable(button());
+        View messenger = clickable(button());
+        row.addView(create);
+        row.addView(search);
+        row.addView(messenger);
+        bar.frame.layout(0, 0, 1080, 2241);
+        bar.pages.layout(0, 0, 1080, 2241);
+        bar.entry.layout(0, 0, 1080, tabsOnTop ? 250 : 124);
+        bar.title.layout(0, 0, 1080, 124);
+        holder.layout(0, 0, 1080, 124);
+        row.layout(0, 0, 1080, 124);
+        if (tabsOnTop) bar.tabs.layout(0, 124, 1080, 250);
+        TopBarButtons.createButton(create);
+        TopBarButtons.searchButton(search);
+        TopBarButtons.messengerButton(messenger);
+        return bar;
+    }
+
+    private static View clickable(View view) {
+        view.setClickable(true);
+        return view;
+    }
+
+    /** Puts [bar] in a window, as the main screen shows it, and checks it got there. */
+    private static void attach(Bar bar) {
+        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        screen.setContentView(bar.frame);
+        assertTrue("the bar isn't in a window", bar.logo.isAttachedToWindow());
+    }
+
+    /** A main screen showing [tab], for the pages' padding. */
+    private static void onTab(Object tab) {
+        FbMainTabActivity screen = Robolectric.buildActivity(FbMainTabActivity.class).get();
+        screen.currentTab = tab;
+        TabBarScrollAway.mainScreenCreated(screen);
+    }
+
+    @Test
+    public void theTopBarSwitchStartsOffAndWaitsForARestart() {
+        assertFalse(Settings.HIDE_TOP_BAR.defaultValue);
+        assertTrue("the bar is built as the screen starts", Settings.HIDE_TOP_BAR.rebootApp);
+        assertTrue(PatchFamily.BOTTOM_TAB_BAR.switches.contains(Settings.HIDE_TOP_BAR));
+    }
+
+    @Test
+    public void onHomesWholeTopBarGoesWithTheTabsAtTheBottom() {
+        // #781: with Messenger, search and the logo hidden, a blank strip stayed where they were.
+        Settings.HIDE_TOP_BAR.save(true);
+        Bar bar = bar(false, false);
+        TopBarButtons.facebookLogo(bar.logo);
+        attach(bar);
+
+        assertEquals("the bar's entry stayed", View.GONE, bar.entry.getVisibility());
+        assertEquals("the pages went with it", View.VISIBLE, bar.pages.getVisibility());
+        assertEquals(View.VISIBLE, bar.frame.getVisibility());
+        assertTrue("the status line doesn't count it", reported(TopBarButtons.TOP_BAR_HIDDEN + " 1"));
+        onTab(new FeedTab());
+        assertEquals("Home's pages kept the bar's room", 0, TabBarScrollAway.pagesTop(124));
+        onTab(new BookmarkTab());
+        assertEquals("Menu's pages kept the bar's room", 0, TabBarScrollAway.pagesTop(124));
+    }
+
+    @Test
+    public void withTheTabsAtTheTopOnlyTheBarAboveThemGoes() {
+        Settings.HIDE_TOP_BAR.save(true);
+        Settings.TOP_TAB_BAR.save(true);
+        Bar bar = bar(true, false);
+        attach(bar);
+        TopBarButtons.facebookLogo(bar.logo);
+
+        assertEquals("the bar above the tabs stayed", View.GONE, bar.title.getVisibility());
+        assertEquals("the tabs went too", View.VISIBLE, bar.tabs.getVisibility());
+        assertEquals(View.VISIBLE, bar.entry.getVisibility());
+        onTab(new FeedTab());
+        assertEquals("the pages lost the tabs' room, or kept the bar's", 126, TabBarScrollAway.pagesTop(250));
+    }
+
+    @Test
+    public void aMenuButtonInTheTopBarKeepsTheBar() {
+        // Menu would be out of reach with the bar gone.
+        Settings.HIDE_TOP_BAR.save(true);
+        Bar bar = bar(false, true);
+        TopBarButtons.facebookLogo(bar.logo);
+        attach(bar);
+
+        assertEquals(View.VISIBLE, bar.entry.getVisibility());
+        assertEquals(View.VISIBLE, bar.title.getVisibility());
+        assertTrue("the status line doesn't say why", reported(TopBarButtons.TOP_BAR_KEPT + " 1"));
+        onTab(new FeedTab());
+        assertEquals(124, TabBarScrollAway.pagesTop(124));
+    }
+
+    @Test
+    public void offOrPausedTheTopBarStays() {
+        Bar off = bar(false, false);
+        TopBarButtons.facebookLogo(off.logo);
+        attach(off);
+        assertEquals("off", View.VISIBLE, off.entry.getVisibility());
+
+        Settings.HIDE_TOP_BAR.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        Bar paused = bar(false, false);
+        TopBarButtons.facebookLogo(paused.logo);
+        attach(paused);
+        assertEquals("paused", View.VISIBLE, paused.entry.getVisibility());
+        onTab(new FeedTab());
+        assertEquals("paused, the pages keep Facebook's padding", 124, TabBarScrollAway.pagesTop(124));
     }
 
     private static boolean reported(String count) {

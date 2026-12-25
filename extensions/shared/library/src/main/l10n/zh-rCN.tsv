@@ -1959,6 +1959,10 @@ Keeps the Messenger button but drops the unread count on it.	保留 Messenger �
 Hide the Facebook logo	隐藏 Facebook 徽标
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; press and hold is a long press
 Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.	隐藏顶栏中的 Facebook 徽标。空出的位置大小不变，长按它仍会打开 Hushfacebook 设置。重启 Facebook 后可看到更改。
+# context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
+Hide the top bar	隐藏顶部栏
+# context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	去掉主页的整个顶部栏和它占用的空间，让动态从屏幕最上方开始。栏里的所有内容都会一起消失；标签栏在顶部时会保留。顶部栏里有“菜单”时会保留顶部栏。仍可从 Facebook 应用图标的快捷方式打开 Hushfacebook 设置。重启 Facebook 后生效。
 Hide the Create button	隐藏创建按钮
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	从顶栏移除用于创建帖子、Reels 和快拍的 + 按钮。重启 Facebook 后可看到更改。
 Hide the search button	隐藏搜索按钮
