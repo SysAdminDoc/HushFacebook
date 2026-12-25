@@ -441,7 +441,10 @@ function New-FakeAnswers {
             bundles = @(@{ source = 'github'; repo = 'fixture-owner/alpha-patches'; name = 'Alpha'; targetApps = @('com.facebook.katana')
                 patches = @(@{ name = 'Hide ads'; compatiblePackagesKey = 0 }) })
             compatibilities = @(@{ packageName = 'com.facebook.katana'; targets = @(@{ version = '580.0.0.51.74' }) }) } | ConvertTo-Json -Depth 8) }
-        awesome = @{ Status = 200; Content = '{"lastDaily":"2026-09-01","appHashes":{"github:101":{"com.facebook.katana":"0123"},"github:102":{"com.zhiliaoapp.musically":"4567"}}}' }
+        # Awesome Morphe's catalog, keyed by forge and project id. Each bundle's patches point into
+        # its own compatibilities.
+        awesome = @{ Status = 200; Content = ('{"github:101":{"compatibilities":[[{"packageName":"com.facebook.katana","targets":[{"version":"580.0.0.51.74"}]}]],' +
+            '"patches":[{"name":"Hide ads","compatiblePackagesKey":0}]},"github:102":{"compatibilities":[[{"packageName":"com.zhiliaoapp.musically"}]],"patches":[]}}') }
         awesomeRepos = @{ Status = 200; Content = '{"github:101":{"repo":"fixture-owner/alpha-patches"},"github:102":{"repo":"SysAdminDoc/hushfeed"}}' }
         tracker = @{ Status = 200; Content = (@{
             'sysadmindoc:stable' = @{ repo_url = 'https://github.com/SysAdminDoc/Hushfacebook'; apps = @(@{ package = 'com.facebook.katana'; patches = @(@{ name = 'Hide sponsored posts' }) }) }
@@ -525,7 +528,7 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
         switch -Regex ($url) {
             '^https://raw\.githubusercontent\.com/MorpheApp/morphe-patches/main/patches-list\.json$' { $answer = $a.official; break }
             '^https://morphe-patches\.software/data/bundles\.json$' { $answer = $a.directory; break }
-            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/state\.json$' { $answer = $a.awesome; break }
+            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/bundles\.json$' { $answer = $a.awesome; break }
             '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/repos\.json$' { $answer = $a.awesomeRepos; break }
             '^https://raw\.githubusercontent\.com/drnx64/morphe-track-patches/main/data/bundles\.json$' { $answer = $a.tracker; break }
             '^https://patch-bundles\.api\.jmancentral\.com/apps/([^/]+)/bundles\?limit=100&offset=(\d+)$' {
@@ -1091,13 +1094,24 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
     $fakeForge.Answers = New-FakeAnswers
 
     # Awesome Morphe names a bundle by its project id, and repos.json says which repository that is.
-    $fakeForge.Answers.awesome.Content = $fakeForge.Answers.awesome.Content -replace '\}\}\}$', '},"github:103":{"com.facebook.orca":"89ab"}}}'
+    # Its features are the patches that point at a Facebook-family compatibility, and no other.
+    $fakeForge.Answers.awesome.Content = $fakeForge.Answers.awesome.Content -replace '\}$', (',"github:103":{"compatibilities":[[{"packageName":"com.instagram.android"}],' +
+        '[{"packageName":"com.facebook.orca"}]],"patches":[{"name":"Lens filters","compatiblePackagesKey":0},{"name":"Hide inbox ads","compatiblePackagesKey":1},{"name":"Everywhere"}]}}')
     $fakeForge.Answers.awesomeRepos.Content = $fakeForge.Answers.awesomeRepos.Content -replace '\}\}$', '},"github:103":{"repo":"newcomer/fb-patches"}}'
     Assert-Drift 'addition' '*github.com/newcomer/fb-patches*Awesome Morphe*com.facebook.orca*' 'A source only Awesome Morphe lists, by its project id'
+    $awesomeOnly = @((Invoke-Audit).Report.findings | Where-Object { $_.kind -eq 'addition' -and $_.repository -eq 'https://github.com/newcomer/fb-patches' })
+    Assert-True ($awesomeOnly.Count -eq 1 -and (@($awesomeOnly[0].evidence.packages) -join ',') -eq 'com.facebook.orca' -and
+        (@($awesomeOnly[0].evidence.features) -join ',') -eq 'Hide inbox ads') `
+        "Awesome Morphe's bundle was not read for its Facebook-family package and patches alone: $($awesomeOnly | ConvertTo-Json -Depth 6 -Compress)"
     $fakeForge.Answers = New-FakeAnswers
 
-    $fakeForge.Answers.awesome.Content = $fakeForge.Answers.awesome.Content -replace '\}\}\}$', '},"github:104":{"com.facebook.lite":"cdef"}}}'
+    $fakeForge.Answers.awesome.Content = $fakeForge.Answers.awesome.Content -replace '\}$', ',"github:104":{"compatibilities":[[{"packageName":"com.facebook.lite"}]],"patches":[]}}'
     Assert-Drift 'index-unresolved' "*Awesome Morphe lists a Facebook-family bundle under 'github:104'*" 'An Awesome Morphe id its repository list does not name'
+    $fakeForge.Answers = New-FakeAnswers
+
+    # A catalog that comes back in another shape is a failure, not an index with nothing in it.
+    $fakeForge.Answers.awesome.Content = '{"lastDaily":"2026-12-25","history":{"github:101":{"com.facebook.katana":["Hide ads"]}}}'
+    Assert-Drift 'source-failed' '*Awesome Morphe could not be read*no bundle with compatibilities*' 'An Awesome Morphe catalog in a shape the audit does not know'
     $fakeForge.Answers = New-FakeAnswers
 
     $fakeForge.Answers.awesomeRepos = @{ Status = 404; Content = $null }

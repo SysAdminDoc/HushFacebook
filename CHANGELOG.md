@@ -28,6 +28,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * Hush Unpacker says what to do when Morphe Manager warns that the unpacked APK fails its signature check. That warning is expected there, and Proceed anyway is the right button.
 * With `Play the feed's Reels row in order` on, a swipe up on the reel before the row's last one opens the last reel when no "See more reels" tile follows it. Facebook's row was still springing back from its end, which swallowed the tap, so the player showed the last reel's picture for a few seconds and dropped you back on the feed. Checked in tests, not yet on a phone. (#599)
 * In a copy of Facebook with `Open chats in Messenger` on, a profile's Message button opens the chat in Meta's Messenger when the Messenger copy beside it can't open that chat. It used to keep the chat in Facebook. The Messenger copy still comes first. Checked in tests, not yet on a phone. (#595)
+* **Tooling:** The source census reads Awesome Morphe again. On 2026-12-22 the index moved its whole catalog into `data/bundles.json` and dropped the `state.json` table the audit read, so no census could be stamped after that. The audit now reads that catalog, and takes the names of each bundle's Facebook-family patches from it as well.
 
 ## 0.29.0 (2026-12-22)
 

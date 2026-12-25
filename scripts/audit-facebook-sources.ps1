@@ -485,30 +485,46 @@ Invoke-Source 'Morphe directory' {
 }
 
 Invoke-Source 'Awesome Morphe' {
-    # Since 2026-11-19 the index keys every bundle by its forge and project id ('github:1386442796'):
-    # data/state.json holds the packages each one patches, data/repos.json the repository behind
-    # each id. Its old data/hashes.json, keyed by owner/name, is gone.
+    # The index keys every bundle by its forge and project id ('github:1386442796'), and
+    # data/repos.json names the repository behind each id. Since 2026-12-22 its whole catalog is
+    # data/bundles.json: each bundle's compatibilities, and its patches pointing into them by
+    # compatiblePackagesKey, as the Morphe directory does. The appHashes it kept in state.json
+    # until then, and the per-bundle files under data/bundles/ before that, are gone.
     $awesomeData = 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data'
-    $state = Get-SourceJson -Uri "$awesomeData/state.json" -What 'Awesome Morphe'
+    $catalog = Get-SourceJson -Uri "$awesomeData/bundles.json" -What 'Awesome Morphe'
     $awesomeRepos = Get-SourceJson -Uri "$awesomeData/repos.json" -What 'Awesome Morphe''s repository list'
-    $appHashes = Get-SourceProperty $state 'appHashes'
-    if ($null -eq $appHashes) { throw 'Awesome Morphe''s state.json has no appHashes.' }
+    $bundleList = @($catalog.PSObject.Properties | Where-Object { $null -ne $_.Value -and $null -ne $_.Value.PSObject.Properties['compatibilities'] })
+    if ($bundleList.Count -eq 0) { throw 'Awesome Morphe''s bundles.json holds no bundle with compatibilities.' }
     $forgeHosts = @{ github = 'github.com'; gitlab = 'gitlab.com' }
     $count = 0
     $listed['awesome-morphe'] = $false
-    foreach ($property in @($appHashes.PSObject.Properties)) {
+    foreach ($property in $bundleList) {
         $forge = ($property.Name -split ':', 2)[0]
         $repoName = [string](Get-SourceProperty (Get-SourceProperty $awesomeRepos $property.Name) 'repo')
         $key = if ($forgeHosts.ContainsKey($forge) -and $repoName) { ConvertTo-SourceKey "https://$($forgeHosts[$forge])/$repoName" } else { $null }
         if ($key -and $key -eq $selfKey) { $listed['awesome-morphe'] = $true }
-        $apps = @($property.Value.PSObject.Properties | Where-Object { $packages -contains $_.Name } | ForEach-Object { $_.Name })
+        # Read in place, not through a function, which would hand a one-compatibility list back
+        # as that compatibility's own package list.
+        $compatibilities = $null
+        $compatibilityProperty = $property.Value.PSObject.Properties['compatibilities']
+        if ($null -ne $compatibilityProperty) { $compatibilities = @($compatibilityProperty.Value) }
+        $familyAt = @{}
+        for ($at = 0; $null -ne $compatibilities -and $at -lt $compatibilities.Count; $at++) {
+            $named = @(@($compatibilities[$at]) | ForEach-Object { [string](Get-SourceProperty $_ 'packageName') } | Where-Object { $packages -contains $_ })
+            if ($named.Count -gt 0) { $familyAt[$at] = $named }
+        }
+        $apps = @($familyAt.Values | ForEach-Object { $_ } | Sort-Object -Unique)
         if ($apps.Count -eq 0) { continue }
+        $features = @(Get-JsonItems (Get-SourceProperty $property.Value 'patches') | Where-Object {
+            $index = Get-SourceProperty $_ 'compatiblePackagesKey'
+            $null -ne $index -and $familyAt.ContainsKey([int]$index)
+        } | ForEach-Object { [string]$_.name })
         if (-not $key) {
             Add-Finding -Kind 'index-unresolved' -Repository $null `
                 -Detail "Awesome Morphe lists a Facebook-family bundle under '$($property.Name)', which its repository list doesn't name" -Evidence $null
             continue
         }
-        Add-Candidate -Key $key -Source 'Awesome Morphe' -Packages $apps
+        Add-Candidate -Key $key -Source 'Awesome Morphe' -Packages $apps -Features $features
         $count++
     }
     "$count Facebook-family bundles; Hushfacebook " + $(if ($listed['awesome-morphe']) { 'listed' } else { 'not listed' })
