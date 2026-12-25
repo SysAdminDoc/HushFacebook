@@ -15,6 +15,7 @@ import com.facebook.feed.tab.FeedTab;
 import com.facebook.friending.tab.FriendRequestsTab;
 import com.facebook.marketplace.tab.MarketplaceTab;
 import com.facebook.notifications.tab.NotificationsTab;
+import com.facebook.search.tab.SearchTab;
 import com.facebook.timeline.dashboard.tab.TimelineTab;
 import com.facebook.video.videohome.tab.WatchTab;
 
@@ -74,6 +75,7 @@ public class TabOrderTest {
         TabOrder.clearForTests();
         PauseForTests.resume();
         Settings.TAB_ORDER.resetToDefault();
+        Settings.SEARCH_TAB.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
         HookStatus.clear();
         LogBufferManager.clearLogBuffer();
@@ -126,6 +128,29 @@ public class TabOrderTest {
         int count = 0;
         for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length())) count++;
         return count;
+    }
+
+    /**
+     * Facebook's Search tab, which Search tab puts in front of the bar's last tab (#706), is a tab
+     * the order knows (#715): it moves with the saved order, the row lists it once Facebook built a
+     * bar with it, and before that the row lists it in front of Menu while Search tab is on.
+     */
+    @Test
+    public void theSearchTabMovesWithTheSavedOrderAndTheRowListsIt() {
+        Object search = new SearchTab();
+        Settings.TAB_ORDER.save("search,home");
+        assertEquals(Arrays.asList(search, home, friends, menu, notifications),
+                TabOrder.order(Arrays.asList(home, friends, menu, search, notifications)));
+        assertEquals("search,home,friends,menu,notifications",
+                TabOrder.stored(TabOrder.rowTabs(TabOrder.parse("search,home"))));
+
+        TabOrder.clearForTests();
+        Settings.SEARCH_TAB.save(true);
+        assertEquals("home,video,friends,marketplace,notifications,search,menu",
+                TabOrder.stored(TabOrder.rowTabs(Collections.emptyList())));
+        Settings.SEARCH_TAB.save(false);
+        assertEquals("home,video,friends,marketplace,notifications,menu",
+                TabOrder.stored(TabOrder.rowTabs(Collections.emptyList())));
     }
 
     @Test

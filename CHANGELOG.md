@@ -4,6 +4,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+* With `Search tab` on, Search shows up in `Tab order` and moves like the other tabs. It was missing from the list. Checked in tests, not yet on a phone. (#715)
 * `Hide For you in search` and `Hide "People you may know" in search` work again on Facebook 591. Facebook started sending some accounts that page in a new form, and the switches left it alone. (#774)
 * With `Keep the progress bar` on, the bar of a reel you only swiped to keeps trying until it moves. It used to give up once it had shown 0:00. (#575)
 * With `Also hide posts labeled as AI` on, reels their creator labeled as AI go too, not just the ones Facebook's own detection marks. `Hide AI-detected reels and videos` still has to be on. (#769)

@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.facebook.navigation.bottomtabbar
 
+import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
@@ -60,6 +61,13 @@ class SearchTabFlagFixtureTest {
         method.body().count { it.opcode in WIDE_CONSTS && (it as WideLiteralInstruction).wideLiteral == flag }
 
     private fun kind(opcode: Opcode) = if (opcode in GOTOS) Opcode.GOTO else opcode
+
+    /** Tab order knows the Search tab by the class the patch finds the builder adding (#715). */
+    @Test
+    fun `the extension's Search tab class is the one the builder adds`() {
+        val name = ExtensionDex.stringConstant("Lapp/morphe/extension/facebook/navigation/FacebookTabs;", "SEARCH_CLASS")
+        assertEquals(SEARCH_TAB_CLASS, "L" + name.replace('.', '/') + ";")
+    }
 
     @Test
     fun `every read of the Search tab flag answers through the extension on each declared build`() = bundles { bundle, version ->

@@ -66,7 +66,8 @@ public final class TabOrder {
         AD_CENTER("ad_center", FacebookTabs.AD_CENTER_CLASS),
         CREATE("create", FacebookTabs.CREATE_CLASS),
         EXPLORE("explore", FacebookTabs.EXPLORE_CLASS),
-        JOBS("jobs", FacebookTabs.JOBS_CLASS);
+        JOBS("jobs", FacebookTabs.JOBS_CLASS),
+        SEARCH("search", FacebookTabs.SEARCH_CLASS);
 
         /** What the setting keeps for this tab. */
         public final String key;
@@ -160,14 +161,17 @@ public final class TabOrder {
 
     /**
      * The tabs the row lists, in the order the bar will have them: the last bar Facebook built here,
-     * or before one, the saved tabs and the usual ones. Never throws.
+     * or before one, the saved tabs and the usual ones, with Search in front of the last while Search
+     * tab is on, where Facebook puts it (#715). Never throws.
      */
     public static List<Tab> rowTabs(List<Tab> saved) {
         List<Tab> bar = lastBar;
         Set<Tab> tabs = new LinkedHashSet<>();
         if (bar.isEmpty()) {
             tabs.addAll(saved);
-            tabs.addAll(USUAL);
+            List<Tab> usual = new ArrayList<>(USUAL);
+            if (searchTabOn()) usual.add(usual.size() - 1, Tab.SEARCH);
+            tabs.addAll(usual);
         } else {
             tabs.addAll(bar);
         }
@@ -184,6 +188,15 @@ public final class TabOrder {
         Set<Tab> order = new LinkedHashSet<>(picked);
         order.addAll(saved);
         return new ArrayList<>(order);
+    }
+
+    /** Whether Search tab is on, for the row before Facebook has built a bar. */
+    private static boolean searchTabOn() {
+        try {
+            return Utils.settingsReady() && Settings.SEARCH_TAB.get();
+        } catch (Throwable failure) {
+            return false;
+        }
     }
 
     /** Where [tab] goes in [saved], or past every saved tab when it isn't there. */

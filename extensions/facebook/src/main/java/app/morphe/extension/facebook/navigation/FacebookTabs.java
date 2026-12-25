@@ -83,6 +83,8 @@ public final class FacebookTabs {
     /** The Explore tab, a compass that opens fb_explore. Its class keeps an older name. */
     public static final String EXPLORE_CLASS = "com.facebook.notifications.discoverhub.tab.DiscoverHubTab";
     public static final String JOBS_CLASS = "com.facebook.jobsv2.tab.JobsV2Tab";
+    /** The Search tab, which Facebook gives some accounts and Search tab puts on the bar (#706). */
+    public static final String SEARCH_CLASS = "com.facebook.search.tab.SearchTab";
 
     private FacebookTabs() {
     }

@@ -67,6 +67,7 @@ final class TabOrderRow {
             case AD_CENTER: return L10n.t("Ad Center");
             case CREATE: return L10n.t("Create");
             case EXPLORE: return L10n.t("Explore");
+            case SEARCH: return L10n.t("Search");
             default: return L10n.t("Jobs");
         }
     }
