@@ -304,7 +304,7 @@ public class RoundedFeedMediaTest {
         assertFalse(statusLine(), statusLine().contains(RoundedFeedMedia.KEPT_INSIDE));
     }
 
-    /** A photo inside its box keeps the whole box, which cuts nothing it draws, and isn't counted. */
+    /** A photo or colored text post inside its box keeps the whole box, which cuts nothing it draws, and isn't counted. */
     @Test
     public void aPhotoInsideItsFrameKeepsTheWholeBox() {
         for (Post post : new Post[] {RoundedFeedMediaForTests.photoPost(), RoundedFeedMediaForTests.albumPost()}) {
@@ -314,9 +314,12 @@ public class RoundedFeedMediaTest {
         Post strip = RoundedFeedMediaForTests.stripPost();
         drawAll(strip.row);
         assertNull("a strip under a post isn't media", strip.frame.getClipBounds());
+        // A colored background text post is a media frame too since D#777's rounding, and its own
+        // box cuts nothing it draws.
         Post background = RoundedFeedMediaForTests.backgroundPost();
         drawAll(background.row);
-        assertNull("a colored background post isn't media", background.frame.getClipBounds());
+        assertEquals(new Rect(0, 0, background.frame.getWidth(), background.frame.getHeight()),
+                background.frame.getClipBounds());
         assertFalse(statusLine(), statusLine().contains(RoundedFeedMedia.KEPT_INSIDE));
     }
 
