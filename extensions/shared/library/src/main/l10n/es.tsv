@@ -3993,6 +3993,8 @@ That folder can't be kept. Pick another one.	No se puede conservar esa carpeta. 
 Backup file saved in that folder.	Archivo de copia de seguridad guardado en esa carpeta.
 Couldn't save the backup file. It's tried again after the next change.	No se pudo guardar el archivo de copia de seguridad. Se vuelve a intentar tras el próximo cambio.
 Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook ya no puede acceder a la carpeta de la copia de seguridad, así que Mantener un archivo de copia de seguridad está desactivado. Actívalo para elegir una carpeta de nuevo.
+Keep the profile tab	Mantener la pestaña del perfil
+With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	Con Pestañas clásicas de Inicio y Menú activado, tu perfil conserva su pestaña al final de la barra y Menú sigue siendo un botón en la barra superior, como lo tienen las cuentas sin el diseño nuevo. Reinicia Facebook para ver el cambio.
 Feed column width	Ancho de la columna del feed
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Porcentaje del ancho de la pantalla que ocupa el feed centrado, de %1$s a %2$s. Déjalo en blanco para dos tercios de la pantalla, nunca menos de %3$s dp.
 The centered feed is %1$s percent of the screen wide.	El feed centrado ocupa el %1$s por ciento del ancho de la pantalla.

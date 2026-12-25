@@ -31,6 +31,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import app.morphe.extension.facebook.settings.PatchFamily;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -121,6 +122,47 @@ public class ClassicTabsTest {
         Settings.TAB_ORDER.save("friends,home");
         assertEquals(Arrays.asList(friends, home, video, marketplace, notifications, BookmarkTab.KEPT),
                 TabOrder.order(newer));
+    }
+
+    /**
+     * #724 follow-up: older accounts keep the profile as the last tab and Menu as a button in the
+     * top bar, beside the logo. With Keep the profile tab on, Home still goes first and Reels
+     * second, but the profile keeps its place and no Menu tab goes on the bar, which is what makes
+     * Facebook keep its Menu button in the top bar. A Menu tab Facebook put on the bar itself
+     * stays, and the choice does nothing without Classic Home and Menu tabs.
+     */
+    @Test
+    public void keepingTheProfileTabLeavesMenuAsTheTopBarsButton() {
+        Settings.CLASSIC_TABS.save(true);
+        Settings.CLASSIC_TABS_KEEP_PROFILE.save(true);
+        try {
+            assertEquals(Arrays.asList(home, video, friends, marketplace, notifications, profile), TabOrder.order(newer));
+            assertEquals("no profile tab, and still no Menu tab", Arrays.asList(home, video, friends),
+                    TabOrder.order(Arrays.asList(video, friends, home)));
+            Object menu = new BookmarkTab();
+            assertEquals("Facebook's own Menu tab stays", Arrays.asList(home, video, friends, profile, menu),
+                    TabOrder.order(Arrays.asList(video, home, friends, profile, menu)));
+
+            Settings.CLASSIC_TABS.save(false);
+            assertSame("on its own it does nothing", newer, TabOrder.order(newer));
+
+            Settings.CLASSIC_TABS.save(true);
+            Settings.CLASSIC_TABS_KEEP_PROFILE.save(false);
+            assertEquals("off, Menu takes the profile's place again",
+                    Arrays.asList(home, video, friends, marketplace, notifications, BookmarkTab.KEPT), TabOrder.order(newer));
+        } finally {
+            Settings.CLASSIC_TABS_KEEP_PROFILE.resetToDefault();
+        }
+    }
+
+    @Test
+    public void keepTheProfileTabStartsOffWaitsForARestartAndSitsUnderClassicTabs() {
+        assertFalse(Settings.CLASSIC_TABS_KEEP_PROFILE.defaultValue);
+        assertTrue("Facebook builds the bar as the main screen starts", Settings.CLASSIC_TABS_KEEP_PROFILE.rebootApp);
+        assertTrue(PatchFamily.BOTTOM_TAB_BAR.switches.contains(Settings.CLASSIC_TABS_KEEP_PROFILE));
+        assertEquals("right after Classic Home and Menu tabs in its family", 1,
+                PatchFamily.BOTTOM_TAB_BAR.switches.indexOf(Settings.CLASSIC_TABS_KEEP_PROFILE)
+                        - PatchFamily.BOTTOM_TAB_BAR.switches.indexOf(Settings.CLASSIC_TABS));
     }
 
     @Test

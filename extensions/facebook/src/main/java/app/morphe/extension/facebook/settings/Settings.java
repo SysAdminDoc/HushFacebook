@@ -4594,6 +4594,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_classic_tabs", FALSE, true);
 
     /**
+     * Classic Home and Menu tabs' Keep the profile tab (#724 follow-up): Home first and Reels second
+     * as before, but the profile keeps its place on the bar and no Menu tab goes on, so Facebook
+     * keeps Menu as a button in the top bar, the way accounts without the newer layout have it.
+     * Off by default. Facebook builds the tab bar as the main screen starts, so a change waits for
+     * a restart.
+     */
+    public static final BooleanSetting CLASSIC_TABS_KEEP_PROFILE =
+            new BooleanSetting("hushfacebook_classic_tabs_keep_profile", FALSE, true, Setting.parent(CLASSIC_TABS));
+
+    /**
      * Pressing and holding the top bar's search button opens Google Lens (#245,
      * {@link app.morphe.extension.facebook.search.PictureSearch}). The long press is set as the bar
      * makes the button, so turning it on waits for a restart.

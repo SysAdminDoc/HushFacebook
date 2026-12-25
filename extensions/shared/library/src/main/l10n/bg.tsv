@@ -3993,6 +3993,8 @@ That folder can't be kept. Pick another one.	Тази папка не може �
 Backup file saved in that folder.	Резервният файл е записан в тази папка.
 Couldn't save the backup file. It's tried again after the next change.	Резервният файл не можа да бъде записан. Ще бъде опитано отново след следващата промяна.
 Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook вече няма достъп до папката за резервни копия, затова „Поддържане на резервен файл“ е изключено. Включи го, за да избереш папка отново.
+Keep the profile tab	Запазване на раздела с профила
+With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	Когато Класически раздели Начало и Меню е включено, профилът ти запазва раздела си в края на лентата, а Меню остава бутон в горната лента, както е при профилите без новото оформление. Рестартирай Facebook, за да видиш промяната.
 Feed column width	Ширина на колоната с новини
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Процент от ширината на екрана, в който се събират центрираните новини, от %1$s до %2$s. Остави празно за две трети от екрана, никога по-тясно от %3$s dp.
 The centered feed is %1$s percent of the screen wide.	Центрираните новини са широки %1$s процента от екрана.

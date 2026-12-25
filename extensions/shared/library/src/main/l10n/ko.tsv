@@ -3993,6 +3993,8 @@ That folder can't be kept. Pick another one.	그 폴더는 유지할 수 없어�
 Backup file saved in that folder.	그 폴더에 백업 파일을 저장했어요.
 Couldn't save the backup file. It's tried again after the next change.	백업 파일을 저장하지 못했어요. 다음에 바뀔 때 다시 시도해요.
 Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook이 더 이상 백업 폴더에 접근할 수 없어서 "백업 파일 유지"가 꺼졌어요. 다시 켜서 폴더를 고르세요.
+Keep the profile tab	프로필 탭 유지
+With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	클래식 홈·메뉴 탭이 켜져 있으면 프로필은 탭 바 끝에 자기 탭을 그대로 두고, 메뉴는 새 레이아웃이 없는 계정처럼 상단 바의 버튼으로 남아요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 Feed column width	피드 열 너비
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	가운데 정렬한 피드가 차지하는 화면 너비의 퍼센트예요. %1$s에서 %2$s까지 입력할 수 있어요. 비워 두면 화면의 3분의 2를 쓰고, %3$sdp보다 좁아지지 않아요.
 The centered feed is %1$s percent of the screen wide.	가운데 정렬한 피드의 너비가 화면의 %1$s퍼센트예요.

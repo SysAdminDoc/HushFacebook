@@ -677,6 +677,7 @@ public final class SettingsBackup {
             Settings.HIDE_SEARCH_BUTTON,
             Settings.SEARCH_TAB,
             Settings.CLASSIC_TABS,
+            Settings.CLASSIC_TABS_KEEP_PROFILE,
             Settings.SEARCH_WITH_PICTURE,
             Settings.FORCE_DARK_MODE,
             Settings.AMOLED_BLACK,

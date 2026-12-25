@@ -149,6 +149,11 @@ final class HushfacebookPages {
                             + "Home goes back first with its house, Reels second, and Menu back in the tab bar, with "
                             + "the Facebook logo in the top bar again. Your profile stays a tap away in Menu. Restart "
                             + "Facebook to see the change.")));
+            // Facebook builds the tab bar as the main screen starts, so this waits for a restart (#724).
+            tabs.addPreference(toggle(context, Settings.CLASSIC_TABS_KEEP_PROFILE,
+                    L10n.t("With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and "
+                            + "Menu stays a button in the top bar, the way accounts without the newer layout have it. "
+                            + "Restart Facebook to see the change.")));
             subheading(tabs, L10n.t("Top bar"));
             // Asked each time Facebook moves the top bar, so it takes effect on the next scroll.
             tabs.addPreference(toggle(context, Settings.KEEP_TOP_BAR,

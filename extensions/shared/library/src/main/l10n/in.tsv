@@ -3993,6 +3993,8 @@ That folder can't be kept. Pick another one.	Folder itu tidak bisa disimpan. Pil
 Backup file saved in that folder.	File cadangan disimpan di folder itu.
 Couldn't save the backup file. It's tried again after the next change.	File cadangan tidak bisa disimpan. Akan dicoba lagi setelah perubahan berikutnya.
 Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook tidak bisa lagi menjangkau folder cadangan, jadi Simpan file cadangan dimatikan. Aktifkan untuk memilih folder lagi.
+Keep the profile tab	Pertahankan tab profil
+With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	Saat Tab Beranda dan Menu klasik aktif, profil Anda tetap punya tab di ujung bilah dan Menu tetap menjadi tombol di bilah atas, seperti pada akun tanpa tata letak baru. Mulai ulang Facebook untuk melihat perubahannya.
 Feed column width	Lebar kolom feed
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	Persentase lebar layar yang dipakai feed di tengah, dari %1$s sampai %2$s. Kosongkan untuk dua pertiga layar, tidak pernah lebih sempit dari %3$s dp.
 The centered feed is %1$s percent of the screen wide.	Feed di tengah selebar %1$s persen layar.

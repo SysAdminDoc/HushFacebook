@@ -31,6 +31,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * Menu takes the profile's place (or goes last when there's no profile), Home goes first, and Reels
  * goes second. That's how Facebook's own builder ends the bar too, with the profile or Menu last.
  *
+ * <p>With Keep the profile tab on, Menu isn't put on the bar: the profile keeps its tab at the end,
+ * and with no Menu tab Facebook leaves Menu as the top bar's button, as accounts that never had the
+ * newer layout have it (#724). Home and Reels still go first and second.
+ *
  * <p>Facebook keeps one Menu tab, in a static field of its class, which this reads when the bar
  * Facebook built has none. Tab order's saved order is applied after, so a user's own order still
  * wins. {@link TabOrder#order} calls this first, before anything there reads the list.
@@ -75,7 +79,7 @@ public final class ClassicTabs {
             if (!Utils.settingsReady() || !Settings.CLASSIC_TABS.get()) return shown;
             HookStatus.invoked(FAMILY);
             List<Object> tabs = new ArrayList<>(shown);
-            if (indexOf(tabs, FacebookTabs.MENU_CLASS) < 0) {
+            if (indexOf(tabs, FacebookTabs.MENU_CLASS) < 0 && !Settings.CLASSIC_TABS_KEEP_PROFILE.get()) {
                 Object menu = keptTab(tabs, FacebookTabs.MENU_CLASS);
                 if (menu == null) {
                     Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,

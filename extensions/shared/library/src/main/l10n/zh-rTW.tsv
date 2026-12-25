@@ -3997,6 +3997,8 @@ That folder can't be kept. Pick another one.	無法保留該資料夾。請另�
 Backup file saved in that folder.	備份檔案已儲存到該資料夾。
 Couldn't save the backup file. It's tried again after the next change.	無法儲存備份檔案。下次變更後會再試一次。
 Hushfacebook can't reach the backup folder anymore, so Keep a backup file is off. Turn it on to pick a folder again.	Hushfacebook 無法再存取備份資料夾，因此「保留備份檔案」已關閉。重新開啟即可再選一個資料夾。
+Keep the profile tab	保留個人檔案分頁
+With Classic Home and Menu tabs on, your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. Restart Facebook to see the change.	開啟「經典的首頁與選單分頁」後，個人檔案會留在分頁列的最後，選單仍是頂端列中的按鈕，就像沒有新版面配置的帳號一樣。重新啟動 Facebook 後生效。
 Feed column width	動態消息欄寬度
 Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.	置中的動態消息佔螢幕寬度的百分比，從 %1$s 到 %2$s。留空則為螢幕的三分之二，且不會窄於 %3$s dp。
 The centered feed is %1$s percent of the screen wide.	置中的動態消息寬度為螢幕的百分之 %1$s。
