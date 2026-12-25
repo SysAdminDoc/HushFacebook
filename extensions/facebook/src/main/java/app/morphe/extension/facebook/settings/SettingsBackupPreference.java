@@ -125,8 +125,12 @@ public class SettingsBackupPreference extends Preference {
     /** Reset settings and Undo the reset act at once, with no file and no picker. */
     static final int RESET = 7313;
     static final int UNDO_RESET = 7314;
-    /** Keep a backup file's folder picker, held by the same screen as the file pickers. */
-    static final int BACKUP_FOLDER = 7315;
+    /**
+     * Keep a backup file's folder picker, held by the same screen as the file pickers. The
+     * settings page answers this code before the font and picture pickers, so it can't be one of
+     * theirs (7313 to 7316): at 7315 it took the emoji font file's answer.
+     */
+    static final int BACKUP_FOLDER = 7317;
 
     /** What a settings file is saved as. */
     static final String MIME_TYPE = "application/json";

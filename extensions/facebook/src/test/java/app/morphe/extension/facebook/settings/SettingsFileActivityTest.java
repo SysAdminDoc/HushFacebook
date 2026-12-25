@@ -60,6 +60,26 @@ public class SettingsFileActivityTest {
         PatchFamily.inBuildForTests = null;
     }
 
+    /**
+     * The settings page hands every picker's answer to the backup rows first, so a code shared
+     * with the font or picture pickers sends that picker's answer to the wrong row (the emoji
+     * font file's went to Keep a backup file's folder).
+     */
+    @Test
+    public void everyPickerThePageAnswersHasItsOwnRequestCode() {
+        int[] codes = {
+                SettingsBackupPreference.EXPORT,
+                SettingsBackupPreference.IMPORT,
+                SettingsBackupPreference.BACKUP_FOLDER,
+                FontFilePreference.PICK_FONT,
+                FontFilePreference.PICK_EMOJI_FONT,
+                HeaderPicturePreference.PICK_PICTURE,
+                HeaderPicturePreference.PICK_FEED_PICTURE,
+        };
+        assertEquals("request codes shared by two pickers", codes.length,
+                java.util.Arrays.stream(codes).distinct().count());
+    }
+
     private static Intent opened(int action) {
         return SettingsFileActivity.open(RuntimeEnvironment.getApplication(), action);
     }
