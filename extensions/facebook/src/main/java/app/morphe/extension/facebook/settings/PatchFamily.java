@@ -844,6 +844,7 @@ public enum PatchFamily {
         LogBufferManager.registerReportSection(SupportedLinks.REPORT);
         LogBufferManager.registerReportSection(LastScreen.REPORT);
         LogBufferManager.registerReportSection(ScreenLog.REPORT);
+        LogBufferManager.registerReportSection(SCREEN_FORMS);
         LogBufferManager.registerReportSection(BurnInGuard.REPORT);
         LogBufferManager.registerReportSection(MaterialYouTheme.REPORT);
         LogBufferManager.registerReportSection(SeenPosts.REPORT);
@@ -904,6 +905,38 @@ public enum PatchFamily {
         @Override
         public List<String> lines() {
             return neverRanLines(inThisBuild(), HushfacebookPause.isPaused());
+        }
+    };
+
+    /** The screens whose form tells reports apart, in the order of those reports. */
+    static final List<String> SCREENS = Collections.unmodifiableList(Arrays.asList(FamilyNames.SCREEN_SEARCH,
+            FamilyNames.SCREEN_SENT_REQUESTS, FamilyNames.SCREEN_GROUPS_TAB, FamilyNames.SCREEN_TOP_BAR_LOGO,
+            FamilyNames.SCREEN_TAB_BAR));
+
+    /**
+     * Which form of each of those screens this account was served, in the words its owner gives each
+     * form, unknown for one it didn't recognize, and blank for a screen not reached. Kept with Debug
+     * logging off, where the owners' own lines aren't.
+     */
+    static final LogBufferManager.ReportSection SCREEN_FORMS = new LogBufferManager.ReportSection() {
+        @Override
+        public String title() {
+            return "SCREEN FORMS SEEN";
+        }
+
+        @Override
+        public List<String> lines() {
+            List<String> lines = new ArrayList<>();
+            for (String screen : SCREENS) {
+                String forms = HookStatus.screenForms(screen);
+                lines.add(forms.isEmpty() ? screen + ":" : screen + ": " + forms);
+            }
+            return lines;
+        }
+
+        @Override
+        public boolean isAppState() {
+            return true;
         }
     };
 }

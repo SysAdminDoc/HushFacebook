@@ -157,6 +157,11 @@ public final class PreSearchSections {
     private static final ConcurrentHashMap<Class<?>, Object> LIGHT_READERS = new ConcurrentHashMap<>();
     /** What the Debug log calls such a node, which has no type name of its own. */
     static final String LIGHT_NODE = "wrapped";
+
+    /** The words the report's SCREEN FORMS SEEN gives each form of the search screen (#774). */
+    static final String FORM_SERVER_PAGE = "server page";
+    static final String FORM_TYPED = "typed rows";
+    static final String FORM_WRAPPED = "wrapped rows";
     private static final Set<String> shapes = new HashSet<>();
     private static boolean budgetNoticed;
     /** Set once the budget is spent, so later entries aren't read at all. */
@@ -181,6 +186,7 @@ public final class PreSearchSections {
      */
     @Nullable
     public static Object entry(@Nullable Object node, @Nullable Object module) {
+        form(node);
         log(node, module, true, null);
         return hides(node, module != null) ? null : module;
     }
@@ -272,6 +278,7 @@ public final class PreSearchSections {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, PAGE_HOOK);
+            if (served) HookStatus.screenForm(FamilyNames.SCREEN_SEARCH, FORM_SERVER_PAGE);
             if (!served || !Utils.settingsReady()) return served;
             if (!Settings.HIDE_SEARCH_FOR_YOU.get() && !Settings.HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW.get()
                     && !Settings.HIDE_SEARCH_REELS.get()) {
@@ -320,8 +327,25 @@ public final class PreSearchSections {
     }
 
     private static Object byNode(@Nullable Object node, String from) {
-        if (node != null) log(node, null, false, from);
+        if (node != null) {
+            form(node);
+            log(node, null, false, from);
+        }
         return hides(node, node != null) ? null : node;
+    }
+
+    /**
+     * Tells the report which form of row [node] is: one with a type name, one 591 wraps without one
+     * (#774), or neither. Never throws.
+     */
+    private static void form(@Nullable Object node) {
+        if (node == null) return;
+        try {
+            HookStatus.screenForm(FamilyNames.SCREEN_SEARCH, FeedFilter.typeName(node) != null ? FORM_TYPED
+                    : lightModules(node) != null ? FORM_WRAPPED : null);
+        } catch (Throwable unreadable) {
+            HookStatus.screenForm(FamilyNames.SCREEN_SEARCH, null);
+        }
     }
 
     /** Whether a row that would be drawn from the node is one a switch hides. Counts it when it is. */

@@ -343,4 +343,20 @@ public class SuggestedGroupsCardTest {
         assertEquals("discover", SuggestedGroupsCard.groupsLanding("discover", serverRow(), null));
         assertEquals("discover", SuggestedGroupsCard.groupsLanding("discover", serverRow(), "A99"));
     }
+
+    /** #701: the Groups tab's sub-tabs this account got, in the words the report uses, with the switch off as well. */
+    @Test
+    public void theReportSaysWhichGroupsTabThisAccountGot() {
+        HookStatus.forgetScreenForms();
+        try {
+            SuggestedGroupsCard.groupsSubtabs(Collections.emptyList());
+            assertEquals("unknown", HookStatus.screenForms(FamilyNames.SCREEN_GROUPS_TAB));
+            SuggestedGroupsCard.groupsSubtabs(serverRow());
+            assertEquals("server tabs", HookStatus.screenForms(FamilyNames.SCREEN_GROUPS_TAB));
+            SuggestedGroupsCard.groupsSubtabs(Arrays.asList("FOR_YOU", "DISCOVER_MAIN"));
+            assertEquals("server tabs, built-in tabs", HookStatus.screenForms(FamilyNames.SCREEN_GROUPS_TAB));
+        } finally {
+            HookStatus.forgetScreenForms();
+        }
+    }
 }

@@ -173,4 +173,28 @@ public class HookStatusTest {
         assertTrue("a counted decision is a run", HookStatus.ran("Hide Reels"));
         assertFalse(HookStatus.ran(null));
     }
+
+    /**
+     * Which form of each screen this account was served (#774, #772, #701, #691, #724): the words
+     * the code knows each form by, in the order first seen, unknown for one it didn't recognize, and
+     * nothing for a screen not reached. Facebook builds a screen once, so a clear keeps them.
+     */
+    @Test
+    public void screenFormsKeepTheirWordsAndSayUnknownForOneNotRecognized() {
+        HookStatus.forgetScreenForms();
+        assertEquals("", HookStatus.screenForms("Search"));
+        HookStatus.screenForm("Search", null);
+        assertEquals("unknown", HookStatus.screenForms("Search"));
+        HookStatus.screenForm("Search", "wrapped rows");
+        HookStatus.screenForm("Search", "server page");
+        HookStatus.screenForm("Search", "wrapped rows");
+        HookStatus.screenForm("Search", null);
+        assertEquals("wrapped rows, server page", HookStatus.screenForms("Search"));
+        HookStatus.clear();
+        assertEquals("wrapped rows, server page", HookStatus.screenForms("Search"));
+        assertEquals("", HookStatus.screenForms("Tab bar"));
+        HookStatus.screenForm(null, "classic");
+        HookStatus.forgetScreenForms();
+        assertEquals("", HookStatus.screenForms("Search"));
+    }
 }

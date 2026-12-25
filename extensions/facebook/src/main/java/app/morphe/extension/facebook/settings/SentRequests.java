@@ -42,6 +42,7 @@ import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ToastText;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.diagnostics.HookStatus;
 
 /** #746. One foreground Sent Requests page. Only Facebook's own visible cancel controls are used. */
 final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnWindowFocusChangeListener {
@@ -49,6 +50,9 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
     private static final String LIST = "androidx.recyclerview.widget.RecyclerView";
     /** The most lines one visit logs about what the page held. */
     private static final int NOTES = 12;
+    /** The words the report's SCREEN FORMS SEEN gives the page's two forms of row (#772). */
+    static final String FORM_PLAIN = "plain rows";
+    static final String FORM_DRAWN = "drawn rows";
 
     private static SentRequests current;
 
@@ -308,7 +312,10 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
                 && !route.equals("com.bloks.www.bloks.friending.outgoing_friend_requests_list_screen"))
             return Collections.emptyList();
         List<Request> rows = plainRequests(route, reviewing);
-        return rows.isEmpty() ? drawnRequests(reviewing) : rows;
+        List<Request> found = rows.isEmpty() ? drawnRequests(reviewing) : rows;
+        HookStatus.screenForm(FamilyNames.SCREEN_SENT_REQUESTS,
+                !rows.isEmpty() ? FORM_PLAIN : !found.isEmpty() ? FORM_DRAWN : null);
+        return found;
     }
 
     /**

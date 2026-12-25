@@ -45,6 +45,10 @@ public final class ClassicTabs {
 
     private static final String FAMILY = FamilyNames.BOTTOM_TAB_BAR;
 
+    /** The words the report's SCREEN FORMS SEEN gives the two bars Facebook builds (#724). */
+    static final String FORM_REELS_FIRST = "reels first";
+    static final String FORM_CLASSIC = "classic";
+
     /** Whether the patch is in this build, when a test says so instead of {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean inBuildForTests;
@@ -65,6 +69,8 @@ public final class ClassicTabs {
     static List<?> restore(@Nullable List<?> shown) {
         try {
             if (shown == null || shown.isEmpty() || !inBuild()) return shown;
+            // Which bar the account got, with the switch off too.
+            HookStatus.screenForm(FamilyNames.SCREEN_TAB_BAR, form(shown));
             // The settings aren't read before they're ready, and a bar built then keeps Facebook's tabs.
             if (!Utils.settingsReady() || !Settings.CLASSIC_TABS.get()) return shown;
             HookStatus.invoked(FAMILY);
@@ -99,6 +105,14 @@ public final class ClassicTabs {
             HookStatus.threw(FAMILY, "classic tabs", failure);
             return shown;
         }
+    }
+
+    /** Reels first for the newer layout, Home first with a Menu tab for the classic one, else null. */
+    @Nullable
+    private static String form(List<?> shown) {
+        if (indexOf(shown, FacebookTabs.VIDEO_CLASS) == 0) return FORM_REELS_FIRST;
+        if (indexOf(shown, FacebookTabs.HOME_CLASS) == 0 && indexOf(shown, FacebookTabs.MENU_CLASS) >= 0) return FORM_CLASSIC;
+        return null;
     }
 
     /** Where the first tab of the class Java names [className] is in [tabs], or -1. */

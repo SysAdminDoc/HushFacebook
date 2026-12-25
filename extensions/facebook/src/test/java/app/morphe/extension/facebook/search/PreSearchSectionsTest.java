@@ -740,4 +740,23 @@ public class PreSearchSectionsTest {
         assertEquals("other", PreSearchSections.name("Caf" + (char) 0xe9));
         assertEquals("unreadable", PreSearchSections.name(null));
     }
+
+    /** #774: the form of the search screen this account got, in the words the report uses. */
+    @Test
+    public void theReportSaysWhichFormOfTheSearchScreenThisAccountGot() {
+        HookStatus.forgetScreenForms();
+        try {
+            BaseSettings.DEBUG.save(false);
+            PreSearchSections.node(new Object());
+            assertEquals("unknown", HookStatus.screenForms(FamilyNames.SCREEN_SEARCH));
+            PreSearchSections.headNode(new Wrapped("RECENT_SEARCHES"));
+            assertEquals("wrapped rows", HookStatus.screenForms(FamilyNames.SCREEN_SEARCH));
+            PreSearchSections.entry(forYou(), new Tree("NativeTemplateView", true, null));
+            PreSearchSections.serverPage(false);
+            PreSearchSections.serverPage(true);
+            assertEquals("wrapped rows, typed rows, server page", HookStatus.screenForms(FamilyNames.SCREEN_SEARCH));
+        } finally {
+            HookStatus.forgetScreenForms();
+        }
+    }
 }

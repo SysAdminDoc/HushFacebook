@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.facebook.settings;
 
+import app.morphe.extension.shared.diagnostics.HookStatus;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -387,5 +388,47 @@ public class SentRequestsTest {
         activity.getIntent().removeExtra("route_name");
         row("Alpha", "Cancel");
         assertNull(show());
+    }
+
+    /** #772: the form of Sent requests this account got, in the words the report uses. */
+    @Test public void theReportSaysWhichFormOfSentRequestsThisAccountGot() {
+        HookStatus.forgetScreenForms();
+        try {
+            screen("Sent requests");
+            row("Alpha", "Cancel request");
+            assertNotNull(show());
+            assertEquals("plain rows", HookStatus.screenForms(FamilyNames.SCREEN_SENT_REQUESTS));
+        } finally {
+            HookStatus.forgetScreenForms();
+        }
+    }
+
+    @Test public void drawnRowsAndRowsNotRecognizedHaveTheirWords() {
+        HookStatus.forgetScreenForms();
+        try {
+            screen("Sent requests");
+            activity.getIntent().removeExtra("route_name");
+            row("Alpha", "Cancel");
+            assertNull(show());
+            assertEquals("unknown", HookStatus.screenForms(FamilyNames.SCREEN_SENT_REQUESTS));
+            watcher.onActivityPaused(activity);
+            window.pause().stop().destroy();
+            screen("Sent requests");
+            activity.getIntent().removeExtra("route_name");
+            RecyclerView list = new RecyclerView(activity, true);
+            page.addView(list, new LinearLayout.LayoutParams(-1, 300));
+            DrawnHost row = host(list, 0, 0, 300, 80);
+            row.setContentDescription("View Alpha's profile");
+            row.setOnClickListener(v -> taps.add("opened Alpha"));
+            host(row, 60, 5, 120, 20, "Alpha");
+            host(row, 60, 30, 120, 20, "3 mutual friends");
+            DrawnHost cancel = host(row, 200, 10, 90, 40, "Cancel");
+            cancel.setOnClickListener(v -> taps.add("Alpha"));
+            activity.addContentView(new FrameLayout(activity), new FrameLayout.LayoutParams(-1, -1));
+            assertNotNull(show());
+            assertEquals("drawn rows", HookStatus.screenForms(FamilyNames.SCREEN_SENT_REQUESTS));
+        } finally {
+            HookStatus.forgetScreenForms();
+        }
     }
 }

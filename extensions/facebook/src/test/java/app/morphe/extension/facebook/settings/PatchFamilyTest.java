@@ -847,4 +847,22 @@ public class PatchFamilyTest {
         assertEquals("ON, NEVER RAN THIS SESSION", PatchFamily.NEVER_RAN.title());
         assertFalse("it goes with Hook status", PatchFamily.NEVER_RAN.isAppState());
     }
+
+    /** One line per screen whose form tells reports apart, in the order of the reports, blank until it's reached. */
+    @Test
+    public void theScreenFormsSectionHasALinePerScreen() {
+        HookStatus.forgetScreenForms();
+        try {
+            assertEquals("SCREEN FORMS SEEN", PatchFamily.SCREEN_FORMS.title());
+            assertTrue("it shows with Debug logging off and every filter", PatchFamily.SCREEN_FORMS.isAppState());
+            assertEquals(Arrays.asList("Search:", "Sent requests:", "Groups tab:", "Top bar logo:", "Tab bar:"),
+                    PatchFamily.SCREEN_FORMS.lines());
+            HookStatus.screenForm(FamilyNames.SCREEN_TAB_BAR, null);
+            HookStatus.screenForm(FamilyNames.SCREEN_SEARCH, "wrapped rows");
+            assertEquals(Arrays.asList("Search: wrapped rows", "Sent requests:", "Groups tab:", "Top bar logo:",
+                    "Tab bar: unknown"), PatchFamily.SCREEN_FORMS.lines());
+        } finally {
+            HookStatus.forgetScreenForms();
+        }
+    }
 }

@@ -239,6 +239,10 @@ public final class SuggestedGroupsCard {
 
     private static final String DISCOVER_SUBTAB = "DISCOVER_MAIN";
 
+    /** The words the report's SCREEN FORMS SEEN gives the Groups tab's two rows of sub-tabs (#701). */
+    static final String FORM_SERVER_TABS = "server tabs";
+    static final String FORM_BUILT_IN_TABS = "built-in tabs";
+
     /**
      * Injection point, first thing where the Groups tab's sub-tabs are built (#701): the server's
      * list of sub-tab infos, saved or fresh, and the client's own list of sub-tab names when it falls
@@ -252,6 +256,8 @@ public final class SuggestedGroupsCard {
     public static List<?> groupsSubtabs(@Nullable List<?> subtabs) {
         try {
             HookStatus.invoked(FAMILY);
+            // Which row the tab was built from, with the switch off too.
+            if (subtabs != null) HookStatus.screenForm(FamilyNames.SCREEN_GROUPS_TAB, subtabsForm(subtabs));
             if (subtabs == null || !Utils.settingsReady() || !Settings.HIDE_GROUPS_DISCOVER_BUTTON.get()) return subtabs;
             List<Object> kept = withoutDiscover(subtabs);
             if (kept == null) {
@@ -298,6 +304,19 @@ public final class SuggestedGroupsCard {
             Logger.printException(() -> "Groups tab Discover button: could not pick where the tab opens", failure);
             return landing;
         }
+    }
+
+    /** The server's sub-tab infos, the client's own sub-tab names, or null for neither or a mix. */
+    @Nullable
+    static String subtabsForm(List<?> subtabs) {
+        boolean names = false;
+        boolean infos = false;
+        for (Object subtab : subtabs) {
+            if (subtab == null) return null;
+            if (subtab instanceof String) names = true;
+            else infos = true;
+        }
+        return names == infos ? null : names ? FORM_BUILT_IN_TABS : FORM_SERVER_TABS;
     }
 
     /** [subtabs] in a line: each sub-tab name, or the kind of each sub-tab info. */

@@ -95,6 +95,15 @@ public final class HookStatus {
     /** Families in the order the app first touched them; the map does not keep that. */
     private static final List<String> SEEN = new CopyOnWriteArrayList<>();
 
+    /** What a screen's line says when the code reached it and didn't recognize what Facebook served. */
+    public static final String UNKNOWN_FORM = "unknown";
+
+    /**
+     * The forms each screen came in, by screen, in the order first seen (#774, #772, #701, #691,
+     * #724). Facebook builds most of those screens once a session, so a diagnostic clear keeps them.
+     */
+    private static final ConcurrentHashMap<String, CopyOnWriteArrayList<String>> FORMS = new ConcurrentHashMap<>();
+
     /** A deep copy used by the diagnostic clear row's one-tap undo. */
     public static final class Snapshot {
         private final List<FamilySnapshot> families;
@@ -596,6 +605,48 @@ public final class HookStatus {
             // A family that can't be read is said not to have run, which a report then shows.
         }
         return false;
+    }
+
+    /**
+     * Which form of [screen] Facebook served, as the fixed words the code knows it by, or null when
+     * the code reached the screen and didn't recognize what it got. Set where the code already tells
+     * the forms apart, with Debug logging on or off, so a report says which one the account had. A
+     * repeat costs a hash lookup and a look through a word or two. Never throws.
+     */
+    public static void screenForm(@Nullable String screen, @Nullable String form) {
+        if (screen == null) return;
+        try {
+            String word = form == null ? UNKNOWN_FORM : form;
+            CopyOnWriteArrayList<String> seen = FORMS.get(screen);
+            if (seen != null && seen.contains(word)) return;
+            if (seen == null) {
+                CopyOnWriteArrayList<String> made = new CopyOnWriteArrayList<>();
+                seen = FORMS.putIfAbsent(screen, made);
+                if (seen == null) seen = made;
+            }
+            seen.addIfAbsent(word);
+        } catch (Throwable ignored) {
+            // A form that can't be kept is not worth failing the host's call over.
+        }
+    }
+
+    /**
+     * The forms [screen] came in, in the order first seen: the words recognized, joined, or
+     * {@link #UNKNOWN_FORM} when it was reached and none was, or nothing for a screen not reached.
+     */
+    public static String screenForms(@Nullable String screen) {
+        List<String> seen = screen == null ? null : FORMS.get(screen);
+        if (seen == null || seen.isEmpty()) return "";
+        List<String> known = new ArrayList<>();
+        for (String word : seen) {
+            if (!UNKNOWN_FORM.equals(word)) known.add(word);
+        }
+        return known.isEmpty() ? UNKNOWN_FORM : String.join(", ", known);
+    }
+
+    /** Forgets every screen's forms. For tests. */
+    public static void forgetScreenForms() {
+        FORMS.clear();
     }
 
     /** Forgets everything, which is what clearing the diagnostic data does. */

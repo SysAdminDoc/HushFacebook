@@ -167,4 +167,14 @@ public final class FamilyNames {
 
     private FamilyNames() {
     }
+
+    /*
+     * The screens the diagnostic report's SCREEN FORMS SEEN names, each with the form Facebook drew
+     * it in for this account (#774, #772, #701, #691, #724). Not patch names.
+     */
+    public static final String SCREEN_SEARCH = "Search";
+    public static final String SCREEN_SENT_REQUESTS = "Sent requests";
+    public static final String SCREEN_GROUPS_TAB = "Groups tab";
+    public static final String SCREEN_TOP_BAR_LOGO = "Top bar logo";
+    public static final String SCREEN_TAB_BAR = "Tab bar";
 }

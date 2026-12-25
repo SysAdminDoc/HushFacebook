@@ -4,7 +4,9 @@
  */
 package app.morphe.extension.facebook.navigation;
 
+import app.morphe.extension.facebook.settings.FamilyNames;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -163,5 +165,22 @@ public class ClassicTabsTest {
         assertNull(ClassicTabs.keptTab(bar, NoneKept.class.getName()));
         assertNull(ClassicTabs.keptTab(bar, "com.facebook.bookmark.tab.NoSuchTab"));
         assertNull(ClassicTabs.keptTab(Collections.singletonList(null), FacebookTabs.MENU_CLASS));
+    }
+
+    /** #724: the tab bar this account got, in the words the report uses, with Classic tabs off as well. */
+    @Test
+    public void theReportSaysWhichTabBarThisAccountGot() {
+        HookStatus.forgetScreenForms();
+        try {
+            assertFalse(Settings.CLASSIC_TABS.get());
+            TabOrder.order(Arrays.asList(friends, home));
+            assertEquals("unknown", HookStatus.screenForms(FamilyNames.SCREEN_TAB_BAR));
+            TabOrder.order(newer);
+            assertEquals("reels first", HookStatus.screenForms(FamilyNames.SCREEN_TAB_BAR));
+            TabOrder.order(Arrays.asList(home, video, friends, profile, new BookmarkTab()));
+            assertEquals("reels first, classic", HookStatus.screenForms(FamilyNames.SCREEN_TAB_BAR));
+        } finally {
+            HookStatus.forgetScreenForms();
+        }
     }
 }

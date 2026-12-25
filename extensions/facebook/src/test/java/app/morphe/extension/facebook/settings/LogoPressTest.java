@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.facebook.settings;
 
+import app.morphe.extension.shared.diagnostics.HookStatus;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -544,5 +545,24 @@ public class LogoPressTest {
         assertNull("a long press opened the screen with its switch off", screen());
         assertEquals("the bar didn't get the touch",
                 java.util.Arrays.asList(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP), barTouches);
+    }
+
+    /** #691: the top bar logo this account got, in the words the report uses. */
+    @Test public void theReportSaysWhichTopBarLogoThisAccountGot() {
+        HookStatus.forgetScreenForms();
+        try {
+            FrameLayout bar = barWithATappableName();
+            assertEquals("unknown", HookStatus.screenForms(FamilyNames.SCREEN_TOP_BAR_LOGO));
+            pressAt(bar, 100, 80);
+            assertEquals("letters", HookStatus.screenForms(FamilyNames.SCREEN_TOP_BAR_LOGO));
+            HookStatus.forgetScreenForms();
+            SettingsEntry.setLogoTouchListener(logo(), null);
+            SettingsEntry.setLogoTouchListener(logo(), (v, event) -> false);
+            SettingsEntry.setLogoWithoutTap(logo(), View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            assertEquals("picture, picture with its own press, picture without a tap",
+                    HookStatus.screenForms(FamilyNames.SCREEN_TOP_BAR_LOGO));
+        } finally {
+            HookStatus.forgetScreenForms();
+        }
     }
 }
