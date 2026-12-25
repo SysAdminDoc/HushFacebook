@@ -8,6 +8,8 @@ import static app.morphe.extension.facebook.feed.RoundedFeedMediaForTests.drawAl
 import static app.morphe.extension.facebook.feed.RoundedFeedMediaForTests.rounded;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -257,5 +259,116 @@ public class RoundedFeedMediaTest {
             assertEquals("paused by " + reason + ", a host got rounded", 0, roundedIn(post.list).size());
             PauseForTests.resume();
         }
+    }
+
+    /**
+     * #698: a photo drew over the profile picture and name at the top of its post. A 4:5 photo
+     * laid out centered in a square box runs out of the box above and below it, and with clipping
+     * off on the way up nothing stopped it over the header (the button row, drawn after it, hid
+     * the bottom). Every post's media frame is kept to its own box, the switch on or off, so the
+     * photo is cut at the box's edge, and the frame is counted once when something ran past it.
+     */
+    @Test
+    public void aPhotoRunningPastItsFrameIsCutAtTheFrameWithTheSwitchOff() {
+        Post post = RoundedFeedMediaForTests.photoPost();
+        post.photo.layout(0, -98, 1080, 884);
+        post.column.setClipChildren(false);
+        post.frame.setClipChildren(false);
+        drawAll(post.row);
+        assertEquals("the frame's own box", new Rect(0, 0, 1080, 786), post.frame.getClipBounds());
+        assertTrue(statusLine(), statusLine().contains(RoundedFeedMedia.KEPT_INSIDE + " 1"));
+        assertEquals("nothing rounded with the switch off", 0, roundedIn(post.list).size());
+        assertNull("the photo itself keeps Facebook's", post.photo.getClipBounds());
+        assertNull("the header keeps Facebook's", post.header.getClipBounds());
+        assertNull("the column keeps Facebook's", post.column.getClipBounds());
+
+        drawAll(post.row);
+        assertTrue("counted once for the frame: " + statusLine(), statusLine().contains(RoundedFeedMedia.KEPT_INSIDE + " 1"));
+        // Laid out again at another size, the box follows.
+        post.frame.layout(0, 304, 1080, 1384);
+        drawAll(post.row);
+        assertEquals(new Rect(0, 0, 1080, 1080), post.frame.getClipBounds());
+    }
+
+    /**
+     * The S22's video posts lay the media frame over the bottom of the text's host above it, so a
+     * frame keeps its whole box there: only what runs past the frame itself is cut.
+     */
+    @Test
+    public void aFrameLaidOverTheTextAboveItKeepsItsWholeBox() {
+        Post post = RoundedFeedMediaForTests.photoPost();
+        post.frame.layout(0, 250, 1080, 1090);
+        post.photo.layout(0, 0, 1080, 840);
+        drawAll(post.row);
+        assertEquals("the frame's whole box", new Rect(0, 0, 1080, 840), post.frame.getClipBounds());
+        assertFalse(statusLine(), statusLine().contains(RoundedFeedMedia.KEPT_INSIDE));
+    }
+
+    /** A photo inside its box keeps the whole box, which cuts nothing it draws, and isn't counted. */
+    @Test
+    public void aPhotoInsideItsFrameKeepsTheWholeBox() {
+        for (Post post : new Post[] {RoundedFeedMediaForTests.photoPost(), RoundedFeedMediaForTests.albumPost()}) {
+            drawAll(post.row);
+            assertEquals(new Rect(0, 0, post.frame.getWidth(), post.frame.getHeight()), post.frame.getClipBounds());
+        }
+        Post strip = RoundedFeedMediaForTests.stripPost();
+        drawAll(strip.row);
+        assertNull("a strip under a post isn't media", strip.frame.getClipBounds());
+        Post background = RoundedFeedMediaForTests.backgroundPost();
+        drawAll(background.row);
+        assertNull("a colored background post isn't media", background.frame.getClipBounds());
+        assertFalse(statusLine(), statusLine().contains(RoundedFeedMedia.KEPT_INSIDE));
+    }
+
+    /** A photo Facebook scales or moves in place, as a zoom does, isn't cut while it's moved. */
+    @Test
+    public void aPhotoScaledOrMovedInPlaceIsntCut() {
+        Post post = RoundedFeedMediaForTests.photoPost();
+        drawAll(post.row);
+        assertNotNull(post.frame.getClipBounds());
+        post.photo.setScaleX(1.6f);
+        post.photo.setScaleY(1.6f);
+        drawAll(post.row);
+        assertNull("a zoomed photo was cut", post.frame.getClipBounds());
+        post.photo.setScaleX(1f);
+        post.photo.setScaleY(1f);
+        post.photo.setTranslationY(-40f);
+        drawAll(post.row);
+        assertNull("a moved photo was cut", post.frame.getClipBounds());
+        post.photo.setTranslationY(0f);
+        drawAll(post.row);
+        assertNotNull("back in place, it's kept to its box again", post.frame.getClipBounds());
+    }
+
+    /**
+     * Facebook's own clip stays. A frame Litho reuses for something that isn't media gets its
+     * clip taken off, and so does every frame once Hushfacebook is paused.
+     */
+    @Test
+    public void facebooksClipStaysAndAReusedOrPausedFrameIsFacebooks() {
+        Post post = RoundedFeedMediaForTests.photoPost();
+        Rect facebooks = new Rect(0, 10, 500, 500);
+        post.frame.setClipBounds(facebooks);
+        drawAll(post.row);
+        assertEquals(facebooks, post.frame.getClipBounds());
+
+        Post reused = RoundedFeedMediaForTests.photoPost();
+        drawAll(reused.row);
+        assertNotNull(reused.frame.getClipBounds());
+        reused.frame.setClickable(true);
+        drawAll(reused.row);
+        assertNull("a reused host kept the clip", reused.frame.getClipBounds());
+        reused.frame.setClickable(false);
+        drawAll(reused.row);
+        assertNotNull(reused.frame.getClipBounds());
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        drawAll(reused.row);
+        assertNull("paused, the frame is Facebook's", reused.frame.getClipBounds());
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> {
+            Post cold = RoundedFeedMediaForTests.photoPost();
+            drawAll(cold.row);
+            assertNull("before the settings are ready, the frame is Facebook's", cold.frame.getClipBounds());
+        });
     }
 }

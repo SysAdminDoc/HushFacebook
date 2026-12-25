@@ -51,6 +51,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With `Speaker above the play button` on, the speaker on a paused reel should line up with the play button now. Facebook moves it back with its own animation, and the speaker stayed where Facebook puts it, with the wide gap. Checked in tests, not yet on a phone. (#665)
 * On a tablet or an unfolded phone with `Center the feed on big screens` on, photos in the feed are sized for the centered column instead of the whole screen, so they no longer come out too tall with their sides cut off. `Feed column width` under Appearance sets how wide the column is, as a percent of the screen. A narrower column makes photos smaller, so more posts fit on the screen. Left blank, the column is two thirds of the screen as before. Checked in tests, not yet on a phone. (#531, discussion #752)
 * `Keep the profile tab` goes with `Classic Home and Menu tabs`: your profile keeps its tab at the end of the bar and Menu stays a button in the top bar, the way accounts without the newer layout have it. It starts off and needs a restart. Checked in tests, not yet on a phone. (#724)
+* A photo in a post can't draw over the profile picture and name above it anymore: each post's photo or video is cut at the edge of its own space. We couldn't make the overlap happen here, so this is checked in tests, not yet on a phone. (#698)
 
 ## 0.29.0 (2026-12-22)
 

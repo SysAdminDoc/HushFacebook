@@ -6,6 +6,7 @@ package app.morphe.extension.facebook.feed;
 
 import android.content.SharedPreferences;
 import android.graphics.Outline;
+import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -21,6 +22,7 @@ import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.Setting;
 
 /**
@@ -45,6 +47,17 @@ import app.morphe.extension.shared.settings.Setting;
  * rounded here gets Facebook's own outline back when it stops being one, the switch goes off or
  * Hushfacebook pauses. Every host draws through here, so a host that isn't a frame costs a few
  * parent reads.
+ *
+ * <p>Each media frame is also kept to its own box, the switch on or off (#698): a photo drew over
+ * the profile picture and name at the top of its post, as a 4:5 photo laid out centered in a square
+ * box does when nothing on the way up clips it, and the button row, drawn after it, hid its bottom.
+ * The frame gets clip bounds of its own size. Only what's inside the frame is cut: the S22's video
+ * posts lay the frame over the bottom of the text's host above it, so the frame keeps its whole box
+ * there. It isn't proven which view Facebook left unclipped on the reporter's phone; this cuts at
+ * the frame either way. A frame Facebook clips
+ * itself keeps Facebook's clip, a photo scaled or moved in place, as a zoom does, isn't cut while
+ * it is, and a frame that stops being media, or every frame once Hushfacebook pauses, gets its
+ * clip taken off.
  */
 public final class RoundedFeedMedia {
 
@@ -68,17 +81,26 @@ public final class RoundedFeedMedia {
     /** Counted under the patch's name each time a frame gets rounded corners. */
     static final String ROUNDED = "Feed photo or video rounded";
 
+    /** Counted under the patch's name once for each frame whose media ran past it and was cut there. */
+    static final String KEPT_INSIDE = "Feed photo kept inside its frame";
+
     private static final String FAMILY = FamilyNames.PHOTO_CAROUSEL;
 
     /** The frames rounded here, each with the outline Facebook gave it. Main thread only, as drawing is. */
     private static final Map<View, Facebooks> ROUNDED_FRAMES = new WeakHashMap<>();
 
+    /** The frames kept to their box here, each with the clip set. Main thread only, as drawing is. */
+    private static final Map<View, Kept> KEPT = new WeakHashMap<>();
+
     private static volatile boolean logged;
+    private static volatile boolean keptLogged;
 
     // A playing SurfaceView can update without Litho drawing its host again. Refresh the current
     // frames after the preference page has applied the change, including changes from Favorites.
     private static final Map<ViewGroup, Boolean> FEEDS = new WeakHashMap<>();
-    private static boolean listening;
+    /** The preferences {@link #CHANGED} listens to, so a fresh store (a test's) gets it too. */
+    @Nullable
+    private static SharedPreferences listeningTo;
     private static final SharedPreferences.OnSharedPreferenceChangeListener CHANGED = (prefs, key) -> {
         if (Settings.ROUNDED_FEED_MEDIA.key.equals(key)) Utils.runOnMainThread(RoundedFeedMedia::refresh);
     };
@@ -116,6 +138,12 @@ public final class RoundedFeedMedia {
         }
     }
 
+    /** The clip a frame was kept to here, and whether it was counted. */
+    private static final class Kept {
+        @Nullable Rect clip;
+        boolean counted;
+    }
+
     /** A rounded rectangle the size of the view. */
     static final ViewOutlineProvider CORNERS = new ViewOutlineProvider() {
         @Override
@@ -131,25 +159,34 @@ public final class RoundedFeedMedia {
     }
 
     /**
-     * The hook, first thing in a Litho host's dispatchDraw. Rounds [host] when it's a post's media
-     * frame and the switch is on, and gives a frame rounded here Facebook's outline back otherwise.
+     * The hook, first thing in a Litho host's dispatchDraw. Keeps [host] to its own box when it's a
+     * post's media frame and rounds it when the switch is on too, and gives a frame clipped or
+     * rounded here Facebook's clip and outline back otherwise.
      */
     public static void frame(ViewGroup host) {
         try {
             HookStatus.invoked(FAMILY);
-            if (!listening && Utils.settingsReady()) {
-                Setting.preferences.preferences.registerOnSharedPreferenceChangeListener(CHANGED);
-                listening = true;
+            if (Utils.settingsReady() && Setting.preferences.preferences != listeningTo) {
+                listeningTo = Setting.preferences.preferences;
+                listeningTo.registerOnSharedPreferenceChangeListener(CHANGED);
             }
             ViewParent parent = host.getParent();
             if (parent instanceof View && isRow((View) parent) && parent.getParent() instanceof ViewGroup) {
                 FEEDS.put((ViewGroup) parent.getParent(), Boolean.TRUE);
             }
+            if (!Utils.settingsReady() || HushfacebookPause.isPaused()) {
+                if (!ROUNDED_FRAMES.isEmpty()) putBack(host);
+                if (!KEPT.isEmpty()) letOut(host);
+                return;
+            }
+            boolean media = isMediaFrame(host);
+            if (media) keepInside(host);
+            else if (!KEPT.isEmpty()) letOut(host);
             if (!on()) {
                 if (!ROUNDED_FRAMES.isEmpty()) putBack(host);
                 return;
             }
-            if (isMediaFrame(host)) round(host);
+            if (media) round(host);
             else if (!ROUNDED_FRAMES.isEmpty()) putBack(host);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "rounded media", failure);
@@ -211,6 +248,80 @@ public final class RoundedFeedMedia {
             logged = true;
             Logger.printDebug(() -> "Rounded feed media: a post's media frame got rounded corners");
         }
+    }
+
+    /**
+     * Keeps [frame], a post's media frame, to its own box, unless Facebook clips it itself or its
+     * media is scaled or moved in place.
+     */
+    private static void keepInside(ViewGroup frame) {
+        Kept kept = KEPT.get(frame);
+        Rect current = frame.getClipBounds();
+        if (current != null && (kept == null || !current.equals(kept.clip))) {
+            // Facebook's own clip, which stays.
+            if (kept != null) KEPT.remove(frame);
+            return;
+        }
+        if (kept == null) {
+            kept = new Kept();
+            KEPT.put(frame, kept);
+        }
+        if (moved(frame)) {
+            if (kept.clip != null) {
+                frame.setClipBounds(null);
+                kept.clip = null;
+            }
+            return;
+        }
+        Rect wanted = new Rect(0, 0, frame.getWidth(), frame.getHeight());
+        if (!wanted.equals(kept.clip)) {
+            frame.setClipBounds(wanted);
+            kept.clip = wanted;
+        }
+        if (kept.counted || !runsPast(frame)) return;
+        kept.counted = true;
+        HookStatus.counted(FAMILY, KEPT_INSIDE);
+        if (!keptLogged) {
+            keptLogged = true;
+            Logger.printDebug(() -> "Rounded feed media: a post's media ran past its frame and was cut there");
+        }
+    }
+
+    /** Whether one of [frame]'s children is laid out past its edges. */
+    static boolean runsPast(ViewGroup frame) {
+        for (int i = 0; i < frame.getChildCount(); i++) {
+            View child = frame.getChildAt(i);
+            if (child.getVisibility() == View.GONE) continue;
+            if (child.getLeft() < 0 || child.getTop() < 0 || child.getRight() > frame.getWidth()
+                    || child.getBottom() > frame.getHeight()) return true;
+        }
+        return false;
+    }
+
+    /** Whether something in [frame], a child or one of its children, is scaled or moved in place. */
+    static boolean moved(ViewGroup frame) {
+        for (int i = 0; i < frame.getChildCount(); i++) {
+            View child = frame.getChildAt(i);
+            if (movedItself(child)) return true;
+            if (!(child instanceof ViewGroup)) continue;
+            ViewGroup group = (ViewGroup) child;
+            for (int j = 0; j < group.getChildCount(); j++) {
+                if (movedItself(group.getChildAt(j))) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean movedItself(View view) {
+        return view.getScaleX() != 1f || view.getScaleY() != 1f
+                || view.getTranslationX() != 0f || view.getTranslationY() != 0f;
+    }
+
+    /** Takes the clip set here off [view], unless something else set its clip since. */
+    private static void letOut(View view) {
+        Kept kept = KEPT.remove(view);
+        if (kept == null || kept.clip == null) return;
+        if (kept.clip.equals(view.getClipBounds())) view.setClipBounds(null);
     }
 
     /** Puts Facebook's outline back on [view] when it was rounded here. */
