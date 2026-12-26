@@ -7,8 +7,15 @@ package app.morphe.patches.facebook.layout.theme
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patches.facebook.downloads.video.GRAPHQL_MEDIA
+import app.morphe.patches.facebook.downloads.video.GRAPHQL_STORY
+import app.morphe.patches.facebook.downloads.video.GRAPHQL_STORY_ATTACHMENT
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.actionrow.LIST
+import app.morphe.patches.facebook.feed.actionrow.SAVE_TAG
+import app.morphe.patches.facebook.feed.actionrow.actionRow
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.postprompts.PILLS_BLING_BAR
 import app.morphe.patches.facebook.feed.posttext.FEED_TITLE_TRACE
 import app.morphe.patches.facebook.feed.posttext.TRANSLATION_TEXT
 import app.morphe.patches.facebook.feed.posttext.TRAY_NAME_KEY
@@ -21,13 +28,17 @@ import app.morphe.patches.facebook.feed.posttext.wholeTextStep
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.util.namedRegisters
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -80,6 +91,26 @@ class TextColorsFixtureTest {
         assertEquals("$name: hands v$register over", register to 1, range.startRegister to range.registerCount)
         assertEquals(Opcode.MOVE_RESULT_OBJECT, code[at + 1].opcode)
         assertEquals("$name: takes the answer back", register, (code[at + 1] as OneRegisterInstruction).registerA)
+    }
+
+    @Test
+    fun `the reactions bar's count paint goes through the extension, on each declared build`() = each { _, bundle ->
+        val name = bundle.name
+        val bar = FixtureDex.classes(bundle, setOf(PILLS_BLING_BAR)).getValue(PILLS_BLING_BAR)
+        val (maker, reads) = countPaintReads(bar)
+        assertTrue("$name: the count's maker reads a paint", reads.isNotEmpty())
+        val context = PatchContexts.of(listOf(bar))
+        with(context) { hookCountPaint() }
+        val code = after(context, maker).code()
+        val hooks = code.indices.filter { code[it].calls() == COUNT_PAINT }
+        assertEquals("$name: one hook per read", reads.size, hooks.size)
+        assertEquals("$name: and nothing else added", maker.code().size + 2 * reads.size, code.size)
+        for (at in hooks) {
+            val read = code[at - 1]
+            assertEquals("$name: right after a paint is read", Opcode.IGET_OBJECT, read.opcode)
+            assertEquals("Landroid/text/TextPaint;", ((read as ReferenceInstruction).reference as FieldReference).type)
+            assertHook(name, code, at, COUNT_PAINT, (read as TwoRegisterInstruction).registerA)
+        }
     }
 
     @Test
@@ -172,6 +203,92 @@ class TextColorsFixtureTest {
                     assertEquals("$name: right after the name goes into the builder it hands over", builderRegister, handed)
                 }
             }
+        }
+    }
+
+    /** Every class [classDef]'s code names, so the context holds what the row's code builds and reads. */
+    private fun typesNamed(classDef: ClassDef): Set<String> {
+        val types = mutableSetOf<String>()
+        for (method in classDef.methods) {
+            types += method.parameterTypes.map(CharSequence::toString)
+            for (instruction in method.code()) {
+                when (val reference = (instruction as? ReferenceInstruction)?.reference) {
+                    is MethodReference -> {
+                        types += reference.definingClass
+                        types += reference.parameterTypes.map(CharSequence::toString)
+                    }
+                    is FieldReference -> {
+                        types += reference.definingClass
+                        types += reference.type
+                    }
+                    is TypeReference -> types += reference.type
+                }
+            }
+        }
+        return types.filter { it.startsWith("L") }.toSet()
+    }
+
+    @Test
+    fun `the buttons under a post are marked and their words go through the extension, on each declared build`() = each { _, bundle ->
+        val name = bundle.name
+        // The row under a post, as Post action buttons finds it.
+        val owners = FixtureDex.classesHolding(bundle, SAVE_TAG).filter { owner ->
+            owner.methods.any { AccessFlags.STATIC.isSet(it.accessFlags) && it.code().any { i -> ((i as? ReferenceInstruction)?.reference as? StringReference)?.string == SAVE_TAG } } &&
+                owner.methods.any { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == LIST }
+        }
+        val rowClasses = FixtureDex.classes(bundle, owners.flatMap(::typesNamed).toSet() + setOf(GRAPHQL_STORY, GRAPHQL_STORY_ATTACHMENT, GRAPHQL_MEDIA))
+        val row = with(PatchContexts.of((owners + rowClasses.values).distinctBy { it.type })) { actionRow() }
+
+        // The FDS buttons: a private method making FDS text, and the classes making one.
+        val texts = FixtureDex.methodsWhere(bundle, { true }) {
+            it.returnType == FDS_TEXT && AccessFlags.PRIVATE.isSet(it.accessFlags) && !it.definingClass.startsWith(EXTENSION_CLASSES)
+        }
+        val buttonClasses = FixtureDex.classes(bundle, texts.map { it.definingClass }.toSet())
+        val button = buttonClasses.values.single { candidate ->
+            candidate.instanceFields.any { it.type == row.textInit.definingClass } && candidate.methods.count { it.returnType == FDS_TEXT } == 1
+        }
+        val makers = FixtureDex.methodsWhere(bundle, { true }) { method ->
+            method.definingClass != button.type && method.code().any { it.calls()?.startsWith("${button.type}-><init>(") == true }
+        }
+        val makerClasses = FixtureDex.classes(bundle, makers.map { it.definingClass }.toSet())
+        val context = PatchContexts.of((owners + rowClasses.values + button + makerClasses.values).distinctBy { it.type })
+        val found = with(context) { findUfiButtons() }
+        assertEquals("$name: the button", button.type, found.type)
+        assertEquals("$name: two renders make it from a row item", 2, found.renders.size)
+        assertTrue("$name: and the other places don't", makers.size > found.renders.size)
+        val textMethod = found.textMethod
+        val makes = textMethod.code().count { it.calls()?.startsWith("$FDS_TEXT-><init>(") == true }
+        assertEquals("$name: one FDS text in a held token, one pressed", 2 to 1, makes to found.calls.size)
+
+        with(context) { hookButtonColors(found) }
+        val patched = context.mutableClassDefBy(button.type)
+        assertTrue("$name: the mark", patched.instanceFields.any { it.name == UNDER_POST && it.type == "Z" })
+        assertTrue("$name: and its helper", patched.methods.any { it.name == MARK_UNDER_POST })
+        val code = after(context, textMethod).code()
+        val asks = code.indices.filter { code[it].calls() == BUTTON_TEXT_COLOR }
+        assertEquals("$name: one ask per held-token text", found.calls.size, asks.size)
+        assertEquals("$name: and nothing else added", textMethod.code().size + 7 * found.calls.size, code.size)
+        for (at in asks) {
+            val make = code[at + 3] as RegisterRangeInstruction
+            assertEquals("$name: right before the FDS text is made", true, code[at + 3].calls()?.startsWith("$FDS_TEXT-><init>("))
+            val ask = code[at] as FiveRegisterInstruction
+            assertEquals("$name: asks with the mark", Opcode.IGET_BOOLEAN, code[at - 3].opcode)
+            assertEquals("$name: of this button", "${button.type}->$UNDER_POST:Z", (code[at - 3] as ReferenceInstruction).reference.toString())
+            assertEquals(ask.registerC, (code[at - 3] as TwoRegisterInstruction).registerA)
+            assertEquals("$name: with the token", make.startRegister + 1, (code[at - 2] as TwoRegisterInstruction).registerB)
+            assertEquals(ask.registerD, (code[at - 2] as TwoRegisterInstruction).registerA)
+            assertEquals("$name: and the words", make.startRegister + make.registerCount - 1, (code[at - 1] as TwoRegisterInstruction).registerB)
+            assertEquals(ask.registerE, (code[at - 1] as TwoRegisterInstruction).registerA)
+            assertEquals("$name: the answer goes back", make.startRegister + make.registerCount - 1, (code[at + 2] as TwoRegisterInstruction).registerA)
+        }
+        for ((render, index) in found.renders) {
+            val body = after(context, render).code()
+            val marks = body.indices.filter { body[it].calls() == "${button.type}->$MARK_UNDER_POST(${button.type})V" }
+            assertEquals("$name: ${render.definingClass} marks its button once", 1, marks.size)
+            val made = body[marks.single() - 1]
+            assertTrue("$name: right after it's made", made.calls()!!.startsWith("${button.type}-><init>("))
+            assertEquals(made.namedRegisters().first(), (body[marks.single()] as RegisterRangeInstruction).startRegister)
+            assertEquals("$name: where the finder said", index, marks.single() - 1)
         }
     }
 }

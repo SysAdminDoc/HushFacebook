@@ -6,10 +6,13 @@ package app.morphe.patches.facebook.layout.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patches.facebook.feed.actionrow.actionRow
+import app.morphe.patches.facebook.feed.postprompts.PILLS_BLING_BAR
 import app.morphe.patches.facebook.feed.posttext.Place
 import app.morphe.patches.facebook.feed.posttext.callsStep
 import app.morphe.patches.facebook.feed.posttext.findFeedNamePuts
@@ -21,21 +24,29 @@ import app.morphe.patches.facebook.feed.posttext.wholeTextStep
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
+import app.morphe.patches.facebook.misc.extension.registerHoldingThis
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.RegisterLiveness
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.namedRegisters
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
@@ -178,6 +189,193 @@ internal fun addNameColors(text: FieldReference, places: List<Place>, helper: St
     }
 }
 
+// ---- buttons and counts under a post ----------------------------------------------------------
+
+/**
+ * The FDS button the row under a post draws each item with (591 `LX/03tF;`, 589 `LX/03vW;`): [type],
+ * its [textMethod] making the FDS text its words are drawn in (591 `A09`, 589 `A07`), the [calls]
+ * there making that text in a color token, and the [renders] making the button from a row item,
+ * each with the index of the constructor call.
+ */
+internal class UfiButtons(val type: String, val textMethod: Method, val calls: List<Int>, val renders: List<Pair<Method, Int>>)
+
+/** Whether [method] makes an FDS text: a private method of its class returning one. */
+private fun makesFdsText(method: Method) =
+    method.returnType == FDS_TEXT && AccessFlags.PRIVATE.isSet(method.accessFlags) && method.implementation != null
+
+/**
+ * The instructions whose writes [register] holds at [index], followed back through object moves:
+ * -1 for the method's start.
+ */
+private fun Method.sources(index: Int, register: Int, depth: Int = 0): List<Int> {
+    val code = body()
+    return writersReaching(index, register).flatMap { writer ->
+        val write = code.getOrNull(writer)
+        if (write != null && write.opcode in objectMoves && depth < 8) {
+            sources(writer, (write as TwoRegisterInstruction).registerB, depth + 1)
+        } else {
+            listOf(writer)
+        }
+    }
+}
+
+/**
+ * The FDS text constructor calls in [method] whose color comes from a token the button holds: the
+ * token is read from an object's field (591 `LX/03tG;->A00`), where a pressed reaction's text takes a
+ * token constant and a color of its own (`sget-object PRIMARY_TEXT`) and stays as it is.
+ */
+internal fun tokenTextCalls(method: Method): List<Int> {
+    val code = method.body()
+    return code.indices.filter { index ->
+        val call = code[index]
+        val reference = call.methodReference()
+        if (call.opcode != Opcode.INVOKE_DIRECT_RANGE || reference?.definingClass != FDS_TEXT || reference.name != "<init>") {
+            return@filter false
+        }
+        val types = reference.parameterTypes.map(CharSequence::toString)
+        if (types.size < 2 || types.last() != CHARS) return@filter false
+        val token = (call as RegisterRangeInstruction).startRegister + 1
+        val sources = method.sources(index, token)
+        sources.isNotEmpty() && sources.all { it >= 0 && code[it].opcode == Opcode.IGET_OBJECT }
+    }
+}
+
+/**
+ * Finds the button under a post. The row under a post ([actionRow]) makes each item from a label and
+ * two texts (591 `LX/03sH;`, its texts `LX/03rr;`). The button class is the one holding such a text
+ * and making its words' FDS text in one private method, and its renders are the methods outside it
+ * that read a row item's field and make the button.
+ */
+internal fun findUfiButtons(): UfiButtons {
+    val row = actionRow()
+    val item = row.itemInit.definingClass
+    val text = row.textInit.definingClass
+    val buttons = mutableListOf<ClassDef>()
+    classDefForEachReferencing(types = listOf(FDS_TEXT, text)) { classDef ->
+        if (classDef.type.startsWith(ANY_EXTENSION)) return@classDefForEachReferencing
+        if (classDef.instanceFields.any { it.type == text } && classDef.methods.count(::makesFdsText) == 1) buttons += classDef
+    }
+    val button = buttons.singleOrNull() ?: refuse("expected one FDS button holding a $text, found ${buttons.size}")
+    val textMethod = button.methods.single(::makesFdsText)
+    val calls = tokenTextCalls(textMethod)
+    if (calls.isEmpty()) refuse("${button.type}->${textMethod.name} makes no FDS text in a token it holds")
+
+    val renders = mutableListOf<Pair<Method, Int>>()
+    classDefForEachReferencing(types = listOf(button.type, item)) { classDef ->
+        if (classDef.type == button.type || classDef.type.startsWith(ANY_EXTENSION)) return@classDefForEachReferencing
+        for (method in classDef.methods) {
+            val code = method.body()
+            val readsItem = code.any {
+                it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).definingClass == item
+            }
+            if (!readsItem) continue
+            code.indices.filter { at ->
+                code[at].methodReference()?.let { it.definingClass == button.type && it.name == "<init>" } == true
+            }.forEach { renders += method to it }
+        }
+    }
+    if (renders.isEmpty()) refuse("nothing makes a ${button.type} from a row item ($item)")
+    return UfiButtons(button.type, textMethod, calls, renders)
+}
+
+/**
+ * Buttons and counts (#721): the button class gets a mark ([UNDER_POST]) that its renders under a
+ * post set right after making it, and right before each [UfiButtons.calls] its words go through
+ * [BUTTON_TEXT_COLOR] with the mark and the token they're drawn in. Other buttons keep the mark off,
+ * so the extension leaves them as they are.
+ */
+internal fun hookButtonColors(found: UfiButtons) {
+    val button = mutableClassDefBy(found.type)
+    if (button.fields.any { it.name == UNDER_POST }) refuse("${found.type} already has $UNDER_POST")
+    button.instanceFields.add(ImmutableField(found.type, UNDER_POST, "Z", AccessFlags.PUBLIC.value, null, null, null).toMutable())
+    button.methods.add(
+        ImmutableMethod(
+            found.type, MARK_UNDER_POST, listOf(ImmutableMethodParameter(found.type, null, null)), "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(2),
+        ).toMutable().apply {
+            addInstructions(
+                0,
+                """
+                    const/4 v0, 0x1
+                    iput-boolean v0, p0, ${found.type}->$UNDER_POST:Z
+                    return-void
+                """,
+            )
+        },
+    )
+
+    val textMethod = button.findMutableMethodOf(found.textMethod)
+    val liveness = RegisterLiveness.of(textMethod)
+    val code = textMethod.body()
+    val hooks = found.calls.map { at ->
+        val call = code[at] as RegisterRangeInstruction
+        val token = call.startRegister + 1
+        val words = call.startRegister + call.registerCount - 1
+        val self = textMethod.registerHoldingThis(at) ?: refuse("${found.type}->${textMethod.name} has no this at $at")
+        val taken = liveness.liveInto(at) + call.namedRegisters()
+        val free = (0 until minOf(16, textMethod.implementation!!.registerCount)).filter { it !in taken }
+        if (free.size < 3) refuse("${found.type}->${textMethod.name} has no three free registers under v16 at $at")
+        val (mark, held, text) = free
+        at to """
+            move-object/from16 v$held, v$self
+            iget-boolean v$mark, v$held, ${found.type}->$UNDER_POST:Z
+            move-object/from16 v$held, v$token
+            move-object/from16 v$text, v$words
+            invoke-static { v$mark, v$held, v$text }, $BUTTON_TEXT_COLOR
+            move-result-object v$text
+            move-object/from16 v$words, v$text
+        """
+    }
+    // From the last, so the earlier indices hold. At the call's label: a jump to the call runs the hook too.
+    for ((at, hook) in hooks.sortedByDescending { it.first }) textMethod.addInstructionsAtControlFlowLabel(at, hook)
+
+    found.renders.groupBy { it.first }.forEach { (method, at) ->
+        val mutable = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
+        val body = mutable.body()
+        at.map { it.second }.sortedDescending().forEach { index ->
+            val made = body[index].namedRegisters().first()
+            mutable.addInstructions(index + 1, "invoke-static/range { v$made .. v$made }, ${found.type}->$MARK_UNDER_POST(${found.type})V")
+        }
+    }
+}
+
+/**
+ * Where the reactions bar over a post (PillsBlingBarView, a kept name) reads the paint a count is
+ * drawn with: each read of one of its TextPaint fields in the one method making a count segment from
+ * two ints (591 `A00(II)LX/0DBx;`, 589 `A00(II)LX/0m1Z;`), the reactions, comments and shares.
+ */
+internal fun countPaintReads(bar: ClassDef): Pair<Method, List<Int>> {
+    fun reads(method: Method) = method.body().withIndex().filter { (_, it) ->
+        it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).let { field ->
+            field.definingClass == bar.type && field.type == TEXT_PAINT
+        }
+    }.map { it.index }
+    val makers = bar.methods.filter { method ->
+        method.parameterTypes.map(CharSequence::toString) == listOf("I", "I") && method.returnType.startsWith("L") &&
+            !method.returnType.startsWith("Ljava/") && !method.returnType.startsWith("Landroid/") && reads(method).isNotEmpty()
+    }
+    val maker = makers.singleOrNull() ?: refuse("expected one $PILLS_BLING_BAR method making a count from two ints, found ${makers.size}")
+    return maker to reads(maker)
+}
+
+/** Each count paint [countPaintReads] finds goes through [COUNT_PAINT] right after it's read. */
+internal fun hookCountPaint() {
+    val bar = classDefByOrNull(PILLS_BLING_BAR) ?: refuse("$PILLS_BLING_BAR isn't in this build")
+    val (maker, reads) = countPaintReads(bar)
+    val method = mutableClassDefBy(PILLS_BLING_BAR).findMutableMethodOf(maker)
+    val code = method.body()
+    for (at in reads.sortedDescending()) {
+        val paint = (code[at] as TwoRegisterInstruction).registerA
+        method.addInstructions(
+            at + 1,
+            """
+                invoke-static/range { v$paint .. v$paint }, $COUNT_PAINT
+                move-result-object v$paint
+            """,
+        )
+    }
+}
+
 /** Runs [hook]; a moved anchor costs only what [lost] names, as a warning. */
 private fun attempt(lost: String, hook: () -> Unit) {
     try {
@@ -235,5 +433,9 @@ val textColorsPatch = patch(
                 addNameColors(tray.text, findFeedNamePuts(tray.text).names, NAME_COLOR_HELPER, NAME_COLOR)
             }
         }
+        attempt("Button color and Count color leave the buttons under posts in Facebook's color") {
+            hookButtonColors(findUfiButtons())
+        }
+        attempt("Count color leaves the counts over the buttons in Facebook's color") { hookCountPaint() }
     }
 }
