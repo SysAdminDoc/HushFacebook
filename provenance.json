@@ -2432,11 +2432,14 @@
       "changes": "Written for Hushfacebook for issue #706: Search tab. Facebook 589 and 590 already build a Search tab for accounts that get one, behind a MobileConfig flag the tab bar reads; the patch answers that flag's reads from the switch, and the top bar's search button goes when the tab is on."
     },
     {
-      "paths": ["extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/ClassicTabs.java"],
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/ClassicTabs.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/navigation/bottomtabbar/ClassicMenuButton.kt"
+      ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook for issue #724: Classic Home and Menu tabs. On Facebook 589 and 590 the newer layout's Feed icon, missing logo and Menu button in the top bar all follow from the shown tab list (Reels first, the profile where Menu was), so the switch puts that list back the classic way through Tab order's hook: Facebook's kept Menu tab in the profile's place, Home first and Reels second."
+      "changes": "Written for Hushfacebook for issue #724: Classic Home and Menu tabs. On Facebook 589 and 590 the newer layout's Feed icon, missing logo and Menu button in the top bar all follow from the shown tab list (Reels first, the profile where Menu was), so the switch puts that list back the classic way through Tab order's hook: Facebook's kept Menu tab in the profile's place, Home first and Reels second. Facebook sets its sliding Menu panel up, and hands the Menu buttons the panel's opener, only while no Menu tab is on the bar, so each read of the field those buttons run, found from the main screen controller's hand-out by its trace name, goes through the extension, which answers an opener of the Menu tab where Facebook left none, through the controller's own switch to a tab by its id."
     },
     {
       "paths": [

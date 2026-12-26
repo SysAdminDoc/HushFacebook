@@ -72,7 +72,8 @@ internal const val OVERRIDE = "$BOTTOM_TAB_BAR->override(I)I"
  * Hide the tab bar on the Reels tab takes the bar off that tab alone (ReelsTabBarHidden.kt).
  * Hold the profile tab for Activity log answers a long press on the profile tab (#605, ProfileTabHold.kt).
  * Classic Home and Menu tabs puts the newer layout's bar back the classic way through Tab order's
- * call in the tab bar's list builder (#724, ClassicTabs.java, TabOrderPatch.kt).
+ * call in the tab bar's list builder (#724, ClassicTabs.java, TabOrderPatch.kt), and hands the Menu
+ * buttons Facebook then leaves nothing to run an opener of the Menu tab (ClassicMenuButton.kt).
  * Hold the Home tab for Hushfacebook settings answers one on Home through the same hook (#605,
  * HomeTabHold.java), and Hold the Home tab to pick a post age lists Hide posts older than's
  * choices there instead (#669, HomeTabAges.java).
@@ -169,6 +170,17 @@ val bottomTabBarPatch = patch(
             hookTabOrder()
         } catch (moved: PatchException) {
             patchLog.warning("${moved.message}. The patch goes on without Classic Home and Menu tabs.")
+        }
+        // With Menu back on the bar, Facebook leaves its other Menu buttons, the Reels header's
+        // among them, nothing to run, and they open the Menu tab instead (#724, ClassicMenuButton.kt).
+        // A moved set-up only leaves those buttons as Facebook has them.
+        try {
+            hookClassicMenuButton()
+        } catch (moved: PatchException) {
+            patchLog.warning(
+                "${moved.message}. The patch goes on with the Reels header's Menu button doing nothing under " +
+                    "Classic Home and Menu tabs.",
+            )
         }
         enableStatus("bottomTabBar")
     }

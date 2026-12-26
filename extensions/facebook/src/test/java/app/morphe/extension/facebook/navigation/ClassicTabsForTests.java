@@ -31,4 +31,18 @@ public final class ClassicTabsForTests {
             TabOrder.clearForTests();
         }
     }
+
+    /**
+     * Hands the Menu buttons' hook what Facebook leaves them with Menu on the bar, nothing, with Tab
+     * bar at the bottom in the build. True when it hands back an opener of the Menu tab (#724).
+     */
+    public static boolean opensMenu() {
+        Boolean before = ClassicTabs.inBuildForTests;
+        ClassicTabs.inBuildForTests = Boolean.TRUE;
+        try {
+            return ClassicTabs.menuButton(null) != null;
+        } finally {
+            ClassicTabs.inBuildForTests = before;
+        }
+    }
 }

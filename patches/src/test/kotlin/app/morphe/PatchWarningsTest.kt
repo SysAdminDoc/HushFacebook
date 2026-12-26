@@ -106,7 +106,7 @@ class PatchWarningsTest {
         "facebook/misc/transitions/TurnOffScreenTransitionsPatch.kt" to 7,
         "facebook/misc/upsells/MetaUpsellAnchors.kt" to 2,
         "facebook/navigation/bottomtabbar/BigScreenLayout.kt" to 1,
-        "facebook/navigation/bottomtabbar/BottomTabBarPatch.kt" to 5,
+        "facebook/navigation/bottomtabbar/BottomTabBarPatch.kt" to 6,
         "facebook/navigation/bottomtabbar/LightReelsTabBars.kt" to 1,
         "facebook/navigation/bottomtabbar/LightTabBarInDarkMode.kt" to 1,
         "facebook/navigation/bottomtabbar/LithoPositions.kt" to 1,

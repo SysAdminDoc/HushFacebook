@@ -6,10 +6,12 @@ package app.morphe.extension.facebook.navigation;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiPredicate;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -39,6 +41,12 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * Facebook built has none. Tab order's saved order is applied after, so a user's own order still
  * wins. {@link TabOrder#order} calls this first, before anything there reads the list.
  *
+ * <p>Facebook hands its Menu buttons, the one left of the Reels tab's title among them, what they
+ * run only while it sets up the sliding Menu panel, which it skips while a Menu tab is on the bar.
+ * So with the Menu tab put back, those buttons got nothing and a tap did nothing (#724). Each read
+ * of what they run comes here: Facebook's own opener when there is one, else, with the switch on,
+ * one that shows the Menu tab through the main screen's controller the panel's set-up last saw.
+ *
  * <p>It fails open: with Tab bar at the bottom not in the build, the switch off, Hushfacebook
  * paused, the settings not ready yet, no Menu tab to be found, or a failure in here, the bar is
  * Facebook's own.
@@ -57,7 +65,81 @@ public final class ClassicTabs {
     @Nullable
     static volatile Boolean inBuildForTests;
 
+    /** The name the Menu buttons' hook is bound and logged under (#724). */
+    static final String MENU_BUTTON = "classic tabs Menu button";
+    /** Counted each time a Menu button Facebook left nothing to run opens the Menu tab (#724). */
+    static final String MENU_OPENED = "Menu button opened the Menu tab";
+
+    /** Facebook's main screen controller, as its sliding Menu panel's set-up last saw it, weakly. */
+    private static volatile WeakReference<Object> mainViews = new WeakReference<>(null);
+
+    /** Facebook's own switch to the tab of an id on the main screen controller ({@link #showTab}). Tests stand in for it. */
+    static final BiPredicate<Object, Long> FACEBOOKS_TAB_SWITCH = (controllers, id) -> showTab(controllers, id, false);
+    static volatile BiPredicate<Object, Long> tabShows = FACEBOOKS_TAB_SWITCH;
+
     private ClassicTabs() {
+    }
+
+    /** The hook at the start of Facebook's sliding Menu panel set-up, [controllers] the main screen's controller. Never throws. */
+    public static void controllers(@Nullable Object controllers) {
+        if (controllers != null) mainViews = new WeakReference<>(controllers);
+    }
+
+    /**
+     * The hook on each read of what Facebook's Menu buttons run, [facebook]: that, unless it's null
+     * and the switch is on, when it's an opener of the Menu tab. Never throws.
+     */
+    @Nullable
+    public static Runnable menuButton(@Nullable Runnable facebook) {
+        if (facebook != null) return facebook;
+        try {
+            if (!inBuild() || !Utils.settingsReady() || !Settings.CLASSIC_TABS.get()) return null;
+            return OPEN_MENU;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, MENU_BUTTON, failure);
+            return null;
+        }
+    }
+
+    private static final Runnable OPEN_MENU = ClassicTabs::openMenu;
+
+    /** A tap on a Menu button Facebook left nothing to run: the Menu tab shows. Never throws. */
+    private static void openMenu() {
+        try {
+            HookStatus.invoked(FAMILY);
+            Object controllers = mainViews.get();
+            if (controllers == null) {
+                Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
+                        () -> "Classic tabs: the top bar's Menu button was tapped before the main screen was set up.");
+                return;
+            }
+            HookStatus.bound(FAMILY, MENU_BUTTON);
+            if (tabShows.test(controllers, FacebookTabs.MENU_ID)) {
+                HookStatus.counted(FAMILY, MENU_OPENED);
+                Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
+                        () -> "Classic tabs: the top bar's Menu button opened the Menu tab.");
+            } else {
+                Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
+                        () -> "Classic tabs: the top bar's Menu button found no Menu tab to open.");
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, MENU_BUTTON, failure);
+        }
+    }
+
+    /**
+     * Facebook's switch to the tab of [id] on the main screen controller [controllers], true when
+     * the bar has that tab. [again] is Facebook's flag for a tap on the tab already shown. The patch
+     * fills this in; until then it's false.
+     */
+    public static boolean showTab(Object controllers, long id, boolean again) {
+        return false;
+    }
+
+    /** Forgets the main screen controller and puts Facebook's tab switch back, for tests. */
+    static void resetMenuButtonForTests() {
+        mainViews = new WeakReference<>(null);
+        tabShows = FACEBOOKS_TAB_SWITCH;
     }
 
     private static boolean inBuild() {

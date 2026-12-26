@@ -7,6 +7,7 @@ package app.morphe.extension.facebook.navigation;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -27,6 +28,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -72,6 +74,7 @@ public class ClassicTabsTest {
     public void restore() {
         ClassicTabs.inBuildForTests = null;
         HiddenTabs.inBuildForTests = null;
+        ClassicTabs.resetMenuButtonForTests();
         TabOrder.clearForTests();
         PauseForTests.resume();
         Settings.CLASSIC_TABS.resetToDefault();
@@ -224,5 +227,73 @@ public class ClassicTabsTest {
         } finally {
             HookStatus.forgetScreenForms();
         }
+    }
+
+    /**
+     * #724 follow-up (591, Classic tabs on, Tab bar at the top on and off): the Menu button left of
+     * "Reels" in the Reels tab's header did nothing. Facebook hands its Menu buttons the sliding Menu panel's
+     * opener only as it sets that panel up, and it sets it up only while no Menu tab is on the bar.
+     * With Menu back on the bar the button's runnable stayed null, so its tap ran nothing. The hook
+     * hands it an opener of the Menu tab instead, through Facebook's own switch to a tab by its id.
+     */
+    @Test
+    public void aMenuButtonFacebookLeftNothingToRunOpensTheMenuTab() {
+        Settings.CLASSIC_TABS.save(true);
+        List<Object> asked = new ArrayList<>();
+        ClassicTabs.tabShows = (controllers, id) -> {
+            asked.add(controllers);
+            asked.add(id);
+            return true;
+        };
+        Object controllers = new Object();
+        ClassicTabs.controllers(controllers);
+
+        Runnable button = ClassicTabs.menuButton(null);
+        assertNotNull("the Reels header's Menu button still has nothing to run", button);
+        button.run();
+        assertEquals(Arrays.<Object>asList(controllers, FacebookTabs.MENU_ID), asked);
+        String counts = String.join("\n", HookStatus.report());
+        assertTrue(counts, counts.contains(ClassicTabs.MENU_OPENED + " 1"));
+
+        // Where Facebook set its panel up, its own opener stays.
+        Runnable facebooks = () -> { };
+        assertSame(facebooks, ClassicTabs.menuButton(facebooks));
+    }
+
+    @Test
+    public void aMenuButtonTappedBeforeTheMainScreenOrWithNoMenuTabDoesNothing() {
+        Settings.CLASSIC_TABS.save(true);
+        BaseSettings.DEBUG.save(true);
+        List<Object> asked = new ArrayList<>();
+        ClassicTabs.tabShows = (controllers, id) -> asked.add(id) && false;
+        Runnable button = ClassicTabs.menuButton(null);
+        assertNotNull(button);
+        button.run();
+        assertTrue("asked for a tab with no main screen", asked.isEmpty());
+
+        ClassicTabs.controllers(new Object());
+        LogBufferManager.clearLogBuffer();
+        button.run();
+        assertEquals(Collections.<Object>singletonList(FacebookTabs.MENU_ID), asked);
+        String report = LogBufferManager.buildExportText();
+        assertTrue(report, report.contains("Classic tabs: the top bar's Menu button found no Menu tab to open"));
+
+        ClassicTabs.tabShows = (controllers, id) -> {
+            throw new IllegalStateException("moved");
+        };
+        button.run();
+    }
+
+    @Test
+    public void offPausedOrOutOfTheBuildTheMenuButtonIsFacebooks() {
+        assertNull("the switch starts off", ClassicTabs.menuButton(null));
+        Settings.CLASSIC_TABS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertNull(ClassicTabs.menuButton(null));
+        PauseForTests.resume();
+        ClassicTabs.inBuildForTests = Boolean.FALSE;
+        assertNull(ClassicTabs.menuButton(null));
+        ClassicTabs.inBuildForTests = Boolean.TRUE;
+        assertNotNull(ClassicTabs.menuButton(null));
     }
 }

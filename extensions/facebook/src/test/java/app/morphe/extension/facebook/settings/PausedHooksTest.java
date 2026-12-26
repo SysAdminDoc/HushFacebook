@@ -1220,6 +1220,8 @@ public class PausedHooksTest {
                 () -> SearchTab.flag(0),
                 // The newer layout's tab bar goes back to Home first with Menu (#724).
                 ClassicTabsForTests::restoresTheBar,
+                // A Menu button Facebook left nothing to run opens the Menu tab (#724).
+                ClassicTabsForTests::opensMenu,
                 () -> BottomTabBar.override(TriState.NO.ordinal()) == TriState.YES.ordinal(),
                 BottomTabBar::phoneLayout,
                 TabBarScrollAway::slidesAway,
