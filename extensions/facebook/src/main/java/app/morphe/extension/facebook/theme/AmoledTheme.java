@@ -8,9 +8,15 @@
 package app.morphe.extension.facebook.theme;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.graphics.Color;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.view.View;
 
 import androidx.annotation.Nullable;
 
@@ -433,6 +439,36 @@ public final class AmoledTheme {
         // above either shift, so no channel borrows from the next.
         int shift = fill ? FILL_SHIFT : RAISED_SHIFT;
         return raise(background, scaled(color - shift * 0x010101));
+    }
+
+    /** FDS's name for a popover's surface, which a popover window's own background is. Only the name is used. */
+    private enum Surface { POPOVER_BACKGROUND }
+
+    /**
+     * A popover window's flipper as Facebook makes it (#721): the Create button's menu at the top
+     * right and FDS's other popover menus paint it with a shape filled from the theme's
+     * POPOVER_BACKGROUND attribute, which no resolver answers, so route one never saw it and route
+     * two leaves its #3B3C3E. The shape takes route one's answer for that token, as a popover that
+     * asks a resolver gets it: near black, the page's colour with Black cards on, and Facebook's own
+     * in light mode or with the theme switched off. Never throws.
+     */
+    public static void popover(@Nullable View flipper) {
+        if (flipper == null) return;
+        try {
+            Drawable background = flipper.getBackground();
+            if (!(background instanceof GradientDrawable)) return;
+            ColorStateList fill = ((GradientDrawable) background).getColor();
+            if (fill == null) return;
+            int facebook = fill.getDefaultColor();
+            int themed = apply(facebook, Surface.POPOVER_BACKGROUND);
+            if (themed == facebook) return;
+            // The fill and the edge Facebook draws in the same gray, both in the themed colour. Mutated
+            // first: the next window inflated from the drawable asks for itself.
+            background.mutate().setColorFilter(new PorterDuffColorFilter(themed, PorterDuff.Mode.SRC_IN));
+            HookStatus.bound(FamilyNames.AMOLED_THEME, "popover");
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.AMOLED_THEME, "popover", failure);
+        }
     }
 
     /**

@@ -77,7 +77,7 @@ class PatchWarningsTest {
         "facebook/feed/suggested/HideSuggestedPostsPatch.kt" to 27,
         "facebook/feed/words/HidePostsByWordsPatch.kt" to 4,
         "facebook/feed/words/PostPlacesPatch.kt" to 3,
-        "facebook/layout/theme/AmoledThemePatch.kt" to 17,
+        "facebook/layout/theme/AmoledThemePatch.kt" to 18,
         "facebook/layout/theme/MaterialYouThemePatch.kt" to 7,
         "facebook/media/audiodelay/AudioDelayPatch.kt" to 1,
         "facebook/media/backgroundplay/BackgroundPlayPatch.kt" to 1,
@@ -158,6 +158,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(352, listed.values.sum())
+        assertEquals(353, listed.values.sum())
     }
 }

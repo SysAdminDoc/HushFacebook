@@ -824,6 +824,14 @@ val amoledThemePatch = patch(
             patchLog.warning("${moved.message}. The theme goes on without Lines between posts.")
         }
 
+        // The Create button's menu and FDS's other popover menus, whose window paints its own
+        // background from the theme's popover attribute, past every route (#721).
+        try {
+            hookPopoverBackgrounds()
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. Menus such as the Create button's keep Facebook's gray.")
+        }
+
         enableStatus("amoledTheme")
     }
 }
@@ -997,6 +1005,74 @@ internal fun hookFlexBanner() {
             move-result v$colour
         """,
     )
+}
+
+/** Gets a popover window's flipper as the window makes it, for its background (#721). */
+internal const val AMOLED_POPOVER = "Lapp/morphe/extension/facebook/theme/AmoledTheme;->popover(Landroid/view/View;)V"
+
+private const val WINDOW_LAYOUT_PARAMS = "Landroid/view/WindowManager\$LayoutParams;"
+private const val FB_USER_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
+private const val LAYOUT_INFLATE = "Landroid/view/LayoutInflater;->inflate(ILandroid/view/ViewGroup;)Landroid/view/View;"
+
+/**
+ * Whether [method] is Facebook's popover window showing itself (591 `LX/0SYD;->A03`, 589
+ * `LX/0W4l;->A04`): a static (View, FbUserSession, its own class, boolean) that writes its window's
+ * dimAmount. Every popover menu is one of these windows: the Create button's, a post's and a
+ * comment's menus, the tooltips.
+ */
+internal fun isPopoverShow(method: Method): Boolean =
+    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+        method.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;", FB_USER_SESSION, method.definingClass, "Z") &&
+        method.implementation?.instructions?.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.IPUT && field?.definingClass == WINDOW_LAYOUT_PARAMS && field.name == "dimAmount"
+        } == true
+
+/**
+ * Where the popover window's static setup [method] (591 `LX/0SYD;->A05`, which each window's
+ * constructor calls) keeps the flipper it inflates: the index of the iput-object right after the
+ * check-cast of what it inflated, and the flipper's register. Null when [method] is no such setup.
+ */
+internal fun popoverFlipperStore(method: Method): Pair<Int, Int>? {
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V") return null
+    if (method.parameterTypes.map(CharSequence::toString) != listOf(method.definingClass)) return null
+    val code = method.implementation?.instructions?.toList() ?: return null
+    val inflate = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == LAYOUT_INFLATE }
+    if (inflate < 0) return null
+    for (at in inflate + 1 until code.size - 1) {
+        if (code[at].opcode != Opcode.CHECK_CAST) continue
+        val flipper = (code[at] as OneRegisterInstruction).registerA
+        val cast = ((code[at] as ReferenceInstruction).reference as TypeReference).type
+        val store = code[at + 1]
+        val field = (store as? ReferenceInstruction)?.reference as? FieldReference
+        if (store.opcode == Opcode.IPUT_OBJECT && (store as TwoRegisterInstruction).registerA == flipper &&
+            field?.definingClass == method.definingClass && field.type == cast
+        ) {
+            return at + 1 to flipper
+        }
+    }
+    return null
+}
+
+/**
+ * Issue #721: the Create (+) button's menu at the top right stayed gray on AMOLED. Facebook's popover
+ * window ([isPopoverShow]) inflates a flipper whose background is a shape filled from the theme's
+ * POPOVER_BACKGROUND attribute (#3B3C3E in the dark style), which reaches no colour resolver (route
+ * one) and is too light for route two. Right after the window's setup keeps its flipper
+ * ([popoverFlipperStore]), [AMOLED_POPOVER] gets it and gives the fill route one's popover colour.
+ */
+internal fun hookPopoverBackgrounds() {
+    val windows = mutableSetOf<String>()
+    classDefForEachReferencing(names = listOf("dimAmount")) { classDef ->
+        if (classDef.methods.any(::isPopoverShow)) windows += classDef.type
+    }
+    val window = windows.singleOrNull()
+        ?: throw PatchException("Expected one popover window, whose static show writes its window's dimAmount, found ${windows.size}")
+    val stores = mutableClassDefBy(window).methods.mapNotNull { method -> popoverFlipperStore(method)?.let { method to it } }
+    if (stores.size != 1) throw PatchException("Expected the popover window to keep one inflated flipper, found ${stores.size}")
+    val (setup, store) = stores.single()
+    val (index, flipper) = store
+    setup.addInstructions(index + 1, "invoke-static/range { v$flipper .. v$flipper }, $AMOLED_POPOVER")
 }
 
 /** Litho's host view. Each row Litho puts in a list is one, a LithoView, and draws through its dispatchDraw. */
