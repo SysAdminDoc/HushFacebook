@@ -6,6 +6,7 @@ package app.morphe.extension.facebook.misc;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -219,6 +220,27 @@ public class ReelsTextSizeTest {
         assertEquals(Configuration.UI_MODE_NIGHT_YES, scaled.getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK);
         assertEquals("the Reels size is still the phone's times the choice", phone * 1.1f,
                 scaled.getConfiguration().fontScale, 0.0001f);
+    }
+
+    /**
+     * #721: the context the patch makes in place of Facebook's plain ones, when Facebook's flag skips
+     * the holder, scales the Reels tab's text the same way, and keeps the theme it's given.
+     */
+    @Test
+    public void theContextMadeWithoutTheHolderScalesTheReelsTabsText() {
+        Settings.REELS_TEXT_SIZE.save(ReelsTextSize.Size.P130);
+        Activity activity = activity();
+        float phone = Resources.getSystem().getConfiguration().fontScale;
+        ReelsThemedContext reels = new ReelsThemedContext(activity, android.R.style.Theme_DeviceDefault);
+        assertEquals("Text size on the Reels tab didn't reach the context made without the holder",
+                phone * 1.3f, reels.getResources().getConfiguration().fontScale, 0.0001f);
+        assertNotNull("the context lost its theme", reels.getTheme());
+        assertEquals("Facebook's own text keeps its size",
+                activity.getResources().getConfiguration().fontScale, phone, 0.0001f);
+
+        Settings.REELS_TEXT_SIZE.save(ReelsTextSize.Size.SAME);
+        ReelsThemedContext same = new ReelsThemedContext(activity, 0);
+        assertSame(activity.getResources(), same.getResources());
     }
 
     @Test

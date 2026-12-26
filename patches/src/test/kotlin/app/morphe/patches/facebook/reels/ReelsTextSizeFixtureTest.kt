@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -100,6 +101,74 @@ class ReelsTextSizeFixtureTest {
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    private fun Instruction.made() = ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
+        ?.takeIf { opcode == Opcode.NEW_INSTANCE }
+
+    /**
+     * #721: the Reels tab's context made without the holder, while Facebook's flag skips it, is a
+     * plain ContextThemeWrapper the holder's getResources() never reaches. After the patch every one
+     * the context method and its Context callees make is the extension's, built on the same base
+     * context and theme, and none of Facebook's plain ones is left.
+     */
+    @Test
+    fun `each declared build makes the Reels tab's context without the holder through the extension`() {
+        val versions = Fixtures.versions()
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val owners = FixtureDex.classesHolding(bundle, REELS_CONTEXT_UNSET).filter { !it.type.startsWith(EXTENSION_PACKAGE) }
+                val anchors = owners.flatMap { it.methods }.filter { app.morphe.patches.facebook.feed.holdsString(it, REELS_CONTEXT_UNSET) }
+                assertEquals("$name: methods holding \"$REELS_CONTEXT_UNSET\"", 1, anchors.size)
+                val calleeTypes = anchors.single().body().mapNotNull { it.called() }
+                    .filter { it.returnType == "Landroid/content/Context;" && !it.definingClass.startsWith("Landroid/") }
+                    .map { it.definingClass }.toSet()
+                val callees = FixtureDex.classes(bundle, calleeTypes).values.toList()
+                val classes = (owners + callees).distinctBy { it.type }
+                val makers = reelsContextMakers(anchors) { type -> classes.firstOrNull { it.type == type } }
+                val stock = makers.sumOf { plainReelsContexts(it).size }
+                // Positive control, probed 2026-12-25: two on each build, one for each theme.
+                assertEquals("$name: plain contexts Facebook makes for the Reels tab", 2, stock)
+
+                val context = PatchContexts.of((classes + ExtensionDex.classDef(REELS_THEMED_WRAPPER) +
+                    ExtensionDex.classDef(REELS_TEXT_SIZE)).distinctBy { it.type })
+                assertEquals("$name: contexts swapped", 2, themePlainReelsContexts())
+                for (maker in makers) {
+                    val patched = context.mutableClassDefBy(maker.definingClass).methods.single {
+                        it.name == maker.name && it.returnType == maker.returnType &&
+                            it.parameterTypes.map(CharSequence::toString) == maker.parameterTypes.map(CharSequence::toString)
+                    }
+                    val code = patched.body()
+                    assertTrue("$name: ${maker.definingClass}->${maker.name} still makes a plain context",
+                        code.none { it.made() == CONTEXT_THEME_WRAPPER })
+                    val built = code.mapNotNull { it.called() }.filter { it.definingClass == REELS_THEMED_WRAPPER }
+                    assertEquals("$name: ${maker.definingClass}->${maker.name} makes and builds as many",
+                        code.count { it.made() == REELS_THEMED_WRAPPER }, built.size)
+                    built.forEach { assertEquals("$REELS_THEMED_WRAPPER->$CONTEXT_THEME_WRAPPER_INIT", it.described()) }
+                    assertEquals("$name: Facebook's other calls in ${maker.name}",
+                        maker.body().mapNotNull { it.called() }.filterNot { it.definingClass == CONTEXT_THEME_WRAPPER }.map { it.described() },
+                        code.mapNotNull { it.called() }.filterNot { it.definingClass == REELS_THEMED_WRAPPER }.map { it.described() })
+                }
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /** The extension's context is a public ContextThemeWrapper with the constructor the patch calls and its own getResources(). */
+    @Test
+    fun `the extension has the Reels tab's own themed context`() {
+        val wrapper = ExtensionDex.classDef(REELS_THEMED_WRAPPER)
+        assertEquals(CONTEXT_THEME_WRAPPER, wrapper.superclass)
+        assertTrue(AccessFlags.PUBLIC.isSet(wrapper.accessFlags))
+        val init = wrapper.methods.singleOrNull { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == CONTEXT_THEME_WRAPPER_INIT }
+        assertNotNull("$REELS_THEMED_WRAPPER has no $CONTEXT_THEME_WRAPPER_INIT", init)
+        assertTrue(AccessFlags.PUBLIC.isSet(init!!.accessFlags))
+        assertTrue("$REELS_THEMED_WRAPPER has no getResources()", wrapper.methods.any {
+            isGetResources(it) && it.implementation != null && !AccessFlags.STATIC.isSet(it.accessFlags)
+        })
     }
 
     /** The extension has the method the hook calls, public and static, so the call resolves at run time. */

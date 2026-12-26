@@ -10,13 +10,24 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.util.findMutableMethodOf
+import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 /*
@@ -108,4 +119,114 @@ internal fun scaleReelsText() {
         )
         mutable.methods.add(this)
     }
+}
+
+/*
+ * The Reels tab's context without the holder, read from 589 and 591 arm64 on 2026-12-25 (#721: Text
+ * size on the Reels tab changed nothing on 591).
+ *
+ * The method holding "VideoHomeFragmentThemedContextHolder is not initialized" (591
+ * LX/0BFD;->A00, 589 LX/07UB;->A00) hands the Reels tab its context. While a MobileConfig flag of
+ * the player tab's growth config reads yes (disableThemedContextHolderReelsTab, read on both
+ * builds), it skips the holder and makes plain android ContextThemeWrappers instead (591 in
+ * LX/09cc;->A00(Context, FbUserSession, Z), the only method writing that cache, 589 inline), so
+ * the holder's class with its getResources() never comes into it. Those are the constructions the
+ * patch swaps for the extension's ReelsThemedContext, a ContextThemeWrapper whose getResources()
+ * asks the extension the same way.
+ */
+
+/** A string only the method handing out the Reels tab's context holds, both ways included. */
+internal const val REELS_CONTEXT_UNSET = "VideoHomeFragmentThemedContextHolder is not initialized"
+
+/** The extension's ContextThemeWrapper with a getResources() that asks [REELS_TEXT_SIZE]. */
+internal const val REELS_THEMED_WRAPPER = "$EXTENSION_PACKAGE/misc/ReelsThemedContext;"
+
+private const val CONTEXT = "Landroid/content/Context;"
+internal const val CONTEXT_THEME_WRAPPER_INIT = "<init>(Landroid/content/Context;I)V"
+
+/** One plain ContextThemeWrapper made in [method]: its new-instance at [made], its constructor call at [built]. */
+internal class PlainReelsContext(val method: Method, val made: Int, val built: Int)
+
+/** Whether [instruction] calls a method returning a Context that isn't Android's own. */
+private fun callsForContext(instruction: Instruction): MethodReference? {
+    val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    if (called.returnType != CONTEXT || called.definingClass.startsWith("Landroid/") ||
+        called.definingClass.startsWith("Ljava/")) return null
+    return called
+}
+
+/**
+ * The methods that make the Reels tab's context without the holder: [anchors], the methods holding
+ * [REELS_CONTEXT_UNSET], and the methods they call that answer a Context, as [classOf] finds them.
+ */
+internal fun reelsContextMakers(anchors: List<Method>, classOf: (String) -> ClassDef?): List<Method> {
+    val callees = anchors.flatMap { anchor ->
+        anchor.implementation?.instructions?.mapNotNull(::callsForContext).orEmpty()
+    }.distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}${it.returnType}" }.mapNotNull { called ->
+        classOf(called.definingClass)?.methods?.firstOrNull {
+            it.name == called.name && it.returnType == called.returnType &&
+                it.parameterTypes.map(CharSequence::toString) == called.parameterTypes.map(CharSequence::toString)
+        }
+    }
+    return (anchors + callees).distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}${it.returnType}" }
+}
+
+/**
+ * Every plain ContextThemeWrapper [method] makes: each new-instance of it, and the call to its
+ * (Context, int) constructor on the same register after it. Refuses one made any other way.
+ */
+internal fun plainReelsContexts(method: Method): List<PlainReelsContext> {
+    val code = method.implementation?.instructions?.toList().orEmpty()
+    return code.indices.filter { at ->
+        code[at].opcode == Opcode.NEW_INSTANCE &&
+            ((code[at] as ReferenceInstruction).reference as TypeReference).type == CONTEXT_THEME_WRAPPER
+    }.map { made ->
+        val register = (code[made] as OneRegisterInstruction).registerA
+        val built = (made + 1 until code.size).firstOrNull { at ->
+            val called = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+            called != null && called.definingClass == CONTEXT_THEME_WRAPPER && called.name == "<init>" &&
+                code[at].namedRegisters().firstOrNull() == register
+        } ?: refuse("${method.definingClass}->${method.name} makes a $CONTEXT_THEME_WRAPPER at $made without building it")
+        val called = (code[built] as ReferenceInstruction).reference as MethodReference
+        if ("${called.name}(${called.parameterTypes.joinToString("")})${called.returnType}" != CONTEXT_THEME_WRAPPER_INIT) {
+            refuse("${method.definingClass}->${method.name} builds its $CONTEXT_THEME_WRAPPER with $called")
+        }
+        PlainReelsContext(method, made, built)
+    }
+}
+
+/**
+ * Makes the Reels tab's plain ContextThemeWrappers as the extension's [REELS_THEMED_WRAPPER], with
+ * the same base context and theme, so Text size on the Reels tab reaches the tab when Facebook skips
+ * its holder. Refuses unless one method holds [REELS_CONTEXT_UNSET] and it, or a method it calls for
+ * a Context, makes at least one. Answers how many it swapped.
+ */
+internal fun themePlainReelsContexts(): Int {
+    val owners = classDefByStrings(REELS_CONTEXT_UNSET, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+    val anchors = owners.flatMap { it.methods }.filter { holdsString(it, REELS_CONTEXT_UNSET) }
+    val anchor = anchors.singleOrNull()
+        ?: refuse("expected one method holding \"$REELS_CONTEXT_UNSET\", found ${anchors.size}")
+    if (classDefByOrNull(REELS_THEMED_WRAPPER) == null) refuse("the extension has no $REELS_THEMED_WRAPPER")
+    // Every site is read from the methods as they stand now, and checked before any changes.
+    val sites = reelsContextMakers(listOf(anchor)) { classDefByOrNull(it) }.flatMap { maker ->
+        plainReelsContexts(mutableClassDefBy(maker.definingClass).findMutableMethodOf(maker))
+    }
+    if (sites.isEmpty()) {
+        refuse("no plain $CONTEXT_THEME_WRAPPER is made by ${anchor.definingClass}->${anchor.name} or the methods it asks for a Context")
+    }
+    for (site in sites) {
+        val method = site.method as MutableMethod
+        val made = (method.implementation!!.instructions.elementAt(site.made) as OneRegisterInstruction).registerA
+        val built = method.implementation!!.instructions.elementAt(site.built)
+        val registers = built.namedRegisters()
+        val call = if (built is RegisterRangeInstruction) {
+            "invoke-direct/range { v${registers.first()} .. v${registers.last()} }"
+        } else {
+            "invoke-direct { ${registers.joinToString { "v$it" }} }"
+        }
+        method.replaceInstruction(site.made, "new-instance v$made, $REELS_THEMED_WRAPPER")
+        method.replaceInstruction(site.built, "$call, $REELS_THEMED_WRAPPER->$CONTEXT_THEME_WRAPPER_INIT")
+    }
+    return sites.size
 }

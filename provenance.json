@@ -2720,6 +2720,13 @@
       "changes": "Written for Hushfacebook from Facebook 588 and 589 (#649): Text size on the Reels tab. The patch gives the Reels tab's themed context class (the one VideoHomeFragmentThemedContextHolder makes) a getResources() that asks the extension first, and the extension answers with Facebook's resources at the chosen font scale over the same assets, handing strings, drawables and layouts back to Facebook's own resources."
     },
     {
+      "paths": ["extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ReelsThemedContext.java"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook 589 and 591 (#721): the Reels tab's context when a Facebook flag skips its themed context holder. A ContextThemeWrapper the patch makes in place of Facebook's plain ones, on the same base context and theme, whose getResources() asks Text size on the Reels tab as the holder's does."
+    },
+    {
       "paths": [
         "extensions/facebooklite/src/main/java/app/morphe/extension/facebooklite/ads/HideSponsoredPosts.java",
         "patches/src/main/kotlin/app/morphe/patches/facebooklite/ads/HideSponsoredPostsPatch.kt"

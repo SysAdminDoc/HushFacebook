@@ -408,6 +408,12 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Text size on the Reels tab leaves Reels text at Text size.")
         }
+        // #721: the Reels tab's context Facebook makes without that holder while a flag skips it.
+        try {
+            themePlainReelsContexts()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Text size on the Reels tab doesn't reach a Reels tab made without its themed context holder.")
+        }
         enableStatus("reelDeclutter")
     }
 }

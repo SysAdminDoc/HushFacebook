@@ -118,7 +118,7 @@ class PatchWarningsTest {
         "facebook/notifications/PushDiagnosticsPatch.kt" to 1,
         "facebook/profile/BloksNodeFactsPatch.kt" to 1,
         "facebook/profile/HideProfileNotesPatch.kt" to 3,
-        "facebook/reels/CleanUpReelsPatch.kt" to 35,
+        "facebook/reels/CleanUpReelsPatch.kt" to 36,
         "facebook/reels/FeedVideoAlone.kt" to 1,
         "facebook/reels/ReelBinding.kt" to 1,
         "facebook/reels/ReelCleanMode.kt" to 1,
@@ -159,6 +159,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(354, listed.values.sum())
+        assertEquals(355, listed.values.sum())
     }
 }
