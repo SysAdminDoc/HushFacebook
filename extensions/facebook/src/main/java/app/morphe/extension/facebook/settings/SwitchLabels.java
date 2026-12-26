@@ -605,6 +605,8 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_CREATE_BUTTON) return L10n.t("Hide the Create button");
         if (setting == Settings.HIDE_SEARCH_BUTTON) return L10n.t("Hide the search button");
         if (setting == Settings.SEARCH_TAB) return L10n.t("Search tab");
+        if (setting == Settings.SEARCH_TAB_KEYBOARD_ON_TAP) return L10n.t("Keyboard on a second tap");
+        if (setting == Settings.SEARCH_TAB_CLASSIC_ICON) return L10n.t("Classic search icon");
         if (setting == Settings.CLASSIC_TABS) return L10n.t("Classic Home and Menu tabs");
         if (setting == Settings.CLASSIC_TABS_KEEP_PROFILE) return L10n.t("Keep the profile tab");
         if (setting == Settings.SEARCH_WITH_PICTURE) return L10n.t("Search with a picture");

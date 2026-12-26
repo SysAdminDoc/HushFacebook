@@ -683,6 +683,8 @@ public final class SettingsBackup {
             Settings.HIDE_CREATE_BUTTON,
             Settings.HIDE_SEARCH_BUTTON,
             Settings.SEARCH_TAB,
+            Settings.SEARCH_TAB_KEYBOARD_ON_TAP,
+            Settings.SEARCH_TAB_CLASSIC_ICON,
             Settings.CLASSIC_TABS,
             Settings.CLASSIC_TABS_KEEP_PROFILE,
             Settings.SEARCH_WITH_PICTURE,

@@ -4055,5 +4055,9 @@ If your patched Facebook includes Badge and logo colors, the Messenger button's 
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	패치된 Facebook에 배지 및 로고 색상이 포함되어 있으면 Messenger 버튼의 숫자가 %1$s 색으로 설정돼요.
 Stay zoomed on reels	릴스 확대 상태 유지
 Slide between saved posts	저장한 게시물 사이를 넘겨 보기
+Keyboard on a second tap	두 번째 탭에서 키보드 열기
+Classic search icon	클래식 검색 아이콘
 With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	"연속 재생에 저장한 게시물 표시"가 켜져 있으면 저장한 게시물에서 위나 아래로 스와이프할 때 아직 스크롤할 수 있는 긴 게시물이라도 바로 다음 또는 이전 저장 항목으로 넘어가요.
 With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	"릴스 두 손가락으로 확대"가 켜져 있으면 손을 떼도 릴스가 확대된 채로 계속 재생돼요. 한 손가락으로 끌거나 다시 확대·축소하세요. 다 보면 탭하거나 뒤로 버튼을 누른 다음 다음 릴스로 스와이프하세요.
+With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the keyboard comes up every time you open the tab.	"검색 탭"이 켜져 있으면 탭을 누를 때 탭만 열려요. 입력을 시작하려면 한 번 더 누르세요. 꺼져 있으면 탭을 열 때마다 키보드가 나타나요.
+With Search tab on, the tab shows the plain magnifying glass from the top bar instead of Facebook's newer search icon. Restart Facebook to see the change.	"검색 탭"이 켜져 있으면 탭에 Facebook의 새 검색 아이콘 대신 상단 바의 기본 돋보기가 표시돼요. 변경 사항을 보려면 Facebook을 다시 시작하세요.

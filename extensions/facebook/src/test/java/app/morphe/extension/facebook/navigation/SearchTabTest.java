@@ -9,16 +9,30 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Looper;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+
+import java.time.Duration;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -47,8 +61,122 @@ public class SearchTabTest {
     public void restore() {
         PauseForTests.resume();
         Settings.SEARCH_TAB.resetToDefault();
+        Settings.SEARCH_TAB_KEYBOARD_ON_TAP.resetToDefault();
+        Settings.SEARCH_TAB_CLASSIC_ICON.resetToDefault();
+        SearchTab.exited(screen);
         HookStatus.clear();
         SearchTab.forgetLogged();
+    }
+
+    /** Stands in for the Search tab's GraphSearchFragment: Fragment's getView() keeps its name. */
+    public static final class SearchScreen {
+        final View view;
+
+        SearchScreen(View view) {
+            this.view = view;
+        }
+
+        public View getView() {
+            return view;
+        }
+    }
+
+    /** Stands in for Facebook's icon enum, the names kept. */
+    enum Icon { GEN_AI_MAGNIFYING_GLASS, MAGNIFYING_GLASS }
+
+    private SearchScreen screen;
+    private EditText box;
+
+    /** The Search tab's screen in an activity, its search box in the top of its view. */
+    private void openScreen() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout view = new FrameLayout(activity);
+        box = new EditText(activity);
+        view.addView(box, 600, 120);
+        activity.setContentView(view);
+        screen = new SearchScreen(view);
+    }
+
+    private boolean keyboardUp() {
+        InputMethodManager keyboard = (InputMethodManager) box.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        return box.hasFocus() && shadowOf(keyboard).isSoftInputVisible();
+    }
+
+    private static void idle() {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1000));
+    }
+
+    /** #721: Facebook raised the keyboard the first time the tab opened only. With the switch on it comes up on every entry. */
+    @Test
+    public void eachEntryToTheSearchTabPutsTheCursorInTheSearchBox() {
+        Settings.SEARCH_TAB.save(true);
+        openScreen();
+        SearchTab.entered(screen);
+        idle();
+        assertTrue("entering the tab left the keyboard down", keyboardUp());
+        SearchTab.exited(screen);
+        box.clearFocus();
+        InputMethodManager keyboard = (InputMethodManager) box.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        keyboard.hideSoftInputFromWindow(box.getWindowToken(), 0);
+        assertFalse(keyboardUp());
+        SearchTab.entered(screen);
+        idle();
+        assertTrue("going back to the tab left the keyboard down", keyboardUp());
+    }
+
+    /** #721: with Keyboard on a second tap, opening the tab only opens it, and a tap on the open tab raises the keyboard. */
+    @Test
+    public void withKeyboardOnASecondTapOnlyATapOnTheOpenTabRaisesIt() {
+        Settings.SEARCH_TAB.save(true);
+        assertFalse(Settings.SEARCH_TAB_KEYBOARD_ON_TAP.defaultValue);
+        Settings.SEARCH_TAB_KEYBOARD_ON_TAP.save(true);
+        Intent intent = new Intent();
+        SearchTab.tabIntent(intent);
+        assertTrue("the tab's screen still raises the keyboard as it's made", intent.getBooleanExtra("hide_keyboard", false));
+        openScreen();
+        com.facebook.search.tab.SearchTab tab = new com.facebook.search.tab.SearchTab();
+        SearchTab.tapped(tab);
+        SearchTab.entered(screen);
+        idle();
+        assertFalse("the first tap raised the keyboard", keyboardUp());
+        SearchTab.tapped(new Object());
+        idle();
+        assertFalse("a tap on another tab raised it", keyboardUp());
+        SearchTab.tapped(tab);
+        idle();
+        assertTrue("a second tap on the open tab left the keyboard down", keyboardUp());
+
+        Settings.SEARCH_TAB_KEYBOARD_ON_TAP.save(false);
+        Intent plain = new Intent();
+        SearchTab.tabIntent(plain);
+        assertFalse(plain.hasExtra("hide_keyboard"));
+    }
+
+    @Test
+    public void offOrPausedTheTabsKeyboardIsFacebooks() {
+        openScreen();
+        Settings.SEARCH_TAB_KEYBOARD_ON_TAP.save(true);
+        Intent intent = new Intent();
+        SearchTab.tabIntent(intent);
+        assertFalse(intent.hasExtra("hide_keyboard"));
+        SearchTab.entered(screen);
+        SearchTab.tapped(new com.facebook.search.tab.SearchTab());
+        idle();
+        assertFalse(keyboardUp());
+    }
+
+    /** #721: Classic search icon gives the tab the top bar's plain magnifying glass. */
+    @Test
+    public void classicSearchIconSwapsTheTabsIcon() {
+        assertSame("the icon changed with the switch off", Icon.GEN_AI_MAGNIFYING_GLASS, SearchTab.icon(Icon.GEN_AI_MAGNIFYING_GLASS));
+        Settings.SEARCH_TAB.save(true);
+        assertSame(Icon.GEN_AI_MAGNIFYING_GLASS, SearchTab.icon(Icon.GEN_AI_MAGNIFYING_GLASS));
+        assertFalse(Settings.SEARCH_TAB_CLASSIC_ICON.defaultValue);
+        Settings.SEARCH_TAB_CLASSIC_ICON.save(true);
+        assertSame("the tab kept Facebook's newer icon", Icon.MAGNIFYING_GLASS, SearchTab.icon(Icon.GEN_AI_MAGNIFYING_GLASS));
+        assertNull(SearchTab.icon(null));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame(Icon.GEN_AI_MAGNIFYING_GLASS, SearchTab.icon(Icon.GEN_AI_MAGNIFYING_GLASS));
     }
 
     private static String statusLine() {

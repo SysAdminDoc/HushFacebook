@@ -3149,5 +3149,9 @@ If your patched Facebook includes Badge and logo colors, the Messenger button's 
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	إذا كان فيسبوك المعدّل لديك يتضمن ألوان الشارات والشعار، فسيكون عدد زر Messenger بلون %1$s.
 Stay zoomed on reels	البقاء متكبيرًا في الريلز
 Slide between saved posts	التنقل بالسحب بين المنشورات المحفوظة
+Keyboard on a second tap	لوحة المفاتيح عند النقرة الثانية
+Classic search icon	أيقونة البحث الكلاسيكية
 With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	عند تفعيل «إظهار المنشورات المحفوظة في التتابع»، يؤدي السحب لأعلى أو لأسفل على منشور محفوظ إلى العنصر المحفوظ التالي أو السابق مباشرةً، حتى في منشور طويل لا يزال بالإمكان تمريره.
 With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	عند تفعيل «التكبير بالقرص في الريلز»، يبقى الريل مكبّرًا عند رفع إصبعيك ويستمر في التشغيل. اسحب بإصبع واحد أو استخدم القرص مجددًا. انقر أو اضغط على رجوع عند الانتهاء، ثم اسحب إلى الريل التالي.
+With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the keyboard comes up every time you open the tab.	عند تفعيل «تبويب البحث»، تؤدي النقرة على التبويب إلى فتحه فقط. انقر عليه مرة أخرى لبدء الكتابة. عند إيقاف هذا الخيار، تظهر لوحة المفاتيح في كل مرة تفتح فيها التبويب.
+With Search tab on, the tab shows the plain magnifying glass from the top bar instead of Facebook's newer search icon. Restart Facebook to see the change.	عند تفعيل «تبويب البحث»، يعرض التبويب العدسة المكبّرة البسيطة الموجودة في الشريط العلوي بدلًا من أيقونة البحث الأحدث من فيسبوك. أعد تشغيل فيسبوك لترى التغيير.

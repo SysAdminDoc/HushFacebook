@@ -4050,5 +4050,9 @@ If your patched Facebook includes Badge and logo colors, the Messenger button's 
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	如果你修补的 Facebook 包含“徽章和标志颜色”，Messenger 按钮上的数字将为 %1$s。
 Stay zoomed on reels	Reels 保持放大
 Slide between saved posts	在已保存的帖子之间滑动切换
+Keyboard on a second tap	第二次点按时打开键盘
+Classic search icon	经典搜索图标
 With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	开启“在连播中显示已保存的帖子”后，在已保存的帖子上向上或向下滑动会直接转到下一个或上一个已保存的内容，即使这篇长帖子还能继续滚动。
 With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	开启“双指缩放 Reels”后，松开手指时 Reels 会保持放大并继续播放。单指拖动或再次双指缩放。看完后轻点屏幕或按返回键，然后滑到下一个 Reels。
+With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the keyboard comes up every time you open the tab.	开启“搜索标签”后，点按该标签只会打开它。再点按一次即可开始输入。关闭此项时，每次打开该标签都会弹出键盘。
+With Search tab on, the tab shows the plain magnifying glass from the top bar instead of Facebook's newer search icon. Restart Facebook to see the change.	开启“搜索标签”后，该标签会显示顶部栏中的普通放大镜，而不是 Facebook 较新的搜索图标。重启 Facebook 后即可看到更改。

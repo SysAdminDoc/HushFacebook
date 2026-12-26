@@ -264,6 +264,9 @@ public class PausedHooksTest {
     /** Stands in for the showcase story type enum: only the constant names matter to the rule. */
     enum ShowcaseStoryType { SHOWCASE_SHORT_VIDEO }
 
+    /** Stands in for Facebook's icon enum: only the constant names matter to Classic search icon. */
+    enum TabIcon { GEN_AI_MAGNIFYING_GLASS, MAGNIFYING_GLASS }
+
     /** Stands in for Facebook's font family enum: only the constant's name matters to the swap. */
     enum FontFamily { OPTIMISTIC_TEXT_APP_BOLD }
 
@@ -1218,6 +1221,14 @@ public class PausedHooksTest {
                 () -> ProfileTabHold.held(new View(RuntimeEnvironment.getApplication()), new TimelineTab()),
                 // Facebook's Search tab flag answers yes where the server said no (#706).
                 () -> SearchTab.flag(0),
+                // With Keyboard on a second tap, the tab's screen is made without its keyboard (#721).
+                () -> {
+                    Intent intent = new Intent();
+                    SearchTab.tabIntent(intent);
+                    return intent.hasExtra("hide_keyboard");
+                },
+                // Classic search icon gives the tab the top bar's magnifying glass (#721).
+                () -> SearchTab.icon(TabIcon.GEN_AI_MAGNIFYING_GLASS) != TabIcon.GEN_AI_MAGNIFYING_GLASS,
                 // The newer layout's tab bar goes back to Home first with Menu (#724).
                 ClassicTabsForTests::restoresTheBar,
                 // A Menu button Facebook left nothing to run opens the Menu tab (#724).

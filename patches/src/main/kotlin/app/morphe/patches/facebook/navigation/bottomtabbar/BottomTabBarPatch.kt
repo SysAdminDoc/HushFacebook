@@ -164,6 +164,13 @@ val bottomTabBarPatch = patch(
         } catch (moved: PatchException) {
             patchLog.warning("${moved.message}. The patch goes on without Search tab.")
         }
+        // Search tab's keyboard on every entry, Keyboard on a second tap and Classic search icon
+        // (#721). A moved site only costs those, so the rest of the patch goes on. See SearchTabKeyboard.kt.
+        try {
+            hookSearchTabKeyboard(searchTabKeyboardSites())
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. The patch goes on without Search tab's keyboard and icon switches.")
+        }
         // Classic Home and Menu tabs hands the shown tabs to the extension through Tab order's call,
         // which Hide tabs may have put in already (#724). A moved builder only costs that switch.
         try {

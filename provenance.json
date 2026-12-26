@@ -2432,6 +2432,13 @@
       "changes": "Written for Hushfacebook for issue #706: Search tab. Facebook 589 and 590 already build a Search tab for accounts that get one, behind a MobileConfig flag the tab bar reads; the patch answers that flag's reads from the switch, and the top bar's search button goes when the tab is on."
     },
     {
+      "paths": ["patches/src/main/kotlin/app/morphe/patches/facebook/navigation/bottomtabbar/SearchTabKeyboard.kt"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook 589 and 591 (#721): the Search tab's keyboard and icon. The search screen hands itself to the extension as the tab opens and leaves, the tab bar hands it each tapped tab, SearchTab hands it the intent the tab's screen is made from, and TabTag's icon getter returns what it answers for the Search tab's icon."
+    },
+    {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/ClassicTabs.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/navigation/bottomtabbar/ClassicMenuButton.kt"

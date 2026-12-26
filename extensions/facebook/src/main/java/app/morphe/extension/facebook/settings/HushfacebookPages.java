@@ -143,6 +143,16 @@ final class HushfacebookPages {
                     L10n.t("Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search "
                             + "button out of the top bar. Some accounts already get this tab from Facebook. Restart "
                             + "Facebook to see the change.")));
+            // Asked as the Search tab opens and on each tap on it (#721).
+            tabs.addPreference(toggle(context, Settings.SEARCH_TAB_KEYBOARD_ON_TAP,
+                    L10n.t("With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the "
+                            + "keyboard comes up every time you open the tab."))
+                    .needs(Settings.SEARCH_TAB));
+            // Facebook reads the tab's icon as it builds the tab bar, so this waits for a restart.
+            tabs.addPreference(toggle(context, Settings.SEARCH_TAB_CLASSIC_ICON,
+                    L10n.t("With Search tab on, the tab shows the plain magnifying glass from the top bar instead of "
+                            + "Facebook's newer search icon. Restart Facebook to see the change."))
+                    .needs(Settings.SEARCH_TAB));
             // Facebook builds the tab bar as the main screen starts, so this waits for a restart.
             tabs.addPreference(toggle(context, Settings.CLASSIC_TABS,
                     L10n.t("For accounts Facebook moved to Reels first with a Feed tab and the profile where Menu was. "

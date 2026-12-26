@@ -4636,6 +4636,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_search_tab", FALSE, true);
 
     /**
+     * With Search tab on, tapping the tab only opens it, and a second tap on it while it's open puts
+     * the cursor in the search box with the keyboard up (#721). Off, the keyboard comes up each time
+     * the tab opens, not only the first time as Facebook has it. Asked as the tab opens and on each tap.
+     */
+    public static final BooleanSetting SEARCH_TAB_KEYBOARD_ON_TAP =
+            new BooleanSetting("hushfacebook_search_tab_keyboard_on_tap", FALSE, Setting.parent(SEARCH_TAB));
+
+    /**
+     * With Search tab on, the tab shows the plain magnifying glass the top bar's search button has,
+     * instead of the newer search icon Facebook gives the tab (#721). Off by default. Facebook reads
+     * the icon as it builds the tab bar, so a change waits for a restart.
+     */
+    public static final BooleanSetting SEARCH_TAB_CLASSIC_ICON =
+            new BooleanSetting("hushfacebook_search_tab_classic_icon", FALSE, true, Setting.parent(SEARCH_TAB));
+
+    /**
      * The tab bar Facebook built for its newer layout, Reels first, a Feed tab and the profile where
      * Menu was, goes back to the classic one: Home first, Reels second and Menu in the profile's place
      * (#724, {@link app.morphe.extension.facebook.navigation.ClassicTabs}). Facebook draws Home's house
