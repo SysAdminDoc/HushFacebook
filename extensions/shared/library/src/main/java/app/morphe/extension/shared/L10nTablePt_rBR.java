@@ -1484,8 +1484,8 @@ final class L10nTablePt_rBR {
                 "O Facebook vai rodar na taxa de atualiza\u00e7\u00e3o que seu celular escolher para ele.");
         table.put("Facebook's \"On this day\" memories stop showing up in your notifications.",
                 "As lembran\u00e7as \u201cNeste dia\u201d do Facebook deixam de aparecer nas suas notifica\u00e7\u00f5es.");
-        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.",
-                "Os v\u00eddeos AV1 do Facebook \u00e0s vezes n\u00e3o informam \u00e0 tela sua faixa de cores, ent\u00e3o ficam p\u00e1lidos. Isto a devolve e n\u00e3o gasta bateria. Experimente antes da op\u00e7\u00e3o abaixo.");
+        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.",
+                "Os v\u00eddeos AV1 do Facebook \u00e0s vezes n\u00e3o informam \u00e0 tela sua faixa de cores, ent\u00e3o ficam p\u00e1lidos. Isto a devolve e n\u00e3o gasta bateria. Se os v\u00eddeos continuarem p\u00e1lidos com isto ativado, experimente a op\u00e7\u00e3o abaixo.");
         table.put("Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.",
                 "O menu do Facebook mostra todos os blocos, como se voc\u00ea tivesse tocado em Ver mais, e a linha Ver mais some.");
         table.put("Facebook's Whitehat settings",

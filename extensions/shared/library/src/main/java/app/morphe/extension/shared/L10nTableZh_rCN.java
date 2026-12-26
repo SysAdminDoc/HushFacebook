@@ -1484,8 +1484,8 @@ final class L10nTableZh_rCN {
                 "Facebook \u5c06\u6309\u624b\u673a\u4e3a\u5b83\u9009\u62e9\u7684\u5237\u65b0\u7387\u8fd0\u884c\u3002");
         table.put("Facebook's \"On this day\" memories stop showing up in your notifications.",
                 "Facebook \u7684\u201c\u90a3\u5e74\u4eca\u65e5\u201d\u56de\u5fc6\u4e0d\u518d\u51fa\u73b0\u5728\u4f60\u7684\u901a\u77e5\u4e2d\u3002");
-        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.",
-                "Facebook \u7684 AV1 \u89c6\u9891\u6709\u65f6\u4e0d\u544a\u8bc9\u5c4f\u5e55\u81ea\u5df1\u7684\u8272\u5f69\u8303\u56f4\uff0c\u6240\u4ee5\u663e\u5f97\u53d1\u767d\u3002\u8fd9\u4e2a\u5f00\u5173\u4f1a\u628a\u5b83\u8865\u56de\u6765\uff0c\u800c\u4e14\u4e0d\u8017\u7535\u3002\u5148\u8bd5\u8fd9\u4e2a\uff0c\u518d\u8bd5\u4e0b\u9762\u7684\u5f00\u5173\u3002");
+        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.",
+                "Facebook \u7684 AV1 \u89c6\u9891\u6709\u65f6\u4e0d\u544a\u8bc9\u5c4f\u5e55\u81ea\u5df1\u7684\u8272\u5f69\u8303\u56f4\uff0c\u6240\u4ee5\u663e\u5f97\u53d1\u767d\u3002\u8fd9\u4e2a\u5f00\u5173\u4f1a\u628a\u5b83\u8865\u56de\u6765\uff0c\u800c\u4e14\u4e0d\u8017\u7535\u3002\u5f00\u7740\u5b83\u89c6\u9891\u4ecd\u7136\u53d1\u767d\u7684\u8bdd\uff0c\u518d\u8bd5\u4e0b\u9762\u7684\u5f00\u5173\u3002");
         table.put("Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.",
                 "Facebook \u83dc\u5355\u4f1a\u663e\u793a\u6240\u6709\u56fe\u5757\uff0c\u5c31\u50cf\u4f60\u70b9\u4e86\u201c\u67e5\u770b\u66f4\u591a\u201d\u4e00\u6837\uff0c\u201c\u67e5\u770b\u66f4\u591a\u201d\u8fd9\u4e00\u884c\u4e5f\u4f1a\u6d88\u5931\u3002");
         table.put("Facebook's Whitehat settings",

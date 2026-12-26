@@ -105,15 +105,17 @@ internal val textureVideoPatch = patch {
  * reels keep their SurfaceView (#250).
  *
  * In the default selection with its switch off: HDR is how Facebook means those videos to look,
- * and some people want it.
+ * and some people want it. Fix pale AV1 videos alone starts on (#784): it only takes back a choice
+ * Facebook's servers make for some phones, and the frames it labels are SDR either way.
  */
 @Suppress("unused")
 val turnOffHdrBrightnessPatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "Turn off HDR brightness",
     description = "Stops HDR videos and photos from turning your screen up to full brightness, which can be " +
-        "harsh in the dark. They keep their resolution. A second switch fixes pale, washed-out reels on " +
-        "phones that show them that way. Its switches start off. Turn them on in Hushfacebook settings > Video and audio.",
+        "harsh in the dark. They keep their resolution. Fix pale AV1 videos, on by default, gives AV1 videos the " +
+        "color range Facebook sometimes leaves out, and another switch fixes reels that still look washed out. " +
+        "The other switches start off. Turn them on in Hushfacebook settings > Video and audio.",
 ) {
     category("Playback")
     dependsOn(settingsPatch, facebookExtensionPatch, textureVideoPatch)

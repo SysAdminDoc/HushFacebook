@@ -1484,8 +1484,8 @@ final class L10nTableFr {
                 "Facebook fonctionnera \u00e0 la fr\u00e9quence d'actualisation choisie par votre t\u00e9l\u00e9phone.");
         table.put("Facebook's \"On this day\" memories stop showing up in your notifications.",
                 "Les souvenirs \u00ab\u00a0Ce jour-l\u00e0\u00a0\u00bb de Facebook n'apparaissent plus dans vos notifications.");
-        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.",
-                "Les vid\u00e9os AV1 de Facebook n'indiquent parfois pas leur plage de couleurs \u00e0 l'\u00e9cran, si bien qu'elles paraissent p\u00e2les. Ceci la r\u00e9tablit sans consommer de batterie. Essayez-le avant l'option ci-dessous.");
+        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.",
+                "Les vid\u00e9os AV1 de Facebook n'indiquent parfois pas leur plage de couleurs \u00e0 l'\u00e9cran, si bien qu'elles paraissent p\u00e2les. Ceci la r\u00e9tablit sans consommer de batterie. Si les vid\u00e9os restent p\u00e2les avec cette option activ\u00e9e, essayez l'option ci-dessous.");
         table.put("Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.",
                 "Le Menu de Facebook affiche toutes les vignettes, comme si vous aviez touch\u00e9 Voir plus, et la ligne Voir plus dispara\u00eet.");
         table.put("Facebook's Whitehat settings",

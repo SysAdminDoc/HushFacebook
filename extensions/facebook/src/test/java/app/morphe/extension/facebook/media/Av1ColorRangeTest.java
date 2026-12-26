@@ -53,8 +53,14 @@ public class Av1ColorRangeTest {
     }
 
     @Test
+    public void theSwitchStartsOn() {
+        assertTrue("the switch starts off", Settings.AV1_COLOR_RANGE.get());
+        assertFalse("the server's skip reached the decoder by default", Av1ColorRange.skip(true));
+    }
+
+    @Test
     public void offTheDecoderKeepsFacebooksFlag() {
-        assertFalse("the switch starts off", Settings.AV1_COLOR_RANGE.get());
+        Settings.AV1_COLOR_RANGE.save(false);
         assertTrue("the server's skip was changed with the switch off", Av1ColorRange.skip(true));
         assertFalse(Av1ColorRange.skip(false));
         assertFalse("a player was counted with the switch off", statusLine().contains(Av1ColorRange.LABELED));

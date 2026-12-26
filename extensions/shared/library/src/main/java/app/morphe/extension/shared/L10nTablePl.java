@@ -1537,8 +1537,8 @@ final class L10nTablePl {
                 "Facebook b\u0119dzie dzia\u0142a\u0107 z cz\u0119stotliwo\u015bci\u0105 od\u015bwie\u017cania wybran\u0105 przez telefon.");
         table.put("Facebook's \"On this day\" memories stop showing up in your notifications.",
                 "Wspomnienia \u201eTego dnia\u201d z Facebooka przestaj\u0105 pojawia\u0107 si\u0119 w powiadomieniach.");
-        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.",
-                "Filmy AV1 na Facebooku czasem nie podaj\u0105 ekranowi swojego zakresu kolor\u00f3w, wi\u0119c wygl\u0105daj\u0105 blado. To go przywraca i nie zu\u017cywa baterii. Spr\u00f3buj tego przed prze\u0142\u0105cznikiem poni\u017cej.");
+        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.",
+                "Filmy AV1 na Facebooku czasem nie podaj\u0105 ekranowi swojego zakresu kolor\u00f3w, wi\u0119c wygl\u0105daj\u0105 blado. To go przywraca i nie zu\u017cywa baterii. Je\u015bli z tym w\u0142\u0105czonym filmy nadal wygl\u0105daj\u0105 blado, spr\u00f3buj prze\u0142\u0105cznika poni\u017cej.");
         table.put("Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.",
                 "Menu Facebooka pokazuje wszystkie kafelki, jakby dotkni\u0119to Zobacz wi\u0119cej, a wiersz Zobacz wi\u0119cej znika.");
         table.put("Facebook's Whitehat settings",

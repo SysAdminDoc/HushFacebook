@@ -1484,8 +1484,8 @@ final class L10nTableTr {
                 "Facebook, telefonunuzun onun i\u00e7in se\u00e7ti\u011fi yenileme h\u0131z\u0131nda \u00e7al\u0131\u015facak.");
         table.put("Facebook's \"On this day\" memories stop showing up in your notifications.",
                 "Facebook'un \u201cGe\u00e7mi\u015fte Bug\u00fcn\u201d an\u0131lar\u0131 art\u0131k bildirimlerinde g\u00f6r\u00fcnmez.");
-        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.",
-                "Facebook'un AV1 videolar\u0131 bazen ekrana renk aral\u0131klar\u0131n\u0131 bildirmez, bu y\u00fczden soluk g\u00f6r\u00fcn\u00fcr. Bu onu geri getirir ve pil harcamaz. A\u015fa\u011f\u0131daki anahtardan \u00f6nce bunu dene.");
+        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.",
+                "Facebook'un AV1 videolar\u0131 bazen ekrana renk aral\u0131klar\u0131n\u0131 bildirmez, bu y\u00fczden soluk g\u00f6r\u00fcn\u00fcr. Bu onu geri getirir ve pil harcamaz. Bu a\u00e7\u0131kken videolar h\u00e2l\u00e2 soluk g\u00f6r\u00fcn\u00fcyorsa a\u015fa\u011f\u0131daki anahtar\u0131 dene.");
         table.put("Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.",
                 "Facebook men\u00fcs\u00fc, Devam\u0131n\u0131 g\u00f6r'e dokunmu\u015fsunuz gibi t\u00fcm kutucuklar\u0131 g\u00f6sterir ve Devam\u0131n\u0131 g\u00f6r sat\u0131r\u0131 kaybolur.");
         table.put("Facebook's Whitehat settings",

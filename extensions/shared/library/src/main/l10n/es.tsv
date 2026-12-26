@@ -4034,7 +4034,7 @@ Night hours will start at %1$s.	Las horas nocturnas empezarán a las %1$s.
 # context: in the check before a settings file is imported; %1$s is a time of day
 Night hours will end at %1$s.	Las horas nocturnas terminarán a las %1$s.
 Fix pale AV1 videos	Corregir vídeos AV1 pálidos
-Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	Los vídeos AV1 de Facebook a veces no le indican a la pantalla su rango de color, así que se ven pálidos. Esto lo recupera y no gasta batería. Pruébalo antes que el interruptor de abajo.
+Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.	Los vídeos AV1 de Facebook a veces no le indican a la pantalla su rango de color, así que se ven pálidos. Esto lo recupera y no gasta batería. Si los vídeos siguen viéndose pálidos con esto activado, prueba el interruptor de abajo.
 # context: switch title under Hide posts you've already seen in News feed
 Hide reels you've already watched	Ocultar reels que ya has visto
 # context: description of the switch Hide reels you've already watched

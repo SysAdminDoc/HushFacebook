@@ -1484,8 +1484,8 @@ final class L10nTableDe {
                 "Facebook l\u00e4uft dann mit der Bildwiederholrate, die dein Handy daf\u00fcr w\u00e4hlt.");
         table.put("Facebook's \"On this day\" memories stop showing up in your notifications.",
                 "Facebooks Erinnerungen \u201eAn diesem Tag\u201c tauchen nicht mehr in deinen Benachrichtigungen auf.");
-        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.",
-                "AV1-Videos von Facebook teilen dem Bildschirm manchmal ihren Farbbereich nicht mit und wirken deshalb blass. Das holt ihn zur\u00fcck und kostet keinen Akku. Probier es vor dem Schalter darunter.");
+        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.",
+                "AV1-Videos von Facebook teilen dem Bildschirm manchmal ihren Farbbereich nicht mit und wirken deshalb blass. Das holt ihn zur\u00fcck und kostet keinen Akku. Wirken Videos damit noch blass, probier den Schalter darunter.");
         table.put("Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.",
                 "Facebooks Men\u00fc zeigt alle Kacheln, als h\u00e4ttest du auf \u201eMehr ansehen\u201c getippt, und die Zeile \u201eMehr ansehen\u201c verschwindet.");
         table.put("Facebook's Whitehat settings",

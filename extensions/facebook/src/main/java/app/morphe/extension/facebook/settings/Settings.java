@@ -3150,7 +3150,7 @@ public class Settings extends BaseSettings {
      * player takes Facebook's flag again.
      */
     public static final BooleanSetting AV1_COLOR_RANGE =
-            new BooleanSetting("hushfacebook_av1_color_range", FALSE);
+            new BooleanSetting("hushfacebook_av1_color_range", TRUE);
 
     /**
      * Videos, reels and stories play past the silent stretches in their sound ({@link

@@ -1484,8 +1484,8 @@ final class L10nTableEs {
                 "Facebook ir\u00e1 a la frecuencia de actualizaci\u00f3n que tu tel\u00e9fono elija para \u00e9l.");
         table.put("Facebook's \"On this day\" memories stop showing up in your notifications.",
                 "Los recuerdos de \u201cUn d\u00eda como hoy\u201d de Facebook dejan de aparecer en tus notificaciones.");
-        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.",
-                "Los v\u00eddeos AV1 de Facebook a veces no le indican a la pantalla su rango de color, as\u00ed que se ven p\u00e1lidos. Esto lo recupera y no gasta bater\u00eda. Pru\u00e9balo antes que el interruptor de abajo.");
+        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.",
+                "Los v\u00eddeos AV1 de Facebook a veces no le indican a la pantalla su rango de color, as\u00ed que se ven p\u00e1lidos. Esto lo recupera y no gasta bater\u00eda. Si los v\u00eddeos siguen vi\u00e9ndose p\u00e1lidos con esto activado, prueba el interruptor de abajo.");
         table.put("Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.",
                 "El men\u00fa de Facebook muestra todos los mosaicos, como si hubieras tocado Ver m\u00e1s, y la fila Ver m\u00e1s desaparece.");
         table.put("Facebook's Whitehat settings",

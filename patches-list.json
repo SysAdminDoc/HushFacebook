@@ -6258,7 +6258,7 @@
     },
     {
       "name": "Turn off HDR brightness",
-      "description": "Stops HDR videos and photos from turning your screen up to full brightness, which can be harsh in the dark. They keep their resolution. A second switch fixes pale, washed-out reels on phones that show them that way. Its switches start off. Turn them on in Hushfacebook settings > Video and audio.",
+      "description": "Stops HDR videos and photos from turning your screen up to full brightness, which can be harsh in the dark. They keep their resolution. Fix pale AV1 videos, on by default, gives AV1 videos the color range Facebook sometimes leaves out, and another switch fixes reels that still look washed out. The other switches start off. Turn them on in Hushfacebook settings > Video and audio.",
       "category": "Playback",
       "use": true,
       "dependencies": [

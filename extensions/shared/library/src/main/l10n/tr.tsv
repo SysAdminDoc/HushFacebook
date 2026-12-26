@@ -4034,7 +4034,7 @@ Night hours will start at %1$s.	Gece saatleri %1$s itibarıyla başlayacak.
 # context: in the check before a settings file is imported; %1$s is a time of day
 Night hours will end at %1$s.	Gece saatleri %1$s itibarıyla bitecek.
 Fix pale AV1 videos	Soluk AV1 videolarını düzelt
-Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	Facebook'un AV1 videoları bazen ekrana renk aralıklarını bildirmez, bu yüzden soluk görünür. Bu onu geri getirir ve pil harcamaz. Aşağıdaki anahtardan önce bunu dene.
+Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.	Facebook'un AV1 videoları bazen ekrana renk aralıklarını bildirmez, bu yüzden soluk görünür. Bu onu geri getirir ve pil harcamaz. Bu açıkken videolar hâlâ soluk görünüyorsa aşağıdaki anahtarı dene.
 # context: switch title under Hide posts you've already seen in News feed
 Hide reels you've already watched	Daha önce izlediğin reels videolarını gizle
 # context: description of the switch Hide reels you've already watched

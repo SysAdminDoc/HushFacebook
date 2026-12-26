@@ -352,7 +352,9 @@ public class PatchFamilyTest {
     /**
      * The patches that joined the default selection from the opt-in list start with every switch
      * off, so a build patched with the defaults acts as Facebook does until a switch is turned on.
-     * Share sheet items and Accent color have a choice instead, and it starts as Facebook's own.
+     * Share sheet items and Accent color have a choice instead, and it starts as Facebook's own. The one
+     * exception is Fix pale AV1 videos (#784), which starts on: it only takes back a choice Facebook's
+     * servers make for some phones, and the frames it labels are SDR either way.
      */
     @Test
     public void thePatchesThatJoinedTheDefaultSelectionStartWithEverySwitchOff() {
@@ -374,9 +376,12 @@ public class PatchFamilyTest {
             assertTrue(family.patchName + " isn't in the default selection",
                     PatchFamily.DEFAULT_SELECTION.contains(family));
             for (BooleanSetting setting : family.switches) {
+                if (setting == Settings.AV1_COLOR_RANGE) continue;
                 assertFalse(family.patchName + ": " + setting.key + " starts on", setting.defaultValue);
             }
         }
+        assertTrue("Fix pale AV1 videos starts off", Settings.AV1_COLOR_RANGE.defaultValue);
+        assertTrue(PatchFamily.HDR_BRIGHTNESS.switches.contains(Settings.AV1_COLOR_RANGE));
         assertEquals("", Settings.HIDDEN_SHARE_ITEMS.defaultValue);
         assertEquals(app.morphe.extension.facebook.theme.AccentColor.Preset.FACEBOOK,
                 Settings.ACCENT_COLOR.defaultValue);

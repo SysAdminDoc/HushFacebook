@@ -1484,8 +1484,8 @@ final class L10nTableVi {
                 "Facebook s\u1ebd ch\u1ea1y \u1edf t\u1ea7n s\u1ed1 qu\u00e9t m\u00e0 \u0111i\u1ec7n tho\u1ea1i c\u1ee7a b\u1ea1n ch\u1ecdn cho n\u00f3.");
         table.put("Facebook's \"On this day\" memories stop showing up in your notifications.",
                 "K\u1ef7 ni\u1ec7m \"Ng\u00e0y n\u00e0y n\u0103m x\u01b0a\" c\u1ee7a Facebook kh\u00f4ng c\u00f2n xu\u1ea5t hi\u1ec7n trong th\u00f4ng b\u00e1o.");
-        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.",
-                "Video AV1 c\u1ee7a Facebook \u0111\u00f4i khi kh\u00f4ng b\u00e1o cho m\u00e0n h\u00ecnh d\u1ea3i m\u00e0u c\u1ee7a ch\u00fang n\u00ean tr\u00f4ng nh\u1ea1t. T\u00f9y ch\u1ecdn n\u00e0y tr\u1ea3 l\u1ea1i th\u00f4ng tin \u0111\u00f3 v\u00e0 kh\u00f4ng t\u1ed1n pin. H\u00e3y th\u1eed tr\u01b0\u1edbc c\u00f4ng t\u1eafc b\u00ean d\u01b0\u1edbi.");
+        table.put("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. If videos still look pale with it on, try the switch below.",
+                "Video AV1 c\u1ee7a Facebook \u0111\u00f4i khi kh\u00f4ng b\u00e1o cho m\u00e0n h\u00ecnh d\u1ea3i m\u00e0u c\u1ee7a ch\u00fang n\u00ean tr\u00f4ng nh\u1ea1t. T\u00f9y ch\u1ecdn n\u00e0y tr\u1ea3 l\u1ea1i th\u00f4ng tin \u0111\u00f3 v\u00e0 kh\u00f4ng t\u1ed1n pin. N\u1ebfu \u0111\u00e3 b\u1eadt m\u00e0 video v\u1eabn nh\u1ea1t, h\u00e3y th\u1eed c\u00f4ng t\u1eafc b\u00ean d\u01b0\u1edbi.");
         table.put("Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.",
                 "Menu c\u1ee7a Facebook hi\u1ec7n m\u1ecdi \u00f4, nh\u01b0 th\u1ec3 b\u1ea1n \u0111\u00e3 nh\u1ea5n Xem th\u00eam, v\u00e0 h\u00e0ng Xem th\u00eam bi\u1ebfn m\u1ea5t.");
         table.put("Facebook's Whitehat settings",
