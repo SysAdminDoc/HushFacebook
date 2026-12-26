@@ -3921,3 +3921,9 @@ Night hours will start at %1$s.	O horário noturno vai começar às %1$s.
 Night hours will end at %1$s.	O horário noturno vai terminar às %1$s.
 Fix pale AV1 videos	Corrigir vídeos AV1 pálidos
 Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	Os vídeos AV1 do Facebook às vezes não informam à tela sua faixa de cores, então ficam pálidos. Isto a devolve e não gasta bateria. Experimente antes da opção abaixo.
+# context: switch title under Hide posts you've already seen in News feed
+Hide reels you've already watched	Ocultar reels que você já assistiu
+# context: description of the switch Hide reels you've already watched
+Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Reels que você reproduziu por alguns segundos ficam fora dos próximos reels carregados, na aba Reels e depois de um que você abrir pela Página inicial. O reel que você abriu e o que está tocando continuam.
+# context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
+Turn on %1$s in News feed to keep them out of Reels.	Ligue %1$s em Feed de notícias para mantê-los fora dos Reels.

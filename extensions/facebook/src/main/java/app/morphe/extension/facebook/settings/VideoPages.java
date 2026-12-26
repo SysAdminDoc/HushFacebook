@@ -487,10 +487,15 @@ final class VideoPages {
             }
         }
         if (build.contains(PatchFamily.REEL_WATCH_HISTORY)) {
+            // Facebook brings watched reels back once it can't hear about them; the switch that keeps them out is named (#783).
+            String keepOut = build.contains(PatchFamily.SEEN_POSTS) && build.contains(PatchFamily.REEL_DECLUTTER)
+                    ? " " + L10n.f("Turn on %1$s in News feed to keep them out of Reels.",
+                            L10n.isolate(SwitchLabels.title(Settings.SEEN_POSTS_IN_REELS)))
+                    : "";
             reels.addPreference(toggle(context, Settings.DONT_SEND_REEL_WATCH_HISTORY,
                     L10n.t("Stops sending Facebook your list of watched reels, and where you stopped in each video and "
                             + "how long you watched it. Facebook ranks your feed with these, so videos you've watched may "
-                            + "come back.")));
+                            + "come back.") + keepOut));
         }
         if (build.contains(PatchFamily.NEWEST_REELS_FIRST)) {
             Preference sort = toggle(context, Settings.NEWEST_REELS_FIRST,

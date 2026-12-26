@@ -4035,3 +4035,9 @@ Night hours will start at %1$s.	Нощните часове ще започва�
 Night hours will end at %1$s.	Нощните часове ще свършват в %1$s.
 Fix pale AV1 videos	Поправка на бледите AV1 видеа
 Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	Понякога AV1 видеата във Facebook не казват на екрана цветовия си обхват и изглеждат бледи. Това го връща и не харчи батерия. Пробвай го преди превключвателя отдолу.
+# context: switch title under Hide posts you've already seen in News feed
+Hide reels you've already watched	Скриване на вече гледаните клипове
+# context: description of the switch Hide reels you've already watched
+Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Клиповете, които си пускал няколко секунди, не се показват сред следващите заредени клипове, в раздела Reels и след клип, отворен от Начало. Клипът, който си отворил, и този, който върви в момента, остават.
+# context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
+Turn on %1$s in News feed to keep them out of Reels.	Включи „%1$s“ в Новини, за да не се показват в Reels.

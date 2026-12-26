@@ -4035,3 +4035,9 @@ Night hours will start at %1$s.	ช่วงกลางคืนจะเริ
 Night hours will end at %1$s.	ช่วงกลางคืนจะสิ้นสุดเวลา %1$s
 Fix pale AV1 videos	แก้ไขวิดีโอ AV1 ที่ซีดจาง
 Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	บางครั้งวิดีโอ AV1 ของ Facebook ไม่ได้บอกช่วงสีของตัวเองให้หน้าจอทราบ จึงดูซีดจาง ตัวเลือกนี้ใส่ข้อมูลนั้นกลับคืนและไม่เปลืองแบตเตอรี่ ลองใช้ก่อนสวิตช์ด้านล่าง
+# context: switch title under Hide posts you've already seen in News feed
+Hide reels you've already watched	ซ่อน Reels ที่คุณดูไปแล้ว
+# context: description of the switch Hide reels you've already watched
+Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Reels ที่คุณเล่นไปแล้วสองสามวินาทีจะไม่แสดงใน Reels ที่โหลดต่อจากนั้น ทั้งในแท็บ Reels และหลัง reel ที่คุณเปิดจากหน้าหลัก reel ที่คุณเปิดและ reel ที่กำลังเล่นอยู่จะยังคงอยู่
+# context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
+Turn on %1$s in News feed to keep them out of Reels.	เปิด %1$s ในฟีดข่าวเพื่อไม่ให้แสดงใน Reels อีก

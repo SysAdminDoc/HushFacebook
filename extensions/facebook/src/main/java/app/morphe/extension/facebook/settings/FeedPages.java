@@ -643,7 +643,7 @@ final class FeedPages {
             }
             subheading(feed, L10n.t("Content filters"));
             if (build.contains(PatchFamily.SEEN_POSTS)) {
-                seenPosts(feed, context);
+                seenPosts(feed, context, build.contains(PatchFamily.REEL_DECLUTTER));
             }
             if (build.contains(PatchFamily.AI_DETECTED_POSTS)) {
                 feed.addPreference(toggle(context, Settings.HIDE_AI_DETECTED_POSTS,
@@ -961,7 +961,8 @@ final class FeedPages {
      * stay hidden and a row that forgets them. The two under the switch are greyed out while it's
      * off, Forget seen posts never is, and turning the switch off forgets the list.
      */
-    private static void seenPosts(PreferenceCategory feed, Context context) {
+    /** [reels]: the build has Clean up Reels, whose Reels pages can drop the reels you played (#783). */
+    private static void seenPosts(PreferenceCategory feed, Context context, boolean reels) {
         SwitchPreference seen = toggle(context, Settings.HIDE_SEEN_POSTS,
                 L10n.t("Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. "
                         + "Turning this off empties it."));
@@ -970,6 +971,10 @@ final class FeedPages {
         SwitchPreference onceMore = toggle(context, Settings.SEEN_POSTS_COME_BACK_ONCE,
                 L10n.t("A post you scrolled past shows up one more time, and scrolling past it again hides it. "
                         + "Fewer posts go missing after a quick scroll."))
+                .needs(Settings.HIDE_SEEN_POSTS);
+        SwitchPreference inReels = !reels ? null : toggle(context, Settings.SEEN_POSTS_IN_REELS,
+                L10n.t("Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab "
+                        + "and after one you open from Home. The reel you opened and the one playing are kept."))
                 .needs(Settings.HIDE_SEEN_POSTS);
         Preference keep = seenKeepRow(context);
         Row forget = new Row(context);
@@ -985,10 +990,12 @@ final class FeedPages {
         // The keep time follows the switch and is greyed out until it's on. Forget seen posts
         // works either way, so a list is never out of reach.
         onceMore.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
+        if (inReels != null) inReels.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
         keep.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
         seen.setOnPreferenceChangeListener((preference, value) -> {
             boolean now = Boolean.TRUE.equals(value);
             onceMore.setEnabled(now);
+            if (inReels != null) inReels.setEnabled(now);
             keep.setEnabled(now);
             // Off forgets the list. The file goes on a background thread.
             if (!now) SeenPosts.clear();
@@ -996,6 +1003,7 @@ final class FeedPages {
         });
         feed.addPreference(seen);
         feed.addPreference(onceMore);
+        if (inReels != null) feed.addPreference(inReels);
         feed.addPreference(keep);
         feed.addPreference(forget);
     }

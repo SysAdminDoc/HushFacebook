@@ -4978,6 +4978,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_seen_posts_come_back_once", FALSE, Setting.parent(HIDE_SEEN_POSTS));
 
     /**
+     * With {@link #HIDE_SEEN_POSTS} on, a reel you played comes off the Reels viewer's later pages,
+     * on the Reels tab and in the reels that follow one opened from Home, read from the same list
+     * (#783). Off by default. The reel a viewer opened on and the one playing stay.
+     */
+    public static final BooleanSetting SEEN_POSTS_IN_REELS =
+            new BooleanSetting("hushfacebook_seen_posts_in_reels", FALSE, Setting.parent(HIDE_SEEN_POSTS));
+
+    /**
      * How long a seen post stays hidden while {@link #HIDE_SEEN_POSTS} is on. It isn't a switch.
      * Its row is greyed out while the switch is off: the settings page enables each row by its
      * setting's availability after every change, which would otherwise undo the row's own greying.

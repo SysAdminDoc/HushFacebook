@@ -2259,6 +2259,56 @@ public class HushfacebookPreferenceFragmentTest {
     }
 
     /**
+     * #783: with Clean up Reels in the build, Hide reels you've already watched sits under Let each
+     * post come back once, greyed out until Hide seen posts is on, and Don't send reel watch history
+     * says it's the way to keep watched reels out. Without Clean up Reels neither shows.
+     */
+    @Test
+    public void hideWatchedReelsSitsWithHideSeenPostsAndWatchHistoryNamesIt() throws java.io.IOException {
+        String pointer = " " + L10n.f("Turn on %1$s in News feed to keep them out of Reels.",
+                L10n.isolate("Hide reels you've already watched"));
+        java.io.File file = java.io.File.createTempFile("seen-posts", ".txt");
+        SeenPostsForTests.useStore(file);
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SEEN_POSTS, PatchFamily.REEL_DECLUTTER,
+                PatchFamily.REEL_WATCH_HISTORY);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(controller);
+            int switchAt = indexOfKey(rows, Settings.HIDE_SEEN_POSTS.key);
+            assertTrue("no Hide seen posts switch", switchAt >= 0);
+            Preference seen = rows.get(switchAt);
+            Preference reels = rows.get(switchAt + 2);
+            assertEquals(Settings.SEEN_POSTS_IN_REELS.key, reels.getKey());
+            assertEquals("Hide reels you've already watched", String.valueOf(reels.getTitle()));
+            assertEquals(Settings.SEEN_POSTS_KEEP.key, rows.get(switchAt + 3).getKey());
+            assertFalse("the Reels switch is open with Hide seen posts off", reels.isEnabled());
+            String greyed = String.valueOf(reels.getSummary());
+            assertTrue("the greyed Reels switch doesn't say why: " + greyed,
+                    greyed.contains("Turn on") && greyed.contains(SwitchLabels.title(Settings.HIDE_SEEN_POSTS)));
+            assertTrue(seen.getOnPreferenceChangeListener().onPreferenceChange(seen, true));
+            assertTrue(reels.isEnabled());
+            assertTrue(seen.getOnPreferenceChangeListener().onPreferenceChange(seen, false));
+            assertFalse(reels.isEnabled());
+
+            Preference history = rows.get(indexOfKey(rows, Settings.DONT_SEND_REEL_WATCH_HISTORY.key));
+            String said = String.valueOf(history.getSummary());
+            assertTrue("Don't send reel watch history doesn't name the remedy: " + said, said.endsWith(pointer));
+        }
+
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SEEN_POSTS, PatchFamily.REEL_WATCH_HISTORY);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(controller);
+            assertEquals("a Reels switch with nothing to filter its pages", -1,
+                    indexOfKey(rows, Settings.SEEN_POSTS_IN_REELS.key));
+            Preference history = rows.get(indexOfKey(rows, Settings.DONT_SEND_REEL_WATCH_HISTORY.key));
+            assertFalse(String.valueOf(history.getSummary()).endsWith(pointer));
+        } finally {
+            SeenPostsForTests.forgetStore();
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+        }
+    }
+
+    /**
      * Home shows sits right under Following feed on Home, follows it the way the seen posts time
      * follows its switch, offers the Feeds tab's filters by their names in Facebook, and says what
      * each one shows.

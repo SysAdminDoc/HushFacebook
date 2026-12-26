@@ -308,6 +308,8 @@ public final class RecentlyWatched {
             if (facts == null || facts.ad || facts.gif || facts.audioOnly) return;
             String kind = facts.reel ? REEL : VIDEO;
             String videoId = facts.videoId;
+            // The reel playing now stays on the Reels pages that come while it plays (#783).
+            if (seenGeneration >= 0) SeenPosts.playing(videoId);
             int length = facts.durationMs;
             int startedAt = ResumePlayback.access.position(player);
             BooleanSupplier screen = observedGeneration < 0 ? () -> false : WatchedThumbs.sameScreen();

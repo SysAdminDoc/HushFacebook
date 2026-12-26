@@ -22,6 +22,7 @@ import java.util.function.LongSupplier;
 import app.morphe.extension.facebook.download.PostDetails;
 import app.morphe.extension.facebook.feed.GenAiReelFilter;
 import app.morphe.extension.facebook.feed.PostLanguages;
+import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.L10n;
@@ -49,6 +50,11 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>The same filters run Hide posts in other languages ({@link ReelLanguages}, #382), and Hide posts
  * with words you choose and Hide link posts ({@link ReelWords}, #458), on the tab, so the page routes
  * count what each rule took off under its own reason.
+ *
+ * <p>Hide reels you've already watched ({@link SeenPosts#playedReel}, #783) takes the reels you played
+ * off the same pages, read from Hide seen posts' list of played videos. Facebook ranks reels by the
+ * watch history it hears, and with that history kept from it, the reels you watched came back among
+ * the random ones after a reel opened from Home.
  *
  * <p>Facebook can't show a viewer whose pages keep coming back empty: on an account whose pages held
  * only reels from people it doesn't follow, it fetched page after page, had every one emptied, and
@@ -115,6 +121,8 @@ public final class FollowedReels {
     static final String FEW_LIKES_REASON = "few likes";
     /** What the page routes count a photo post Hide photo posts in Reels took off under (#267). */
     static final String PHOTO_REASON = "photo or text post";
+    /** What the page routes count a reel Hide reels you've already watched took off under (#783). */
+    static final String PLAYED_REASON = "played before";
 
     /**
      * Pages in a row a viewer may have emptied of reels before it stops being filtered. Facebook
@@ -691,7 +699,8 @@ public final class FollowedReels {
      * One page's run of the rules switched on: this followed-only rule, Hide posts in other
      * languages ({@link ReelLanguages}), and Hide posts with words you choose and Hide link posts
      * ({@link ReelWords}), and the minimum counts ({@link ReelLikes}), and Hide photo posts in
-     * Reels ({@link ReelPhotos}), with how many items each took off.
+     * Reels ({@link ReelPhotos}), and Hide reels you've already watched ({@link SeenPosts#playedReel}),
+     * with how many items each took off.
      */
     private static final class Pass {
         private final boolean followedOnly;
@@ -700,6 +709,7 @@ public final class FollowedReels {
         private final boolean links;
         @Nullable private final ReelLikes minimums;
         private final boolean photos;
+        private final boolean played;
         private final String modelClassName;
         private final Statuses statuses;
         private final ReelWords.Readers readers;
@@ -710,6 +720,7 @@ public final class FollowedReels {
         private int withWords;
         private int withLinks;
         private int photoPosts;
+        private int playedReels;
         private boolean relaxMinimums;
 
         private boolean isViewerReel(Object item) {
@@ -717,14 +728,15 @@ public final class FollowedReels {
         }
 
         private Pass(boolean followedOnly, boolean languages, boolean words, boolean links, @Nullable ReelLikes minimums,
-                boolean photos, String modelClassName, Statuses statuses, ReelWords.Readers readers,
-                boolean countItems) {
+                boolean photos, boolean played, String modelClassName, Statuses statuses,
+                ReelWords.Readers readers, boolean countItems) {
             this.followedOnly = followedOnly;
             this.languages = languages;
             this.words = words;
             this.links = links;
             this.minimums = minimums;
             this.photos = photos;
+            this.played = played;
             this.modelClassName = modelClassName;
             this.statuses = statuses;
             this.readers = readers;
@@ -740,9 +752,12 @@ public final class FollowedReels {
             boolean links = ReelWords.LINKS.switchedOn();
             ReelLikes minimums = ReelLikes.start();
             boolean photos = ReelPhotos.switchedOn();
-            if (!followedOnly && !languages && !words && !links && minimums == null && !photos) return null;
-            return new Pass(followedOnly, languages, words, links, minimums, photos, modelClassName, statuses,
-                    readers, countItems);
+            boolean played = SeenPosts.reelsOn();
+            if (!followedOnly && !languages && !words && !links && minimums == null && !photos && !played) {
+                return null;
+            }
+            return new Pass(followedOnly, languages, words, links, minimums, photos, played, modelClassName,
+                    statuses, readers, countItems);
         }
 
         /**
@@ -750,7 +765,9 @@ public final class FollowedReels {
          * would take is counted once, as not followed, and its caption is never read. The caption
          * rules go in the order News feed runs them: words, languages, then links. A reel a viewer
          * keeps, and a reel a player lately opened on in whatever item it comes, is never read. A photo
-         * post is no reel at all, so the photo rule reads first and counts it as what it is (#267).
+         * post is no reel at all, so the photo rule reads first and counts it as what it is (#267). The
+         * played rule reads last, so a reel another rule takes doesn't use up the once more that Let
+         * each post come back once gives it.
          */
         boolean drops(Object item) {
             if (kept(item) || openedOn(item, modelClassName)) return false;
@@ -784,8 +801,24 @@ public final class FollowedReels {
                 FeedFilterCounters.sawKind(SECTIONS_ROUTE, "kept one reel after empty pages");
                 return false;
             }
-            // Last, so a reel a caption rule takes is never read for its counts.
-            return minimums != null && minimums.drops(item, modelClassName, readers.likes, countItems);
+            // After the rules above, so a reel a caption rule takes is never read for its counts.
+            if (minimums != null && minimums.drops(item, modelClassName, readers.likes, countItems)) return true;
+            if (played && playedBefore(item)) {
+                playedReels++;
+                return true;
+            }
+            return false;
+        }
+
+        /** Whether [item]'s story holds a video you played, by Hide seen posts' list. Never throws. */
+        private boolean playedBefore(Object item) {
+            Object story;
+            try {
+                story = GenAiReelFilter.reelStory(item, modelClassName);
+            } catch (Throwable unreadable) {
+                return false;
+            }
+            return story != null && SeenPosts.playedReel(story);
         }
 
         /** Whether [rule] takes [item] off, counted on its route unless this is the listener walk's copy. */
@@ -795,7 +828,7 @@ public final class FollowedReels {
         }
 
         int dropped() {
-            return notFollowed + otherLanguage + withWords + withLinks + photoPosts
+            return notFollowed + otherLanguage + withWords + withLinks + photoPosts + playedReels
                     + (minimums == null ? 0 : minimums.dropped());
         }
 
@@ -807,6 +840,7 @@ public final class FollowedReels {
             if (withLinks > 0) FeedFilterCounters.removed(route, withLinks, LINKS_REASON);
             if (minimums != null) minimums.countOn(route);
             if (photoPosts > 0) FeedFilterCounters.removed(route, photoPosts, PHOTO_REASON);
+            if (playedReels > 0) FeedFilterCounters.removed(route, playedReels, PLAYED_REASON);
         }
     }
 

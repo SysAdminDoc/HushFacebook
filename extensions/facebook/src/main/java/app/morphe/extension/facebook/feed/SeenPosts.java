@@ -193,6 +193,9 @@ public final class SeenPosts {
     }
 
     @Nullable private static volatile CacheIdReader cacheIdReader;
+    /** The playback key of the video started last, which {@link #playedReel} leaves alone. */
+    @Nullable private static volatile String playingVideo;
+    private static final String REELS_PAGES = "reels pages";
 
     private SeenPosts() {
     }
@@ -354,6 +357,58 @@ public final class SeenPosts {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reels row", failure);
             return cards;
+        }
+    }
+
+    /**
+     * Whether the Reels viewer's later pages lose the reels you played: {@link Settings#SEEN_POSTS_IN_REELS}
+     * with Hide seen posts on, neither paused (#783). Hide seen posts saved off forgets the list, as
+     * the feed guard does. Never throws.
+     */
+    public static boolean reelsOn() {
+        try {
+            if (!inBuild() || !Utils.settingsReady()) return false;
+            if (!Settings.HIDE_SEEN_POSTS.savedValue()) {
+                forgetWhileOff();
+                return false;
+            }
+            return Settings.HIDE_SEEN_POSTS.get() && Settings.SEEN_POSTS_IN_REELS.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, REELS_PAGES, failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether the Reels item's [story] holds a video played within the days the list keeps, read
+     * as the feed guard reads a post's one video. The video playing now never counts: it is played
+     * a few seconds in, and a page bringing it again would pull it from under you. With Let each post
+     * come back once on, a reel played once shows once more. Ask after {@link #reelsOn}. Never throws.
+     */
+    public static boolean playedReel(@Nullable Object story) {
+        try {
+            if (story == null) return false;
+            String video = videoKey(story);
+            if (video == null || video.equals(playingVideo)) return false;
+            HookStatus.bound(FAMILY, REELS_PAGES);
+            long keep = Settings.SEEN_POSTS_KEEP.get().days * DAY_MS;
+            int verdict = judge(video, null, clock.getAsLong(), keep, Settings.SEEN_POSTS_COME_BACK_ONCE.get());
+            if (verdict == SHOW_ONCE_MORE) HookStatus.counted(FAMILY, LET_BACK);
+            if (verdict != HIDE) return false;
+            HookStatus.counted(FAMILY, HIDDEN);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, REELS_PAGES, failure);
+            return false;
+        }
+    }
+
+    /** A player started [videoId] while the list was kept. It stays on the Reels pages until another starts. */
+    public static void playing(@Nullable String videoId) {
+        try {
+            if (videoId != null && !videoId.isEmpty()) playingVideo = playbackKey(videoId);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "watched video", failure);
         }
     }
 
@@ -742,6 +797,7 @@ public final class SeenPosts {
             failedWrites = 0;
         }
         forgotten = false;
+        playingVideo = null;
         inBuildForTests = null;
         fileForTests = null;
         laterForTests = null;

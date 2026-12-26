@@ -4035,3 +4035,9 @@ Night hours will start at %1$s.	Jam malam akan dimulai pukul %1$s.
 Night hours will end at %1$s.	Jam malam akan selesai pukul %1$s.
 Fix pale AV1 videos	Perbaiki video AV1 yang pucat
 Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	Video AV1 Facebook kadang tidak memberi tahu layar rentang warnanya, jadi tampak pucat. Ini mengembalikannya dan tidak boros baterai. Coba ini sebelum sakelar di bawah.
+# context: switch title under Hide posts you've already seen in News feed
+Hide reels you've already watched	Sembunyikan reel yang sudah ditonton
+# context: description of the switch Hide reels you've already watched
+Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Reel yang sudah kamu putar beberapa detik tidak muncul di reel yang dimuat berikutnya, di tab Reels dan setelah reel yang kamu buka dari Beranda. Reel yang kamu buka dan yang sedang diputar tetap ada.
+# context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
+Turn on %1$s in News feed to keep them out of Reels.	Nyalakan %1$s di Kabar Beranda agar tidak muncul lagi di Reels.

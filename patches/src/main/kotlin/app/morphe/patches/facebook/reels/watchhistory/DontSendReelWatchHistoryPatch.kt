@@ -48,8 +48,9 @@ val dontSendReelWatchHistoryPatch = patch(
     name = "Don't send reel watch history",
     description = "Stops sending Facebook the reels and videos you've watched, where you stopped in a video and how " +
         "long you watched it, so they stay out of Videos you've watched in your activity log and Facebook learns less " +
-        "about what you watch. Videos you've already seen may come back. Starts off. Turn it on in Hushfacebook " +
-        "settings > Reels and Watch.",
+        "about what you watch. Videos you've already seen may come back. With Hide seen posts and Clean up Reels, " +
+        "Hide reels you've already watched keeps the ones you played out of Reels. Starts off. Turn it on in " +
+        "Hushfacebook settings > Reels and Watch.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch, analyticsEventsPatch)

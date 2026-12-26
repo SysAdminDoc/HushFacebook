@@ -95,6 +95,7 @@ final class SwitchLabels {
         if (setting == Settings.SQUARE_REEL_PROFILE_PICTURES) return L10n.t("Square profile pictures on reels");
         if (setting == Settings.HIDE_SEEN_POSTS) return L10n.t("Hide posts you've already seen");
         if (setting == Settings.SEEN_POSTS_COME_BACK_ONCE) return L10n.t("Let each post come back once");
+        if (setting == Settings.SEEN_POSTS_IN_REELS) return L10n.t("Hide reels you've already watched");
         if (setting == Settings.HIDE_META_AI_QUESTIONS) return L10n.t("Hide Meta AI questions under posts");
         if (setting == Settings.KEEP_POST_DATES) return L10n.t("Keep post dates");
         if (setting == Settings.HIDE_POST_SONGS) return L10n.t("Hide songs under names");

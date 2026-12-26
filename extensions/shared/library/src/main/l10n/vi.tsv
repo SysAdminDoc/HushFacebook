@@ -4035,3 +4035,9 @@ Night hours will start at %1$s.	Giờ ban đêm sẽ bắt đầu lúc %1$s.
 Night hours will end at %1$s.	Giờ ban đêm sẽ kết thúc lúc %1$s.
 Fix pale AV1 videos	Sửa video AV1 bị nhạt
 Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	Video AV1 của Facebook đôi khi không báo cho màn hình dải màu của chúng nên trông nhạt. Tùy chọn này trả lại thông tin đó và không tốn pin. Hãy thử trước công tắc bên dưới.
+# context: switch title under Hide posts you've already seen in News feed
+Hide reels you've already watched	Ẩn reel bạn đã xem
+# context: description of the switch Hide reels you've already watched
+Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Reel bạn đã phát vài giây sẽ không xuất hiện trong các reel tải tiếp theo, ở tab Reels và sau một reel bạn mở từ Trang chủ. Reel bạn đã mở và reel đang phát vẫn được giữ.
+# context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
+Turn on %1$s in News feed to keep them out of Reels.	Bật %1$s trong Bảng tin để chúng không quay lại trong Reels.

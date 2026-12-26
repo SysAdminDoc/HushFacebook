@@ -4093,3 +4093,9 @@ Night hours will start at %1$s.	Godziny nocne zaczną się o %1$s.
 Night hours will end at %1$s.	Godziny nocne skończą się o %1$s.
 Fix pale AV1 videos	Popraw blade filmy AV1
 Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	Filmy AV1 na Facebooku czasem nie podają ekranowi swojego zakresu kolorów, więc wyglądają blado. To go przywraca i nie zużywa baterii. Spróbuj tego przed przełącznikiem poniżej.
+# context: switch title under Hide posts you've already seen in News feed
+Hide reels you've already watched	Ukryj już obejrzane rolki
+# context: description of the switch Hide reels you've already watched
+Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Rolki odtwarzane przez kilka sekund nie wracają wśród rolek wczytywanych później, na karcie Reels i po rolce otwartej ze Strony głównej. Otwarta rolka i ta, która właśnie gra, zostają.
+# context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
+Turn on %1$s in News feed to keep them out of Reels.	Włącz „%1$s” w Aktualnościach, aby nie wracały w Reels.

@@ -4035,3 +4035,9 @@ Night hours will start at %1$s.	Gece saatleri %1$s itibarıyla başlayacak.
 Night hours will end at %1$s.	Gece saatleri %1$s itibarıyla bitecek.
 Fix pale AV1 videos	Soluk AV1 videolarını düzelt
 Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	Facebook'un AV1 videoları bazen ekrana renk aralıklarını bildirmez, bu yüzden soluk görünür. Bu onu geri getirir ve pil harcamaz. Aşağıdaki anahtardan önce bunu dene.
+# context: switch title under Hide posts you've already seen in News feed
+Hide reels you've already watched	Daha önce izlediğin reels videolarını gizle
+# context: description of the switch Hide reels you've already watched
+Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Birkaç saniye oynattığınız reels videoları, Reels sekmesinde ve Ana Sayfa'dan açtığınız bir videodan sonra yüklenen videolar arasında yeniden görünmez. Açtığınız video ve şu an oynayan video kalır.
+# context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
+Turn on %1$s in News feed to keep them out of Reels.	Reels'te yeniden görünmemeleri için Akış bölümünde %1$s seçeneğini açın.

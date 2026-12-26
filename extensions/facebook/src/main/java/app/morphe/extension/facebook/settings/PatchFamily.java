@@ -91,7 +91,7 @@ public enum PatchFamily {
             Settings.SQUARE_PROFILE_PICTURES, Settings.HIDE_REEL_PROFILE_PICTURES,
             Settings.SQUARE_REEL_PROFILE_PICTURES),
     SEEN_POSTS(FamilyNames.SEEN_POSTS, "seenPosts", null,
-            Settings.HIDE_SEEN_POSTS, Settings.SEEN_POSTS_COME_BACK_ONCE),
+            Settings.HIDE_SEEN_POSTS, Settings.SEEN_POSTS_COME_BACK_ONCE, Settings.SEEN_POSTS_IN_REELS),
     META_AI_QUESTIONS(FamilyNames.META_AI_QUESTIONS, "metaAiQuestions", null,
             Settings.HIDE_META_AI_QUESTIONS),
     POST_DATES(FamilyNames.POST_DATES, "postDates", null,

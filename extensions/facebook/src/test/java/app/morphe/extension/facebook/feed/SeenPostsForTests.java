@@ -83,6 +83,15 @@ public final class SeenPostsForTests {
         SeenPosts.writeNow();
     }
 
+    /**
+     * Writes the store and forgets what's in memory, the way closing Facebook does, so the next look
+     * reads [file] again. The store stays on [file] with every write run at once.
+     */
+    public static void restart(File file) {
+        SeenPosts.writeNow();
+        useStore(file);
+    }
+
     /** How many posts the store remembers. */
     public static int size() {
         return SeenPosts.size();

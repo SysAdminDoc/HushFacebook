@@ -4030,3 +4030,9 @@ Night hours will start at %1$s.	夜间时段将于 %1$s 开始。
 Night hours will end at %1$s.	夜间时段将于 %1$s 结束。
 Fix pale AV1 videos	修复 AV1 视频发白
 Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	Facebook 的 AV1 视频有时不告诉屏幕自己的色彩范围，所以显得发白。这个开关会把它补回来，而且不耗电。先试这个，再试下面的开关。
+# context: switch title under Hide posts you've already seen in News feed
+Hide reels you've already watched	隐藏你已看过的 Reels
+# context: description of the switch Hide reels you've already watched
+Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	你播放过几秒的 Reels 不会出现在之后加载的 Reels 中，包括 Reels 标签页和从主页打开的 Reels 之后。你打开的那条和正在播放的那条会保留。
+# context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
+Turn on %1$s in News feed to keep them out of Reels.	在动态消息中开启“%1$s”，它们就不会再出现在 Reels 中。

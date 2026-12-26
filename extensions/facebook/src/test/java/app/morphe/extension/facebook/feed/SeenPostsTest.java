@@ -90,6 +90,7 @@ public class SeenPostsTest {
         Settings.HIDE_SEEN_POSTS.resetToDefault();
         Settings.SEEN_POSTS_KEEP.resetToDefault();
         Settings.SEEN_POSTS_COME_BACK_ONCE.resetToDefault();
+        Settings.SEEN_POSTS_IN_REELS.resetToDefault();
         SeenPosts.resetForTests();
         //noinspection ResultOfMethodCallIgnored
         file.delete();
@@ -614,6 +615,30 @@ public class SeenPostsTest {
         assertFalse(SeenPosts.isRemembered("id4", later, DAY));
         assertTrue("the first post past the cut was dropped", SeenPosts.isRemembered("id5", later, DAY));
         assertTrue("the newest post was dropped", SeenPosts.isRemembered("id" + (SeenPosts.CAP + 4), later, DAY));
+    }
+
+    /**
+     * #783: the Reels viewer reads played reels from this store, so they share its bound. Past
+     * {@link SeenPosts#CAP} the oldest watch goes first, the file keeps no more than that after a
+     * restart, and only a reel still remembered counts as played.
+     */
+    @Test
+    public void playedReelsShareTheStoresBound() throws IOException {
+        Settings.SEEN_POSTS_IN_REELS.save(true);
+        for (int i = 0; i <= SeenPosts.CAP; i++) {
+            now.incrementAndGet();
+            SeenPosts.watched(String.valueOf(5_000_000 + i), SeenPosts.videoGeneration());
+        }
+        assertEquals(SeenPosts.CAP, SeenPosts.size());
+        assertTrue(SeenPosts.reelsOn());
+        assertFalse("the oldest watch outlived the bound", SeenPosts.playedReel(video("oldest", "5000000")));
+        assertTrue("the newest watch was dropped",
+                SeenPosts.playedReel(video("newest", String.valueOf(5_000_000 + SeenPosts.CAP))));
+        SeenPosts.writeNow();
+        assertEquals(SeenPosts.CAP, Files.readAllLines(file.toPath(), StandardCharsets.UTF_8).size());
+        restart();
+        assertEquals(SeenPosts.CAP, SeenPosts.size());
+        assertTrue(SeenPosts.playedReel(video("after", "5000001")));
     }
 
     @Test
