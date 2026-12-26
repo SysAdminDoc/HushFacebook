@@ -40,11 +40,15 @@ internal object FixtureDex {
         Runtime.getRuntime().addShutdownHook(Thread({ cache.close() }, "fixture-dex-cleanup"))
     }
     private val parsed = FixtureParseMemo(cache::forEach) { bytes ->
-        DexBackedDexFile(Opcodes.getDefault(), ByteBuffer.wrap(bytes))
+        IndexedDex(DexBackedDexFile(Opcodes.getDefault(), ByteBuffer.wrap(bytes)))
     }
 
     private fun forEachDex(bundle: File, visit: (DexBackedDexFile) -> Unit) {
-        for (dex in parsed.get(bundle)) visit(dex)
+        for (indexed in parsed.get(bundle)) visit(indexed.dex)
+    }
+
+    private fun forEachIndexed(bundle: File, visit: (IndexedDex) -> Unit) {
+        for (indexed in parsed.get(bundle)) visit(indexed)
     }
 
     /**
@@ -56,9 +60,11 @@ internal object FixtureDex {
     /** The classes of [types] the bundle carries, by type. */
     fun classes(bundle: File, types: Set<String>): Map<String, ClassDef> {
         val found = mutableMapOf<String, ClassDef>()
-        forEachDex(bundle) { dex ->
-            for (classDef in dex.classes) {
-                if (classDef.type in types && classDef.type !in found) found[classDef.type] = ImmutableClassDef.of(classDef)
+        forEachIndexed(bundle) { indexed ->
+            // In class order within each dex, as a walk of dex.classes finds them.
+            types.filter { it !in found }.mapNotNull { type -> indexed.classIndex(type) }.sorted().forEach { index ->
+                val classDef = indexed.dex.classSection[index]
+                found[classDef.type] = ImmutableClassDef.of(classDef)
             }
         }
         return found
@@ -100,7 +106,7 @@ internal object FixtureDex {
                 resolveStatic(holders.getValue(call.definingClass), call)?.let { tableIndices(it, literal) }.orEmpty()
             }
         }
-        return methodsWhere(bundle, { dex -> dex.stringSection.any { it == literal } || dex.typeSection.any { it in tables } }) { method ->
+        return methodsWhere(bundle, { dex -> indexedOf(bundle, dex).let { it.hasString(literal) || tables.any(it::hasType) } }) { method ->
             if (method.definingClass.startsWith(EXTENSION_CLASSES) || !wanted(method)) return@methodsWhere false
             val code = method.implementation?.instructions?.toList() ?: return@methodsWhere false
             holdsString(method, literal) || code.indices.any { asks(code, it) }
@@ -110,13 +116,84 @@ internal object FixtureDex {
     /** Every class with a method that loads exactly [string]. Only the dex files holding it are walked. */
     fun classesHolding(bundle: File, string: String): List<ClassDef> {
         val found = mutableListOf<ClassDef>()
-        forEachDex(bundle) { dex ->
-            if (dex.stringSection.none { it == string }) return@forEachDex
-            for (classDef in dex.classes) {
-                if (classDef.methods.any { holdsString(it, string) }) found += ImmutableClassDef.of(classDef)
-            }
+        forEachIndexed(bundle) { indexed ->
+            for (index in indexed.classesHolding(string)) found += ImmutableClassDef.of(indexed.dex.classSection[index])
         }
         return found
+    }
+
+    private fun indexedOf(bundle: File, dex: DexBackedDexFile): IndexedDex = parsed.get(bundle).first { it.dex === dex }
+}
+
+/**
+ * A parsed dex and what FixtureDex has learned about it: where each class type sits, whether a
+ * string or type is in its tables, and which classes load a string. The fixture tests ask the same
+ * questions of the same bundles hundreds of times, and each used to walk every class of every dex
+ * (63 minutes for the whole fixture suite on XRAY-PC, 2026-12-25). This sits beside the dex in the
+ * softly held parsed set, so a short heap drops both together.
+ */
+internal class IndexedDex(val dex: DexBackedDexFile) {
+    private val strings by lazy { SortedNames(dex.stringSection) }
+    private val types by lazy { SortedNames(dex.typeSection) }
+    private val holders = ConcurrentHashMap<String, IntArray>()
+
+    /** Each type index's class in the class section, or -1 for a type the dex only refers to. */
+    private val classOfType: IntArray by lazy {
+        val classes = dex.classSection
+        val found = IntArray(dex.typeSection.size) { -1 }
+        for (index in classes.indices) {
+            // class_def_item starts with its class_idx, the type index of the class itself.
+            val type = dex.buffer.readSmallUint(classes.getOffset(index))
+            if (found[type] < 0) found[type] = index
+        }
+        // A check that the raw read above is the class's own type, at both ends of the section.
+        for (index in listOf(0, classes.size - 1).filter { it >= 0 }.distinct()) {
+            val type = dex.buffer.readSmallUint(classes.getOffset(index))
+            check(dex.typeSection[type] == classes[index].type) { "class_idx of class $index isn't its type" }
+        }
+        found
+    }
+
+    fun hasString(value: String): Boolean = strings.holds(value)
+
+    fun hasType(value: String): Boolean = types.holds(value)
+
+    /** The class section index of the class whose type is [type], or null when this dex has none. */
+    fun classIndex(type: String): Int? = types.indexOf(type)?.let { classOfType[it] }?.takeIf { it >= 0 }
+
+    /** The class section indices of every class with a method that loads exactly [string], in class order. */
+    fun classesHolding(string: String): IntArray = holders.getOrPut(string) {
+        if (!hasString(string)) IntArray(0) else {
+            val classes = dex.classSection
+            classes.indices.filter { index -> classes[index].methods.any { holdsString(it, string) } }.toIntArray()
+        }
+    }
+}
+
+/**
+ * A dex string or type table. The dex format keeps both sorted, so a name is found by binary
+ * search once the table has been seen to be in String.compareTo order; a table that isn't is
+ * searched end to end, as before.
+ */
+internal class SortedNames(private val names: List<String>) {
+    private val sorted = (1 until names.size).all { names[it - 1] < names[it] }
+
+    fun holds(name: String): Boolean = indexOf(name) != null
+
+    fun indexOf(name: String): Int? {
+        if (!sorted) return names.indexOf(name).takeIf { it >= 0 }
+        var low = 0
+        var high = names.size - 1
+        while (low <= high) {
+            val middle = (low + high) ushr 1
+            val order = names[middle].compareTo(name)
+            when {
+                order < 0 -> low = middle + 1
+                order > 0 -> high = middle - 1
+                else -> return middle
+            }
+        }
+        return null
     }
 }
 
