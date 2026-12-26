@@ -106,7 +106,7 @@ Turn on **Queue reel saves** there too, and Download on a reel adds it to a queu
 
 **Not interested button on reels** saves you the long press. Tap it and Facebook marks the reel the way its own Not interested does, with the same Undo. It starts off.
 
-For just one reel, turn on **Pinch to hide reel buttons** under **Reels and Watch**. Spread two fingers on the video to hide the buttons and caption. Pinch them together to bring both back, or swipe to the next reel. The switch starts off. Leave **Pinch to zoom reels** and **Fill the screen with reels** off too, since both take priority.
+For just one reel, turn on **Pinch to hide reel buttons** under **Reels and Watch**. Spread two fingers on the video to hide the buttons and caption. Pinch them together to bring both back, or swipe to the next reel. The switch starts off. With **Pinch to zoom reels** on, spreading zooms the reel instead, so pinch two fingers together to hide the buttons and caption, and again to bring them back. Leave **Fill the screen with reels** off, since it takes priority.
 
 **Hide WhatsApp on reels**, also under **Reels and Watch**, removes the direct WhatsApp button beside a reel or video. It starts off. WhatsApp stays available in the Share menu.
 

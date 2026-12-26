@@ -4379,8 +4379,8 @@ final class L10nTableEs {
                 "Velocidad en v\u00eddeos en directo terminados");
         table.put("Sports",
                 "Deportes");
-        table.put("Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. Pinch to zoom reels and Fill the screen with reels take priority.",
-                "Separa dos dedos para ocultar los botones y la descripci\u00f3n de este reel. J\u00fantalos para que vuelvan a aparecer. \u00abPellizcar para hacer zoom en reels\u00bb y \u00abLlenar la pantalla con los reels\u00bb tienen prioridad.");
+        table.put("Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. With Pinch to zoom reels on, spreading zooms, so pinch together to hide them and again to bring them back. Fill the screen with reels takes priority.",
+                "Separa dos dedos para ocultar los botones y la descripci\u00f3n de este reel. J\u00fantalos para que vuelvan a aparecer. Con \u00abPellizcar para hacer zoom en reels\u00bb activado, separar los dedos hace zoom, as\u00ed que j\u00fantalos para ocultarlos y otra vez para que vuelvan. \u00abLlenar la pantalla con los reels\u00bb tiene prioridad.");
         table.put("Square profile pictures",
                 "Fotos de perfil cuadradas");
         table.put("Square profile pictures on reels",

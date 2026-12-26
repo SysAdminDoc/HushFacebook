@@ -26,6 +26,11 @@ public final class PinchZoomForTests {
         PinchZoom.inBuildForTests = inBuild;
     }
 
+    /** Forgets every zoom and the test's players, snapshots and frames. */
+    public static void reset() {
+        PinchZoom.resetForTests();
+    }
+
     /** Whether two fingers landing on a profile's photo started a zoom. */
     public static boolean zoomsAPhoto() {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
@@ -50,6 +55,40 @@ public final class PinchZoomForTests {
         } finally {
             PinchZoom.resetForTests();
         }
+    }
+
+    /**
+     * Two fingers on [video] in [activity] with Pinch to zoom reels on, [holder] the view the reel's
+     * player has: they land 400 px apart across the middle of the screen, spread or close to
+     * [spread] times that, and lift one after the other, and the zoom settles. Whether a zoom
+     * started.
+     */
+    public static boolean pinchReel(Activity activity, View video, View holder, float spread) {
+        Object player = new Object();
+        PinchZoom.players = new PinchZoom.Players() {
+            public java.util.List<Object> known() { return java.util.Collections.singletonList(player); }
+            public View view(Object which) { return holder; }
+            public boolean inFeed(Object which) { return false; }
+            public boolean inReels(Object which) { return true; }
+            public boolean playing(Object which) { return true; }
+            public void command(Object which, boolean play) { }
+        };
+        PinchZoom.snapshots = (screen, target, area, done) ->
+                done.accept(Bitmap.createBitmap(area.width(), area.height(), Bitmap.Config.ARGB_8888));
+        PinchZoom.frames = (zoom, source, next) -> next.run();
+        float y = 960;
+        float half = 200;
+        PinchZoom.touch(activity, event(MotionEvent.ACTION_DOWN, new float[][] {{540 - half, y}}));
+        PinchZoom.touch(activity, event(MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new float[][] {{540 - half, y}, {540 + half, y}}));
+        boolean zoomed = PinchZoom.zoom() != null;
+        float moved = half * spread;
+        float[][] apart = {{540 - moved, y}, {540 + moved, y}};
+        PinchZoom.touch(activity, event(MotionEvent.ACTION_MOVE, apart));
+        PinchZoom.touch(activity, event(MotionEvent.ACTION_POINTER_UP | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT), apart));
+        PinchZoom.touch(activity, event(MotionEvent.ACTION_UP, new float[][] {apart[0]}));
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1000));
+        return zoomed;
     }
 
     private static MotionEvent event(int action, float[][] points) {

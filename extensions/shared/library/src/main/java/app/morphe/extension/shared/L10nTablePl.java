@@ -4456,8 +4456,8 @@ final class L10nTablePl {
                 "Pr\u0119dko\u015b\u0107 w zako\u0144czonych transmisjach");
         table.put("Sports",
                 "Sport");
-        table.put("Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. Pinch to zoom reels and Fill the screen with reels take priority.",
-                "Rozsu\u0144 dwa palce, aby ukry\u0107 przyciski i opis tej rolki. Zsu\u0144 je, aby oba wr\u00f3ci\u0142y. \u201ePowi\u0119kszaj rolki dwoma palcami\u201d i \u201eWype\u0142niaj ekran rolkami\u201d maj\u0105 pierwsze\u0144stwo.");
+        table.put("Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. With Pinch to zoom reels on, spreading zooms, so pinch together to hide them and again to bring them back. Fill the screen with reels takes priority.",
+                "Rozsu\u0144 dwa palce, aby ukry\u0107 przyciski i opis tej rolki. Zsu\u0144 je, aby oba wr\u00f3ci\u0142y. Gdy opcja \u201ePowi\u0119kszaj rolki dwoma palcami\u201d jest w\u0142\u0105czona, rozsuni\u0119cie powi\u0119ksza, wi\u0119c zsu\u0144 palce, aby je ukry\u0107, i jeszcze raz, aby wr\u00f3ci\u0142y. \u201eWype\u0142niaj ekran rolkami\u201d ma pierwsze\u0144stwo.");
         table.put("Square profile pictures",
                 "Kwadratowe zdj\u0119cia profilowe");
         table.put("Square profile pictures on reels",

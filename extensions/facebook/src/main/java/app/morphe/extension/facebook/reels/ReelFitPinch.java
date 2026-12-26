@@ -48,7 +48,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * ready, the story viewer (Pinch to zoom has that one) or a failure here, and the touch goes to
  * Facebook as it was. With Pinch to zoom reels on (#707), a pinch on a reel zooms it instead, so
  * this one steps aside. With both zoom and fill off, Pinch to hide reel buttons uses the same
- * gesture for just this page's details (#177), without changing Facebook's Clean mode.
+ * gesture for just this page's details (#177), without changing Facebook's Clean mode. With Pinch to
+ * zoom reels on and fill off, where a spread zooms, two fingers closed on a reel at its own size
+ * hide them, and close again to bring them back ({@link #pinchedTogether}, #721).
  */
 public final class ReelFitPinch {
     /** The hook's name in the diagnostics report. */
@@ -59,7 +61,7 @@ public final class ReelFitPinch {
     static final String PINCHED = "Reel pinched to fit or fill";
 
     /** How far the fingers' spread has to close, against where it started, to show the whole reel. */
-    static final float PINCH_IN = 0.8f;
+    public static final float PINCH_IN = 0.8f;
 
     /** How far it has to open to fill the screen. */
     static final float PINCH_OUT = 1.25f;
@@ -164,9 +166,34 @@ public final class ReelFitPinch {
         return false;
     }
 
+    /**
+     * Pinch to hide reel buttons is on, with Fill the screen with reels off, which takes the pinch.
+     * With Pinch to zoom reels on, the gesture is {@link #pinchedTogether}'s.
+     */
     private static boolean detailsOn() {
-        return Utils.settingsReady() && Settings.PINCH_HIDE_REEL_DETAILS.get()
-                && !Settings.FILL_REELS.get() && !PinchZoom.zoomsReels();
+        return Utils.settingsReady() && Settings.PINCH_HIDE_REEL_DETAILS.get() && !Settings.FILL_REELS.get();
+    }
+
+    /**
+     * From Pinch to zoom as two fingers that only closed on [video] at its own size lift, while Pinch
+     * to zoom reels has the reel's pinch (#721: Pinch to hide reel buttons did nothing with it on,
+     * since a spread zooms). Hides this reel's buttons and caption, or brings back the ones a pinch
+     * hid. True when it changed them. Never throws.
+     */
+    public static boolean pinchedTogether(@Nullable View video) {
+        try {
+            if (video == null || !detailsOn()) return false;
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            HookStatus.bound(FamilyNames.REEL_DECLUTTER, DETAILS_HOOK);
+            Hidden last = hidden.get();
+            boolean show = last != null && last.video == video;
+            if (!changeDetails(video, show)) return false;
+            HookStatus.counted(FamilyNames.REEL_DECLUTTER, show ? "Reel details restored" : "Reel details hidden");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, DETAILS_HOOK, failure);
+            return false;
+        }
     }
 
     /** A pinch in can only undo a pinch out on this video. */

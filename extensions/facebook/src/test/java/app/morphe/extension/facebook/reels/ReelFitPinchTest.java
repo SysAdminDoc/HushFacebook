@@ -320,6 +320,38 @@ public class ReelFitPinchTest {
         assertTrue(details.isShown());
     }
 
+    /**
+     * #721: with Pinch to zoom reels on, a spread zooms the reel, so closing two fingers on a reel at its
+     * own size hides its buttons and caption, and closing them again brings both back.
+     */
+    @Test
+    public void withPinchToZoomReelsPinchingTogetherHidesTheButtonsAndAgainBringsThemBack() {
+        reelWithDetails();
+        hideDetails.save(true);
+        PinchZoomForTests.inBuild(true);
+        Settings.PINCH_TO_ZOOM.save(true);
+        Settings.PINCH_TO_ZOOM_REELS.save(true);
+        try {
+            assertTrue("the zoom didn't take the pinch", PinchZoomForTests.pinchReel(activity, video, reel, 0.6f));
+            for (int i = 0; i < details.getChildCount(); i++) {
+                assertFalse("a pinch together left the details", details.getChildAt(i).isShown());
+            }
+            assertTrue(taps.isShown());
+            assertTrue(video.isShown());
+            page.getViewTreeObserver().dispatchOnPreDraw();
+            assertFalse("the details came back on the next frame", details.getChildAt(0).isShown());
+
+            assertTrue(PinchZoomForTests.pinchReel(activity, video, reel, 0.6f));
+            assertTrue("a second pinch together didn't bring the details back", details.isShown());
+            for (int i = 0; i < details.getChildCount(); i++) assertTrue(details.getChildAt(i).isShown());
+
+            assertTrue(PinchZoomForTests.pinchReel(activity, video, reel, 1.6f));
+            assertTrue("a spread that zoomed hid the details", details.getChildAt(0).isShown());
+        } finally {
+            app.morphe.extension.facebook.media.PinchZoomForTests.reset();
+        }
+    }
+
     @Test
     public void swipingAwayOrPausingRestoresTheDetailsBeforeReuse() {
         reelWithDetails();

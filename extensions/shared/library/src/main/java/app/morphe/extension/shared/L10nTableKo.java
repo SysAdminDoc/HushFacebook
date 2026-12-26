@@ -4379,8 +4379,8 @@ final class L10nTableKo {
                 "\uc885\ub8cc\ub41c \ub77c\uc774\ube0c \ubc29\uc1a1 \uc18d\ub3c4 \uc870\uc808");
         table.put("Sports",
                 "\uc2a4\ud3ec\uce20");
-        table.put("Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. Pinch to zoom reels and Fill the screen with reels take priority.",
-                "\ub450 \uc190\uac00\ub77d\uc744 \ubc8c\ub9ac\uba74 \uc774 \ub9b4\uc2a4\uc758 \ubc84\ud2bc\uacfc \ucea1\uc158\uc774 \uc228\uaca8\uc838\uc694. \uc190\uac00\ub77d\uc744 \uc624\ubbc0\ub9ac\uba74 \ub2e4\uc2dc \ubcf4\uc5ec\uc694. \"\ub9b4\uc2a4 \ub450 \uc190\uac00\ub77d\uc73c\ub85c \ud655\ub300\"\uc640 \"\ub9b4\uc2a4\ub85c \ud654\uba74 \ucc44\uc6b0\uae30\" \uc124\uc815\uc774 \uc6b0\uc120\uc774\uc5d0\uc694.");
+        table.put("Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. With Pinch to zoom reels on, spreading zooms, so pinch together to hide them and again to bring them back. Fill the screen with reels takes priority.",
+                "\ub450 \uc190\uac00\ub77d\uc744 \ubc8c\ub9ac\uba74 \uc774 \ub9b4\uc2a4\uc758 \ubc84\ud2bc\uacfc \ucea1\uc158\uc774 \uc228\uaca8\uc838\uc694. \uc190\uac00\ub77d\uc744 \uc624\ubbc0\ub9ac\uba74 \ub2e4\uc2dc \ubcf4\uc5ec\uc694. \"\ub9b4\uc2a4 \ub450 \uc190\uac00\ub77d\uc73c\ub85c \ud655\ub300\"\uac00 \ucf1c\uc838 \uc788\uc73c\uba74 \ubc8c\ub9b4 \ub54c \ud655\ub300\ub418\ubbc0\ub85c, \uc624\ubbc0\ub824\uc11c \uc228\uae30\uace0 \ud55c \ubc88 \ub354 \uc624\ubbc0\ub824\uc11c \ub2e4\uc2dc \ubcf4\uc774\uac8c \ud558\uc138\uc694. \"\ub9b4\uc2a4\ub85c \ud654\uba74 \ucc44\uc6b0\uae30\" \uc124\uc815\uc774 \uc6b0\uc120\uc774\uc5d0\uc694.");
         table.put("Square profile pictures",
                 "\ub124\ubaa8\ub09c \ud504\ub85c\ud544 \uc0ac\uc9c4");
         table.put("Square profile pictures on reels",

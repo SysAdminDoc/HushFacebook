@@ -4379,8 +4379,8 @@ final class L10nTableVi {
                 "T\u1ed1c \u0111\u1ed9 cho video tr\u1ef1c ti\u1ebfp \u0111\u00e3 k\u1ebft th\u00fac");
         table.put("Sports",
                 "Th\u1ec3 thao");
-        table.put("Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. Pinch to zoom reels and Fill the screen with reels take priority.",
-                "T\u00e1ch hai ng\u00f3n tay \u0111\u1ec3 \u1ea9n c\u00e1c n\u00fat v\u00e0 ch\u00fa th\u00edch c\u1ee7a th\u01b0\u1edbc phim n\u00e0y. Ch\u1ee5m l\u1ea1i \u0111\u1ec3 hi\u1ec7n l\u1ea1i. Hai t\u00f9y ch\u1ecdn \u201cCh\u1ee5m \u0111\u1ec3 thu ph\u00f3ng Reels\u201d v\u00e0 \u201cCho Reels l\u1ea5p \u0111\u1ea7y m\u00e0n h\u00ecnh\u201d \u0111\u01b0\u1ee3c \u01b0u ti\u00ean.");
+        table.put("Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. With Pinch to zoom reels on, spreading zooms, so pinch together to hide them and again to bring them back. Fill the screen with reels takes priority.",
+                "T\u00e1ch hai ng\u00f3n tay \u0111\u1ec3 \u1ea9n c\u00e1c n\u00fat v\u00e0 ch\u00fa th\u00edch c\u1ee7a th\u01b0\u1edbc phim n\u00e0y. Ch\u1ee5m l\u1ea1i \u0111\u1ec3 hi\u1ec7n l\u1ea1i. Khi b\u1eadt \u201cCh\u1ee5m \u0111\u1ec3 thu ph\u00f3ng Reels\u201d, t\u00e1ch ng\u00f3n tay s\u1ebd ph\u00f3ng to, n\u00ean h\u00e3y ch\u1ee5m l\u1ea1i \u0111\u1ec3 \u1ea9n v\u00e0 ch\u1ee5m l\u1ea7n n\u1eefa \u0111\u1ec3 hi\u1ec7n l\u1ea1i. T\u00f9y ch\u1ecdn \u201cCho Reels l\u1ea5p \u0111\u1ea7y m\u00e0n h\u00ecnh\u201d \u0111\u01b0\u1ee3c \u01b0u ti\u00ean.");
         table.put("Square profile pictures",
                 "\u1ea2nh \u0111\u1ea1i di\u1ec7n vu\u00f4ng");
         table.put("Square profile pictures on reels",

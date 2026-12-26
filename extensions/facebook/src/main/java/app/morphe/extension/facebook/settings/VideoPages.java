@@ -418,7 +418,8 @@ final class VideoPages {
                             + "off the edges. Made for foldables and tablets, where most reels would keep their bars.")));
             reels.addPreference(toggle(context, Settings.PINCH_HIDE_REEL_DETAILS,
                     L10n.t("Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring "
-                            + "both back. Pinch to zoom reels and Fill the screen with reels take priority.")));
+                            + "both back. With Pinch to zoom reels on, spreading zooms, so pinch together to hide them "
+                            + "and again to bring them back. Fill the screen with reels takes priority.")));
             // Asked as each tile of the feed's Reels row is drawn, so a change shows on the next tiles.
             reels.addPreference(toggle(context, Settings.PLAY_FEED_REELS_WHOLE,
                     L10n.t("The reels in your feed's Reels row play from the start and keep going, instead of "

@@ -139,7 +139,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * the long-press time before the second lands is a hold for 2x, Facebook's own or Hold a reel for
  * 2x's, and stays theirs. One finger is never this one's on a reel, so a swipe, a tap and a double
  * tap reach Facebook as they came. A reel opened from the feed keeps zooming as a feed video while
- * Pinch to zoom reels is off, and becomes a reel viewer's with it on.
+ * Pinch to zoom reels is off, and becomes a reel viewer's with it on. Since a spread zooms a reel
+ * then, two fingers that only closed on a reel at its own size are Pinch to hide reel buttons'
+ * gesture as they lift ({@link ReelFitPinch#pinchedTogether}, #721).
  */
 public final class PinchZoom {
     private static final String FAMILY = FamilyNames.PINCH_TO_ZOOM;
@@ -368,6 +370,7 @@ public final class PinchZoom {
         Zoom started = new Zoom((ViewGroup) root, area, event);
         // A reel left zoomed would keep the swipe to the next one, so it always springs back.
         started.keep = !reel && Settings.PINCH_TO_ZOOM_KEEP.get();
+        started.reel = reel;
         started.darkest = darkest();
         started.source = reel ? target : liveSource(target);
         started.story = storyViewer(activity);
@@ -403,8 +406,12 @@ public final class PinchZoom {
         Zoom live = zoom;
         if (action == MotionEvent.ACTION_UP) {
             swallowing = false;
-            if (live != null && live.keepable()) live.park();
-            else settle();
+            if (live != null && live.keepable()) {
+                live.park();
+            } else {
+                closedOnReel(live);
+                settle();
+            }
             return;
         }
         if (action == MotionEvent.ACTION_CANCEL) {
@@ -418,9 +425,23 @@ public final class PinchZoom {
         } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
             live.rebase(event, -1);
         } else if (action == MotionEvent.ACTION_POINTER_UP) {
-            if (event.getPointerCount() <= 2 && !live.keep) settle();
-            else live.rebase(event, event.getActionIndex());
+            if (event.getPointerCount() <= 2 && !live.keep) {
+                closedOnReel(live);
+                settle();
+            } else {
+                live.rebase(event, event.getActionIndex());
+            }
         }
+    }
+
+    /**
+     * Two fingers closed on a reel at its own size and are lifting (#721): with this zoom taking a
+     * reel's pinch, that's Pinch to hide reel buttons' gesture, told once for each zoom.
+     */
+    private static void closedOnReel(@Nullable Zoom live) {
+        if (live == null || !live.closedAtItsSize()) return;
+        live.toldDetails = true;
+        ReelFitPinch.pinchedTogether(live.source);
     }
 
     /**
@@ -1160,6 +1181,12 @@ public final class PinchZoom {
         @Nullable View source;
         /** A zoom in the story viewer, which springs back once the story it follows moves on. */
         boolean story;
+        /** A zoom on a reel (Pinch to zoom reels). */
+        boolean reel;
+        /** The least and most the fingers asked for, against the reel's own size, and whether Pinch to hide reel buttons was told. */
+        float least = 1f;
+        float most = 1f;
+        boolean toldDetails;
         /** The copy and the frames read from a SurfaceView keep the light above SDR white ({@link PinchZoom#wide}). */
         boolean wide;
         /** The window the zoom lies over. */
@@ -1427,7 +1454,12 @@ public final class PinchZoom {
         void move(MotionEvent event, int leaving) {
             float[] focus = focus(event, leaving);
             float span = span(event, leaving, focus[0], focus[1]);
-            if (startSpan > 0f) scale = Math.max(1f, Math.min(MOST, baseScale * span / startSpan));
+            if (startSpan > 0f) {
+                float asked = baseScale * span / startSpan;
+                least = Math.min(least, asked);
+                scale = Math.max(1f, Math.min(MOST, asked));
+                most = Math.max(most, scale);
+            }
             copy.setTranslationX(baseX + focus[0] - startX);
             copy.setTranslationY(baseY + focus[1] - startY);
             apply();
@@ -1437,6 +1469,14 @@ public final class PinchZoom {
             copy.setScaleX(scale);
             copy.setScaleY(scale);
             scrim.setAlpha(darkest * Math.min(1f, (scale - 1f) / (MOST - 1f) * 3f));
+        }
+
+        /**
+         * Whether the fingers on this reel's zoom only closed: past {@link ReelFitPinch#PINCH_IN} of
+         * the reel's own size, never zoomed past {@link PinchZoom#KEPT_LEAST}, and not told yet.
+         */
+        boolean closedAtItsSize() {
+            return reel && !parked && !toldDetails && least <= ReelFitPinch.PINCH_IN && most <= KEPT_LEAST;
         }
 
         /** With Stay zoomed on, whether the zoom stays when the fingers lift: it shows, zoomed past {@link PinchZoom#KEPT_LEAST}. */

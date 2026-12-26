@@ -4379,8 +4379,8 @@ final class L10nTableDe {
                 "Geschwindigkeit bei beendeten Live-Videos");
         table.put("Sports",
                 "Sport");
-        table.put("Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. Pinch to zoom reels and Fill the screen with reels take priority.",
-                "Zieh zwei Finger auseinander, um die Buttons und die Beschreibung dieses Reels auszublenden. Zieh sie wieder zusammen, um beides einzublenden. \u201eReels zum Zoomen auseinanderziehen\u201c und \u201eReels bildschirmf\u00fcllend zeigen\u201c haben Vorrang.");
+        table.put("Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. With Pinch to zoom reels on, spreading zooms, so pinch together to hide them and again to bring them back. Fill the screen with reels takes priority.",
+                "Zieh zwei Finger auseinander, um die Buttons und die Beschreibung dieses Reels auszublenden. Zieh sie wieder zusammen, um beides einzublenden. Wenn \u201eReels zum Zoomen auseinanderziehen\u201c an ist, zoomt das Auseinanderziehen, also zieh die Finger zusammen, um beides auszublenden, und noch mal, um es wieder einzublenden. \u201eReels bildschirmf\u00fcllend zeigen\u201c hat Vorrang.");
         table.put("Square profile pictures",
                 "Eckige Profilbilder");
         table.put("Square profile pictures on reels",
