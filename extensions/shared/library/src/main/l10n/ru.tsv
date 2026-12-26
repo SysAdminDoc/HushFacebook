@@ -4111,3 +4111,5 @@ The count on the Messenger button at the top of Home is %1$s.	Число на к
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	Если в вашей версии пропатченного Facebook есть настройка цветов значков и логотипа, число на кнопке Messenger будет цвета значков.
 # context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	Если в вашей версии пропатченного Facebook есть настройка цветов значков и логотипа, число на кнопке Messenger будет цвета %1$s.
+Slide between saved posts	Листать сохранённые публикации
+With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	Если включено «Показывать сохранённые публикации в очереди», свайп вверх или вниз по сохранённой публикации сразу переходит к следующему сохранённому элементу или к предыдущему, даже если длинную публикацию ещё можно прокрутить.

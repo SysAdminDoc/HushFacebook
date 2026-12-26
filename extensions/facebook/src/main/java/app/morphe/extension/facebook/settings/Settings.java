@@ -1709,6 +1709,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_saved_posts_in_row", FALSE, Setting.parent(SAVED_VIDEOS_IN_ORDER));
 
     /**
+     * With Show saved posts in the row on, an up or down swipe on a saved post slides it off to the
+     * next saved item, or the one before, even while the post could still scroll that way (#721: the
+     * reporter wanted to slide between saved posts rather than scroll through them). Off by default,
+     * which leaves a long post's own scrolling first. Asked as each swipe starts.
+     */
+    public static final BooleanSetting SAVED_POSTS_SLIDE =
+            new BooleanSetting("hushfacebook_saved_posts_slide", FALSE, Setting.parent(SAVED_POSTS_IN_ROW));
+
+    /**
      * A reel opened from a Reels row in the feed goes on to the next tile in that row when it ends or
      * is swiped up, and back to the one before when swiped down, instead of a suggested reel ({@link
      * app.morphe.extension.facebook.reels.SavedChain}, #599). Off by default. A change shows on the

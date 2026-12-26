@@ -102,7 +102,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * stays open instead ({@link #stopOnPost}, #404: the reporter wanted posts in the row too). Its
  * window's touches are watched ({@link #postTouched}): while the post can still scroll the way the
  * finger goes they're Facebook's, and past its end an up or down swipe slides it off and plays the
- * next saved item, or the one before, the way a swipe on a saved video does.
+ * next saved item, or the one before, the way a swipe on a saved video does. With Slide between
+ * saved posts on (#721), every up or down swipe does, however far the post could still scroll.
  *
  * <p>Off, paused, before the settings are ready, or when anything here fails, Facebook's viewer
  * goes on as it was. Cards' labels are only compared, never written anywhere.
@@ -1232,7 +1233,8 @@ public final class SavedChain {
                     return false;
                 }
                 if (Math.abs(dy) <= stop.slop || Math.abs(dy) <= Math.abs(dx)) return false;
-                if (dy < 0 ? stop.scrollsDown : stop.scrollsUp) {
+                // With Slide between saved posts on, every swipe pages, as on a reel (#721).
+                if (!Settings.SAVED_POSTS_SLIDE.get() && (dy < 0 ? stop.scrollsDown : stop.scrollsUp)) {
                     stop.dropped = true; // The post still scrolls that way: Facebook's.
                     return false;
                 }

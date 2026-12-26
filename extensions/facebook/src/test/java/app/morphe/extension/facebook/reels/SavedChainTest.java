@@ -407,6 +407,7 @@ public class SavedChainTest {
         Settings.SAVED_VIDEOS_IN_ORDER.resetToDefault();
         Settings.SAVED_VIDEOS_STAY_ON_END.resetToDefault();
         Settings.SAVED_POSTS_IN_ROW.resetToDefault();
+        Settings.SAVED_POSTS_SLIDE.resetToDefault();
         SavedChain.resetForTests();
         HookStatus.clear();
     }
@@ -1778,6 +1779,23 @@ public class SavedChainTest {
         idle(SavedChain.POST_CHECK_MS + 100);
         assertFalse("the next saved video was closed", viewer.isFinishing());
         assertEquals("card 2", SavedChain.chainForTests().card.label);
+    }
+
+    /** #721: Slide between saved posts takes a swipe on a post that could still scroll, so it pages like a reel. */
+    @Test
+    public void withSlideBetweenSavedPostsASwipeOnAPostThatStillScrollsGoesToTheNextCard() {
+        assertFalse("sliding starts on", Settings.SAVED_POSTS_SLIDE.defaultValue);
+        PostWindow post = postInTheRow();
+        Settings.SAVED_POSTS_SLIDE.save(true);
+        contentOf(post).scrollsDown = true;
+        View decor = post.getWindow().getDecorView();
+        swipe(post, decor.getHeight() * 0.7f, decor.getHeight() * 0.2f);
+        assertEquals("the post's own scroll kept the swipe", TAKEN, contentOf(post).touches);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertEquals("one Back closed the post", 1, post.backs);
+        pageController.windowFocusChanged(true);
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+        assertEquals("the card after the post wasn't tapped", TAP, touchesOf(2));
     }
 
     @Test

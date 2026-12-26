@@ -4053,3 +4053,5 @@ The count on the Messenger button at the top of Home is %1$s.	홈 상단 Messeng
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	패치된 Facebook에 배지 및 로고 색상이 포함되어 있으면 Messenger 버튼의 숫자가 배지 색상을 따라요.
 # context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	패치된 Facebook에 배지 및 로고 색상이 포함되어 있으면 Messenger 버튼의 숫자가 %1$s 색으로 설정돼요.
+Slide between saved posts	저장한 게시물 사이를 넘겨 보기
+With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	"연속 재생에 저장한 게시물 표시"가 켜져 있으면 저장한 게시물에서 위나 아래로 스와이프할 때 아직 스크롤할 수 있는 긴 게시물이라도 바로 다음 또는 이전 저장 항목으로 넘어가요.

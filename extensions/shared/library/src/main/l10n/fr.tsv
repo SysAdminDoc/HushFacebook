@@ -4053,3 +4053,5 @@ The count on the Messenger button at the top of Home is %1$s.	Le nombre du bouto
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	Si votre Facebook patché inclut Couleurs des badges et du logo, le nombre du bouton Messenger prendra la couleur des badges.
 # context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	Si votre Facebook patché inclut Couleurs des badges et du logo, le nombre du bouton Messenger sera en %1$s.
+Slide between saved posts	Glisser entre les publications enregistrées
+With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	Avec « Afficher les publications enregistrées dans la suite » activé, un balayage vers le haut ou le bas sur une publication enregistrée passe directement à l'élément enregistré suivant ou au précédent, même sur une longue publication que vous pourriez encore faire défiler.

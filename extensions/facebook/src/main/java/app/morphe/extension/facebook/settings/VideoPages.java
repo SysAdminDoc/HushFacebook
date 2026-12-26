@@ -393,6 +393,11 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.SAVED_POSTS_IN_ROW,
                     L10n.t("A saved post in the row stays on screen instead of being skipped. Swipe up past its end "
                             + "for the next saved video, or down past its top for the one before.")));
+            // Asked as each swipe on a saved post starts (#721).
+            reels.addPreference(toggle(context, Settings.SAVED_POSTS_SLIDE,
+                    L10n.t("With Show saved posts in the row on, a swipe up or down on a saved post goes straight to "
+                            + "the next saved item or the one before, even on a long post you could still scroll."))
+                    .needs(Settings.SAVED_POSTS_IN_ROW));
             // Asked as a reel opened from a Reels row in the feed is swiped (#599).
             reels.addPreference(toggle(context, Settings.FEED_REELS_ROW_IN_ORDER,
                     L10n.t("A reel you open from a Reels row in your feed goes on to the next one in that row when you "

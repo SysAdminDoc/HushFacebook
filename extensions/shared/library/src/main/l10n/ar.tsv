@@ -3147,3 +3147,5 @@ The count on the Messenger button at the top of Home is %1$s.	عدد زر Messen
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	إذا كان فيسبوك المعدّل لديك يتضمن ألوان الشارات والشعار، فسيأخذ عدد زر Messenger لون الشارة.
 # context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	إذا كان فيسبوك المعدّل لديك يتضمن ألوان الشارات والشعار، فسيكون عدد زر Messenger بلون %1$s.
+Slide between saved posts	التنقل بالسحب بين المنشورات المحفوظة
+With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	عند تفعيل «إظهار المنشورات المحفوظة في التتابع»، يؤدي السحب لأعلى أو لأسفل على منشور محفوظ إلى العنصر المحفوظ التالي أو السابق مباشرةً، حتى في منشور طويل لا يزال بالإمكان تمريره.

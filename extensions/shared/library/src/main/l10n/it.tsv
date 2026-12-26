@@ -4053,3 +4053,5 @@ The count on the Messenger button at the top of Home is %1$s.	Il numero sul puls
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	Se il tuo Facebook con patch include Colori di badge e logo, il numero sul pulsante Messenger userà il colore dei badge.
 # context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	Se il tuo Facebook con patch include Colori di badge e logo, il numero sul pulsante Messenger sarà %1$s.
+Slide between saved posts	Scorri tra i post salvati
+With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	Con «Mostra i post salvati nella sequenza» attivo, uno scorrimento verso l'alto o verso il basso su un post salvato porta subito all'elemento salvato successivo o a quello precedente, anche su un post lungo che potresti ancora scorrere.

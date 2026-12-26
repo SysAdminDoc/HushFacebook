@@ -4053,3 +4053,5 @@ The count on the Messenger button at the top of Home is %1$s.	Die Zahl auf dem M
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	Wenn dein gepatchtes Facebook Badge- und Logofarben enthält, hat die Zahl auf dem Messenger-Button die Badge-Farbe.
 # context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	Wenn dein gepatchtes Facebook Badge- und Logofarben enthält, ist die Zahl auf dem Messenger-Button %1$s.
+Slide between saved posts	Zwischen gespeicherten Beiträgen wischen
+With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	Wenn „Gespeicherte Beiträge in der Reihe zeigen“ an ist, bringt dich ein Wischen nach oben oder unten auf einem gespeicherten Beitrag direkt zum nächsten gespeicherten Element oder zum vorherigen, auch bei einem langen Beitrag, den du noch scrollen könntest.
