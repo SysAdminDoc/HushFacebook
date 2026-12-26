@@ -450,9 +450,8 @@ private fun lookOf(header: String): FieldReference {
  * once (588 `LX/03GS;->A00:I`).
  */
 internal fun findFeedNames(text: FieldReference, reel: ReelNames): FeedNames {
-    val builds = methodsWithString(FEED_TITLE_TRACE)
-    val build = builds.singleOrNull()
-        ?: refuse("expected one method building a feed post's name (\"$FEED_TITLE_TRACE\"), found ${builds.size}")
+    val found = findFeedNamePuts(text)
+    val build = found.build
     val where = "${build.definingClass}->${build.name}"
     val header = build.definingClass
     val types = build.parameterTypes.map { it.toString() }
@@ -461,6 +460,30 @@ internal fun findFeedNames(text: FieldReference, reel: ReelNames): FeedNames {
     }
     // A static method's first parameter is p0; a long or a double takes two registers.
     fun parameter(type: String) = types.take(types.indexOf(type)).sumOf { if (it == "J" || it == "D") 2 else 1 }
+
+    return FeedNames(
+        build,
+        parameter(reel.props),
+        parameter(header),
+        lookOf(header),
+        found.names,
+        listOf(lineRead(build, reel.props), lineRead(found.lambda, reel.props)),
+    )
+}
+
+/**
+ * Where a feed post's header hands a text builder its name ([FeedNames.names]): the one method loading
+ * [FEED_TITLE_TRACE] ([build]) puts it into the builder's [text] field, and the lambda it traces the
+ * build through ([lambda]) gives it through a one-text setter. Text and splash colors (#721) needs only
+ * these, without the reel header [findFeedNames] checks them against.
+ */
+internal class FeedNamePuts(val build: Method, val lambda: Method, val names: List<Place>)
+
+internal fun findFeedNamePuts(text: FieldReference): FeedNamePuts {
+    val builds = methodsWithString(FEED_TITLE_TRACE)
+    val build = builds.singleOrNull()
+        ?: refuse("expected one method building a feed post's name (\"$FEED_TITLE_TRACE\"), found ${builds.size}")
+    val where = "${build.definingClass}->${build.name}"
     val puts = textPuts(build, text)
     if (puts.isEmpty()) refuse("$where never puts a name into a text builder")
 
@@ -479,15 +502,7 @@ internal fun findFeedNames(text: FieldReference, reel: ReelNames): FeedNames {
     val traced = madeBy(build).distinct().mapNotNull { classDefByOrNull(it) }.flatMap { it.methods }
         .filter { it.name == "invoke" && setterCalls(it).isNotEmpty() }
     val lambda = traced.singleOrNull() ?: refuse("expected $where to trace one lambda naming a post, found ${traced.size}")
-
-    return FeedNames(
-        build,
-        parameter(reel.props),
-        parameter(header),
-        lookOf(header),
-        puts + setterCalls(lambda),
-        listOf(lineRead(build, reel.props), lineRead(lambda, reel.props)),
-    )
+    return FeedNamePuts(build, lambda, puts + setterCalls(lambda))
 }
 
 private fun loadsAny(method: Method, string: String) = method.implementation?.instructions?.any { loads(it, string) } == true

@@ -9,8 +9,12 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.posttext.FEED_TITLE_TRACE
 import app.morphe.patches.facebook.feed.posttext.TRANSLATION_TEXT
+import app.morphe.patches.facebook.feed.posttext.TRAY_NAME_KEY
 import app.morphe.patches.facebook.feed.posttext.callerShaped
+import app.morphe.patches.facebook.feed.posttext.findFeedNamePuts
+import app.morphe.patches.facebook.feed.posttext.findTrayNames
 import app.morphe.patches.facebook.feed.posttext.postTextBuilders
 import app.morphe.patches.facebook.feed.posttext.translatePostsPatch
 import app.morphe.patches.facebook.feed.posttext.wholeTextStep
@@ -23,7 +27,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.util.MethodUtil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -117,5 +124,54 @@ class TextColorsFixtureTest {
             }
         }
         assertEquals("$name: every whole-text call colored", wholeText, hooked)
+    }
+
+    @Test
+    fun `names on posts and under the stories go through the extension, on each declared build`() = each { _, bundle ->
+        val name = bundle.name
+        val holders = (FixtureDex.classesHolding(bundle, TRAY_NAME_KEY) + FixtureDex.classesHolding(bundle, FEED_TITLE_TRACE))
+            .filter { !it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
+        val text = with(PatchContexts.of(holders)) { findTrayNames() }.text
+        val build = holders.flatMap { it.methods }.single { method ->
+            method.code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == FEED_TITLE_TRACE }
+        }
+        val made = build.code().filter { it.opcode == Opcode.NEW_INSTANCE }.map { ((it as ReferenceInstruction).reference as TypeReference).type }
+        val extra = FixtureDex.classes(bundle, made.toSet() + text.definingClass).values.filter { extra -> holders.none { it.type == extra.type } }
+        val context = PatchContexts.of(holders + extra)
+        val (tray, feed) = with(context) {
+            val tray = findTrayNames()
+            val feed = findFeedNamePuts(tray.text)
+            addNameColors(tray.text, tray.places, STORY_NAME_COLOR_HELPER, STORY_NAME_COLOR)
+            addNameColors(tray.text, feed.names, NAME_COLOR_HELPER, NAME_COLOR)
+            tray to feed
+        }
+        assertTrue("$name: the stories row names someone", tray.places.isNotEmpty())
+        assertTrue("$name: a post's header names someone", feed.names.isNotEmpty())
+
+        val builder = context.mutableClassDefBy(text.definingClass)
+        for ((helper, hook) in listOf(STORY_NAME_COLOR_HELPER to STORY_NAME_COLOR, NAME_COLOR_HELPER to NAME_COLOR)) {
+            val body = builder.methods.single { it.name == helper }.code()
+            assertEquals("$name: $helper reads the text", Opcode.IGET_OBJECT, body[0].opcode)
+            assertEquals(text.toString(), (body[0] as ReferenceInstruction).reference.toString())
+            assertEquals("$name: $helper hands it over", hook, body[1].calls())
+            assertEquals(Opcode.MOVE_RESULT_OBJECT, body[2].opcode)
+            assertEquals("$name: $helper puts the answer back", Opcode.IPUT_OBJECT, body[3].opcode)
+            assertEquals(text.toString(), (body[3] as ReferenceInstruction).reference.toString())
+        }
+        for ((places, helper) in listOf(tray.places to STORY_NAME_COLOR_HELPER, feed.names to NAME_COLOR_HELPER)) {
+            val call = "${text.definingClass}->$helper(${text.definingClass})V"
+            places.groupBy { it.method }.forEach { (method, at) ->
+                val code = after(context, method).code()
+                val hooks = code.indices.filter { code[it].calls() == call }
+                assertEquals("$name: one $helper per name in ${method.definingClass}->${method.name}", at.size, hooks.size)
+                for (hook in hooks) {
+                    val handed = (code[hook] as RegisterRangeInstruction).startRegister
+                    val place = code[hook - 1]
+                    val builderRegister = if (place.opcode == Opcode.IPUT_OBJECT) (place as TwoRegisterInstruction).registerB
+                    else place.namedRegisters().first()
+                    assertEquals("$name: right after the name goes into the builder it hands over", builderRegister, handed)
+                }
+            }
+        }
     }
 }

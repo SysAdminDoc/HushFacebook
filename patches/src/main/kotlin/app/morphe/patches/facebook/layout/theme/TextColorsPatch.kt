@@ -8,8 +8,13 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patches.facebook.feed.posttext.Place
 import app.morphe.patches.facebook.feed.posttext.callsStep
+import app.morphe.patches.facebook.feed.posttext.findFeedNamePuts
 import app.morphe.patches.facebook.feed.posttext.findPostTextBuilder
+import app.morphe.patches.facebook.feed.posttext.findTrayNames
 import app.morphe.patches.facebook.feed.posttext.stepText
 import app.morphe.patches.facebook.feed.posttext.wholeTextCallers
 import app.morphe.patches.facebook.feed.posttext.wholeTextStep
@@ -21,13 +26,18 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.findMutableMethodOf
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val PATCH = "Text and splash colors"
 
@@ -127,6 +137,47 @@ internal fun hookPostTextColor(): Int {
     }
 }
 
+// ---- names -----------------------------------------------------------------------------------
+
+/**
+ * Right after each of [places] hands a text builder its text, a helper on the builder's class
+ * ([text]'s) puts the text it now holds through [hook] and back. The builder is in the place's register.
+ */
+internal fun addNameColors(text: FieldReference, places: List<Place>, helper: String, hook: String) {
+    if (places.isEmpty()) refuse("no place hands a text builder its name")
+    val builderType = text.definingClass
+    val owner = mutableClassDefBy(builderType)
+    if (owner.methods.none { it.name == helper }) {
+        // One local (v0), then the builder.
+        owner.methods.add(
+            ImmutableMethod(
+                builderType, helper, listOf(ImmutableMethodParameter(builderType, null, null)), "V",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(2),
+            ).toMutable().apply {
+                addInstructions(
+                    0,
+                    """
+                        iget-object v0, p0, $text
+                        invoke-static { v0 }, $hook
+                        move-result-object v0
+                        iput-object v0, p0, $text
+                        return-void
+                    """,
+                )
+            },
+        )
+    }
+    places.groupBy { it.method }.forEach { (method, at) ->
+        val mutable = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
+        at.sortedByDescending { it.index }.forEach { place ->
+            mutable.addInstructions(
+                place.index + 1,
+                "invoke-static/range { v${place.register} .. v${place.register} }, $builderType->$helper($builderType)V",
+            )
+        }
+    }
+}
+
 /** Runs [hook]; a moved anchor costs only what [lost] names, as a warning. */
 private fun attempt(lost: String, hook: () -> Unit) {
     try {
@@ -173,6 +224,15 @@ val textColorsPatch = patch(
             val wholeText = hookPostTextColor()
             attempt("Post text color leaves a post opened to its whole text in Facebook's color") {
                 if (wholeText == 0) refuse("found no place a post's whole text is built")
+            }
+        }
+        attempt("Name color and Story name color leave names in Facebook's color") {
+            val tray = findTrayNames()
+            attempt("Story name color leaves the names under the stories in Facebook's color") {
+                addNameColors(tray.text, tray.places, STORY_NAME_COLOR_HELPER, STORY_NAME_COLOR)
+            }
+            attempt("Name color leaves the names on posts in Facebook's color") {
+                addNameColors(tray.text, findFeedNamePuts(tray.text).names, NAME_COLOR_HELPER, NAME_COLOR)
             }
         }
     }
