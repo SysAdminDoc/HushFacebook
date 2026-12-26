@@ -148,7 +148,18 @@ final class MarketplaceResponseDiagnostics {
         for (String known : QUERIES) {
             if ((MarketplaceAdFilter.RELAY + known).equals(trackingName)) return known;
         }
-        return null;
+        return local(trackingName) ? trackingName.substring(MarketplaceAdFilter.RELAY.length()) : null;
+    }
+
+    /**
+     * Whether [trackingName] is one of the Local tab's queries, whatever page it asks for. Ads stood
+     * among the tab's listings on 591 (#787) and no capture holds its answer, so each one names its
+     * keys and its request's variables, the radius among them.
+     */
+    private static boolean local(@Nullable String trackingName) {
+        return trackingName != null
+                && trackingName.startsWith(MarketplaceAdFilter.RELAY + MarketplaceAdFilter.MARKETPLACE + MarketplaceAdFilter.LOCAL_FEED)
+                && !trackingName.endsWith(MarketplaceAdFilter.MUTATION);
     }
 
     static void request(String query, String body) {
@@ -329,7 +340,7 @@ final class MarketplaceResponseDiagnostics {
         for (String known : FIELDS) {
             if (range[1] - range[0] == known.length() && text.startsWith(known, range[0])) return known;
         }
-        return NAMED_KEY_QUERIES.contains(query) && schemaName(text, range[0], range[1])
+        return (NAMED_KEY_QUERIES.contains(query) || local(MarketplaceAdFilter.RELAY + query)) && schemaName(text, range[0], range[1])
                 ? text.substring(range[0], range[1]) : "other";
     }
 

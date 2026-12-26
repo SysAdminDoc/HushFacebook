@@ -60,6 +60,9 @@ final class MarketplaceSearchAds {
     /** Why a result was taken out, as the counter tells it. */
     static final String REMOVED = "search ads removed";
 
+    /** Why one of the Local tab's results was taken out, as the counter tells it (#787). */
+    static final String LOCAL_REMOVED = "Local tab ads removed";
+
     /** Where a deferred part of an ad goes: its own index past this, which no list reaches. */
     static final int NOWHERE = 1_000_000;
 
@@ -213,10 +216,11 @@ final class MarketplaceSearchAds {
         }
 
         /**
-         * A home answer's reading with the feed kept, that takes out only the listings [picks] names.
+         * A home answer's reading with the feed kept, that takes out its ads with [ads] (the Local
+         * tab's, #787) and the listings [picks] names.
          */
-        static Answer homePicked(String query, MarketplacePicks picks) {
-            return new Answer(query, false, null, false, false, picks);
+        static Answer homePicked(String query, boolean ads, MarketplacePicks picks) {
+            return new Answer(query, ads, null, false, false, picks);
         }
 
         /** Whether listings are judged one by one and some stay. */
@@ -252,7 +256,8 @@ final class MarketplaceSearchAds {
         /** What the counter says [why] took a result out for. */
         private String counted(String why) {
             if (why.equals(FEED_REMOVED) || MarketplacePicks.reason(why)) return why;
-            return why.startsWith(MarketplaceSearchSyntax.RULE) ? MarketplaceSearchSyntax.REMOVED : REMOVED;
+            if (why.startsWith(MarketplaceSearchSyntax.RULE)) return MarketplaceSearchSyntax.REMOVED;
+            return query.startsWith(MarketplaceAdFilter.MARKETPLACE + MarketplaceAdFilter.LOCAL_FEED) ? LOCAL_REMOVED : REMOVED;
         }
 
         /**

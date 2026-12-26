@@ -177,7 +177,9 @@ public final class MarketplaceAdFilter {
      * What the Local tab's queries are named for, after {@link #MARKETPLACE}: the tab drew its
      * listings under "Suggested near you" from MarketplaceLocalFeedAdsThemedQuery with every home
      * answer emptied (#643, S22, 590, 2026-12-15). Its answer is read like the home's own, which
-     * finds listings wherever they sit, since no capture holds its shape.
+     * finds listings wherever they sit, since no capture holds its shape. That one query fills the
+     * whole tab, ads too (#787), so it can't be held back the way the home feed's ad rows are: its
+     * ads come out of its answers instead ({@link #localAds}).
      */
     static final String LOCAL_FEED = "LocalFeed";
 
@@ -373,7 +375,7 @@ public final class MarketplaceAdFilter {
                     answer = answers.get(request);
                     // A home feed answer that began with its switches off goes on unread to its end.
                     if (answer == null) return piece;
-                } else if (feed != null && !readsHome()) {
+                } else if (feed != null && !readsAnswer(feed)) {
                     answers.put(request, null);
                     return piece;
                 } else {
@@ -407,7 +409,7 @@ public final class MarketplaceAdFilter {
             }
             String query = searchQuery(trackingName);
             String feed = query == null ? homeQuery(trackingName) : null;
-            if (query == null && (feed == null || !readsHome())) return text;
+            if (query == null && (feed == null || !readsAnswer(feed))) return text;
             MarketplaceSearchAds.Answer answer = feed != null ? newFeedAnswer(feed) : newAnswer(query);
             String read = answer.read(text);
             String rest = answer.rest();
@@ -480,7 +482,7 @@ public final class MarketplaceAdFilter {
      * answer Facebook fetched ahead of time. [queryHash] is the module's key for it, which names
      * the query ("_SKIP_QUERY_PARAMS_MarketplacePlainHomeAppQuery"). Whether to answer as if nothing
      * was fetched under it, so Relay fetches the query itself and its answer passes the response
-     * hooks: yes for a Marketplace home query while {@link #readsHome} says so (#643, D#31). The
+     * hooks: yes for a Marketplace home query while {@link #readsAnswer} says so (#643, D#31). The
      * home fetched ahead never passed them, so its listings filled Today's picks. Never throws.
      */
     public static boolean holdsPrefetch(@Nullable String queryHash) {
@@ -581,7 +583,7 @@ public final class MarketplaceAdFilter {
     private static String heldPrefetch(@Nullable String queryHash) {
         if (queryHash == null || !inBuild()) return null;
         String query = prefetchedQuery(queryHash);
-        if (query == null || !readsHome()) return null;
+        if (query == null || !readsAnswer(query)) return null;
         return query;
     }
 
@@ -645,7 +647,8 @@ public final class MarketplaceAdFilter {
      * A home answer's reading, only made while {@link #readsHome} says so. With Hide the
      * Marketplace feed on (#643), a home feed answer loses every result, while the home's own
      * answer, which also carries what isn't a listing, loses only its listings. Otherwise only the
-     * listings {@link MarketplacePicks} names come out, as their switches say.
+     * listings {@link MarketplacePicks} names come out, as their switches say, and the Local tab's
+     * ads too while {@link #localAds} says so (#787).
      */
     private static MarketplaceSearchAds.Answer newFeedAnswer(String query) {
         HookStatus.invoked(FamilyNames.SPONSORED_MARKETPLACE);
@@ -655,7 +658,7 @@ public final class MarketplaceAdFilter {
             throw failure;
         }
         HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, FEED_ANSWER);
-        if (!hidesFeed()) return MarketplaceSearchAds.Answer.homePicked(query, picks(true));
+        if (!hidesFeed()) return MarketplaceSearchAds.Answer.homePicked(query, localAds(query), picks(true));
         if (homeFeedQuery(RELAY + query) == null) return MarketplaceSearchAds.Answer.listingsOnly(query);
         return new MarketplaceSearchAds.Answer(query, false, null, true);
     }
@@ -717,6 +720,31 @@ public final class MarketplaceAdFilter {
      */
     static boolean readsHome() {
         return hidesFeed() || picks(true).any();
+    }
+
+    /**
+     * Whether the answer to [query], a query {@link #homeQuery} names, is read on its way to React
+     * Native: any of them while {@link #readsHome} says so, and the Local tab's while its ads come
+     * out ({@link #localAds}).
+     */
+    static boolean readsAnswer(String query) {
+        return readsHome() || localAds(query);
+    }
+
+    /**
+     * Whether [query] is one of the Local tab's and its ads come out of its answers: while Hide
+     * sponsored Marketplace listings is on and Hushfacebook isn't paused (#787, 591 on a Galaxy
+     * Fold: ads stood among the tab's listings). An ad goes by the same marks as in search, a story
+     * of an ad type or sponsored data naming an ad id, and the rest of the tab stays.
+     */
+    static boolean localAds(String query) {
+        try {
+            return query.startsWith(MARKETPLACE + LOCAL_FEED) && !query.endsWith(MUTATION)
+                    && switchedOn() && !HushfacebookPause.isPaused();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SPONSORED_MARKETPLACE, "Local tab switch read", failure);
+            return false;
+        }
     }
 
     /**

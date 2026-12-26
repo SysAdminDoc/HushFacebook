@@ -278,6 +278,48 @@ public class MarketplaceFeedTest {
         assertSame(selling, MarketplaceAdFilterForTests.responseWhole("MarketplaceYourListingsQuery", selling));
     }
 
+    /**
+     * #787 (591, Galaxy Fold): ads stood among the Local tab's listings. Its one query fills the
+     * whole tab, so it still goes out, and while Hide sponsored Marketplace listings is on its
+     * answers lose their ads, whole or in pieces, its next page alike, and keep every listing and
+     * whatever isn't one, the next page too. Its answer fetched ahead is held back so it passes the
+     * hooks as well. Off or paused, it comes as the server wrote it, and the home's own answers are
+     * still not read for ads.
+     */
+    @Test
+    public void theLocalTabLosesItsAdsWhileHideSponsoredIsOn() {
+        String whole = home(true, heading(), MarketplaceSearchAdsTest.listing(1), MarketplaceSearchAdsTest.adStory(2),
+                MarketplaceSearchAdsTest.sponsoredListing(3), general(4));
+        assertTrue("on by default", Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS.get());
+        assertEquals(home(true, heading(), MarketplaceSearchAdsTest.listing(1), general(4)),
+                MarketplaceAdFilterForTests.responseWhole(LOCAL, whole));
+        String counters = counterLine();
+        assertTrue(counters, counters.contains(MarketplaceSearchAds.LOCAL_REMOVED + " 2"));
+        assertTrue(MarketplaceAdFilter.holdsPrefetch("_SKIP_QUERY_PARAMS_" + LOCAL));
+        assertSame("the home's own answer was read for ads", whole, MarketplaceAdFilterForTests.responseWhole(HOME, whole));
+        assertFalse(MarketplaceAdFilter.holdsPrefetch(HOME_KEY));
+
+        // In pieces: a streamed ad gives way to no data, and a listing streamed after it moves down.
+        String first = home(true, MarketplaceSearchAdsTest.listing(5), MarketplaceSearchAdsTest.adStory(6));
+        Object request = new Object();
+        StringBuilder out = new StringBuilder();
+        out.append(MarketplaceAdFilterForTests.responsePiece(LOCAL_NEXT, first.substring(0, 60), request));
+        out.append(MarketplaceAdFilterForTests.responsePiece(LOCAL_NEXT, first.substring(60) + "\r\n", request));
+        out.append(MarketplaceAdFilterForTests.responsePiece(LOCAL_NEXT, streamed(2, MarketplaceSearchAdsTest.adStory(7)) + "\r\n", request));
+        out.append(MarketplaceAdFilterForTests.responsePiece(LOCAL_NEXT, streamed(3, MarketplaceSearchAdsTest.listing(8)) + "\r\n", request));
+        assertNull(MarketplaceAdFilter.responseEnd(request));
+        assertEquals(home(true, MarketplaceSearchAdsTest.listing(5)) + "\r\n" + NO_DATA + "\r\n"
+                + streamed(1, MarketplaceSearchAdsTest.listing(8)) + "\r\n", out.toString());
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame("paused, the Local tab came changed", whole, MarketplaceAdFilterForTests.responseWhole(LOCAL, whole));
+        assertFalse(MarketplaceAdFilter.holdsPrefetch("_SKIP_QUERY_PARAMS_" + LOCAL));
+        PauseForTests.resume();
+        Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS.save(false);
+        assertSame("off, the Local tab came changed", whole, MarketplaceAdFilterForTests.responseWhole(LOCAL, whole));
+        assertFalse(MarketplaceAdFilter.holdsPrefetch("_SKIP_QUERY_PARAMS_" + LOCAL));
+    }
+
     /** A result that isn't a listing stays in the feed's list, and a list that lost nothing keeps its next page. */
     @Test
     public void aHomeResultThatIsNoListingStays() {

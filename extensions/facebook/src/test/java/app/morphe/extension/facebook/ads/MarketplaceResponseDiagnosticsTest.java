@@ -156,7 +156,9 @@ public class MarketplaceResponseDiagnosticsTest {
         String[] queries = {"MarketplaceSurfaceHighlightsSurfaceQuery", "MarketplaceSurfaceHighlightsRefetchQuery",
                 "MarketplaceHomeFeedOrganicThemedQuery", "MarketplacePlainHomeAppQuery", "MarketplacePlainHomeAppCsbRefetchQuery",
                 // Round 3 (#643): the feed's own answer and the cache check sent only with the switch on.
-                "MarketplaceHomeFeedQueryRendererQuery", "MarketplaceClientCacheInvalidationQuery"};
+                "MarketplaceHomeFeedQueryRendererQuery", "MarketplaceClientCacheInvalidationQuery",
+                // #787: the Local tab's query, and a stand-in for its next page, whose name no capture holds.
+                "MarketplaceLocalFeedAdsThemedQuery", "MarketplaceLocalFeedAdsThemedPaginationQuery"};
         for (String query : queries) {
             assertSame(response, MarketplaceAdFilterForTests.responseWhole(query, response));
         }
