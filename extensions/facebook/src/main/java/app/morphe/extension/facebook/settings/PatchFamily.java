@@ -450,6 +450,8 @@ public enum PatchFamily {
             new BooleanSetting[]{Settings.ACCENT_VERIFIED_BADGE}),
     // No switch: three color codes pick the colors, and Pause makes them read Facebook's own.
     MARK_COLORS(FamilyNames.MARK_COLORS, "markColors", Settings.BADGE_COLOR),
+    // No switch either: six color codes, each blank for Facebook's own, and Pause makes them read it (#721).
+    TEXT_COLORS(FamilyNames.TEXT_COLORS, "textColors", Settings.POST_TEXT_COLOR),
     RESTORE_TRUST(FamilyNames.RESTORE_TRUST, "restoreTrust", "Patched Meta apps work with this one"),
     // Runs while the application is built, before a switch can be read, and keeps Facebook starting.
     TRANSLATED_START(FamilyNames.TRANSLATED_START, "translatedStart", "Start-up fix for x86 phones"),
@@ -702,6 +704,10 @@ public enum PatchFamily {
             if (this == POST_MENU_ITEMS) {
                 saved.append(", ").append(Settings.MENU_ORDER.key).append('=').append(Settings.MENU_ORDER.savedValue());
             }
+            // Text and splash colors has five more color codes (#721).
+            if (this == TEXT_COLORS) {
+                for (Setting<?> code : moreTextColors()) saved.append(", ").append(code.key).append('=').append(code.savedValue());
+            }
             for (BooleanSetting setting : switches) {
                 saved.append(", ").append(setting.key).append(setting.savedValue() ? "=on" : "=off");
             }
@@ -774,6 +780,12 @@ public enum PatchFamily {
     boolean switchedOn() {
         if (choice != null) {
             if (!Objects.equals(choice.savedValue(), choice.defaultValue)) return true;
+            if (this == TEXT_COLORS) {
+                for (Setting<?> code : moreTextColors()) {
+                    if (!Objects.equals(code.savedValue(), code.defaultValue)) return true;
+                }
+                return false;
+            }
             // Accent color on verified marks colors nothing without an accent picked (#721).
             if (this == ACCENT_COLOR) return false;
             for (BooleanSetting setting : switches) {
@@ -876,6 +888,12 @@ public enum PatchFamily {
                 HookStatus.runsWhilePaused(family.patchName);
             }
         }
+    }
+
+    /** Text and splash colors' codes besides its post text's, which is its [choice] (#721). */
+    private static List<Setting<?>> moreTextColors() {
+        return Arrays.asList(Settings.NAME_COLOR, Settings.STORY_NAME_COLOR, Settings.BUTTON_COLOR,
+                Settings.COUNT_COLOR, Settings.SPLASH_LOGO_COLOR);
     }
 
     /** The [PATCHES] section of the diagnostic report. */

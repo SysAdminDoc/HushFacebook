@@ -6164,6 +6164,53 @@
       "options": []
     },
     {
+      "name": "Text and splash colors",
+      "description": "Paints the text of posts, the names on posts and under stories, the Like, Comment and Share labels, the counts on posts and the logo Facebook shows as it opens in colors you pick. Nothing changes until you pick a color. Set them in Hushfacebook settings > Appearance.",
+      "category": "Theme",
+      "use": true,
+      "dependencies": [
+        "Hushfacebook settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.katana": [
+          "591.1.0.61.56",
+          "589.0.0.103.55"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook",
+          "packageName": "com.facebook.katana",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
+              "version": "589.0.0.103.55",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 707827137,
+                "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Translate posts",
       "description": "Translates posts in another language through Google Translate, from a Translate line under the post or by themselves. Starts off. Turn it on in Hushfacebook settings > News feed.",
       "category": "Feed",

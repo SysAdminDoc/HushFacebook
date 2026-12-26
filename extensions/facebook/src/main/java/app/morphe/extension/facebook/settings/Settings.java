@@ -5680,6 +5680,29 @@ public class Settings extends BaseSettings {
     public static final StringSetting MESSENGER_BADGE_COLOR = new StringSetting("hushfacebook_messenger_badge_color", "", true);
 
     /**
+     * Text and splash colors (#721): the colour of a feed post's text
+     * ({@link app.morphe.extension.facebook.theme.TextColors}), as {@code #RRGGBB}. Blank keeps
+     * Facebook's own, and so does a paused Facebook. Posts take it as they're built, so a change
+     * brings up the restart row. Not a switch.
+     */
+    public static final StringSetting POST_TEXT_COLOR = new StringSetting("hushfacebook_post_text_color", "", true);
+
+    /** The colour of the name at the top of a feed post, the same way. Blank keeps Facebook's own. */
+    public static final StringSetting NAME_COLOR = new StringSetting("hushfacebook_name_color", "", true);
+
+    /** The colour of the names under the stories row, the same way. Blank keeps Facebook's own. */
+    public static final StringSetting STORY_NAME_COLOR = new StringSetting("hushfacebook_story_name_color", "", true);
+
+    /** The colour of the Like, Comment and Share labels under a post, the same way. Blank keeps Facebook's own. */
+    public static final StringSetting BUTTON_COLOR = new StringSetting("hushfacebook_button_color", "", true);
+
+    /** The colour of a post's reaction, comment and share counts, the same way. Blank keeps Facebook's own. */
+    public static final StringSetting COUNT_COLOR = new StringSetting("hushfacebook_count_color", "", true);
+
+    /** The colour of the logo Facebook draws while it starts, the same way. Blank keeps Facebook's blue. */
+    public static final StringSetting SPLASH_LOGO_COLOR = new StringSetting("hushfacebook_splash_logo_color", "", true);
+
+    /**
      * Where {@link #USE_SYSTEM_FONT} takes its font from: empty for the phone's own, or the name of
      * the font file picked in the settings, whose copy sits in Facebook's files
      * ({@link app.morphe.extension.facebook.font.FontFile}). Only the settings screen writes it,

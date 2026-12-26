@@ -80,6 +80,7 @@ class PatchWarningsTest {
         "facebook/layout/theme/AmoledThemePatch.kt" to 18,
         "facebook/layout/theme/MarkColorsPatch.kt" to 1,
         "facebook/layout/theme/MaterialYouThemePatch.kt" to 7,
+        "facebook/layout/theme/TextColorsPatch.kt" to 1,
         "facebook/media/audiodelay/AudioDelayPatch.kt" to 1,
         "facebook/media/backgroundplay/BackgroundPlayPatch.kt" to 1,
         "facebook/media/buffer/VideoBufferPatch.kt" to 3,
@@ -159,6 +160,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(356, listed.values.sum())
+        assertEquals(357, listed.values.sum())
     }
 }

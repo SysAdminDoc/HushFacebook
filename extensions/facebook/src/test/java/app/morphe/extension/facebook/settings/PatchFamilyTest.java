@@ -538,7 +538,7 @@ public class PatchFamilyTest {
                         + "Don't save search history, Search date range, Search posts tab, Saved button in search, Search inside profiles, Default group order, Sort group search results, Hold back analytics uploads, Allow screenshots, Block screenshot detection, Skip location prompts, Hide typing indicator, "
                         + "Hide read receipts, Appear offline, Send chat photos and videos at original quality, Share to Facebook chats, Chat background, Block promotional "
                         + "notifications, Block ad telemetry, Disable Audience Network, AMOLED black theme, Material "
-                        + "You theme, Accent color, Badge and logo colors, Restore screens on re-signed builds, Start on x86 devices, "
+                        + "You theme, Accent color, Badge and logo colors, Text and splash colors, Restore screens on re-signed builds, Start on x86 devices, "
                         + "Install beside Meta's apps, Disable Play Store updates, GmsCore support, Clone install under "
                         + "another package name, Open in Facebook from the share menu, Hushfacebook in the Menu",
                 "left out of Manager's default selection: Hide suggested and promoted posts, Hide Stories tray, Hide "
@@ -562,7 +562,7 @@ public class PatchFamilyTest {
                         + "Meta AI in search, Don't save search history, Search date range, Search posts tab, Saved button in search, Search inside profiles, Default group order, Sort group search results, Hold back analytics uploads, Allow screenshots, Block screenshot detection, Skip location prompts, Hide "
                         + "typing indicator, Hide read receipts, Appear offline, Send chat photos and videos at original quality, Share to Facebook chats, Chat background, "
                         + "Block promotional notifications, Block ad telemetry, Disable Audience Network, Accent "
-                        + "color, Badge and logo colors, Restore screens on re-signed builds, Start on x86 devices, Install beside Meta's "
+                        + "color, Badge and logo colors, Text and splash colors, Restore screens on re-signed builds, Start on x86 devices, Install beside Meta's "
                         + "apps, Open in Facebook from the share menu, Hushfacebook in the Menu"),
                 running);
         // Clean up Reels' switches all start off, and the report names each one.
@@ -635,6 +635,19 @@ public class PatchFamilyTest {
         assertEquals("Video buffer: disabled while paused (saved hushfacebook_video_buffer=MAXIMUM)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.VIDEO_BUFFER), true).get(0));
         Settings.VIDEO_BUFFER.resetToDefault();
+        // Text and splash colors is set by its six codes, and any one of them off Facebook's own runs it (#721).
+        assertEquals("Text and splash colors: set by its list (hushfacebook_post_text_color=, hushfacebook_name_color=, "
+                        + "hushfacebook_story_name_color=, hushfacebook_button_color=, hushfacebook_count_color=, "
+                        + "hushfacebook_splash_logo_color=)",
+                PatchFamily.reportLines(EnumSet.of(PatchFamily.TEXT_COLORS), false).get(0));
+        assertFalse(PatchFamily.TEXT_COLORS.switchedOn());
+        Settings.SPLASH_LOGO_COLOR.save("#2ECC71");
+        assertTrue(PatchFamily.TEXT_COLORS.switchedOn());
+        assertEquals("Text and splash colors: disabled while paused (saved hushfacebook_post_text_color=, hushfacebook_name_color=, "
+                        + "hushfacebook_story_name_color=, hushfacebook_button_color=, hushfacebook_count_color=, "
+                        + "hushfacebook_splash_logo_color=#2ECC71)",
+                PatchFamily.reportLines(EnumSet.of(PatchFamily.TEXT_COLORS), true).get(0));
+        Settings.SPLASH_LOGO_COLOR.resetToDefault();
         // The theme runs with its switches off, and paused: only Black cards and the lines step back.
         assertEquals("AMOLED black theme: on (hushfacebook_amoled_black=on, hushfacebook_amoled_flat_cards=off, "
                         + "hushfacebook_amoled_feed_gaps=off); stays in while paused: AMOLED black theme",

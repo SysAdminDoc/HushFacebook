@@ -1,0 +1,121 @@
+/*
+ * Copyright 2026 Hushfacebook contributors
+ * https://github.com/SysAdminDoc/Hushfacebook
+ */
+package app.morphe.patches.facebook.layout.theme
+
+import app.morphe.ExtensionDex
+import app.morphe.Fixtures
+import app.morphe.PatchContexts
+import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.posttext.TRANSLATION_TEXT
+import app.morphe.patches.facebook.feed.posttext.callerShaped
+import app.morphe.patches.facebook.feed.posttext.postTextBuilders
+import app.morphe.patches.facebook.feed.posttext.translatePostsPatch
+import app.morphe.patches.facebook.feed.posttext.wholeTextStep
+import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
+import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
+import app.morphe.util.namedRegisters
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.util.MethodUtil
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Text and splash colors (#721) on every Facebook build the bundle declares: each part's text, paint
+ * or drawable goes through the extension where Facebook makes it. Reads the fixture bundles from
+ * HUSHFACEBOOK_FIXTURE_DIR and skips without it.
+ *
+ * Read from 591 and 589 arm64 (2026-12-25): the starting logo is made in `LX/00HV;->A00` (589
+ * `LX/00Na;->A00`), which loads `fb_logo_blue_primarydex` and hands it to the AnimatedLogoView or, with
+ * the animation off, a plain ImageView. The reactions bar's count segments come from PillsBlingBarView's
+ * `A00(II)` reading its `A08` TextPaint. The button under a post is `LX/03tF;` (589 `LX/03vW;`), whose
+ * `A09` (`A07`) makes its words' FDSText twice: from the token it holds, and for a pressed reaction from
+ * PRIMARY_TEXT and a color of its own. `LX/03sq;->render` and `LX/03sp;->render` (589 `LX/03v8;` and
+ * `LX/03v7;`) make it from a row item; four other places make it for other screens.
+ */
+class TextColorsFixtureTest {
+    private val versions = Fixtures.versions()
+
+    private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+
+    private fun Instruction.calls(): String? = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
+
+    private fun each(test: (version: String, bundle: File) -> Unit) {
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                test(version, bundle)
+                checked += version
+            }
+        }
+        assertEquals("a fixture for each declared build", versions, checked)
+    }
+
+    private fun after(context: app.morphe.patcher.patch.BytecodePatchContext, method: Method): Method =
+        context.mutableClassDefBy(method.definingClass).methods.single {
+            it.name == method.name && MethodUtil.methodSignaturesMatch(it, method)
+        }
+
+    /** That [code] at [at] hands [register] alone to [call] and takes the answer back into it. */
+    private fun assertHook(name: String, code: List<Instruction>, at: Int, call: String, register: Int) {
+        assertEquals("$name: the hook at $at", call, code[at].calls())
+        val range = code[at] as RegisterRangeInstruction
+        assertEquals("$name: hands v$register over", register to 1, range.startRegister to range.registerCount)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, code[at + 1].opcode)
+        assertEquals("$name: takes the answer back", register, (code[at + 1] as OneRegisterInstruction).registerA)
+    }
+
+    @Test
+    fun `a post's text goes through the extension after Translate posts, on each declared build`() = each { _, bundle ->
+        val name = bundle.name
+        val found = FixtureDex.methodsWhere(bundle, { true }) { !it.definingClass.startsWith(EXTENSION_CLASSES) && callerShaped(it) }
+        val (builder, cut) = postTextBuilders(bundle, found).single()
+        val step = wholeTextStep(builder) ?: throw AssertionError("$name: the builder runs its text through no step of its class")
+        val callers = FixtureDex.methodsWhere(bundle, { true }) { method ->
+            !method.definingClass.startsWith(EXTENSION_CLASSES) &&
+                !(method.definingClass == builder.definingClass && MethodUtil.methodSignaturesMatch(method, builder)) &&
+                method.code().any { it.calls() == step.toString() }
+        }
+        val classes = FixtureDex.classes(bundle,
+            callers.map { it.definingClass }.toSet() + builder.definingClass + FRAGMENT_ACTIVITY + setOfNotNull(cut?.definingClass))
+        val textRegister = builder.implementation!!.registerCount - builder.parameterTypes.size
+
+        // Alone, the text's hook comes first.
+        val alone = PatchContexts.of((classes.values + ExtensionDex.classDef(SETTINGS_STATUS)).toList())
+        val wholeText = with(alone) { hookPostTextColor() }
+        assertTrue("$name: a post opened to its whole text is hooked", wholeText > 0)
+        val first = after(alone, builder).code()
+        assertHook(name, first, 0, POST_TEXT_COLOR, textRegister)
+        assertEquals("$name: two instructions in the builder", builder.code().size + 2, first.size)
+
+        // After Translate posts, the text is translated first, in the builder and before each whole-text step.
+        val both = PatchContexts.of((classes.values + ExtensionDex.classDef(SETTINGS_STATUS)).toList())
+        translatePostsPatch.execute(both)
+        assertEquals("$name: the same whole-text calls", wholeText, with(both) { hookPostTextColor() })
+        val patched = after(both, builder).code()
+        assertEquals("$name: the translation first", TRANSLATION_TEXT, patched[0].calls())
+        assertHook(name, patched, 2, POST_TEXT_COLOR, textRegister)
+        var hooked = 0
+        for (caller in callers) {
+            val code = after(both, caller).code()
+            for (at in code.indices.filter { code[it].calls() == step.toString() && code.getOrNull(it + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT }) {
+                if (code[at - 2].calls() != POST_TEXT_COLOR) continue
+                val text = code[at].namedRegisters()[if (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) 0 else 1]
+                assertHook(name, code, at - 2, POST_TEXT_COLOR, text)
+                assertEquals("$name: translated before it's colored", TRANSLATION_TEXT, code[at - 4].calls())
+                hooked++
+            }
+        }
+        assertEquals("$name: every whole-text call colored", wholeText, hooked)
+    }
+}

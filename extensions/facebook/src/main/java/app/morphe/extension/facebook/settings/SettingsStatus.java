@@ -378,6 +378,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean textColors() {
+        return false;
+    }
+
     public static boolean storyDownload() {
         return false;
     }

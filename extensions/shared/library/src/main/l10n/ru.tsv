@@ -4135,3 +4135,27 @@ Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for
 With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	Когда включены «Короткие числа в Reels», убирает десятичную часть: 43K вместо 43 878, а также вместо 43,8K от самого Facebook. Изменение применяется начиная со следующего Reels.
 A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	Двойное нажатие на фото или видео публикации в Ленте открывает ее комментарии. Одиночное нажатие по-прежнему открывает фото или видео, чуть позже, потому что ждет, не будет ли второго нажатия. «Перемотка двойным нажатием для видео в Ленте» и «Нажатие показывает кнопку паузы на видео в Ленте» оставляют нажатия на видео за собой, когда включены. По умолчанию выключено, поскольку функция еще не проверялась на реальном аккаунте.
 The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	Синий значок рядом с подтвержденным именем тоже получает акцентный цвет там, где Facebook рисует его цветами своей темы. Перезапустите Facebook, чтобы увидеть изменения.
+# context: row title under Appearance; the color the words of feed posts are drawn in
+Post text color	Цвет текста публикаций
+# context: row title under Appearance; the color of the name at the top of a feed post
+Name color	Цвет имен
+# context: row title under Appearance; the color of the names under the stories row at the top of the feed
+Story name color	Цвет имен под историями
+# context: row title under Appearance; the color of the Like, Comment and Share labels under a post
+Button color	Цвет кнопок
+# context: row title under Appearance; the color of the reaction, comment and share counts on a post
+Count color	Цвет счетчиков
+# context: row title under Appearance; the color of the logo Facebook shows while it opens
+Splash screen logo color	Цвет логотипа при запуске
+The words of each post in the feed. Links, mentions and hashtags keep their own color.	Слова каждой публикации в ленте. Ссылки, упоминания и хештеги сохраняют свой цвет.
+The name at the top of each post in the feed.	Имя вверху каждой публикации в ленте.
+The names under the stories at the top of the feed.	Имена под историями вверху ленты.
+The Like, Comment and Share labels under each post. A pressed Like keeps its own color.	Подписи «Нравится», «Комментировать» и «Поделиться» под каждой публикацией. Нажатая «Нравится» сохраняет свой цвет.
+The reaction, comment and share counts on each post.	Счетчики реакций, комментариев и репостов у каждой публикации.
+The logo Facebook shows while it opens. On Android 12 and later, the phone shows Facebook's blue logo for a moment first, which this can't change.	Логотип, который Facebook показывает при открытии. На Android 12 и новее телефон сначала на мгновение показывает синий логотип Facebook, и это здесь изменить нельзя.
+# context: dialog button that clears a picked color, so the text takes Facebook's own color again
+Facebook's color	Цвет Facebook
+# context: summary of a text color row with no color picked
+Facebook's color. Tap to pick one.	Цвет Facebook. Нажмите, чтобы выбрать.
+# context: summary of a text color row; %1$s is the picked color code, like #2ECC71
+%1$s. Restart Facebook to see the change.	%1$s. Перезапустите Facebook, чтобы увидеть изменения.

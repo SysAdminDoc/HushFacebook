@@ -870,6 +870,23 @@ public final class SettingsBackup {
     /** Those two, in the order Settings declares them. */
     static final List<StringSetting> TOP_BAR_COLORS = Collections.unmodifiableList(Arrays.asList(TOP_BAR, TOP_BAR_SECOND));
 
+    /**
+     * Text and splash colors (#721): six codes, each held in a file the same way, blank or
+     * {@code #RRGGBB} in capitals that {@link MarkColors} takes. Anything else refuses the whole file.
+     */
+    static final List<StringSetting> TEXT_COLORS = Collections.unmodifiableList(Arrays.asList(
+            Settings.POST_TEXT_COLOR, Settings.NAME_COLOR, Settings.STORY_NAME_COLOR, Settings.BUTTON_COLOR,
+            Settings.COUNT_COLOR, Settings.SPLASH_LOGO_COLOR));
+
+    /** The Text and splash colors row a file names [name], or null for any other name. */
+    @Nullable
+    static StringSetting textColorNamed(String name) {
+        for (StringSetting colour : TEXT_COLORS) {
+            if (colour.key.equals(name)) return colour;
+        }
+        return null;
+    }
+
     /** The Top bar color row a file names [name], or null for any other name. */
     @Nullable
     static StringSetting topBarColorNamed(String name) {
@@ -1233,7 +1250,8 @@ public final class SettingsBackup {
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS,
                     BREAK_DAILY_LIMIT, NIGHT_FROM, NIGHT_UNTIL, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
-                    BADGE, LOGO, TAB, MESSENGER));
+                    BADGE, LOGO, TAB, MESSENGER, Settings.POST_TEXT_COLOR, Settings.NAME_COLOR, Settings.STORY_NAME_COLOR,
+                    Settings.BUTTON_COLOR, Settings.COUNT_COLOR, Settings.SPLASH_LOGO_COLOR));
 
     /** The longest name or value a file holds that isn't a word list, far past a package name. */
     private static final int MAX_OTHER_CHARS = 1024;
@@ -1549,6 +1567,8 @@ public final class SettingsBackup {
         final Map<StringSetting, String> numbers = new LinkedHashMap<>();
         /** The Top bar colors the file holds ({@link #TOP_BAR_COLORS}), each as its row keeps it. Filled as it's read. */
         final Map<StringSetting, String> topBarColors = new LinkedHashMap<>();
+        /** The Text and splash colors the file holds ({@link #TEXT_COLORS}), each as its row keeps it. Filled as it's read. */
+        final Map<StringSetting, String> textColors = new LinkedHashMap<>();
         /** The Custom accent color the file holds, the same way. */
         @Nullable
         String accentCustom;
@@ -1860,6 +1880,7 @@ public final class SettingsBackup {
             if (logoEmojiChange != null) changes.put(LOGO_EMOJI, logoEmojiChange);
             changes.putAll(numberChanges());
             changes.putAll(topBarColorChanges());
+            changes.putAll(textColorChanges());
             String accentCustomChange = accentCustomChange();
             if (accentCustomChange != null) changes.put(ACCENT_CUSTOM, accentCustomChange);
             ReelsOrder reelsOrderChange = reelsOrderChange();
@@ -2225,6 +2246,16 @@ public final class SettingsBackup {
             return changed;
         }
 
+        /** The Text and splash colors this file changes, each with the code it sets, in the order Settings declares them. */
+        Map<StringSetting, String> textColorChanges() {
+            Map<StringSetting, String> changed = new LinkedHashMap<>();
+            for (StringSetting colour : TEXT_COLORS) {
+                String value = textColors.get(colour);
+                if (value != null && !value.equals(colour.savedValue())) changed.put(colour, value);
+            }
+            return changed;
+        }
+
         /** The emoji after the logo this file sets, or null when it names none or the one already set. */
         @Nullable
         String logoEmojiChange() {
@@ -2410,6 +2441,7 @@ public final class SettingsBackup {
             if (logoEmoji != null) state.putString(LOGO_EMOJI_NAME, logoEmoji);
             for (Map.Entry<StringSetting, String> number : numbers.entrySet()) state.putString(number.getKey().key, number.getValue());
             for (Map.Entry<StringSetting, String> colour : topBarColors.entrySet()) state.putString(colour.getKey().key, colour.getValue());
+            for (Map.Entry<StringSetting, String> colour : textColors.entrySet()) state.putString(colour.getKey().key, colour.getValue());
             if (accentCustom != null) state.putString(ACCENT_CUSTOM_NAME, accentCustom);
             if (reelsOrder != null) state.putString(REELS_ORDER_NAME, reelsOrder.fileValue);
             if (groupOrder != null) state.putString(GROUP_ORDER_NAME, groupOrder.fileValue);
@@ -2559,6 +2591,10 @@ public final class SettingsBackup {
                 Object value = state.get(colour.key);
                 if (isMarkColor(value)) read.topBarColors.put(colour, (String) value);
             }
+            for (StringSetting colour : TEXT_COLORS) {
+                Object value = state.get(colour.key);
+                if (isMarkColor(value)) read.textColors.put(colour, (String) value);
+            }
             Object accentCustom = state.get(ACCENT_CUSTOM_NAME);
             read.accentCustom = isAccentCustom(accentCustom) ? (String) accentCustom : null;
             if (read.hidden != null && read.kept != null && !read.wordListsFit()) return null;
@@ -2682,6 +2718,10 @@ public final class SettingsBackup {
             switches.put(LOGO_EMOJI.key, LogoEmoji.clean(of(LOGO_EMOJI)));
             for (StringSetting number : NUMBERS) switches.put(number.key, fileNumber(number, of(number)));
             for (StringSetting colour : TOP_BAR_COLORS) {
+                String stored = MarkColors.stored(of(colour));
+                switches.put(colour.key, stored == null ? "" : stored);
+            }
+            for (StringSetting colour : TEXT_COLORS) {
                 String stored = MarkColors.stored(of(colour));
                 switches.put(colour.key, stored == null ? "" : stored);
             }
@@ -2846,6 +2886,7 @@ public final class SettingsBackup {
         String logoEmoji = null;
         Map<StringSetting, String> numbers = new LinkedHashMap<>();
         Map<StringSetting, String> topBarColors = new LinkedHashMap<>();
+        Map<StringSetting, String> textColors = new LinkedHashMap<>();
         String accentCustom = null;
         ReelsOrder reelsOrder = null;
         GroupOrder groupOrder = null;
@@ -3009,6 +3050,13 @@ public final class SettingsBackup {
                 Object value = values.opt(name);
                 if (!isMarkColor(value)) throw new Rejected(Reason.VALUE, "Not a color code: " + name);
                 topBarColors.put(topBarColor, (String) value);
+                continue;
+            }
+            StringSetting textColor = textColorNamed(name);
+            if (textColor != null) {
+                Object value = values.opt(name);
+                if (!isMarkColor(value)) throw new Rejected(Reason.VALUE, "Not a color code: " + name);
+                textColors.put(textColor, (String) value);
                 continue;
             }
             if (ACCENT_CUSTOM.key.equals(name)) {
@@ -3371,6 +3419,7 @@ public final class SettingsBackup {
         read.logoEmoji = logoEmoji;
         read.numbers.putAll(numbers);
         read.topBarColors.putAll(topBarColors);
+        read.textColors.putAll(textColors);
         read.accentCustom = accentCustom;
         read.reelsOrder = reelsOrder;
         read.groupOrder = groupOrder;

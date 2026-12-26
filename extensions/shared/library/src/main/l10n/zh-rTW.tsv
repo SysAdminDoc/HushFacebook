@@ -4081,3 +4081,27 @@ Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for
 With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	開啟「Reels 上的數字縮寫」時，去掉小數：43,878 寫成 43K，Facebook 自己寫的 43.8K 也寫成 43K。從下一則 Reels 起生效。
 A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	雙擊動態消息中貼文的相片或影片會開啟它的留言。點按一下仍會開啟相片或影片，只是稍晚一點，因為要等等看是否有第二次點按。開啟「動態影片雙擊跳轉」或「點按動態影片顯示暫停按鈕」時，影片上的點按由它們處理。預設停用，因為尚未使用真實帳號測試。
 The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	認證名稱旁的藍色勾勾也會使用你的強調色，前提是 Facebook 以主題色彩繪製它。重新啟動 Facebook 後生效。
+# context: row title under Appearance; the color the words of feed posts are drawn in
+Post text color	貼文文字顏色
+# context: row title under Appearance; the color of the name at the top of a feed post
+Name color	名稱顏色
+# context: row title under Appearance; the color of the names under the stories row at the top of the feed
+Story name color	限時動態名稱顏色
+# context: row title under Appearance; the color of the Like, Comment and Share labels under a post
+Button color	按鈕顏色
+# context: row title under Appearance; the color of the reaction, comment and share counts on a post
+Count color	計數顏色
+# context: row title under Appearance; the color of the logo Facebook shows while it opens
+Splash screen logo color	啟動標誌顏色
+The words of each post in the feed. Links, mentions and hashtags keep their own color.	動態消息中每則貼文的文字。連結、提及和主題標籤會保留各自的顏色。
+The name at the top of each post in the feed.	動態消息中每則貼文頂端的名稱。
+The names under the stories at the top of the feed.	動態消息頂端限時動態下方的名稱。
+The Like, Comment and Share labels under each post. A pressed Like keeps its own color.	每則貼文下方的讚、留言和分享標籤。已按下的讚會保留自己的顏色。
+The reaction, comment and share counts on each post.	每則貼文的心情、留言和分享次數。
+The logo Facebook shows while it opens. On Android 12 and later, the phone shows Facebook's blue logo for a moment first, which this can't change.	Facebook 開啟時顯示的標誌。在 Android 12 以上版本，手機會先短暫顯示 Facebook 的藍色標誌，這部分無法在此變更。
+# context: dialog button that clears a picked color, so the text takes Facebook's own color again
+Facebook's color	Facebook 的顏色
+# context: summary of a text color row with no color picked
+Facebook's color. Tap to pick one.	Facebook 的顏色。點按以選擇顏色。
+# context: summary of a text color row; %1$s is the picked color code, like #2ECC71
+%1$s. Restart Facebook to see the change.	%1$s。重新啟動 Facebook 即可看到變更。

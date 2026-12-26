@@ -314,6 +314,7 @@ public class SettingsBackupTest {
         Settings.LOGO_COLOR.resetToDefault();
         Settings.TAB_COLOR.resetToDefault();
         Settings.MESSENGER_BADGE_COLOR.resetToDefault();
+        for (StringSetting colour : SettingsBackup.TEXT_COLORS) colour.resetToDefault();
         Settings.HEADER_TEXT.resetToDefault();
         Settings.HEADER_TEXT_FONT.resetToDefault();
         Settings.ACCENT_CUSTOM.resetToDefault();
@@ -387,7 +388,9 @@ public class SettingsBackupTest {
                 Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.AUDIO_DELAY_MS, Settings.QUIET_HOURS_FROM,
                 Settings.QUIET_HOURS_UNTIL, Settings.APP_LOCK_AFTER, Settings.OPENING_PAUSE_LENGTH, Settings.BREAK_AFTER,
                 Settings.BREAK_LENGTH, Settings.BREAK_REELS, Settings.BREAK_DAILY_LIMIT, Settings.BREAK_NIGHT_FROM,
-                Settings.BREAK_NIGHT_UNTIL, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR, Settings.MESSENGER_BADGE_COLOR), SettingsBackup.VALUES);
+                Settings.BREAK_NIGHT_UNTIL, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR, Settings.MESSENGER_BADGE_COLOR,
+                Settings.POST_TEXT_COLOR, Settings.NAME_COLOR, Settings.STORY_NAME_COLOR, Settings.BUTTON_COLOR,
+                Settings.COUNT_COLOR, Settings.SPLASH_LOGO_COLOR), SettingsBackup.VALUES);
         assertEquals(Settings.SAVE_TO, SettingsBackup.TO);
         assertEquals(Settings.HIDDEN_WORDS, SettingsBackup.HIDDEN);
         assertEquals(Settings.KEPT_WORDS, SettingsBackup.KEPT);
@@ -1707,6 +1710,74 @@ public class SettingsBackupTest {
         assertEquals("#6A1B9A", SettingsBackup.Snapshot.fromBundle(state).topBarColors.get(SettingsBackup.TOP_BAR_SECOND));
         state.putString(SettingsBackup.TOP_BAR_SECOND.key, "#6a1b9a");
         assertNull(SettingsBackup.Snapshot.fromBundle(state).topBarColors.get(SettingsBackup.TOP_BAR_SECOND));
+    }
+
+    /**
+     * The six Text and splash colors (#721) go out and come back as their rows keep them, and a code
+     * written any other way refuses the whole file, as a Top bar color does.
+     */
+    @Test
+    public void theTextAndSplashColorsRoundTripAsTheirRowsKeepThem() throws Exception {
+        assertEquals(Arrays.asList(Settings.POST_TEXT_COLOR, Settings.NAME_COLOR, Settings.STORY_NAME_COLOR,
+                Settings.BUTTON_COLOR, Settings.COUNT_COLOR, Settings.SPLASH_LOGO_COLOR), SettingsBackup.TEXT_COLORS);
+        Settings.POST_TEXT_COLOR.save("#E0E0E0");
+        Settings.SPLASH_LOGO_COLOR.save(" 2ecc71 ");
+        String file = SettingsBackup.create();
+        JSONObject written = new JSONObject(file).getJSONObject("settings");
+        assertEquals("#E0E0E0", written.get(Settings.POST_TEXT_COLOR.key));
+        assertEquals("#2ECC71", written.get(Settings.SPLASH_LOGO_COLOR.key));
+        assertEquals("", written.get(Settings.COUNT_COLOR.key));
+        Settings.POST_TEXT_COLOR.resetToDefault();
+        Settings.SPLASH_LOGO_COLOR.resetToDefault();
+
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals(2, snapshot.textColorChanges().size());
+        assertEquals(2, SettingsBackup.apply(snapshot));
+        assertEquals("#E0E0E0", Settings.POST_TEXT_COLOR.savedValue());
+        assertEquals("#2ECC71", Settings.SPLASH_LOGO_COLOR.savedValue());
+        assertEquals("a file read back is the file", file, SettingsBackup.create());
+        assertEquals(0, SettingsBackup.parse(file).changes().size());
+        assertEquals("The Splash screen logo color row will be set to #2ECC71.",
+                SettingsBackupPreference.textColorSentence(Settings.SPLASH_LOGO_COLOR, "#2ECC71")
+                        .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), ""));
+        assertEquals("The Count color row will go back to its default.",
+                SettingsBackupPreference.textColorSentence(Settings.COUNT_COLOR, "")
+                        .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), ""));
+
+        Map<String, ?> before = store();
+        for (Object refused : new Object[]{"#e0e0e0", "E0E0E0", "#80E0E0E0", "gray", 5, true, JSONObject.NULL}) {
+            for (StringSetting colour : SettingsBackup.TEXT_COLORS) {
+                JSONObject hostile = new JSONObject(file);
+                hostile.getJSONObject("settings").put(colour.key, refused);
+                try {
+                    SettingsBackup.parse(hostile.toString());
+                    fail("a file with the color " + printable(String.valueOf(refused)) + " for " + colour.key + " was read");
+                } catch (SettingsBackup.Rejected rejected) {
+                    assertEquals(printable(String.valueOf(refused)), SettingsBackup.Reason.VALUE, rejected.reason);
+                }
+            }
+        }
+        assertEquals("a refused file wrote something", before, store());
+
+        JSONObject blank = new JSONObject(file);
+        blank.getJSONObject("settings").put(Settings.SPLASH_LOGO_COLOR.key, "");
+        assertEquals(1, SettingsBackup.apply(SettingsBackup.parse(blank.toString())));
+        assertEquals("", Settings.SPLASH_LOGO_COLOR.savedValue());
+
+        // An older file without them leaves them as they are.
+        Settings.NAME_COLOR.save("#101010");
+        JSONObject older = new JSONObject(file);
+        for (StringSetting colour : SettingsBackup.TEXT_COLORS) older.getJSONObject("settings").remove(colour.key);
+        SettingsBackup.apply(SettingsBackup.parse(older.toString()));
+        assertEquals("#101010", Settings.NAME_COLOR.savedValue());
+
+        Settings.NAME_COLOR.save("not a color");
+        assertEquals("", new JSONObject(SettingsBackup.create()).getJSONObject("settings").get(Settings.NAME_COLOR.key));
+
+        Bundle state = snapshot.toBundle();
+        assertEquals("#2ECC71", SettingsBackup.Snapshot.fromBundle(state).textColors.get(Settings.SPLASH_LOGO_COLOR));
+        state.putString(Settings.SPLASH_LOGO_COLOR.key, "#2ecc71");
+        assertNull(SettingsBackup.Snapshot.fromBundle(state).textColors.get(Settings.SPLASH_LOGO_COLOR));
     }
 
     /**

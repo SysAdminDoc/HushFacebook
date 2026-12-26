@@ -2490,6 +2490,17 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/theme/TextColors.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/TextColorEditor.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/layout/theme/TextColorsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: Text and splash colors (#721). Six color rows, each blank for Facebook's own. The patch puts a post's text through the extension at the top of Facebook's post text builder and before each whole-text step, after Translate posts' and Plain post text's hooks; adds helpers to the text builder class that put a feed post's name and a stories row name through it right after they go in; marks the FDS button the row under a post makes and puts that button's words through it before the FDS text is made from the token it holds; puts the reactions bar's count paint through it as it's read; and puts the starting logo's drawable through it as it loads. The extension lays its color over the text as a span, outside a post's links, mentions and hashtags, copies the count paint in the picked color at Facebook's alpha, and gives the logo a color matrix that turns its blue into the picked color and keeps its white. A blank row and Pause leave Facebook's colors. The row's editor reuses the Custom accent color picker."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/theme/SelectedTab.java"
       ],
       "origin": "original",

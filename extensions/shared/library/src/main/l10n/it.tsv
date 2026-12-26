@@ -4077,3 +4077,27 @@ Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for
 With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	Con Numeri brevi sui reel attivo, toglie il decimale: 43K per 43.878, e anche per il 43,8K di Facebook. La modifica si vede dal reel successivo.
 A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	Un doppio tocco sulla foto o sul video di un post del feed apre i suoi commenti. Un tocco singolo apre ancora la foto o il video, un attimo dopo, perché aspetta di vedere se arriva un secondo tocco. Doppio tocco per saltare nei video del feed e Il tocco mostra un pulsante di pausa nei video del feed tengono i tocchi di un video quando sono attivi. Disattivato per impostazione predefinita, perché non è ancora stato provato su un account reale.
 The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	Il badge blu accanto a un nome verificato prende anche il tuo colore di risalto, dove Facebook lo disegna con i colori del suo tema. Riavvia Facebook per vedere la modifica.
+# context: row title under Appearance; the color the words of feed posts are drawn in
+Post text color	Colore del testo dei post
+# context: row title under Appearance; the color of the name at the top of a feed post
+Name color	Colore dei nomi
+# context: row title under Appearance; the color of the names under the stories row at the top of the feed
+Story name color	Colore dei nomi delle storie
+# context: row title under Appearance; the color of the Like, Comment and Share labels under a post
+Button color	Colore dei pulsanti
+# context: row title under Appearance; the color of the reaction, comment and share counts on a post
+Count color	Colore dei contatori
+# context: row title under Appearance; the color of the logo Facebook shows while it opens
+Splash screen logo color	Colore del logo all'avvio
+The words of each post in the feed. Links, mentions and hashtags keep their own color.	Le parole di ogni post nel feed. Link, menzioni e hashtag mantengono il proprio colore.
+The name at the top of each post in the feed.	Il nome in cima a ogni post nel feed.
+The names under the stories at the top of the feed.	I nomi sotto le storie in cima al feed.
+The Like, Comment and Share labels under each post. A pressed Like keeps its own color.	Le etichette Mi piace, Commenta e Condividi sotto ogni post. Un Mi piace premuto mantiene il proprio colore.
+The reaction, comment and share counts on each post.	I contatori di reazioni, commenti e condivisioni di ogni post.
+The logo Facebook shows while it opens. On Android 12 and later, the phone shows Facebook's blue logo for a moment first, which this can't change.	Il logo che Facebook mostra mentre si apre. Su Android 12 e versioni successive, il telefono mostra prima per un attimo il logo blu di Facebook, che questa opzione non può cambiare.
+# context: dialog button that clears a picked color, so the text takes Facebook's own color again
+Facebook's color	Colore di Facebook
+# context: summary of a text color row with no color picked
+Facebook's color. Tap to pick one.	Colore di Facebook. Tocca per sceglierne uno.
+# context: summary of a text color row; %1$s is the picked color code, like #2ECC71
+%1$s. Restart Facebook to see the change.	%1$s. Riavvia Facebook per vedere la modifica.

@@ -4077,3 +4077,27 @@ Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for
 With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	Reels'te kısa sayılar açıkken ondalığı kaldırır: 43.878 yerine 43K, Facebook'un kendi yazdığı 43,8K yerine de 43K. Değişiklik bir sonraki reel'den itibaren görünür.
 A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	Akıştaki bir gönderinin fotoğrafına veya videosuna çift dokunmak yorumlarını açar. Tek dokunma fotoğrafı veya videoyu yine açar, bir an sonra, çünkü ikinci bir dokunma gelip gelmediğini bekler. Akış videolarında atlamak için çift dokun ve Akış videolarında dokununca duraklatma düğmesi göster açıkken videodaki dokunmalar onlarda kalır. Varsayılan olarak kapalıdır, çünkü henüz gerçek bir hesapta denenmedi.
 The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	Doğrulanmış bir adın yanındaki mavi onay işareti de vurgu rengini alır; Facebook'un onu tema renkleriyle çizdiği yerlerde. Değişikliği görmek için Facebook'u yeniden başlatın.
+# context: row title under Appearance; the color the words of feed posts are drawn in
+Post text color	Gönderi metni rengi
+# context: row title under Appearance; the color of the name at the top of a feed post
+Name color	Ad rengi
+# context: row title under Appearance; the color of the names under the stories row at the top of the feed
+Story name color	Hikaye adı rengi
+# context: row title under Appearance; the color of the Like, Comment and Share labels under a post
+Button color	Düğme rengi
+# context: row title under Appearance; the color of the reaction, comment and share counts on a post
+Count color	Sayı rengi
+# context: row title under Appearance; the color of the logo Facebook shows while it opens
+Splash screen logo color	Açılış logosu rengi
+The words of each post in the feed. Links, mentions and hashtags keep their own color.	Akıştaki her gönderinin metni. Bağlantılar, bahsetmeler ve hashtag'ler kendi renklerini korur.
+The name at the top of each post in the feed.	Akıştaki her gönderinin üstündeki ad.
+The names under the stories at the top of the feed.	Akışın üstündeki hikayelerin altındaki adlar.
+The Like, Comment and Share labels under each post. A pressed Like keeps its own color.	Her gönderinin altındaki Beğen, Yorum Yap ve Paylaş etiketleri. Basılmış bir Beğen kendi rengini korur.
+The reaction, comment and share counts on each post.	Her gönderideki tepki, yorum ve paylaşım sayıları.
+The logo Facebook shows while it opens. On Android 12 and later, the phone shows Facebook's blue logo for a moment first, which this can't change.	Facebook'un açılırken gösterdiği logo. Android 12 ve sonrasında telefon önce bir an Facebook'un mavi logosunu gösterir; bu ayar bunu değiştiremez.
+# context: dialog button that clears a picked color, so the text takes Facebook's own color again
+Facebook's color	Facebook'un rengi
+# context: summary of a text color row with no color picked
+Facebook's color. Tap to pick one.	Facebook'un rengi. Bir renk seçmek için dokun.
+# context: summary of a text color row; %1$s is the picked color code, like #2ECC71
+%1$s. Restart Facebook to see the change.	%1$s. Değişikliği görmek için Facebook'u yeniden başlat.

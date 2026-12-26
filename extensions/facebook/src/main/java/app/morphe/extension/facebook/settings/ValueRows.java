@@ -949,6 +949,54 @@ final class ValueRows {
     }
 
     /**
+     * A Text and splash colors row (#721): a color code, set with red, green and blue sliders or
+     * typed, in {@link TextColorEditor}. It keeps the code the way a Badge color row does, so the page
+     * saves it and says a restart is owed in the same way, and its summary follows the code.
+     */
+    static final class TextColorRow extends EditTextPreference {
+        /** Whose row it is. */
+        final app.morphe.extension.facebook.theme.TextColors.Part part;
+
+        /** Opens the slider editor. The page sets it; without one a tap opens the plain code field. */
+        @Nullable Runnable editor;
+
+        TextColorRow(Context context, app.morphe.extension.facebook.theme.TextColors.Part part) {
+            super(context);
+            this.part = part;
+        }
+
+        @Override
+        public void setText(String text) {
+            super.setText(text);
+            setSummary(HushfacebookPreferenceFragment.textColorSummary(part, text));
+        }
+
+        /** Takes [code] as Save would from the dialog: the page's change listener first, then the row. */
+        boolean take(String code) {
+            if (!callChangeListener(code)) return false;
+            setText(code);
+            return true;
+        }
+
+        @Override
+        protected void onClick() {
+            if (editor != null) {
+                editor.run();
+                return;
+            }
+            super.onClick();
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            showAllText(view);
+            ScreenColors.row(view, this);
+            view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
+        }
+    }
+
+    /**
      * A Top bar color row (#671): a color code for Home's top bar, or with [second] the one it fades
      * into. Save turns down a code {@link app.morphe.extension.facebook.theme.MarkColors} refuses
      * with the dialog still open, as a Badge color row does. The first row's code changes what the

@@ -50,6 +50,7 @@ import app.morphe.extension.facebook.theme.AmoledSwitch;
 import app.morphe.extension.facebook.theme.AmoledTheme;
 import app.morphe.extension.facebook.theme.MarkColors;
 import app.morphe.extension.facebook.theme.MaterialYouSwitch;
+import app.morphe.extension.facebook.theme.TextColors;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -288,6 +289,12 @@ final class HushfacebookPages {
             appearance.addPreference(page.markColorRow(context, MarkColors.Mark.MESSENGER));
             appearance.addPreference(page.markColorRow(context, MarkColors.Mark.LOGO));
             appearance.addPreference(page.markColorRow(context, MarkColors.Mark.TAB));
+        }
+        if (build.contains(PatchFamily.TEXT_COLORS)) {
+            // Each part takes its colour as Facebook builds it, so a change shows fully after a restart (#721).
+            for (TextColors.Part part : TextColors.Part.values()) {
+                appearance.addPreference(page.textColorRow(context, part));
+            }
         }
         if (build.contains(PatchFamily.FORCE_DARK_MODE)) {
             // Facebook asks for dark mode as each screen applies its theme, so a change shows fully after a restart.

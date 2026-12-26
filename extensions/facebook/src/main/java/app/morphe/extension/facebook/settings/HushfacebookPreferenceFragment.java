@@ -101,6 +101,7 @@ import app.morphe.extension.facebook.theme.AmoledLightBackground;
 import app.morphe.extension.facebook.theme.AmoledTheme;
 import app.morphe.extension.facebook.theme.MarkColors;
 import app.morphe.extension.facebook.theme.MarkColors.Mark;
+import app.morphe.extension.facebook.theme.TextColors;
 import app.morphe.extension.facebook.navigation.CenteredFeed;
 import app.morphe.extension.facebook.navigation.HiddenTabs;
 import app.morphe.extension.facebook.navigation.FeedsSubtab;
@@ -3059,6 +3060,70 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             return false;
         });
         return row;
+    }
+
+    /**
+     * Text and splash colors (#721): a color code for [part], picked with sliders or typed in
+     * {@link TextColorEditor}. What's saved is the code in capitals, blank for Facebook's own.
+     */
+    ValueRows.TextColorRow textColorRow(Context context, TextColors.Part part) {
+        StringSetting setting = TextColors.setting(part);
+        ValueRows.TextColorRow row = new ValueRows.TextColorRow(context, part);
+        row.setKey(setting.key);
+        String title = textColorTitle(part);
+        row.setTitle(title);
+        row.setDialogTitle(title);
+        row.setDialogMessage(textColorNote(part));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        keepEditorInDialog(field, false);
+        field.setHint("#2ECC71");
+        row.setText(setting.savedValue());
+        row.editor = () -> TextColorEditor.show(this, row.getContext(), row);
+        row.setOnPreferenceChangeListener((preference, typed) -> {
+            String raw = typed == null ? "" : typed.toString();
+            String clean = MarkColors.stored(raw);
+            if (clean == null) return false;
+            if (clean.equals(raw)) return true;
+            ((ValueRows.TextColorRow) preference).setText(clean);
+            return false;
+        });
+        return row;
+    }
+
+    /** A Text and splash colors row's title. */
+    static String textColorTitle(TextColors.Part part) {
+        switch (part) {
+            case NAME: return L10n.t("Name color");
+            case STORY_NAME: return L10n.t("Story name color");
+            case BUTTON: return L10n.t("Button color");
+            case COUNT: return L10n.t("Count color");
+            case SPLASH_LOGO: return L10n.t("Splash screen logo color");
+            default: return L10n.t("Post text color");
+        }
+    }
+
+    /** What a Text and splash colors row's editor says it colors. */
+    static String textColorNote(TextColors.Part part) {
+        switch (part) {
+            case NAME: return L10n.t("The name at the top of each post in the feed.");
+            case STORY_NAME: return L10n.t("The names under the stories at the top of the feed.");
+            case BUTTON: return L10n.t("The Like, Comment and Share labels under each post. A pressed Like keeps its "
+                    + "own color.");
+            case COUNT: return L10n.t("The reaction, comment and share counts on each post.");
+            case SPLASH_LOGO: return L10n.t("The logo Facebook shows while it opens. On Android 12 and later, the "
+                    + "phone shows Facebook's blue logo for a moment first, which this can't change.");
+            default: return L10n.t("The words of each post in the feed. Links, mentions and hashtags keep their own "
+                    + "color.");
+        }
+    }
+
+    /** What a Text and splash colors row says for [text], the code saved there. */
+    static String textColorSummary(TextColors.Part part, String text) {
+        String stored = MarkColors.stored(text);
+        if (stored == null || stored.isEmpty()) return L10n.t("Facebook's color. Tap to pick one.");
+        return L10n.f("%1$s. Restart Facebook to see the change.", L10n.isolate(stored));
     }
 
     /**

@@ -85,7 +85,7 @@ public class RowChevronTest {
             "Picture size on posts", "Picture size on comments", "Picture size on reels",
             "Bar opacity", "Blur strength", "Top bar color", "Top bar second color", "Tab bar width", "Tab bar height", "Feed column width", "Refresh rate", "3-dot menu items to hide",
             "Ads in the feed", "Ads on profiles", "Ads in Stories", "Ads in Reels", "Ads in search results",
-            "Ads in Marketplace", "Ads in Instant Games", "Usage statistics uploads", "Reel watch history", "Text size", "Accent color", "Badge color", "Messenger badge color", "Logo color", "Selected tab color","Hide posts with more reactions than", "Hide posts older than",
+            "Ads in Marketplace", "Ads in Instant Games", "Usage statistics uploads", "Reel watch history", "Text size", "Accent color", "Badge color", "Messenger badge color", "Logo color", "Selected tab color", "Post text color", "Name color", "Story name color", "Button color", "Count color", "Splash screen logo color","Hide posts with more reactions than", "Hide posts older than",
             "Export settings", "Import settings", "App icon",
             "Export diagnostic report", "Facebook's Whitehat settings", "Mark new settings", "Source code and issues", "Licenses",
             "3-dot menu order for posts", "3-dot menu order for reels"));

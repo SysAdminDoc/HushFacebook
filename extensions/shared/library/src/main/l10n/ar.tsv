@@ -3171,3 +3171,27 @@ Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for
 With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	عند تفعيل الأعداد المختصرة على ريلز، يحذف الكسر العشري: 43K بدل 43,878، وبدل 43.8K التي يكتبها فيسبوك أيضًا. يظهر التغيير من الريل التالي.
 A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	النقر المزدوج على صورة منشور أو فيديو في الخلاصة يفتح تعليقاته. النقرة الواحدة ما زالت تفتح الصورة أو الفيديو، بعد لحظة، لأنها تنتظر لترى إن كانت ستأتي نقرة ثانية. خيارا نقر مزدوج للتخطّي على فيديوهات الخلاصة والنقر يُظهر زر إيقاف مؤقت على فيديوهات الخلاصة يحتفظان بنقرات الفيديو عند تفعيلهما. متوقف افتراضيًا، لأنه لم يُجرَّب على حساب حقيقي بعد.
 The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	علامة التوثيق الزرقاء بجانب اسم موثَّق تأخذ لون التمييز أيضًا، حيث يرسمها فيسبوك بألوان سِمته. أعد تشغيل فيسبوك لترى التغيير.
+# context: row title under Appearance; the color the words of feed posts are drawn in
+Post text color	لون نص المنشورات
+# context: row title under Appearance; the color of the name at the top of a feed post
+Name color	لون الأسماء
+# context: row title under Appearance; the color of the names under the stories row at the top of the feed
+Story name color	لون أسماء القصص
+# context: row title under Appearance; the color of the Like, Comment and Share labels under a post
+Button color	لون الأزرار
+# context: row title under Appearance; the color of the reaction, comment and share counts on a post
+Count color	لون الأعداد
+# context: row title under Appearance; the color of the logo Facebook shows while it opens
+Splash screen logo color	لون الشعار عند الفتح
+The words of each post in the feed. Links, mentions and hashtags keep their own color.	كلمات كل منشور في الخلاصة. الروابط والإشارات والوسوم تحتفظ بلونها الخاص.
+The name at the top of each post in the feed.	الاسم أعلى كل منشور في الخلاصة.
+The names under the stories at the top of the feed.	الأسماء تحت القصص أعلى الخلاصة.
+The Like, Comment and Share labels under each post. A pressed Like keeps its own color.	تسميات الإعجاب والتعليق والمشاركة تحت كل منشور. الإعجاب المضغوط يحتفظ بلونه الخاص.
+The reaction, comment and share counts on each post.	أعداد التفاعلات والتعليقات والمشاركات على كل منشور.
+The logo Facebook shows while it opens. On Android 12 and later, the phone shows Facebook's blue logo for a moment first, which this can't change.	الشعار الذي يعرضه فيسبوك أثناء فتحه. في أندرويد 12 والأحدث، يعرض الهاتف أولًا شعار فيسبوك الأزرق للحظة، ولا يمكن تغيير ذلك من هنا.
+# context: dialog button that clears a picked color, so the text takes Facebook's own color again
+Facebook's color	لون فيسبوك
+# context: summary of a text color row with no color picked
+Facebook's color. Tap to pick one.	لون فيسبوك. اضغط لاختيار لون.
+# context: summary of a text color row; %1$s is the picked color code, like #2ECC71
+%1$s. Restart Facebook to see the change.	%1$s. أعد تشغيل فيسبوك لترى التغيير.

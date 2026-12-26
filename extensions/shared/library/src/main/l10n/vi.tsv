@@ -4077,3 +4077,27 @@ Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for
 With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	Khi bật Số đếm rút gọn trên reel, bỏ phần thập phân: 43K thay cho 43.878, và cả cho 43,8K của chính Facebook. Thay đổi hiện từ reel tiếp theo.
 A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	Nhấn đúp vào ảnh hoặc video của bài viết trên bảng tin sẽ mở bình luận của bài viết. Nhấn một lần vẫn mở ảnh hoặc video, chậm hơn một chút, vì phải chờ xem có lần nhấn thứ hai không. Nhấn đúp để tua trên video bảng tin và Nhấn để hiện nút tạm dừng trên video bảng tin giữ các lần nhấn của video khi đang bật. Mặc định tắt, vì chưa được thử trên tài khoản thật.
 The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	Dấu tích xanh bên cạnh tên đã xác minh cũng theo màu nhấn của bạn, ở những nơi Facebook vẽ nó bằng màu của giao diện. Khởi động lại Facebook để thấy thay đổi.
+# context: row title under Appearance; the color the words of feed posts are drawn in
+Post text color	Màu chữ bài viết
+# context: row title under Appearance; the color of the name at the top of a feed post
+Name color	Màu tên
+# context: row title under Appearance; the color of the names under the stories row at the top of the feed
+Story name color	Màu tên dưới tin
+# context: row title under Appearance; the color of the Like, Comment and Share labels under a post
+Button color	Màu nút
+# context: row title under Appearance; the color of the reaction, comment and share counts on a post
+Count color	Màu số đếm
+# context: row title under Appearance; the color of the logo Facebook shows while it opens
+Splash screen logo color	Màu logo khi mở
+The words of each post in the feed. Links, mentions and hashtags keep their own color.	Chữ của mỗi bài viết trong bảng tin. Liên kết, lượt nhắc đến và hashtag giữ màu riêng.
+The name at the top of each post in the feed.	Tên ở đầu mỗi bài viết trong bảng tin.
+The names under the stories at the top of the feed.	Tên dưới các tin ở đầu bảng tin.
+The Like, Comment and Share labels under each post. A pressed Like keeps its own color.	Nhãn Thích, Bình luận và Chia sẻ dưới mỗi bài viết. Nút Thích đã nhấn giữ màu riêng.
+The reaction, comment and share counts on each post.	Số lượt bày tỏ cảm xúc, bình luận và chia sẻ trên mỗi bài viết.
+The logo Facebook shows while it opens. On Android 12 and later, the phone shows Facebook's blue logo for a moment first, which this can't change.	Logo Facebook hiện trong lúc mở. Trên Android 12 trở lên, điện thoại hiện logo xanh của Facebook trong giây lát trước, phần này không thể thay đổi.
+# context: dialog button that clears a picked color, so the text takes Facebook's own color again
+Facebook's color	Màu của Facebook
+# context: summary of a text color row with no color picked
+Facebook's color. Tap to pick one.	Màu của Facebook. Nhấn để chọn một màu.
+# context: summary of a text color row; %1$s is the picked color code, like #2ECC71
+%1$s. Restart Facebook to see the change.	%1$s. Khởi động lại Facebook để thấy thay đổi.

@@ -4077,3 +4077,27 @@ Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for
 With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	Saat Angka singkat di reel aktif, desimalnya dihilangkan: 43K untuk 43.878, dan juga untuk 43,8K milik Facebook. Perubahan terlihat mulai reel berikutnya.
 A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	Mengetuk dua kali foto atau video postingan di feed membuka komentarnya. Ketukan tunggal tetap membuka foto atau video, sesaat kemudian, karena menunggu apakah ketukan kedua datang. Ketuk dua kali untuk melompat di video feed dan Ketuk menampilkan tombol jeda di video feed tetap memegang ketukan pada video saat aktif. Nonaktif secara bawaan, karena belum dicoba di akun sungguhan.
 The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	Tanda centang biru di samping nama terverifikasi juga memakai warna aksen, di tempat Facebook menggambarnya dengan warna temanya. Mulai ulang Facebook untuk melihat perubahannya.
+# context: row title under Appearance; the color the words of feed posts are drawn in
+Post text color	Warna teks postingan
+# context: row title under Appearance; the color of the name at the top of a feed post
+Name color	Warna nama
+# context: row title under Appearance; the color of the names under the stories row at the top of the feed
+Story name color	Warna nama cerita
+# context: row title under Appearance; the color of the Like, Comment and Share labels under a post
+Button color	Warna tombol
+# context: row title under Appearance; the color of the reaction, comment and share counts on a post
+Count color	Warna jumlah
+# context: row title under Appearance; the color of the logo Facebook shows while it opens
+Splash screen logo color	Warna logo saat dibuka
+The words of each post in the feed. Links, mentions and hashtags keep their own color.	Kata-kata setiap postingan di Kabar Beranda. Tautan, sebutan, dan tagar tetap memakai warnanya sendiri.
+The name at the top of each post in the feed.	Nama di bagian atas setiap postingan di Kabar Beranda.
+The names under the stories at the top of the feed.	Nama di bawah cerita di bagian atas Kabar Beranda.
+The Like, Comment and Share labels under each post. A pressed Like keeps its own color.	Label Suka, Komentari, dan Bagikan di bawah setiap postingan. Suka yang ditekan tetap memakai warnanya sendiri.
+The reaction, comment and share counts on each post.	Jumlah reaksi, komentar, dan bagikan di setiap postingan.
+The logo Facebook shows while it opens. On Android 12 and later, the phone shows Facebook's blue logo for a moment first, which this can't change.	Logo yang ditampilkan Facebook saat dibuka. Di Android 12 dan yang lebih baru, ponsel menampilkan logo biru Facebook sesaat terlebih dahulu, dan ini tidak dapat mengubahnya.
+# context: dialog button that clears a picked color, so the text takes Facebook's own color again
+Facebook's color	Warna Facebook
+# context: summary of a text color row with no color picked
+Facebook's color. Tap to pick one.	Warna Facebook. Ketuk untuk memilih.
+# context: summary of a text color row; %1$s is the picked color code, like #2ECC71
+%1$s. Restart Facebook to see the change.	%1$s. Mulai ulang Facebook untuk melihat perubahannya.

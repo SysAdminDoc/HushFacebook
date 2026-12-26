@@ -4077,3 +4077,27 @@ Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for
 With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	เมื่อเปิด "ตัวเลขแบบย่อบน Reels" จะตัดทศนิยมออก: 43K แทน 43,878 และแทน 43.8K ของ Facebook เองด้วย การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป
 A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	การแตะสองครั้งที่รูปภาพหรือวิดีโอของโพสต์ในฟีดจะเปิดความคิดเห็นของโพสต์นั้น การแตะครั้งเดียวยังคงเปิดรูปภาพหรือวิดีโอได้ แต่ช้าลงเล็กน้อย เพราะต้องรอดูว่าจะมีการแตะครั้งที่สองหรือไม่ "แตะสองครั้งเพื่อข้ามในวิดีโอบนฟีด" และ "แตะเพื่อแสดงปุ่มหยุดชั่วคราวบนวิดีโอในฟีด" จะรับการแตะบนวิดีโอไว้เองเมื่อเปิดใช้งาน ปิดใช้งานตามค่าเริ่มต้นเนื่องจากยังไม่ได้รับการทดสอบกับบัญชีจริง
 The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	เครื่องหมายถูกสีน้ำเงินข้างชื่อที่ยืนยันตัวตนแล้วจะใช้สีเน้นด้วย ในจุดที่ Facebook วาดด้วยสีของธีม เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง
+# context: row title under Appearance; the color the words of feed posts are drawn in
+Post text color	สีข้อความโพสต์
+# context: row title under Appearance; the color of the name at the top of a feed post
+Name color	สีของชื่อ
+# context: row title under Appearance; the color of the names under the stories row at the top of the feed
+Story name color	สีของชื่อในสตอรี่
+# context: row title under Appearance; the color of the Like, Comment and Share labels under a post
+Button color	สีของปุ่ม
+# context: row title under Appearance; the color of the reaction, comment and share counts on a post
+Count color	สีของตัวเลข
+# context: row title under Appearance; the color of the logo Facebook shows while it opens
+Splash screen logo color	สีโลโก้ตอนเปิดแอพ
+The words of each post in the feed. Links, mentions and hashtags keep their own color.	ข้อความของแต่ละโพสต์ในฟีด ลิงก์ การกล่าวถึง และแฮชแท็กจะยังคงใช้สีของตัวเอง
+The name at the top of each post in the feed.	ชื่อที่ด้านบนของแต่ละโพสต์ในฟีด
+The names under the stories at the top of the feed.	ชื่อใต้สตอรี่ที่ด้านบนของฟีด
+The Like, Comment and Share labels under each post. A pressed Like keeps its own color.	ป้ายถูกใจ ความคิดเห็น และแชร์ ใต้แต่ละโพสต์ ปุ่มถูกใจที่กดแล้วจะยังคงใช้สีของตัวเอง
+The reaction, comment and share counts on each post.	จำนวนการแสดงความรู้สึก ความคิดเห็น และการแชร์ของแต่ละโพสต์
+The logo Facebook shows while it opens. On Android 12 and later, the phone shows Facebook's blue logo for a moment first, which this can't change.	โลโก้ที่ Facebook แสดงขณะเปิด บน Android 12 ขึ้นไป โทรศัพท์จะแสดงโลโก้สีน้ำเงินของ Facebook ครู่หนึ่งก่อน ซึ่งตัวเลือกนี้เปลี่ยนไม่ได้
+# context: dialog button that clears a picked color, so the text takes Facebook's own color again
+Facebook's color	สีของ Facebook
+# context: summary of a text color row with no color picked
+Facebook's color. Tap to pick one.	สีของ Facebook แตะเพื่อเลือกสี
+# context: summary of a text color row; %1$s is the picked color code, like #2ECC71
+%1$s. Restart Facebook to see the change.	%1$s เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง

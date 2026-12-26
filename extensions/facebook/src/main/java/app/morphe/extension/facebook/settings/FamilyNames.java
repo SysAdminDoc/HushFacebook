@@ -156,6 +156,7 @@ public final class FamilyNames {
     public static final String MATERIAL_YOU_THEME = "Material You theme";
     public static final String ACCENT_COLOR = "Accent color";
     public static final String MARK_COLORS = "Badge and logo colors";
+    public static final String TEXT_COLORS = "Text and splash colors";
     public static final String RESTORE_TRUST = "Restore screens on re-signed builds";
     public static final String TRANSLATED_START = "Start on x86 devices";
     public static final String INSTALL_BESIDE_META_APPS = "Install beside Meta's apps";
