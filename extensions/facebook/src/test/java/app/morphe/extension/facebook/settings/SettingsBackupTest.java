@@ -313,6 +313,7 @@ public class SettingsBackupTest {
         Settings.BADGE_COLOR.resetToDefault();
         Settings.LOGO_COLOR.resetToDefault();
         Settings.TAB_COLOR.resetToDefault();
+        Settings.MESSENGER_BADGE_COLOR.resetToDefault();
         Settings.HEADER_TEXT.resetToDefault();
         Settings.HEADER_TEXT_FONT.resetToDefault();
         Settings.ACCENT_CUSTOM.resetToDefault();
@@ -386,7 +387,7 @@ public class SettingsBackupTest {
                 Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.AUDIO_DELAY_MS, Settings.QUIET_HOURS_FROM,
                 Settings.QUIET_HOURS_UNTIL, Settings.APP_LOCK_AFTER, Settings.OPENING_PAUSE_LENGTH, Settings.BREAK_AFTER,
                 Settings.BREAK_LENGTH, Settings.BREAK_REELS, Settings.BREAK_DAILY_LIMIT, Settings.BREAK_NIGHT_FROM,
-                Settings.BREAK_NIGHT_UNTIL, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR), SettingsBackup.VALUES);
+                Settings.BREAK_NIGHT_UNTIL, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR, Settings.MESSENGER_BADGE_COLOR), SettingsBackup.VALUES);
         assertEquals(Settings.SAVE_TO, SettingsBackup.TO);
         assertEquals(Settings.HIDDEN_WORDS, SettingsBackup.HIDDEN);
         assertEquals(Settings.KEPT_WORDS, SettingsBackup.KEPT);
@@ -1385,23 +1386,31 @@ public class SettingsBackupTest {
         Settings.BADGE_COLOR.save("#2ECC71");
         Settings.LOGO_COLOR.save(" ff00aa ");
         Settings.TAB_COLOR.save("#e91e63");
+        Settings.MESSENGER_BADGE_COLOR.save("#0084ff");
         String file = SettingsBackup.create();
         JSONObject settings = new JSONObject(file).getJSONObject("settings");
         assertEquals("#2ECC71", settings.get(SettingsBackup.BADGE.key));
         assertEquals("#FF00AA", settings.get(SettingsBackup.LOGO.key));
         assertEquals("#E91E63", settings.get(SettingsBackup.TAB.key));
+        assertEquals("#0084FF", settings.get(SettingsBackup.MESSENGER.key));
         Settings.BADGE_COLOR.resetToDefault();
         Settings.LOGO_COLOR.resetToDefault();
         Settings.TAB_COLOR.resetToDefault();
+        Settings.MESSENGER_BADGE_COLOR.resetToDefault();
 
         SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
         assertEquals("#2ECC71", snapshot.badgeChange());
         assertEquals("#FF00AA", snapshot.logoChange());
         assertEquals("#E91E63", snapshot.tabChange());
-        assertEquals(3, SettingsBackup.apply(snapshot));
+        assertEquals("#0084FF", snapshot.messengerChange());
+        assertEquals(4, SettingsBackup.apply(snapshot));
         assertEquals("#2ECC71", Settings.BADGE_COLOR.savedValue());
         assertEquals("#FF00AA", Settings.LOGO_COLOR.savedValue());
         assertEquals("#E91E63", Settings.TAB_COLOR.savedValue());
+        assertEquals("#0084FF", Settings.MESSENGER_BADGE_COLOR.savedValue());
+        assertEquals("If your patched Facebook includes Badge and logo colors, the Messenger button's count will be #0084FF.",
+                SettingsBackupPreference.markColorSentence(Mark.MESSENGER, snapshot.messenger)
+                        .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), ""));
         assertEquals("If your patched Facebook includes Badge and logo colors, badges will be #2ECC71.",
                 SettingsBackupPreference.markColorSentence(Mark.BADGE, snapshot.badge)
                         .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), ""));
@@ -1412,7 +1421,7 @@ public class SettingsBackupTest {
                         .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), ""));
 
         Map<String, ?> before = store();
-        for (StringSetting row : new StringSetting[]{SettingsBackup.LOGO, SettingsBackup.TAB}) {
+        for (StringSetting row : new StringSetting[]{SettingsBackup.LOGO, SettingsBackup.TAB, SettingsBackup.MESSENGER}) {
             for (Object refused : new Object[]{"#2ecc71", "2ECC71", "#802ECC71", "green", "#2ECC7", 5, JSONObject.NULL}) {
                 JSONObject hostile = new JSONObject(file);
                 hostile.getJSONObject("settings").put(row.key, refused);

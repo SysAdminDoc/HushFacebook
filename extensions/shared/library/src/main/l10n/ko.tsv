@@ -4041,3 +4041,15 @@ Hide reels you've already watched	이미 본 릴스 숨기기
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	몇 초 이상 재생한 릴스는 릴스 탭과 홈에서 연 릴스 다음에 불러오는 릴스에 다시 나오지 않아요. 연 릴스와 지금 재생 중인 릴스는 그대로 남아요.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	릴스에 다시 나오지 않게 하려면 뉴스피드에서 "%1$s" 스위치를 켜세요.
+# context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
+Messenger badge color	Messenger 배지 색상
+# context: the message of the Messenger badge color dialog
+A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like #2ECC71. Leave it blank for the badge color the tabs use.	홈 상단 Messenger 버튼의 읽지 않은 메시지 수에 사용할 색상 코드(#RRGGBB)예요(예: #2ECC71). 탭 배지 색상을 쓰려면 비워 두세요.
+# context: the summary of the Messenger badge color row while it's blank
+The Messenger button's count takes the tabs' badge color. Type a color code to change it.	Messenger 버튼의 숫자는 탭 배지 색상을 따라요. 바꾸려면 색상 코드를 입력하세요.
+# context: the summary of the Messenger badge color row; %1$s is a color code like #2ECC71
+The count on the Messenger button at the top of Home is %1$s.	홈 상단 Messenger 버튼의 숫자가 %1$s 색이에요.
+# context: in the check before a settings file is imported
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	패치된 Facebook에 배지 및 로고 색상이 포함되어 있으면 Messenger 버튼의 숫자가 배지 색상을 따라요.
+# context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	패치된 Facebook에 배지 및 로고 색상이 포함되어 있으면 Messenger 버튼의 숫자가 %1$s 색으로 설정돼요.

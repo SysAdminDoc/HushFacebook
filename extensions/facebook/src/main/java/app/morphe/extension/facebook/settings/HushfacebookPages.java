@@ -271,6 +271,7 @@ final class HushfacebookPages {
         if (build.contains(PatchFamily.MARK_COLORS)) {
             // Colours Facebook asks for as each screen builds, so a change shows fully after a restart.
             appearance.addPreference(page.markColorRow(context, MarkColors.Mark.BADGE));
+            appearance.addPreference(page.markColorRow(context, MarkColors.Mark.MESSENGER));
             appearance.addPreference(page.markColorRow(context, MarkColors.Mark.LOGO));
             appearance.addPreference(page.markColorRow(context, MarkColors.Mark.TAB));
         }

@@ -4041,3 +4041,15 @@ Hide reels you've already watched	Ẩn reel bạn đã xem
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Reel bạn đã phát vài giây sẽ không xuất hiện trong các reel tải tiếp theo, ở tab Reels và sau một reel bạn mở từ Trang chủ. Reel bạn đã mở và reel đang phát vẫn được giữ.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	Bật %1$s trong Bảng tin để chúng không quay lại trong Reels.
+# context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
+Messenger badge color	Màu huy hiệu Messenger
+# context: the message of the Messenger badge color dialog
+A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like #2ECC71. Leave it blank for the badge color the tabs use.	Mã màu (#RRGGBB) cho số tin chưa đọc trên nút Messenger ở đầu Trang chủ, ví dụ #2ECC71. Để trống để dùng màu huy hiệu của các tab.
+# context: the summary of the Messenger badge color row while it's blank
+The Messenger button's count takes the tabs' badge color. Type a color code to change it.	Số trên nút Messenger dùng màu huy hiệu của các tab. Nhập mã màu để đổi.
+# context: the summary of the Messenger badge color row; %1$s is a color code like #2ECC71
+The count on the Messenger button at the top of Home is %1$s.	Số trên nút Messenger ở đầu Trang chủ có màu %1$s.
+# context: in the check before a settings file is imported
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	Nếu Facebook đã vá có Màu huy hiệu và logo, số trên nút Messenger sẽ dùng màu huy hiệu.
+# context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	Nếu Facebook đã vá có Màu huy hiệu và logo, số trên nút Messenger sẽ có màu %1$s.

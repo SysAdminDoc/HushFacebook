@@ -4041,3 +4041,15 @@ Hide reels you've already watched	Nascondi i reel che hai già guardato
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	I reel che hai riprodotto per qualche secondo restano fuori dai reel caricati dopo, nella scheda Reels e dopo un reel aperto dalla Home. Il reel che hai aperto e quello in riproduzione restano.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	Attiva %1$s in Feed notizie per tenerli fuori da Reels.
+# context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
+Messenger badge color	Colore del badge di Messenger
+# context: the message of the Messenger badge color dialog
+A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like #2ECC71. Leave it blank for the badge color the tabs use.	Un codice colore (#RRGGBB) per il numero di non letti sul pulsante Messenger in cima alla Home, come #2ECC71. Lascia vuoto per il colore dei badge delle schede.
+# context: the summary of the Messenger badge color row while it's blank
+The Messenger button's count takes the tabs' badge color. Type a color code to change it.	Il numero sul pulsante Messenger usa il colore dei badge delle schede. Scrivi un codice colore per cambiarlo.
+# context: the summary of the Messenger badge color row; %1$s is a color code like #2ECC71
+The count on the Messenger button at the top of Home is %1$s.	Il numero sul pulsante Messenger in cima alla Home è %1$s.
+# context: in the check before a settings file is imported
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	Se il tuo Facebook con patch include Colori di badge e logo, il numero sul pulsante Messenger userà il colore dei badge.
+# context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	Se il tuo Facebook con patch include Colori di badge e logo, il numero sul pulsante Messenger sarà %1$s.

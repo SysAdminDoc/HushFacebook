@@ -4041,3 +4041,15 @@ Hide reels you've already watched	Daha önce izlediğin reels videolarını gizl
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Birkaç saniye oynattığınız reels videoları, Reels sekmesinde ve Ana Sayfa'dan açtığınız bir videodan sonra yüklenen videolar arasında yeniden görünmez. Açtığınız video ve şu an oynayan video kalır.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	Reels'te yeniden görünmemeleri için Akış bölümünde %1$s seçeneğini açın.
+# context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
+Messenger badge color	Messenger rozet rengi
+# context: the message of the Messenger badge color dialog
+A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like #2ECC71. Leave it blank for the badge color the tabs use.	Ana Sayfa'nın üstündeki Messenger düğmesindeki okunmamış sayısı için bir renk kodu (#RRGGBB), örneğin #2ECC71. Sekmelerin rozet rengi için boş bırakın.
+# context: the summary of the Messenger badge color row while it's blank
+The Messenger button's count takes the tabs' badge color. Type a color code to change it.	Messenger düğmesindeki sayı sekmelerin rozet rengini alır. Değiştirmek için bir renk kodu yazın.
+# context: the summary of the Messenger badge color row; %1$s is a color code like #2ECC71
+The count on the Messenger button at the top of Home is %1$s.	Ana Sayfa'nın üstündeki Messenger düğmesindeki sayı %1$s.
+# context: in the check before a settings file is imported
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	Yamalı Facebook'unuz Rozet ve logo renkleri'ni içeriyorsa Messenger düğmesindeki sayı rozet rengini alır.
+# context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	Yamalı Facebook'unuz Rozet ve logo renkleri'ni içeriyorsa Messenger düğmesindeki sayı %1$s olur.

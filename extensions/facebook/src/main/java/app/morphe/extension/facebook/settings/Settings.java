@@ -5598,6 +5598,12 @@ public class Settings extends BaseSettings {
     public static final StringSetting TAB_COLOR = new StringSetting("hushfacebook_tab_color", "", true);
 
     /**
+     * Messenger badge color (#721): a color code for the count badge on the Messenger button at the
+     * top of Home, over Badge color's. Blank keeps the badge the tabs' color.
+     */
+    public static final StringSetting MESSENGER_BADGE_COLOR = new StringSetting("hushfacebook_messenger_badge_color", "", true);
+
+    /**
      * Where {@link #USE_SYSTEM_FONT} takes its font from: empty for the phone's own, or the name of
      * the font file picked in the settings, whose copy sits in Facebook's files
      * ({@link app.morphe.extension.facebook.font.FontFile}). Only the settings screen writes it,

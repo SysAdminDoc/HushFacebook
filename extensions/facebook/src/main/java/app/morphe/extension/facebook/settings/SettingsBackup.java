@@ -848,6 +848,7 @@ public final class SettingsBackup {
     static final StringSetting BADGE = Settings.BADGE_COLOR;
     static final StringSetting LOGO = Settings.LOGO_COLOR;
     static final StringSetting TAB = Settings.TAB_COLOR;
+    static final StringSetting MESSENGER = Settings.MESSENGER_BADGE_COLOR;
 
     /**
      * Top bar color and its second color (#671), each held in a file the same way: blank, or
@@ -1222,7 +1223,7 @@ public final class SettingsBackup {
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS,
                     BREAK_DAILY_LIMIT, NIGHT_FROM, NIGHT_UNTIL, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
-                    BADGE, LOGO, TAB));
+                    BADGE, LOGO, TAB, MESSENGER));
 
     /** The longest name or value a file holds that isn't a word list, far past a package name. */
     private static final int MAX_OTHER_CHARS = 1024;
@@ -1350,6 +1351,7 @@ public final class SettingsBackup {
         private static final String BADGE_NAME = "badge_color";
         private static final String LOGO_NAME = "logo_color";
         private static final String TAB_NAME = "tab_color";
+        private static final String MESSENGER_NAME = "messenger_badge_color";
         private static final String CHAT_BACKGROUND_NAME = "chat_background_color";
         private static final String HEADER_TEXT_NAME = "header_text";
         private static final String HEADER_FONT_NAME = "header_text_font";
@@ -1518,6 +1520,9 @@ public final class SettingsBackup {
         /** The Selected tab color the file holds, the same way. */
         @Nullable
         String tab;
+        /** The Messenger badge color the file holds, the same way. */
+        @Nullable
+        String messenger;
         /** The Chat background the file holds, blank or one or two codes, or null when it names none. Set once, as it's read. */
         @Nullable
         String chatBackground;
@@ -1833,6 +1838,8 @@ public final class SettingsBackup {
             if (logoChange != null) changes.put(LOGO, logoChange);
             String tabChange = tabChange();
             if (tabChange != null) changes.put(TAB, tabChange);
+            String messengerChange = messengerChange();
+            if (messengerChange != null) changes.put(MESSENGER, messengerChange);
             String chatBackgroundChange = chatBackgroundChange();
             if (chatBackgroundChange != null) changes.put(CHAT_BACKGROUND, chatBackgroundChange);
             String headerTextChange = headerTextChange();
@@ -2168,6 +2175,13 @@ public final class SettingsBackup {
             return tab.equals(TAB.savedValue()) ? null : tab;
         }
 
+        /** The Messenger badge color this file sets, or null when it names none or the one already set. */
+        @Nullable
+        String messengerChange() {
+            if (messenger == null) return null;
+            return messenger.equals(MESSENGER.savedValue()) ? null : messenger;
+        }
+
         /** The Home header text this file sets, or null when it names none or the one already set. */
         @Nullable
         String headerTextChange() {
@@ -2379,6 +2393,7 @@ public final class SettingsBackup {
             if (badge != null) state.putString(BADGE_NAME, badge);
             if (logo != null) state.putString(LOGO_NAME, logo);
             if (tab != null) state.putString(TAB_NAME, tab);
+            if (messenger != null) state.putString(MESSENGER_NAME, messenger);
             if (chatBackground != null) state.putString(CHAT_BACKGROUND_NAME, chatBackground);
             if (headerText != null) state.putString(HEADER_TEXT_NAME, headerText);
             if (headerFont != null) state.putString(HEADER_FONT_NAME, headerFont.fileValue);
@@ -2515,6 +2530,8 @@ public final class SettingsBackup {
             read.logo = isMarkColor(logo) ? (String) logo : null;
             Object tab = state.get(TAB_NAME);
             read.tab = isMarkColor(tab) ? (String) tab : null;
+            Object messenger = state.get(MESSENGER_NAME);
+            read.messenger = isMarkColor(messenger) ? (String) messenger : null;
             Object chatBackground = state.get(CHAT_BACKGROUND_NAME);
             read.chatBackground = isChatBackground(chatBackground) ? (String) chatBackground : null;
             Object headerText = state.get(HEADER_TEXT_NAME);
@@ -2646,6 +2663,8 @@ public final class SettingsBackup {
             switches.put(LOGO.key, logo == null ? "" : logo);
             String tab = MarkColors.stored(of(TAB));
             switches.put(TAB.key, tab == null ? "" : tab);
+            String messenger = MarkColors.stored(of(MESSENGER));
+            switches.put(MESSENGER.key, messenger == null ? "" : messenger);
             String chatBackground = ChatBackground.stored(of(CHAT_BACKGROUND));
             switches.put(CHAT_BACKGROUND.key, chatBackground == null ? "" : chatBackground);
             switches.put(HEADER_TEXT.key, HeaderText.clean(of(HEADER_TEXT)));
@@ -2810,6 +2829,7 @@ public final class SettingsBackup {
         String badge = null;
         String logo = null;
         String tab = null;
+        String messenger = null;
         String chatBackground = null;
         String headerText = null;
         HeaderFont headerFont = null;
@@ -2931,12 +2951,13 @@ public final class SettingsBackup {
                 lightBackground = (String) value;
                 continue;
             }
-            if (BADGE.key.equals(name) || LOGO.key.equals(name) || TAB.key.equals(name)) {
+            if (BADGE.key.equals(name) || LOGO.key.equals(name) || TAB.key.equals(name) || MESSENGER.key.equals(name)) {
                 Object value = values.opt(name);
                 if (!isMarkColor(value)) throw new Rejected(Reason.VALUE, "Not a color code: " + name);
                 if (BADGE.key.equals(name)) badge = (String) value;
                 else if (LOGO.key.equals(name)) logo = (String) value;
-                else tab = (String) value;
+                else if (TAB.key.equals(name)) tab = (String) value;
+                else messenger = (String) value;
                 continue;
             }
             if (CHAT_BACKGROUND.key.equals(name)) {
@@ -3333,6 +3354,7 @@ public final class SettingsBackup {
         read.badge = badge;
         read.logo = logo;
         read.tab = tab;
+        read.messenger = messenger;
         read.chatBackground = chatBackground;
         read.headerText = headerText;
         read.headerFont = headerFont;
@@ -3375,7 +3397,7 @@ public final class SettingsBackup {
                 && (((String) value).isEmpty() || value.equals(AccentColor.customStored((String) value)));
     }
 
-    /** A Badge, Logo or Selected tab color as its row keeps it, which {@link MarkColors} takes. */
+    /** A Badge, Logo, Selected tab or Messenger badge color as its row keeps it, which {@link MarkColors} takes. */
     static boolean isMarkColor(@Nullable Object value) {
         return value instanceof String && value.equals(MarkColors.stored((String) value));
     }

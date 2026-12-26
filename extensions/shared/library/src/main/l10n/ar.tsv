@@ -3135,3 +3135,15 @@ Hide reels you've already watched	إخفاء الريلز التي شاهدته�
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	الريلز التي شغّلتها لبضع ثوانٍ تبقى خارج الريلز التي تُحمَّل بعدها، في تبويب الريلز وبعد ريل تفتحه من الرئيسية. الريل الذي فتحته والريل الذي يعمل الآن يبقيان.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	شغّل %1$s في خلاصة الأخبار لإبقائها خارج الريلز.
+# context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
+Messenger badge color	لون شارة Messenger
+# context: the message of the Messenger badge color dialog
+A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like #2ECC71. Leave it blank for the badge color the tabs use.	رمز لون (#RRGGBB) لعدد الرسائل غير المقروءة على زر Messenger أعلى الصفحة الرئيسية، مثل #2ECC71. اتركه فارغًا ليأخذ لون الشارة الذي تستخدمه التبويبات.
+# context: the summary of the Messenger badge color row while it's blank
+The Messenger button's count takes the tabs' badge color. Type a color code to change it.	يأخذ عدد زر Messenger لون شارة التبويبات. اكتب رمز لون لتغييره.
+# context: the summary of the Messenger badge color row; %1$s is a color code like #2ECC71
+The count on the Messenger button at the top of Home is %1$s.	عدد زر Messenger أعلى الصفحة الرئيسية بلون %1$s.
+# context: in the check before a settings file is imported
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	إذا كان فيسبوك المعدّل لديك يتضمن ألوان الشارات والشعار، فسيأخذ عدد زر Messenger لون الشارة.
+# context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	إذا كان فيسبوك المعدّل لديك يتضمن ألوان الشارات والشعار، فسيكون عدد زر Messenger بلون %1$s.

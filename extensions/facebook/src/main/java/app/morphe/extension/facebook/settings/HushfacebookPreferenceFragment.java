@@ -3009,6 +3009,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         switch (mark) {
             case LOGO: return Settings.LOGO_COLOR;
             case TAB: return Settings.TAB_COLOR;
+            case MESSENGER: return Settings.MESSENGER_BADGE_COLOR;
             default: return Settings.BADGE_COLOR;
         }
     }
@@ -3023,7 +3024,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         MarkColorRow row = new MarkColorRow(context, mark);
         row.setKey(setting.key);
         String title = mark == Mark.LOGO ? L10n.t("Logo color")
-                : mark == Mark.TAB ? L10n.t("Selected tab color") : L10n.t("Badge color");
+                : mark == Mark.TAB ? L10n.t("Selected tab color")
+                : mark == Mark.MESSENGER ? L10n.t("Messenger badge color") : L10n.t("Badge color");
         row.setTitle(title);
         row.setDialogTitle(title);
         row.setDialogMessage(mark == Mark.LOGO
@@ -3032,6 +3034,9 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
                 : mark == Mark.TAB
                 ? L10n.t("A color code (#RRGGBB) for the selected tab's icon and the line over it in the tab bar, like "
                         + "#2ECC71. Leave it blank for Facebook's own.")
+                : mark == Mark.MESSENGER
+                ? L10n.t("A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like "
+                        + "#2ECC71. Leave it blank for the badge color the tabs use.")
                 : L10n.t("A color code (#RRGGBB) for the count badges on the tabs, like #2ECC71. Leave it blank for "
                         + "Facebook's red."));
         row.setPositiveButtonText(L10n.t("Save"));
@@ -3207,6 +3212,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             switch (mark) {
                 case LOGO: return L10n.t("The Facebook logo keeps its blue. Type a color code to change it.");
                 case TAB: return L10n.t("The selected tab keeps Facebook's color. Type a color code to change it.");
+                case MESSENGER: return L10n.t("The Messenger button's count takes the tabs' badge color. Type a color code "
+                        + "to change it.");
                 default: return L10n.t("Badges keep Facebook's red. Type a color code to change it.");
             }
         }
@@ -3217,6 +3224,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             case TAB:
                 return L10n.f("The selected tab in the tab bar is %1$s. Restart Facebook to see the change.",
                         L10n.isolate(stored));
+            case MESSENGER:
+                return L10n.f("The count on the Messenger button at the top of Home is %1$s.", L10n.isolate(stored));
             default:
                 return L10n.f("Count badges on the tabs are %1$s. Restart Facebook to see the change.", L10n.isolate(stored));
         }

@@ -567,6 +567,7 @@ public class SettingsBackupPreference extends Preference {
             if (snapshot.badgeChange() != null) parts.add(markColorSentence(Mark.BADGE, snapshot.badgeChange()));
             if (snapshot.logoChange() != null) parts.add(markColorSentence(Mark.LOGO, snapshot.logoChange()));
             if (snapshot.tabChange() != null) parts.add(markColorSentence(Mark.TAB, snapshot.tabChange()));
+            if (snapshot.messengerChange() != null) parts.add(markColorSentence(Mark.MESSENGER, snapshot.messengerChange()));
             if (snapshot.chatBackgroundChange() != null) parts.add(chatBackgroundSentence(snapshot.chatBackgroundChange()));
             if (snapshot.headerTextChange() != null) parts.add(headerTextSentence(snapshot.headerTextChange()));
             if (snapshot.headerFontChange() != null) parts.add(headerFontSentence(snapshot.headerFontChange()));
@@ -966,6 +967,8 @@ public class SettingsBackupPreference extends Preference {
                 case LOGO: return L10n.t("If your patched Facebook includes Badge and logo colors, the logo will be Facebook's blue.");
                 case TAB: return L10n.t("If your patched Facebook includes Badge and logo colors, the selected tab will be "
                         + "Facebook's color.");
+                case MESSENGER: return L10n.t("If your patched Facebook includes Badge and logo colors, the Messenger "
+                        + "button's count will take the badge color.");
                 default: return L10n.t("If your patched Facebook includes Badge and logo colors, badges will be Facebook's red.");
             }
         }
@@ -974,6 +977,8 @@ public class SettingsBackupPreference extends Preference {
                     L10n.isolate(code));
             case TAB: return L10n.f("If your patched Facebook includes Badge and logo colors, the selected tab will be %1$s.",
                     L10n.isolate(code));
+            case MESSENGER: return L10n.f("If your patched Facebook includes Badge and logo colors, the Messenger button's "
+                    + "count will be %1$s.", L10n.isolate(code));
             default: return L10n.f("If your patched Facebook includes Badge and logo colors, badges will be %1$s.",
                     L10n.isolate(code));
         }
@@ -1454,6 +1459,7 @@ public class SettingsBackupPreference extends Preference {
                     + (snapshot.badgeChange() == null ? "" : " " + markColorSentence(Mark.BADGE, snapshot.badgeChange()))
                     + (snapshot.logoChange() == null ? "" : " " + markColorSentence(Mark.LOGO, snapshot.logoChange()))
                     + (snapshot.tabChange() == null ? "" : " " + markColorSentence(Mark.TAB, snapshot.tabChange()))
+                    + (snapshot.messengerChange() == null ? "" : " " + markColorSentence(Mark.MESSENGER, snapshot.messengerChange()))
                     + (snapshot.chatBackgroundChange() == null ? "" : " " + chatBackgroundSentence(snapshot.chatBackgroundChange()))
                     + (snapshot.headerTextChange() == null ? "" : " " + headerTextSentence(snapshot.headerTextChange()))
                     + (snapshot.headerFontChange() == null ? "" : " " + headerFontSentence(snapshot.headerFontChange()))

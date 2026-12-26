@@ -4041,3 +4041,15 @@ Hide reels you've already watched	Скриване на вече гледани�
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Клиповете, които си пускал няколко секунди, не се показват сред следващите заредени клипове, в раздела Reels и след клип, отворен от Начало. Клипът, който си отворил, и този, който върви в момента, остават.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	Включи „%1$s“ в Новини, за да не се показват в Reels.
+# context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
+Messenger badge color	Цвят на значката на Messenger
+# context: the message of the Messenger badge color dialog
+A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like #2ECC71. Leave it blank for the badge color the tabs use.	Код на цвят (#RRGGBB) за броя непрочетени на бутона Messenger горе на Начало, например #2ECC71. Остави празно за цвета на значките в разделите.
+# context: the summary of the Messenger badge color row while it's blank
+The Messenger button's count takes the tabs' badge color. Type a color code to change it.	Броят на бутона Messenger е в цвета на значките в разделите. Въведи код на цвят, за да го смениш.
+# context: the summary of the Messenger badge color row; %1$s is a color code like #2ECC71
+The count on the Messenger button at the top of Home is %1$s.	Броят на бутона Messenger горе на Начало е %1$s.
+# context: in the check before a settings file is imported
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	Ако в пачнатия ти Facebook има „Цветове на значките и логото“, броят на бутона Messenger ще е в цвета на значките.
+# context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	Ако в пачнатия ти Facebook има „Цветове на значките и логото“, броят на бутона Messenger ще е %1$s.

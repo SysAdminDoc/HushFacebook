@@ -4036,3 +4036,15 @@ Hide reels you've already watched	隐藏你已看过的 Reels
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	你播放过几秒的 Reels 不会出现在之后加载的 Reels 中，包括 Reels 标签页和从主页打开的 Reels 之后。你打开的那条和正在播放的那条会保留。
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	在动态消息中开启“%1$s”，它们就不会再出现在 Reels 中。
+# context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
+Messenger badge color	Messenger 徽章颜色
+# context: the message of the Messenger badge color dialog
+A color code (#RRGGBB) for the unread count on the Messenger button at the top of Home, like #2ECC71. Leave it blank for the badge color the tabs use.	首页顶部 Messenger 按钮上未读数的颜色代码（#RRGGBB），例如 #2ECC71。留空则使用标签徽章的颜色。
+# context: the summary of the Messenger badge color row while it's blank
+The Messenger button's count takes the tabs' badge color. Type a color code to change it.	Messenger 按钮上的数字使用标签徽章的颜色。输入颜色代码即可更改。
+# context: the summary of the Messenger badge color row; %1$s is a color code like #2ECC71
+The count on the Messenger button at the top of Home is %1$s.	首页顶部 Messenger 按钮上的数字为 %1$s。
+# context: in the check before a settings file is imported
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	如果你修补的 Facebook 包含“徽章和标志颜色”，Messenger 按钮上的数字将使用徽章颜色。
+# context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
+If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	如果你修补的 Facebook 包含“徽章和标志颜色”，Messenger 按钮上的数字将为 %1$s。
