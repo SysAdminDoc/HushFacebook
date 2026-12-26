@@ -467,6 +467,36 @@ public class PostPromptsTest {
         assertTrue("resumed, the preview didn't go again", PostPrompts.hideReactionPreview());
     }
 
+
+    /**
+     * The bling bar paints ten segments, and only the reaction ones go with the switch (#721): the
+     * comment, share and view counts beside them stay. Bits 0 to 2 are 591's token pile, social
+     * sentence and reactors count; 5 and 6 its comments and shares counts.
+     */
+    @Test
+    public void theBlingBarKeepsItsCommentAndShareCountsWithTheReactionsHidden() {
+        int reactions = 0b111;
+        for (int segment = 0; segment < 10; segment++) {
+            assertFalse("segment " + segment + " went with the switch off", PostPrompts.blingBarSegment(reactions, segment));
+        }
+
+        Settings.HIDE_POST_REACTIONS.save(true);
+        for (int segment = 0; segment < 3; segment++) {
+            assertTrue("reaction segment " + segment + " stayed with the switch on", PostPrompts.blingBarSegment(reactions, segment));
+        }
+        for (int segment = 3; segment < 10; segment++) {
+            assertFalse("segment " + segment + " (comments 5, shares 6, views 7) went with the reactions",
+                    PostPrompts.blingBarSegment(reactions, segment));
+        }
+        assertFalse("an index past the bits was hidden", PostPrompts.blingBarSegment(reactions, 40));
+        assertFalse("a negative index was hidden", PostPrompts.blingBarSegment(reactions, -1));
+        assertFalse("a bar with no reaction bits hid a segment", PostPrompts.blingBarSegment(0, 0));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("paused, a reaction segment went", PostPrompts.blingBarSegment(reactions, 0));
+        PauseForTests.resume();
+    }
+
     /**
      * The friend bubbles over a post's media (#483): off Facebook draws them, on the row answers
      * null, the other reaction switches leave them alone, and a paused Hushfacebook draws them.

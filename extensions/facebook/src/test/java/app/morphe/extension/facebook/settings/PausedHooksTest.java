@@ -683,6 +683,8 @@ public class PausedHooksTest {
                         Settings.HIDE_POST_REACTIONS.save(true);
                     }
                 },
+                // Only the bling bar's reaction segments go, its comment and share counts staying (#721).
+                () -> PostPrompts.blingBarSegment(0b111, 0),
                 // So is the count beside a post's faces.
                 () -> PostPrompts.reactionCount("56") == null,
                 // And the count under a post card in search results.

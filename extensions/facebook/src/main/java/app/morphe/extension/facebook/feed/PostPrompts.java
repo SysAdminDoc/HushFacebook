@@ -525,13 +525,24 @@ public final class PostPrompts {
     private static volatile boolean countLogged;
 
     /**
-     * The hook, at the start of the draw method behind the bling bar's reaction icons and count
-     * line under a post. True makes the draw method return before it paints anything, so the space
-     * stays and so does a tap on it (#158). False, which is the answer while the switch is off,
-     * paused, before the settings are ready or when anything here fails, draws as Facebook does.
-     * Runs every frame, so it only reads the switch and bumps two counters.
+     * Whether a post's reaction preview stays undrawn: true while Hide the reaction preview on posts
+     * is on, so the space stays and so does a tap on it (#158). False, which is the answer while the
+     * switch is off, paused, before the settings are ready or when anything here fails, draws as
+     * Facebook does. {@link #blingBarSegment} asks it for each reaction segment it paints, so it runs
+     * every frame and only reads the switch and bumps two counters.
      */
     public static boolean hideReactionPreview() {
+        return hideReactionPreview(false);
+    }
+
+    /**
+     * The hook in front of each segment PillsBlingBarView paints, with the bits of the bar's
+     * reaction segments (the reaction icons, the names and the count) and the segment's index
+     * (#721). True skips that one segment, its width kept; the comment, share and view counts beside
+     * it are never hidden. Same answers and cost as {@link #hideReactionPreview()} otherwise.
+     */
+    public static boolean blingBarSegment(int reactionSegments, int index) {
+        if (index < 0 || index >= Integer.SIZE || (reactionSegments & (1 << index)) == 0) return false;
         return hideReactionPreview(false);
     }
 

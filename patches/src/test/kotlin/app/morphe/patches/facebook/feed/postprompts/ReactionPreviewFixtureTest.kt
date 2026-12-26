@@ -16,9 +16,12 @@ import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -119,18 +122,41 @@ class ReactionPreviewFixtureTest {
                 val context = PatchContexts.of(listOf(component, facepile, bar, comment, callerClass) + rowClasses)
                 hideReactionPreview()
 
-                // The bling bar asks the post question; the facepile asks with its own flag.
-                val barPatched = context.mutableClassDefBy(bar.type).methods.single { isDrawMethod(it, "onDraw") }
-                    .implementation!!.instructions.toList()
+                // The bling bar asks about each segment it paints, so only the reaction ones go and the
+                // comment, share and view counts stay (#721); the facepile asks with its own flag.
+                val segments = reactionSegments(bar)
+                assertNotNull("$name: the bling bar's reaction segments weren't found", segments)
+                assertEquals("$name: bling bar: reaction segments (${Integer.toBinaryString(segments!!.mask)})",
+                    REACTION_SEGMENTS.size, Integer.bitCount(segments.mask))
+                val barMethod = context.mutableClassDefBy(bar.type).methods.single { isDrawMethod(it, "onDraw") }
+                val barPatched = barMethod.implementation!!.instructions.toList()
                 val barBefore = bar.method("onDraw").implementation!!.instructions.toList()
                 assertEquals("$name: bling bar: four instructions added", barBefore.size + 4, barPatched.size)
-                assertEquals("$name: bling bar: the extension is asked first", HIDE_REACTION_PREVIEW,
-                    ((barPatched[0] as ReferenceInstruction).reference as MethodReference).toString())
-                assertEquals("$name: bling bar: shape of the early return",
-                    listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID),
-                    barPatched.take(4).map { it.opcode })
+                val asks = barPatched.indices.filter {
+                    ((barPatched[it] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == BLING_BAR_SEGMENT
+                }
+                assertEquals("$name: bling bar: segment questions", 1, asks.size)
+                val segmentAsk = asks.single()
+                assertTrue("$name: bling bar: the whole draw still returns early", barPatched.none {
+                    ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == HIDE_REACTION_PREVIEW
+                })
+                assertEquals("$name: bling bar: shape of the segment question",
+                    listOf(Opcode.CONST, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.INVOKE_VIRTUAL),
+                    barPatched.subList(segmentAsk - 1, segmentAsk + 4).map { it.opcode })
+                assertEquals("$name: bling bar: the mask handed over", segments.mask.toLong(),
+                    (barPatched[segmentAsk - 1] as NarrowLiteralInstruction).wideLiteral)
+                val draw = (barPatched[segmentAsk + 3] as ReferenceInstruction).reference as MethodReference
+                assertEquals("$name: bling bar: the question sits before the segment's draw",
+                    listOf(segments.type, CANVAS, "V"),
+                    listOf(draw.definingClass, draw.parameterTypes.single().toString(), draw.returnType))
+                val flow = ControlFlow.of(barMethod)
+                assertEquals("$name: bling bar: a yes jumps past the segment's draw and nothing else",
+                    setOf(segmentAsk + 3, segmentAsk + 4), flow.normal[segmentAsk + 2].toSet())
+                val index = (barPatched[segmentAsk] as FiveRegisterInstruction).registerD
+                val read = (barPatched.subList(0, segmentAsk).last { it.opcode == Opcode.AGET_OBJECT }) as ThreeRegisterInstruction
+                assertEquals("$name: bling bar: the index handed over is the segment's", read.registerC, index)
                 assertEquals("$name: bling bar: the rest is Facebook's", barBefore.map { it.opcode },
-                    barPatched.drop(4).map { it.opcode })
+                    (barPatched.subList(0, segmentAsk - 1) + barPatched.subList(segmentAsk + 3, barPatched.size)).map { it.opcode })
 
                 val faceBefore = facepile.method("draw").implementation!!.instructions.toList()
                 val facePatched = context.mutableClassDefBy(facepile.type).methods.single { isDrawMethod(it, "draw") }
@@ -412,8 +438,8 @@ class ReactionPreviewFixtureTest {
     fun `the extension has the hook`() {
         val type = HIDE_REACTION_PREVIEW.substringBefore("->")
         val hooks = ExtensionDex.classDef(type).methods.filter { it.name == "hideReactionPreview" }
-        for (wanted in listOf(HIDE_REACTION_PREVIEW, HIDE_FACEPILE)) {
-            val hook = hooks.singleOrNull {
+        for (wanted in listOf(HIDE_REACTION_PREVIEW, HIDE_FACEPILE, BLING_BAR_SEGMENT)) {
+            val hook = (hooks + ExtensionDex.classDef(type).methods.filter { it.name == "blingBarSegment" }).singleOrNull {
                 "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == wanted
             }
             assertNotNull("the extension has no $wanted (found ${hooks.map { it.parameterTypes }})", hook)

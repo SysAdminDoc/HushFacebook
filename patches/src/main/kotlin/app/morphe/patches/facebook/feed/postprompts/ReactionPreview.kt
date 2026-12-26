@@ -33,14 +33,18 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /*
  * The reaction preview under a post (#158). Read from 583, 2026-10-18, arm64 and armv7; the
  * obfuscated names here are for reviewers, the code never writes one down.
  *
- * Two drawers paint it, and both are made to return before painting while the switch is on. The
- * views keep their size and their click handlers, so a tap where the preview was still works.
+ * Two drawers paint it, and while the switch is on the facepile returns before painting and the
+ * bar skips its reaction segments (#721). The views keep their size and their click handlers, so a
+ * tap where the preview was still works.
  * - The stacked reaction faces at the end of the button row: the Litho component Facebook names
  *   FDSInlineReactions (arm64 LX/3Ec;) has one static factory that returns a Drawable subclass (arm64
  *   LX/3Ed;, the facepile), whose draw(Canvas) paints each face and the ring between them.
@@ -87,7 +91,8 @@ internal fun MutableMethod.skipDrawWhen(ask: String) {
 
 /**
  * Finds the facepile through FDSInlineReactions and the bling bar by its kept class name, and has
- * each draw method return early while the switch is on. Refuses unless each step finds one.
+ * the facepile's draw return early and the bar's onDraw skip its reaction segments while the switch
+ * is on. Refuses unless each step finds one.
  */
 internal fun hideReactionPreview() {
     val components = classDefByStrings(INLINE_REACTIONS, StringComparisonType.EQUALS)
@@ -104,6 +109,11 @@ internal fun hideReactionPreview() {
     val bar = classDefByOrNull(PILLS_BLING_BAR) ?: throw PatchException("$PATCH: $PILLS_BLING_BAR isn't in this build")
     val barDraws = bar.methods.filter { isDrawMethod(it, "onDraw") }
     if (barDraws.size != 1) throw PatchException("$PATCH: expected one onDraw(Canvas) in ${bar.type}, found ${barDraws.size}")
+    // The bar asks about each segment it paints, so its comment, share and view counts stay (#721).
+    val segments = reactionSegments(bar)
+        ?: throw PatchException("$PATCH: ${bar.type} fills its segments where the reaction ones can't be told apart")
+    val paint = segmentDraw(barDraws.single(), segments)
+        ?: throw PatchException("$PATCH: ${bar.type}'s onDraw paints no segment where it can be asked about")
 
     val factories = component.methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == facepile }
     val factory = factories.singleOrNull() ?: throw PatchException(
@@ -115,8 +125,108 @@ internal fun hideReactionPreview() {
     // The count beside a comment's faces asks with the same flag (#483).
     hideCommentCounts(component)
     mutableClassDefBy(facepile).methods.single { isDrawMethod(it, "draw") }.skipDrawWhen(facepileAsk(facepile))
-    mutableClassDefBy(bar.type).methods.single { isDrawMethod(it, "onDraw") }
-        .skipDrawWhen("invoke-static { }, $HIDE_REACTION_PREVIEW")
+    mutableClassDefBy(bar.type).methods.single { isDrawMethod(it, "onDraw") }.askAboutSegmentAt(paint, segments.mask)
+}
+
+/*
+ * The bling bar's segments (#721). Read from 591 and 589, arm64 and armv7, 2026-12-25. onDraw loops
+ * over one array of segments (591 LX/0BQ2) and paints each one the bar shows with the segment's
+ * draw(Canvas), moving the canvas by its width around the call. A static method on the bar (591 A01)
+ * fills that array in one filled-new-array from ten fields, each checked for null with its name:
+ * segmentTokenPile, segmentSocialSentence, segmentReactorsCount, segmentPresenceFacepile,
+ * segmentProfileVideoViewsCount, segmentCommentsCount, segmentSharesCount, segmentViewsCount,
+ * segmentSeenByCount, segmentFacepileSeenByCount. Returning before the whole onDraw took the
+ * comment, share and view counts with the reactions, so only the reaction segments' draw is
+ * skipped, each keeping its width and its taps.
+ */
+
+/** The names Facebook gives the reaction segments: the icons, the names line and the count. */
+internal val REACTION_SEGMENTS = listOf("segmentTokenPile", "segmentSocialSentence", "segmentReactorsCount")
+internal const val BLING_BAR_SEGMENT = "$POST_PROMPTS->blingBarSegment(II)Z"
+
+/** The bling bar's segment type and the bits of its segment array that hold the reaction segments. */
+internal data class ReactionSegments(val type: String, val mask: Int)
+
+/**
+ * The segment type and the reaction segments' bits in [bar]'s array: bit i for array index i. Null
+ * unless exactly one static method names every [REACTION_SEGMENTS] name and fills one array, and
+ * each name is the null check's of a register that array is filled from, read once for both.
+ */
+internal fun reactionSegments(bar: ClassDef): ReactionSegments? {
+    val fillers = bar.methods.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && REACTION_SEGMENTS.all { name ->
+            method.implementation?.instructions?.any { it.loadsString(name) } == true
+        }
+    }
+    val filler = fillers.singleOrNull() ?: return null
+    val code = filler.implementation!!.instructions.toList()
+    val fills = code.indices.filter { code[it].opcode == Opcode.FILLED_NEW_ARRAY || code[it].opcode == Opcode.FILLED_NEW_ARRAY_RANGE }
+    val fill = fills.singleOrNull() ?: return null
+    val arrayType = ((code[fill] as ReferenceInstruction).reference as? TypeReference)?.type ?: return null
+    if (!arrayType.startsWith("[L")) return null
+    val registers = code[fill].callRegisters()
+    var mask = 0
+    for (name in REACTION_SEGMENTS) {
+        val names = code.indices.filter { code[it].loadsString(name) }
+        val check = names.singleOrNull()?.minus(1)?.takeIf { it >= 0 && code[it].opcode == Opcode.IF_NEZ } ?: return null
+        val register = (code[check] as OneRegisterInstruction).registerA
+        val position = registers.indexOf(register)
+        if (position < 0 || registers.lastIndexOf(register) != position || position > 31) return null
+        val read = filler.writersReaching(check, register)
+        if (read.size != 1 || read.single() < 0 || filler.writersReaching(fill, register) != read) return null
+        mask = mask or (1 shl position)
+    }
+    return ReactionSegments(arrayType.substring(1), mask)
+}
+
+private fun Instruction.loadsString(value: String): Boolean =
+    (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) &&
+        ((this as ReferenceInstruction).reference as? StringReference)?.string == value
+
+/** Where [draw] paints a segment: the draw call, the register holding the segment's index, a free local. */
+internal data class SegmentDraw(val call: Int, val index: Int, val free: Int)
+
+/**
+ * The one call in [draw] to a [segments] type method taking a Canvas, or null unless the segment it
+ * paints was read from an array in one aget-object, that index is what the call sees, only the
+ * instruction before the call leads to it, and a local under v16 is free there.
+ */
+internal fun segmentDraw(draw: Method, segments: ReactionSegments): SegmentDraw? {
+    val code = draw.implementation?.instructions?.toList() ?: return null
+    val calls = code.indices.filter { index ->
+        code[index].opcode == Opcode.INVOKE_VIRTUAL &&
+            ((code[index] as ReferenceInstruction).reference as? MethodReference)?.let {
+                it.definingClass == segments.type && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(CANVAS)
+            } == true
+    }
+    val call = calls.singleOrNull()?.takeIf { it > 0 && it + 1 < code.size } ?: return null
+    val flow = ControlFlow.of(draw)
+    if (code.indices.any { it != call - 1 && (call in flow.normal[it] || call in flow.exceptional[it]) }) return null
+    val segment = code[call].callRegisters().first()
+    val reads = draw.writersReaching(call, segment)
+    val read = reads.singleOrNull()?.takeIf { it >= 0 && code[it].opcode == Opcode.AGET_OBJECT } ?: return null
+    val index = (code[read] as ThreeRegisterInstruction).registerC
+    if (index > 15 || draw.writersReaching(call, index) != draw.writersReaching(read, index)) return null
+    val parameters = draw.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 } +
+        if (AccessFlags.STATIC.isSet(draw.accessFlags)) 0 else 1
+    val locals = draw.implementation!!.registerCount - parameters
+    val live = RegisterLiveness.of(draw).liveInto(call)
+    val free = (0 until minOf(locals, 16)).firstOrNull { it !in live && it != index } ?: return null
+    return SegmentDraw(call, index, free)
+}
+
+/** Asks the extension about the segment right before it's painted, and goes past the paint on a yes. */
+internal fun MutableMethod.askAboutSegmentAt(at: SegmentDraw, mask: Int) {
+    addInstructions(
+        at.call,
+        """
+            const v${at.free}, $mask
+            invoke-static { v${at.free}, v${at.index} }, $BLING_BAR_SEGMENT
+            move-result v${at.free}
+            if-nez v${at.free}, :segment_painted
+        """,
+        ExternalLabel("segment_painted", getInstruction(at.call + 1)),
+    )
 }
 
 /*
