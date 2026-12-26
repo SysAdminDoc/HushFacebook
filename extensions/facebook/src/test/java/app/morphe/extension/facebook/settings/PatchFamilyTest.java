@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -54,6 +55,12 @@ import app.morphe.extension.shared.settings.preference.LogBufferManager;
 @Config(sdk = 30)
 public class PatchFamilyTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+
+    /** Hook status is static, and a class that ran before this one in the same JVM can leave its runs behind. */
+    @Before
+    public void start() {
+        HookStatus.clear();
+    }
 
     @After
     public void restore() {
