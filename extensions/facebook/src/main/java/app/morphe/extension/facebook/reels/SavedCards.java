@@ -18,6 +18,7 @@ import androidx.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.regex.Pattern;
@@ -36,6 +37,8 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
     private final Activity activity;
     private final View root;
     private final Set<View> hidden = Collections.newSetFromMap(new WeakHashMap<>());
+    /** Native Saved pages that showed their filter strip, each with the intent it had then. */
+    private static final Map<Activity, Intent> stripSeen = Collections.synchronizedMap(new WeakHashMap<>());
 
     private SavedCards(Activity activity) {
         this.activity = activity;
@@ -44,7 +47,21 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
 
     /** A collection's named route, or the native Saved dashboard's own filter strip. */
     static boolean onSaved(Activity activity) {
-        return savedRoute(activity) || (nativePage(activity) && savedTabs(activity.getWindow().getDecorView()));
+        return savedRoute(activity) || (nativePage(activity) && nativeSaved(activity));
+    }
+
+    /**
+     * Whether the native page is Saved: it showed Saved's filter strip with the intent it has now.
+     * The strip scrolls away with the grid, and the list lets its row go, so a page that showed it
+     * stays Saved until it has another intent. Asking for the strip on every frame put the cards'
+     * reaction previews back each time it scrolled off and hid them again as it came back (#721).
+     */
+    private static boolean nativeSaved(Activity activity) {
+        Intent intent = activity.getIntent();
+        if (stripSeen.containsKey(activity) && stripSeen.get(activity) == intent) return true;
+        if (!savedTabs(activity.getWindow().getDecorView())) return false;
+        stripSeen.put(activity, intent);
+        return true;
     }
 
     private static boolean nativePage(Activity activity) {
@@ -70,6 +87,12 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
     }
 
     private static boolean named(Bundle args) {
+        // 591 opens a collection from its saved-list link, with no route or screen container (#721):
+        // SaveDashboardReactFragmentFactory makes collection details from these two, both non-empty.
+        Object link = args.get("key_uri");
+        Object list = args.get("extra_list_id");
+        if (link != null && list != null && String.valueOf(link).contains("saved")
+                && !String.valueOf(list).isEmpty()) return true;
         // Native collection details on 590 have no dashboard tabs or React route.
         Bundle screen = args.getBundle("key_screen_container_props_bundle");
         if (screen != null && "com.bloks.www.meta.private.sharing.collections.details"
@@ -168,14 +191,14 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
         boolean named = savedRoute(activity);
         if (!named && !nativePage(activity)) return null;
         SavedCards page = new SavedCards(activity);
-        if (named || savedTabs(page.root)) page.root.getViewTreeObserver().addOnPreDrawListener(page);
+        if (named || nativeSaved(activity)) page.root.getViewTreeObserver().addOnPreDrawListener(page);
         else page.root.getViewTreeObserver().addOnGlobalLayoutListener(page);
         return page;
     }
 
     @Override
     public void onGlobalLayout() {
-        if (!savedTabs(root)) return;
+        if (!nativeSaved(activity)) return;
         root.getViewTreeObserver().removeOnGlobalLayoutListener(this);
         root.getViewTreeObserver().addOnPreDrawListener(this);
     }
