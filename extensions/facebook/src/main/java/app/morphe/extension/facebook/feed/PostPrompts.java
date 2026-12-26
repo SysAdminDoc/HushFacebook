@@ -14,8 +14,10 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The strip Facebook draws on some posts: "Are you interested in this post?", "Show less", who
@@ -483,6 +485,61 @@ public final class PostPrompts {
             HookStatus.threw(FAMILY, "count text", failure);
             return false;
         }
+    }
+
+    /**
+     * The hook in the same builder, right after Facebook writes the count's number and before it goes
+     * into the button's text, with the count and that number (#721). With Short counts on posts on,
+     * 43,878 comes back as 43.8K, or 43K with the decimal dropped ({@link #shortCount}); a count under
+     * 1,000, or anything while the switch is off, paused or failing, comes back as Facebook wrote it.
+     */
+    @Nullable
+    public static String postCountNumber(int count, @Nullable String number) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (number == null || !Utils.settingsReady() || !Settings.SHORT_POST_COUNTS.get()) return number;
+            String shorter = shortCount(count, Settings.SHORT_POST_COUNTS_WHOLE.get(), Locale.getDefault());
+            if (shorter == null) return number;
+            HookStatus.bound(FAMILY, "count number");
+            HookStatus.counted(FAMILY, COUNT_SHORTENED);
+            if (!shortLogged) {
+                shortLogged = true;
+                Logger.printDebug(() -> "Post prompts: a post button's count was written short");
+            }
+            return shorter;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "count number", failure);
+            return number;
+        }
+    }
+
+    /** Counted under the patch's name each time a post button's count is written short. */
+    static final String COUNT_SHORTENED = "Post count written short";
+
+    private static volatile boolean shortLogged;
+
+    private static final long THOUSAND = 1_000L;
+    private static final long MILLION = 1_000_000L;
+    private static final long BILLION = 1_000_000_000L;
+
+    /**
+     * [count] in thousands, millions or billions with K, M or B, cut (never rounded up) to one
+     * decimal in [locale]'s digits, the decimal left out when it's 0 or [whole] asks. Null under
+     * 1,000, which stays Facebook's own.
+     */
+    @Nullable
+    public static String shortCount(long count, boolean whole, Locale locale) {
+        if (count < THOUSAND) return null;
+        long unit = count >= BILLION ? BILLION : count >= MILLION ? MILLION : THOUSAND;
+        char suffix = unit == BILLION ? 'B' : unit == MILLION ? 'M' : 'K';
+        long tenths = count / (unit / 10);
+        DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
+        char zero = symbols.getZeroDigit();
+        StringBuilder text = new StringBuilder();
+        for (char digit : Long.toString(tenths / 10).toCharArray()) text.append((char) (zero + digit - '0'));
+        int tenth = (int) (tenths % 10);
+        if (!whole && tenth != 0) text.append(symbols.getDecimalSeparator()).append((char) (zero + tenth));
+        return text.append(suffix).toString();
     }
 
     /** Counted under the patch's name each time a reaction preview is left undrawn. */

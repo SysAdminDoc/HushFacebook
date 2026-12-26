@@ -4061,3 +4061,13 @@ With Show saved posts in the row on, a swipe up or down on a saved post goes str
 With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	"릴스 두 손가락으로 확대"가 켜져 있으면 손을 떼도 릴스가 확대된 채로 계속 재생돼요. 한 손가락으로 끌거나 다시 확대·축소하세요. 다 보면 탭하거나 뒤로 버튼을 누른 다음 다음 릴스로 스와이프하세요.
 With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the keyboard comes up every time you open the tab.	"검색 탭"이 켜져 있으면 탭을 누를 때 탭만 열려요. 입력을 시작하려면 한 번 더 누르세요. 꺼져 있으면 탭을 열 때마다 키보드가 나타나요.
 With Search tab on, the tab shows the plain magnifying glass from the top bar instead of Facebook's newer search icon. Restart Facebook to see the change.	"검색 탭"이 켜져 있으면 탭에 Facebook의 새 검색 아이콘 대신 상단 바의 기본 돋보기가 표시돼요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+# context: a switch in Hushfacebook settings > News feed; it writes 43,878 as 43.8K on a post's buttons
+Short counts on posts	게시물 숫자 짧게 표시
+Leave out the decimal on posts	게시물 숫자에서 소수점 빼기
+# context: a switch in Hushfacebook settings > Reels and Watch; it writes 43,878 as 43.8K under a reel's icons
+Short counts on reels	릴스 숫자 짧게 표시
+Leave out the decimal on reels	릴스 숫자에서 소수점 빼기
+Writes big numbers on the Like, Comment and Share buttons under posts short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on posts overrules it. A change shows on the posts drawn after it.	게시물 아래의 좋아요, 댓글 달기, 공유하기 버튼에 있는 큰 숫자를 짧게 써요. 43,878은 43.8K, 1,234,567은 1.2M으로 써요. 게시물의 숫자 숨기기가 우선해요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
+With Short counts on posts on, leaves out the decimal: 43K for 43,878. A change shows on the posts drawn after it.	게시물 숫자 짧게 표시가 켜져 있으면 소수점을 빼요. 43,878은 43K로 써요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
+Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on reels overrules it. A change shows from the next reel.	릴스의 좋아요, 댓글 달기, 공유하기 아이콘 아래 큰 숫자를 짧게 써요. 43,878은 43.8K, 1,234,567은 1.2M으로 써요. 릴스의 숫자 숨기기가 우선해요. 변경 사항은 다음 릴스부터 적용돼요.
+With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	릴스 숫자 짧게 표시가 켜져 있으면 소수점을 빼요. 43,878은 43K로 쓰고, Facebook이 쓴 43.8K도 43K로 써요. 변경 사항은 다음 릴스부터 적용돼요.

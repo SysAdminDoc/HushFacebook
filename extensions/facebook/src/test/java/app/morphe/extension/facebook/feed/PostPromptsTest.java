@@ -27,6 +27,7 @@ import app.morphe.extension.shared.settings.PauseForTests;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Hide post prompts: with the switch on, a story the bumper predicate says has a bumper is answered
@@ -467,6 +468,46 @@ public class PostPromptsTest {
         assertTrue("resumed, the preview didn't go again", PostPrompts.hideReactionPreview());
     }
 
+    /** Short counts (#721): K, M and B, the decimal cut, never rounded up, and dropped when it's 0. */
+    @Test
+    public void aShortCountCutsToOneDecimalOrNone() {
+        Locale us = Locale.US;
+        assertNull("a count under 1,000 was shortened", PostPrompts.shortCount(999, false, us));
+        assertEquals("1K", PostPrompts.shortCount(1000, false, us));
+        assertEquals("1K", PostPrompts.shortCount(1050, false, us));
+        assertEquals("4.1K", PostPrompts.shortCount(4100, false, us));
+        assertEquals("43.8K", PostPrompts.shortCount(43878, false, us));
+        assertEquals("43K", PostPrompts.shortCount(43878, true, us));
+        assertEquals("999.9K", PostPrompts.shortCount(999_999, false, us));
+        assertEquals("1.2M", PostPrompts.shortCount(1_234_567, false, us));
+        assertEquals("1M", PostPrompts.shortCount(1_234_567, true, us));
+        assertEquals("2.1B", PostPrompts.shortCount(2_100_000_000L, false, us));
+        assertEquals("a German phone's decimal comma", "43,8K", PostPrompts.shortCount(43878, false, Locale.GERMANY));
+        assertEquals("999K", PostPrompts.shortCount(999_000, true, us));
+    }
+
+    /** The count builder's number (#721): Facebook's until the switch is on, and Facebook's again paused. */
+    @Test
+    public void aPostsCountsReadShortOnlyWithTheSwitch() {
+        Locale before = Locale.getDefault();
+        Locale.setDefault(Locale.US);
+        try {
+            assertEquals("43,878", PostPrompts.postCountNumber(43878, "43,878"));
+            Settings.SHORT_POST_COUNTS.save(true);
+            assertEquals("43.8K", PostPrompts.postCountNumber(43878, "43,878"));
+            assertEquals("a count under 1,000 isn't Facebook's", "999", PostPrompts.postCountNumber(999, "999"));
+            assertNull(PostPrompts.postCountNumber(43878, null));
+            Settings.SHORT_POST_COUNTS_WHOLE.save(true);
+            assertEquals("43K", PostPrompts.postCountNumber(43878, "43,878"));
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertEquals("paused, the count was shortened", "43,878", PostPrompts.postCountNumber(43878, "43,878"));
+            PauseForTests.resume();
+            Settings.SHORT_POST_COUNTS.save(false);
+            assertEquals("the decimal switch alone shortened it", "43,878", PostPrompts.postCountNumber(43878, "43,878"));
+        } finally {
+            Locale.setDefault(before);
+        }
+    }
 
     /**
      * The bling bar paints ten segments, and only the reaction ones go with the switch (#721): the

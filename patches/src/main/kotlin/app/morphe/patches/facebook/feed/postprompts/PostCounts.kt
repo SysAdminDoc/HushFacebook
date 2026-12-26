@@ -13,6 +13,9 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.requireLocals
+import app.morphe.patches.facebook.reels.watchhistory.callRegisters
+import app.morphe.util.ControlFlow
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -48,6 +51,7 @@ internal const val REPOST_BUTTON_PLUGIN =
 internal const val RESOURCES = "Landroid/content/res/Resources;"
 internal const val QUANTITY_STRING = "$RESOURCES->getQuantityString(II[Ljava/lang/Object;)Ljava/lang/String;"
 internal const val HIDE_POST_COUNTS = "$POST_PROMPTS->hidePostCounts()Z"
+internal const val POST_COUNT_NUMBER = "$POST_PROMPTS->postCountNumber(ILjava/lang/String;)Ljava/lang/String;"
 
 private const val INTEGER = "Ljava/lang/Integer;"
 private const val STRING = "Ljava/lang/String;"
@@ -116,6 +120,59 @@ internal fun isCountTextBuilder(method: Method): Boolean =
                 ((it as ReferenceInstruction).reference as? MethodReference)?.signature() == QUANTITY_STRING
         } == true
 
+/*
+ * The number in the text (#721). Read from 591 and 589, arm64 and armv7, 2026-12-25. Past the
+ * early answer the builder writes the count with a static number formatter (591 LX/03s6;->A01, which
+ * shortens it only for some languages), puts that String in a one-item array and hands the array to
+ * getQuantityString with the count as the quantity. The number goes to the extension between its
+ * move-result and the array, with the count, so Short counts on posts can write 43.8K in its place.
+ */
+
+/** Where the builder's number is put in the plural's array: that instruction, the number's register and the count's. */
+internal data class CountNumber(val at: Int, val number: Int, val count: Int)
+
+/**
+ * The number [builder] hands getQuantityString, or null unless there is one plural lookup whose
+ * array is made by a filled-new-array of one register, written by the move-result-object of a static
+ * call answering a String right before it and reached only from there, the lookup's quantity is the
+ * same value at the array, and both registers are under v16.
+ */
+internal fun countNumber(builder: Method): CountNumber? {
+    val code = builder.implementation?.instructions?.toList() ?: return null
+    val lookups = code.indices.filter {
+        code[it].opcode == Opcode.INVOKE_VIRTUAL && ((code[it] as ReferenceInstruction).reference as? MethodReference)?.signature() == QUANTITY_STRING
+    }
+    val lookup = lookups.singleOrNull() ?: return null
+    val (_, _, quantity, array) = code[lookup].callRegisters().takeIf { it.size == 4 } ?: return null
+    val arrayMade = builder.writersReaching(lookup, array).singleOrNull()?.takeIf {
+        it > 0 && code[it].opcode == Opcode.MOVE_RESULT_OBJECT && code[it - 1].opcode == Opcode.FILLED_NEW_ARRAY
+    } ?: return null
+    val fill = arrayMade - 1
+    val number = code[fill].callRegisters().singleOrNull() ?: return null
+    val written = fill - 1
+    if (builder.writersReaching(fill, number) != listOf(written) || code[written].opcode != Opcode.MOVE_RESULT_OBJECT) return null
+    val formatter = code.getOrNull(written - 1)?.takeIf {
+        it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE
+    } ?: return null
+    if (((formatter as ReferenceInstruction).reference as? MethodReference)?.returnType != STRING) return null
+    val flow = ControlFlow.of(builder)
+    if (code.indices.any { it != written && (fill in flow.normal[it] || fill in flow.exceptional[it]) }) return null
+    if (number > 15 || quantity > 15) return null
+    if (builder.writersReaching(fill, quantity) != builder.writersReaching(lookup, quantity)) return null
+    return CountNumber(fill, number, quantity)
+}
+
+/** Hands the count and its number to the extension right before the plural's array is made, the answer in the number's place. */
+internal fun MutableMethod.askAboutCountNumberAt(at: CountNumber) {
+    addInstructions(
+        at.at,
+        """
+            invoke-static { v${at.count}, v${at.number} }, $POST_COUNT_NUMBER
+            move-result-object v${at.number}
+        """,
+    )
+}
+
 /**
  * Asks the extension first thing and answers the builder's own empty text when it says so. At the
  * first instruction no local holds anything yet, so v0 is free there.
@@ -137,7 +194,8 @@ internal fun MutableMethod.hideCountsWhen(hook: String) {
 
 /**
  * Finds the count builder through the Share button plugin, holds it to its empty answer and plural
- * lookup, and has it answer the empty text while the switch is on. Refuses unless each step finds one.
+ * lookup, and has it answer the empty text while the switch is on and hand its number to the
+ * extension for Short counts on posts (#721). Refuses unless each step finds one.
  */
 internal fun hidePostCounts() {
     val plugin = classDefByOrNull(REPOST_BUTTON_PLUGIN)
@@ -154,5 +212,8 @@ internal fun hidePostCounts() {
     if (!isCountTextBuilder(method)) {
         throw PatchException("$PATCH: ${call.signature()} isn't a static builder with an empty answer and a plural lookup")
     }
+    val number = countNumber(method)
+        ?: throw PatchException("$PATCH: ${call.signature()} writes no number for its plural where it can be handed over")
+    method.askAboutCountNumberAt(number)
     method.hideCountsWhen(HIDE_POST_COUNTS)
 }

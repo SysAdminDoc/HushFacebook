@@ -577,6 +577,7 @@ public class PatchFamilyTest {
                         + "hushfacebook_burn_in_wait=FIVE_SECONDS, hushfacebook_burn_in_level=25, "
                         + "hushfacebook_burn_in_stay_dim=off, hushfacebook_burn_in_tap_back=off, hushfacebook_burn_in_fade=off, "
                         + "hushfacebook_gray_reels=off, hushfacebook_reels_minutes=off, hushfacebook_hide_reel_counts=off, "
+                        + "hushfacebook_short_reel_counts=off, hushfacebook_short_reel_counts_whole=off, "
                         + "hushfacebook_reel_button_row=off, hushfacebook_reel_button_accent=off, hushfacebook_hide_reel_save_button=off, "
                         + "hushfacebook_hide_reel_whatsapp_button=off, hushfacebook_hide_reel_like_button=off, "
                         + "hushfacebook_hide_reel_comment_button=off, hushfacebook_hide_reel_repost_button=off, "

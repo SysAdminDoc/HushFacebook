@@ -1416,6 +1416,19 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_REEL_COUNTS =
             new BooleanSetting("hushfacebook_hide_reel_counts", FALSE);
 
+    /**
+     * The numbers under a reel's Like, Comment and Share icons read short, 43.8K for 43,878 and 1.2M
+     * for 1,234,567, where Facebook writes the whole number ({@link
+     * app.morphe.extension.facebook.reels.ReelDeclutter#countText}, #721). Off by default. {@link
+     * #HIDE_REEL_COUNTS} wins.
+     */
+    public static final BooleanSetting SHORT_REEL_COUNTS =
+            new BooleanSetting("hushfacebook_short_reel_counts", FALSE);
+
+    /** With {@link #SHORT_REEL_COUNTS} on, a reel's short numbers drop their decimal: 43K for 43,878 (#721). Off by default. */
+    public static final BooleanSetting SHORT_REEL_COUNTS_WHOLE =
+            new BooleanSetting("hushfacebook_short_reel_counts_whole", FALSE);
+
     /** Rearrange or tint Facebook's own reel actions and their counts (#735). */
     public static final BooleanSetting REEL_BUTTON_ROW =
             new BooleanSetting("hushfacebook_reel_button_row", FALSE);
@@ -4861,6 +4874,18 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_POST_COUNTS =
             new BooleanSetting("hushfacebook_hide_post_counts", FALSE);
+
+    /**
+     * The numbers on a post's Like, Comment and Share buttons read short, 43.8K for 43,878 and 1.2M
+     * for 1,234,567 ({@link app.morphe.extension.facebook.feed.PostPrompts#postCountNumber}, #721).
+     * Under 1,000 they stay Facebook's. Off by default. {@link #HIDE_POST_COUNTS} wins.
+     */
+    public static final BooleanSetting SHORT_POST_COUNTS =
+            new BooleanSetting("hushfacebook_short_post_counts", FALSE);
+
+    /** With {@link #SHORT_POST_COUNTS} on, a post's short numbers drop their decimal: 43K for 43,878 (#721). Off by default. */
+    public static final BooleanSetting SHORT_POST_COUNTS_WHOLE =
+            new BooleanSetting("hushfacebook_short_post_counts_whole", FALSE);
 
     /**
      * The stacked reaction faces at the end of a post's button row and the bling bar's reaction icons

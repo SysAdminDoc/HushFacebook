@@ -1835,6 +1835,48 @@ public class ReelDeclutterTest {
         assertEquals("turning the switch off didn't bring the count back", "1.2K", ReelDeclutter.countText("1.2K"));
     }
 
+    /**
+     * Short counts on reels (#721): a whole number Facebook writes, grouped or not, reads 43.8K, or
+     * 43K with the decimal dropped, which also cuts the decimal off a count Facebook shortened
+     * itself. Words, small counts and odd texts stay, and Hide counts on reels wins.
+     */
+    @Test
+    public void aReelsWholeNumbersReadShortWithTheSwitch() {
+        Locale before = Locale.getDefault();
+        Locale.setDefault(Locale.US);
+        try {
+            assertEquals("43,878", ReelDeclutter.countText("43,878"));
+            Settings.SHORT_REEL_COUNTS.save(true);
+            assertEquals("43.8K", ReelDeclutter.countText("43,878"));
+            assertEquals("43.8K", ReelDeclutter.countText("43878"));
+            assertEquals("a German grouping", "43.8K", ReelDeclutter.countText("43.878"));
+            assertEquals("a narrow space grouping", "1.2M", ReelDeclutter.countText("1\u202F234\u202F567"));
+            assertEquals("Eastern Arabic digits", "43.8K", ReelDeclutter.countText("\u0664\u0663\u0668\u0667\u0668"));
+            assertEquals("Facebook's own short count changed", "43.8K", ReelDeclutter.countText("43.8K"));
+            assertEquals("a small count changed", "999", ReelDeclutter.countText("999"));
+            assertEquals("a word changed", "Share", ReelDeclutter.countText("Share"));
+            assertEquals("not a grouping", "4,38", ReelDeclutter.countText("4,38"));
+            assertNull(ReelDeclutter.countText(null));
+
+            Settings.SHORT_REEL_COUNTS_WHOLE.save(true);
+            assertEquals("43K", ReelDeclutter.countText("43,878"));
+            assertEquals("Facebook's decimal kept", "43K", ReelDeclutter.countText("43.8K"));
+            assertEquals("Facebook's spaced decimal kept", "43 K", ReelDeclutter.countText("43,8 K"));
+            assertEquals("a count with no decimal changed", "43K", ReelDeclutter.countText("43K"));
+
+            Settings.HIDE_REEL_COUNTS.save(true);
+            assertEquals("Hide counts on reels didn't win", ReelDeclutter.NO_COUNT, ReelDeclutter.countText("43,878"));
+            Settings.HIDE_REEL_COUNTS.save(false);
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertEquals("paused, the count was shortened", "43,878", ReelDeclutter.countText("43,878"));
+            PauseForTests.resume();
+            Settings.SHORT_REEL_COUNTS.save(false);
+            assertEquals("the decimal switch alone shortened it", "43,878", ReelDeclutter.countText("43,878"));
+        } finally {
+            Locale.setDefault(before);
+        }
+    }
+
     @Test
     public void pausedOrNotReadyTheReelCountsStay() {
         Settings.HIDE_REEL_COUNTS.save(true);

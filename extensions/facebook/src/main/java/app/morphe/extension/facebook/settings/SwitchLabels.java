@@ -80,6 +80,8 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_POST_JOIN_BUTTON) return L10n.t("Hide the Join button on posts");
         if (setting == Settings.HIDE_POST_X) return L10n.t("Hide the X on posts");
         if (setting == Settings.HIDE_POST_COUNTS) return L10n.t("Hide counts on posts");
+        if (setting == Settings.SHORT_POST_COUNTS) return L10n.t("Short counts on posts");
+        if (setting == Settings.SHORT_POST_COUNTS_WHOLE) return L10n.t("Leave out the decimal on posts");
         if (setting == Settings.HIDE_POST_REACTIONS) return L10n.t("Hide the reaction preview on posts");
         if (setting == Settings.HIDE_COMMENT_REACTIONS) return L10n.t("Hide the reaction preview on comments");
         if (setting == Settings.HIDE_COMMENT_REACTION_COUNTS) return L10n.t("Hide reaction counts on comments");
@@ -306,6 +308,8 @@ final class SwitchLabels {
         if (setting == Settings.GRAY_REELS) return L10n.t("Show Reels in gray");
         if (setting == Settings.REELS_MINUTES) return L10n.t("Show time in Reels");
         if (setting == Settings.HIDE_REEL_COUNTS) return L10n.t("Hide counts on reels");
+        if (setting == Settings.SHORT_REEL_COUNTS) return L10n.t("Short counts on reels");
+        if (setting == Settings.SHORT_REEL_COUNTS_WHOLE) return L10n.t("Leave out the decimal on reels");
         if (setting == Settings.REEL_BUTTON_ROW) return L10n.t("Reel buttons in a row");
         if (setting == Settings.REEL_BUTTON_ACCENT) return L10n.t("Reel buttons in the accent color");
         if (setting == Settings.HIDE_REEL_SAVE_BUTTON) return L10n.t("Hide Save on reels");

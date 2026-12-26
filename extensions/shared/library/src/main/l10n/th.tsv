@@ -4061,3 +4061,13 @@ With Show saved posts in the row on, a swipe up or down on a saved post goes str
 With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	เมื่อเปิด "จีบนิ้วเพื่อซูม Reels" คลิปจะยังซูมอยู่เมื่อปล่อยนิ้วและเล่นต่อไป ลากด้วยนิ้วเดียวหรือจีบนิ้วอีกครั้ง แตะหรือกดกลับเมื่อดูเสร็จ แล้วปัดไปยังคลิปถัดไป
 With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the keyboard comes up every time you open the tab.	เมื่อเปิด "แท็บค้นหา" การแตะแท็บจะเปิดแท็บเท่านั้น แตะอีกครั้งเพื่อเริ่มพิมพ์ หากปิดไว้ แป้นพิมพ์จะขึ้นทุกครั้งที่เปิดแท็บ
 With Search tab on, the tab shows the plain magnifying glass from the top bar instead of Facebook's newer search icon. Restart Facebook to see the change.	เมื่อเปิด "แท็บค้นหา" แท็บจะแสดงแว่นขยายแบบเรียบจากแถบด้านบนแทนไอคอนค้นหาแบบใหม่ของ Facebook รีสตาร์ท Facebook เพื่อดูการเปลี่ยนแปลง
+# context: a switch in Hushfacebook settings > News feed; it writes 43,878 as 43.8K on a post's buttons
+Short counts on posts	ตัวเลขแบบย่อบนโพสต์
+Leave out the decimal on posts	ไม่แสดงทศนิยมบนโพสต์
+# context: a switch in Hushfacebook settings > Reels and Watch; it writes 43,878 as 43.8K under a reel's icons
+Short counts on reels	ตัวเลขแบบย่อบน Reels
+Leave out the decimal on reels	ไม่แสดงทศนิยมบน Reels
+Writes big numbers on the Like, Comment and Share buttons under posts short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on posts overrules it. A change shows on the posts drawn after it.	เขียนตัวเลขจำนวนมากบนปุ่ม "ถูกใจ", "ความคิดเห็น" และ "แชร์" ใต้โพสต์แบบย่อ: 43.8K แทน 43,878 และ 1.2M แทน 1,234,567 โดย "ซ่อนจำนวนบนโพสต์" จะมีผลเหนือกว่า การเปลี่ยนแปลงจะแสดงบนโพสต์ที่โหลดขึ้นมาหลังจากนั้น
+With Short counts on posts on, leaves out the decimal: 43K for 43,878. A change shows on the posts drawn after it.	เมื่อเปิด "ตัวเลขแบบย่อบนโพสต์" จะตัดทศนิยมออก: 43K แทน 43,878 การเปลี่ยนแปลงจะแสดงบนโพสต์ที่โหลดขึ้นมาหลังจากนั้น
+Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on reels overrules it. A change shows from the next reel.	เขียนตัวเลขจำนวนมากใต้ไอคอน "ถูกใจ", "ความคิดเห็น" และ "แชร์" ของ Reel แบบย่อ: 43.8K แทน 43,878 และ 1.2M แทน 1,234,567 โดย "ซ่อนจำนวนบน Reels" จะมีผลเหนือกว่า การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป
+With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	เมื่อเปิด "ตัวเลขแบบย่อบน Reels" จะตัดทศนิยมออก: 43K แทน 43,878 และแทน 43.8K ของ Facebook เองด้วย การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป

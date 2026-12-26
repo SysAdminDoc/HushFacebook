@@ -4056,3 +4056,13 @@ With Show saved posts in the row on, a swipe up or down on a saved post goes str
 With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	开启“双指缩放 Reels”后，松开手指时 Reels 会保持放大并继续播放。单指拖动或再次双指缩放。看完后轻点屏幕或按返回键，然后滑到下一个 Reels。
 With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the keyboard comes up every time you open the tab.	开启“搜索标签”后，点按该标签只会打开它。再点按一次即可开始输入。关闭此项时，每次打开该标签都会弹出键盘。
 With Search tab on, the tab shows the plain magnifying glass from the top bar instead of Facebook's newer search icon. Restart Facebook to see the change.	开启“搜索标签”后，该标签会显示顶部栏中的普通放大镜，而不是 Facebook 较新的搜索图标。重启 Facebook 后即可看到更改。
+# context: a switch in Hushfacebook settings > News feed; it writes 43,878 as 43.8K on a post's buttons
+Short counts on posts	帖子上的数字缩写
+Leave out the decimal on posts	帖子上的数字不带小数
+# context: a switch in Hushfacebook settings > Reels and Watch; it writes 43,878 as 43.8K under a reel's icons
+Short counts on reels	Reels 上的数字缩写
+Leave out the decimal on reels	Reels 上的数字不带小数
+Writes big numbers on the Like, Comment and Share buttons under posts short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on posts overrules it. A change shows on the posts drawn after it.	把帖子下方“赞”、“评论”和“分享”按钮上的大数字写成缩写：43,878 写成 43.8K，1,234,567 写成 1.2M。“隐藏帖子上的数字”优先。更改会在之后绘制的帖子上显示。
+With Short counts on posts on, leaves out the decimal: 43K for 43,878. A change shows on the posts drawn after it.	开启“帖子上的数字缩写”时，去掉小数：43,878 写成 43K。更改会在之后绘制的帖子上显示。
+Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on reels overrules it. A change shows from the next reel.	把 Reels 的“赞”、“评论”和“分享”图标下方的大数字写成缩写：43,878 写成 43.8K，1,234,567 写成 1.2M。“隐藏 Reels 上的数字”优先。更改会从下一个 Reels 开始显示。
+With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	开启“Reels 上的数字缩写”时，去掉小数：43,878 写成 43K，Facebook 自己写的 43.8K 也写成 43K。更改会从下一个 Reels 开始显示。

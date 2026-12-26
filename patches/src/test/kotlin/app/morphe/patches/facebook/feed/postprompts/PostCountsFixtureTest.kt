@@ -8,9 +8,11 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.reels.watchhistory.callRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -84,10 +86,39 @@ class PostCountsFixtureTest {
                 assertTrue("$name: no plugin or relay method calls the builder", callers.isNotEmpty())
                 assertFalse("$name: the builder check takes its caller", callers.any(::isCountTextBuilder))
 
+                // The number Facebook writes for the plural, before it goes into the text, is handed
+                // over with the count, so it can read short (#721).
+                val number = countNumber(builder)
+                assertNotNull("$name: the builder's number for its plural wasn't found", number)
+                val plural = original.indexOfFirst {
+                    ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == QUANTITY_STRING
+                }
+                assertEquals("$name: the count handed over is the plural's quantity",
+                    original[plural].callRegisters()[2], number!!.count)
+                assertEquals("$name: the number is put in the plural's array right there",
+                    Opcode.FILLED_NEW_ARRAY, original[number.at].opcode)
+                assertEquals("$name: the number comes straight from a static call", listOf(Opcode.MOVE_RESULT_OBJECT),
+                    listOf(original[number.at - 1].opcode))
+
                 val context = PatchContexts.of(listOf(plugin, owner) + relayClasses)
                 hidePostCounts()
-                val patched = context.mutableClassDefBy(owner.type).methods.single { it.sameSignatureAs(call) }.code()
-                assertEquals("$name: five instructions added", original.size + 5, patched.size)
+                val patchedMethod = context.mutableClassDefBy(owner.type).methods.single { it.sameSignatureAs(call) }
+                val patched = patchedMethod.code()
+                assertEquals("$name: seven instructions added", original.size + 7, patched.size)
+                val asks = patched.indices.filter {
+                    ((patched[it] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == POST_COUNT_NUMBER
+                }
+                assertEquals("$name: number questions", 1, asks.size)
+                val ask = asks.single()
+                assertEquals("$name: the question sits between the number and the plural's array",
+                    listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.FILLED_NEW_ARRAY),
+                    patched.subList(ask - 1, ask + 3).map { it.opcode })
+                assertEquals("$name: the count and the number go in", listOf(number.count, number.number),
+                    (patched[ask] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+                assertEquals("$name: the answer takes the number's place", number.number,
+                    (patched[ask + 1] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the rest is Facebook's, past the early answer",
+                    original.map { it.opcode }, (patched.subList(5, ask) + patched.subList(ask + 2, patched.size)).map { it.opcode })
                 assertEquals("$name: the extension is asked first", HIDE_POST_COUNTS,
                     ((patched[0] as ReferenceInstruction).reference as MethodReference).toString())
                 assertEquals("$name: shape of the early answer",
@@ -97,8 +128,6 @@ class PostCountsFixtureTest {
                     ((patched[3] as ReferenceInstruction).reference as StringReference).string)
                 assertEquals("$name: the hook works in v0", listOf(0, 0, 0, 0),
                     listOf(patched[1], patched[2], patched[3], patched[4]).map { (it as OneRegisterInstruction).registerA })
-                assertEquals("$name: the rest is Facebook's",
-                    original.map { it.opcode }, patched.drop(5).map { it.opcode })
                 checked += version
                 abis += name.substringAfter("-$version-").substringBefore(".apkm")
             }
@@ -106,6 +135,16 @@ class PostCountsFixtureTest {
         assertEquals("a declared build has no fixture", versions, checked)
         // Redex names the builder's class separately per ABI, so every declared build has to resolve.
         assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
+
+    @Test
+    fun `the extension has the number hook`() {
+        val type = POST_COUNT_NUMBER.substringBefore("->")
+        val hook = ExtensionDex.classDef(type).methods.singleOrNull { it.name == "postCountNumber" }
+        assertNotNull("the extension has no PostPrompts.postCountNumber", hook)
+        assertEquals("postCountNumber's shape", POST_COUNT_NUMBER,
+            "${hook!!.definingClass}->${hook.name}(${hook.parameterTypes.joinToString("")})${hook.returnType}")
+        assertTrue("postCountNumber isn't static", AccessFlags.STATIC.isSet(hook.accessFlags))
     }
 
     @Test

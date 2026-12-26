@@ -685,6 +685,8 @@ public class PausedHooksTest {
                 },
                 // Only the bling bar's reaction segments go, its comment and share counts staying (#721).
                 () -> PostPrompts.blingBarSegment(0b111, 0),
+                // A button's number reads short (#721).
+                () -> !"43,878".equals(PostPrompts.postCountNumber(43878, "43,878")),
                 // So is the count beside a post's faces.
                 () -> PostPrompts.reactionCount("56") == null,
                 // And the count under a post card in search results.
@@ -955,6 +957,15 @@ public class PausedHooksTest {
                 () -> ReelDeclutter.searchBarPart(new Object()) == null,
                 // A sidebar button's count loses its number only while the patch runs.
                 () -> !"12".equals(ReelDeclutter.countText("12")),
+                // With the numbers kept, a whole one reads short (#721).
+                () -> {
+                    Settings.HIDE_REEL_COUNTS.save(false);
+                    try {
+                        return !"43,878".equals(ReelDeclutter.countText("43,878"));
+                    } finally {
+                        Settings.HIDE_REEL_COUNTS.save(true);
+                    }
+                },
                 // The sidebar's Save button is skipped only while the patch runs.
                 () -> ReelDeclutter.hideSidebarButton(SidebarIcon.BOOKMARK),
                 // The direct WhatsApp button has its own switch in the same type walk.

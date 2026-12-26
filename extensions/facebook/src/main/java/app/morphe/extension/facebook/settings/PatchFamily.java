@@ -83,7 +83,8 @@ public enum PatchFamily {
     POST_PROMPTS(FamilyNames.POST_PROMPTS, "postPrompts", null,
             Settings.HIDE_POST_PROMPTS, Settings.HIDE_POST_FOLLOW_LINK, Settings.HIDE_POST_SUBSCRIBE_LINK,
             Settings.HIDE_POST_JOIN_BUTTON, Settings.HIDE_POST_X,
-            Settings.HIDE_POST_COUNTS, Settings.HIDE_POST_REACTIONS, Settings.HIDE_COMMENT_REACTIONS,
+            Settings.HIDE_POST_COUNTS, Settings.SHORT_POST_COUNTS, Settings.SHORT_POST_COUNTS_WHOLE,
+            Settings.HIDE_POST_REACTIONS, Settings.HIDE_COMMENT_REACTIONS,
             Settings.HIDE_COMMENT_REACTION_COUNTS, Settings.REACTIONS_ON_LIKE_BUTTON, Settings.LIKE_FACE_WITHOUT_COUNT, Settings.HIDE_REACTION_BUBBLES, Settings.HIDE_REACTOR_NAMES,
             Settings.SHOW_POST_COMMENT_BUTTON),
     PROFILE_PICTURES(FamilyNames.PROFILE_PICTURES, "profilePictures", null,
@@ -187,7 +188,7 @@ public enum PatchFamily {
             Settings.ORIGINAL_AUDIO, Settings.HIDE_REEL_SEARCH_PILL, Settings.HIDE_VIEWER_TOP_BUTTONS, Settings.HIDE_REELS_TAB_TITLE,
             Settings.HIDE_VIEWER_BACK_BUTTON, Settings.BURN_IN_STAY_DIM, Settings.BURN_IN_TAP_BACK, Settings.BURN_IN_FADE,
             Settings.GRAY_REELS, Settings.REELS_MINUTES, Settings.HIDE_REEL_COUNTS,
-            Settings.REEL_BUTTON_ROW, Settings.REEL_BUTTON_ACCENT,
+            Settings.SHORT_REEL_COUNTS, Settings.SHORT_REEL_COUNTS_WHOLE, Settings.REEL_BUTTON_ROW, Settings.REEL_BUTTON_ACCENT,
             Settings.HIDE_REEL_SAVE_BUTTON, Settings.HIDE_REEL_WHATSAPP_BUTTON, Settings.HIDE_REEL_LIKE_BUTTON,
             Settings.HIDE_REEL_COMMENT_BUTTON, Settings.HIDE_REEL_REPOST_BUTTON, Settings.HIDE_REEL_SHARE_BUTTON,
             Settings.SHOW_REEL_COMMENT_BUTTON, Settings.LONG_VIDEO_BUTTONS,
@@ -812,9 +813,16 @@ public enum PatchFamily {
                     || ReelLikes.optionalFloor(Settings.REEL_COMMENT_FLOOR.savedValue()) > 0;
             for (BooleanSetting setting : switches) {
                 if (setting != Settings.BURN_IN_STAY_DIM && setting != Settings.BURN_IN_TAP_BACK
-                        && setting != Settings.BURN_IN_FADE) {
+                        && setting != Settings.BURN_IN_FADE && setting != Settings.SHORT_REEL_COUNTS_WHOLE) {
                     anyOn |= setting.savedValue();
                 }
+            }
+        }
+        // Leaving out the decimal shortens nothing without Short counts on posts (#721).
+        if (this == POST_PROMPTS) {
+            anyOn = false;
+            for (BooleanSetting setting : switches) {
+                if (setting != Settings.SHORT_POST_COUNTS_WHOLE) anyOn |= setting.savedValue();
             }
         }
         // The places an AI switch works in hide nothing on their own (#769).

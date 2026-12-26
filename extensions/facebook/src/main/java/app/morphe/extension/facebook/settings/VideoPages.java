@@ -268,6 +268,13 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.HIDE_REEL_COUNTS,
                     L10n.t("Takes the numbers away from under a reel's Like, Comment and Share icons. "
                             + "The icons stay where they are. A change shows from the next reel.")));
+            reels.addPreference(toggle(context, Settings.SHORT_REEL_COUNTS,
+                    L10n.t("Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for 43,878 "
+                            + "and 1.2M for 1,234,567. Hide counts on reels overrules it. A change shows from the next reel.")));
+            reels.addPreference(toggle(context, Settings.SHORT_REEL_COUNTS_WHOLE,
+                    L10n.t("With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's "
+                            + "own 43.8K too. A change shows from the next reel."))
+                    .needs(Settings.SHORT_REEL_COUNTS));
             reels.addPreference(toggle(context, Settings.REEL_BUTTON_ROW,
                     L10n.t("Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.")));
             reels.addPreference(toggle(context, Settings.REEL_BUTTON_ACCENT,

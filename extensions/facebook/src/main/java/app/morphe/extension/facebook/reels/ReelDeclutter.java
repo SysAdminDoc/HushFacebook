@@ -21,11 +21,14 @@ import java.util.Set;
 import java.util.TimeZone;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import app.morphe.extension.facebook.ads.MarketplaceListingAge;
 import app.morphe.extension.facebook.comments.CommentSheetOptions;
 import app.morphe.extension.facebook.download.PostDetails;
 import app.morphe.extension.facebook.feed.FeedFilter;
+import app.morphe.extension.facebook.feed.PostPrompts;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.L10n;
@@ -298,6 +301,8 @@ public final class ReelDeclutter {
     /** Counted under its own name each time a sidebar button's number is taken away. */
     static final String COUNTS_ROUTE = "Reel counts";
     static final String COUNT = "button count";
+    /** Counted under the patch's name each time a sidebar button's number is written short (#721). */
+    static final String SHORT_COUNT = "Reel count written short";
 
     /** Counted under its own name each time a sidebar button is skipped. */
     static final String SIDEBAR_ROUTE = "Reel sidebar buttons";
@@ -1850,14 +1855,24 @@ public final class ReelDeclutter {
      * Injection point, first thing in the constructor of the vertical button a reel's sidebar is
      * made of (Like, Comment, Share and the rest), handed the text the button shows under its icon.
      * A text holding a number becomes {@link #NO_COUNT} while the switch is on, so the icon stays
-     * and nothing shows under it. A word such as "Share" stays, and so does a missing text. Never
-     * throws: off, paused, before the settings are ready or on a failure the text comes back as it
-     * was handed in.
+     * and nothing shows under it. A word such as "Share" stays, and so does a missing text. With
+     * that switch off and Short counts on reels on, a whole number reads short ({@link
+     * #shortCount}, #721). Never throws: off, paused, before the settings are ready or on a failure
+     * the text comes back as it was handed in.
      */
     public static String countText(String text) {
         try {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
-            if (text == null || !Utils.settingsReady() || !Settings.HIDE_REEL_COUNTS.get()) return text;
+            if (text == null || !Utils.settingsReady()) return text;
+            if (!Settings.HIDE_REEL_COUNTS.get()) {
+                if (!Settings.SHORT_REEL_COUNTS.get()) return text;
+                String shorter = shortCount(text, Settings.SHORT_REEL_COUNTS_WHOLE.get());
+                if (shorter == null) return text;
+                HookStatus.bound(FamilyNames.REEL_DECLUTTER, SHORT_COUNT);
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, SHORT_COUNT);
+                logOnce(SHORT_COUNT, () -> "Reel counts: a sidebar button's number was written short");
+                return shorter;
+            }
             if (!holdsDigit(text)) return text;
             FeedFilterCounters.sawList(COUNTS_ROUTE, 1);
             FeedFilterCounters.sawKind(COUNTS_ROUTE, COUNT);
@@ -1868,6 +1883,60 @@ public final class ReelDeclutter {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, COUNT, failure);
             return text;
         }
+    }
+
+    /** What may group a whole number's digits in threes: commas, dots, spaces and the Arabic separator. */
+    private static final String GROUPING = ",. \u00a0\u202f\u066c\u2019'";
+
+    /** A short count with a decimal, 43.8K or 43,8 K: the whole part, the decimal, and the letter after. */
+    private static final Pattern DECIMAL_COUNT =
+            Pattern.compile("^(\\p{Nd}+)[.,\u066b]\\p{Nd}+([\\s\u00a0\u202f]?[^\\p{Nd}\\s\u00a0\u202f.,\u066b]+\\.?)$");
+
+    /**
+     * [text] short, as Short counts on reels writes it (#721): a whole number of 1,000 or more, in
+     * any script's digits and grouped or not, as {@link PostPrompts#shortCount} writes it in the
+     * phone language's digits; with [whole] a short count Facebook wrote itself loses its decimal,
+     * 43.8K becoming 43K. Null for anything else, a word or a number under 1,000, which stays.
+     */
+    @Nullable
+    static String shortCount(String text, boolean whole) {
+        long number = wholeNumber(text);
+        if (number >= 0) return PostPrompts.shortCount(number, whole, Locale.getDefault());
+        if (!whole) return null;
+        Matcher decimal = DECIMAL_COUNT.matcher(text);
+        return decimal.matches() ? decimal.group(1) + decimal.group(2) : null;
+    }
+
+    /**
+     * The number [text] holds when it is a whole number and nothing else: digits of any script,
+     * grouped in threes by one kind of {@link #GROUPING} separator or not at all. -1 otherwise, so
+     * 4,38, 43.8K and Share are no number.
+     */
+    static long wholeNumber(String text) {
+        String digits = text.trim();
+        if (digits.isEmpty()) return -1;
+        long number = 0;
+        int count = 0;
+        int group = 0;
+        char separator = 0;
+        for (int i = 0; i < digits.length(); i++) {
+            char c = digits.charAt(i);
+            int digit = Character.digit(c, 10);
+            if (digit >= 0) {
+                if (++count > 18) return -1;
+                number = number * 10 + digit;
+                group++;
+                continue;
+            }
+            // The first group has one to three digits, every later one three, all split by the same character.
+            if (GROUPING.indexOf(c) < 0 || group == 0 || group > 3 || (separator != 0 && (c != separator || group != 3))) {
+                return -1;
+            }
+            separator = c;
+            group = 0;
+        }
+        if (count == 0 || (separator != 0 && group != 3)) return -1;
+        return number;
     }
 
     /**
