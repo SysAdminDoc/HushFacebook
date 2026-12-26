@@ -445,7 +445,9 @@ public enum PatchFamily {
     // Written into the APK too, but its switch puts Facebook's colours back at the next start (D#527), and Pause with it.
     MATERIAL_YOU_THEME(FamilyNames.MATERIAL_YOU_THEME, "materialYouTheme", null, Settings.MATERIAL_YOU),
     // No switch: a list picks the accent, and Pause makes it read Facebook's blue, so nothing stays in.
-    ACCENT_COLOR(FamilyNames.ACCENT_COLOR, "accentColor", Settings.ACCENT_COLOR),
+    // Accent color on verified marks colors nothing without an accent picked (#721).
+    ACCENT_COLOR(FamilyNames.ACCENT_COLOR, "accentColor", Settings.ACCENT_COLOR,
+            new BooleanSetting[]{Settings.ACCENT_VERIFIED_BADGE}),
     // No switch: three color codes pick the colors, and Pause makes them read Facebook's own.
     MARK_COLORS(FamilyNames.MARK_COLORS, "markColors", Settings.BADGE_COLOR),
     RESTORE_TRUST(FamilyNames.RESTORE_TRUST, "restoreTrust", "Patched Meta apps work with this one"),
@@ -772,6 +774,8 @@ public enum PatchFamily {
     boolean switchedOn() {
         if (choice != null) {
             if (!Objects.equals(choice.savedValue(), choice.defaultValue)) return true;
+            // Accent color on verified marks colors nothing without an accent picked (#721).
+            if (this == ACCENT_COLOR) return false;
             for (BooleanSetting setting : switches) {
                 if (setting.savedValue()) return true;
             }

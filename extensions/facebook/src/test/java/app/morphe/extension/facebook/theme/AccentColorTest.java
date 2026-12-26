@@ -78,6 +78,7 @@ public class AccentColorTest {
     public void restore() {
         PauseForTests.resume();
         Settings.ACCENT_COLOR.resetToDefault();
+        Settings.ACCENT_VERIFIED_BADGE.resetToDefault();
     }
 
     /**
@@ -257,6 +258,44 @@ public class AccentColorTest {
     /** Stands in for an FDS token: only the constant name matters. */
     enum Token {
         ACCENT
+    }
+
+    /** Stands in for the FDS tokens of the verified mark, and a chart's blue the accent never owns. */
+    enum Badge {
+        VERIFIED_BADGE, VERIFIED_BADGE_ON_MEDIA, VERIFIED_BADGE_ON_COLOR, BLUE_BADGE, DATAVIZ_BLUE_PRIMARY
+    }
+
+    /**
+     * #721: the verified mark beside a name keeps Facebook's blue until Accent color on verified
+     * marks is on, and then takes the accent at the lightness Facebook gave it, as a fill does. The
+     * other blues outside the accent's tokens (Messenger's blue badge, a chart) stay, and Facebook
+     * blue picked or a paused Facebook draws the mark blue.
+     */
+    @Test
+    public void theVerifiedMarkTakesTheAccentOnlyWithItsSwitch() {
+        Settings.ACCENT_COLOR.save(AccentColor.Preset.GREEN);
+        assertEquals("the mark took the accent with its switch off", 0xFF0866FF,
+                AccentColor.fds(0xFF0866FF, Badge.VERIFIED_BADGE));
+
+        Settings.ACCENT_VERIFIED_BADGE.save(true);
+        int mark = AccentColor.fds(0xFF0866FF, Badge.VERIFIED_BADGE);
+        assertNotEquals("the mark stayed blue with its switch on", 0xFF0866FF, mark);
+        assertEquals("the mark's lightness", TonePalette.lstar(0xFF0866FF), TonePalette.lstar(mark), 1.0);
+        assertEquals("the mark is themed as a fill", AccentColor.fds(0xFF0866FF, "PRIMARY_BUTTON_BACKGROUND",
+                AccentColor.Preset.GREEN, true, true), mark);
+        assertNotEquals("the mark over a photo stayed blue", 0xFF0866FF,
+                AccentColor.fds(0xFF0866FF, Badge.VERIFIED_BADGE_ON_MEDIA));
+        assertEquals("a white mark on a colored chip changed", 0xFFFFFFFF,
+                AccentColor.fds(0xFFFFFFFF, Badge.VERIFIED_BADGE_ON_COLOR));
+        assertEquals("Messenger's blue badge took the accent", 0xFF0866FF, AccentColor.fds(0xFF0866FF, Badge.BLUE_BADGE));
+        assertEquals("a chart's blue took the accent", 0xFF1D85FC,
+                AccentColor.fds(0xFF1D85FC, Badge.DATAVIZ_BLUE_PRIMARY));
+
+        Settings.ACCENT_COLOR.save(AccentColor.Preset.FACEBOOK);
+        assertEquals("Facebook blue picked changed the mark", 0xFF0866FF, AccentColor.fds(0xFF0866FF, Badge.VERIFIED_BADGE));
+        Settings.ACCENT_COLOR.save(AccentColor.Preset.GREEN);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("a paused Facebook changed the mark", 0xFF0866FF, AccentColor.fds(0xFF0866FF, Badge.VERIFIED_BADGE));
     }
 
     /**

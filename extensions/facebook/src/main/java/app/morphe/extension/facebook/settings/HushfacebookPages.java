@@ -277,6 +277,10 @@ final class HushfacebookPages {
         if (build.contains(PatchFamily.ACCENT_COLOR)) {
             // Colours Facebook asks for as each screen builds, so a change shows fully after a restart.
             appearance.addPreference(accentRow(page, context, materialYou));
+            // Colours Facebook asks for as each screen builds, so a change shows fully after a restart (#721).
+            appearance.addPreference(toggle(context, Settings.ACCENT_VERIFIED_BADGE,
+                    L10n.t("The blue check beside a verified name takes your accent color too, where Facebook "
+                            + "draws it with its theme colors. Restart Facebook to see the change.")));
         }
         if (build.contains(PatchFamily.MARK_COLORS)) {
             // Colours Facebook asks for as each screen builds, so a change shows fully after a restart.

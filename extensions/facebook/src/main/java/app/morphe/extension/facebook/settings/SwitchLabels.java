@@ -620,6 +620,7 @@ final class SwitchLabels {
         if (setting == Settings.AMOLED_FLAT_CARDS) return L10n.t("Black cards");
         if (setting == Settings.AMOLED_FEED_GAPS) return L10n.t("Lines between posts");
         if (setting == Settings.MATERIAL_YOU) return L10n.t("Material You theme");
+        if (setting == Settings.ACCENT_VERIFIED_BADGE) return L10n.t("Accent color on verified marks");
         throw new IllegalArgumentException("No individual switch label: " + setting.key);
     }
 }

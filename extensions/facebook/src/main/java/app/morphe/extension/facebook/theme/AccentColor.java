@@ -99,7 +99,8 @@ public final class AccentColor {
      * FDS colour tokens Facebook draws in its blue: its links, buttons, switches, the active input
      * border and the selected tab. Each is a token of MaterialYouTheme's lists of tokens read from
      * Facebook 580 and 577, which AccentColorTest holds this to. The verified badge, the blue badge,
-     * story rings and decorative icons are left in Facebook's blue on purpose.
+     * story rings and decorative icons are left in Facebook's blue on purpose; the verified badge
+     * takes the accent only with its own switch ({@link #BADGE_TOKENS}).
      */
     static final String TOKENS = "ACCENT;ACCENT_DEEMPHASIZED;BLUE_LINK;CURSOR;DOT_BADGE_BLUE;FBLITE_ACCENT_ON_BACKGROUND;"
             + "HOSTED_VIEW_SELECTED_STATE;NEW_NOTIFICATION_BACKGROUND;PRIMARY_BUTTON_BACKGROUND;"
@@ -119,7 +120,16 @@ public final class AccentColor {
      */
     static final String MIG_TEXT_TOKENS = "LINK,SECONDARY_EMPHASIZED;DECORATIVE_BLUE,TERTIARY";
 
+    /**
+     * The FDS tokens of the verified mark beside a name, and over a photo, read from 591's token enum
+     * (#721). Accent color on verified marks themes them as fills. Their white form on a coloured
+     * chip, VERIFIED_BADGE_ON_COLOR, is no blue and stays.
+     */
+    static final String BADGE_TOKENS = "VERIFIED_BADGE;VERIFIED_BADGE_ON_MEDIA";
+
     static final Set<String> TOKEN_SET = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(TOKENS.split(";"))));
+    static final Set<String> BADGE_TOKEN_SET =
+            Collections.unmodifiableSet(new HashSet<>(Arrays.asList(BADGE_TOKENS.split(";"))));
     static final Set<String> TEXT_TOKEN_SET =
             Collections.unmodifiableSet(new HashSet<>(Arrays.asList(TEXT_TOKENS.split(";"))));
     /** Whether each Mig token enum is text or icons ({@link #MIG_TEXT_TOKENS}), as first seen. */
@@ -169,7 +179,7 @@ public final class AccentColor {
         Preset preset = chosen();
         if (preset == null) return color;
         return fds(AccentResources.facebookColour(color, preset), ((Enum<?>) token).name(), preset,
-                DarkMode.hasAnswered(), DarkMode.on());
+                DarkMode.hasAnswered(), DarkMode.on(), Settings.ACCENT_VERIFIED_BADGE.get());
     }
 
     /**
@@ -316,6 +326,14 @@ public final class AccentColor {
     }
 
     static int fds(int color, String token, Preset preset, boolean answered, boolean dark) {
+        return fds(color, token, preset, answered, dark, false);
+    }
+
+    /** The same, with [badges] saying whether Accent color on verified marks is on, which themes the {@link #BADGE_TOKENS} as fills. */
+    static int fds(int color, String token, Preset preset, boolean answered, boolean dark, boolean badges) {
+        if (badges && preset != Preset.FACEBOOK && BADGE_TOKEN_SET.contains(token) && isAccentBlue(color)) {
+            return palette(preset).sameLightness(TonePalette.ACCENT, color);
+        }
         if (preset == Preset.FACEBOOK || !TOKEN_SET.contains(token) || !isAccentBlue(color)) return color;
         int themed = palette(preset).sameLightness(TonePalette.ACCENT, color);
         if (!TEXT_TOKEN_SET.contains(token)) return themed;

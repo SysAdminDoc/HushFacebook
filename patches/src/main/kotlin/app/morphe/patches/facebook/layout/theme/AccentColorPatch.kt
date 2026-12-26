@@ -55,7 +55,7 @@ val accentColorPatch = patch(
     // The README table check reads this literal.
     name = "Accent color",
     description = "Swaps Facebook's blue on links, buttons, switches and the selected tab for a color you like " +
-        "better. Nothing changes until you pick one. Pick a color in Hushfacebook settings > Appearance.",
+        "better, and with a second switch on verified marks too. Nothing changes until you pick one. Pick a color in Hushfacebook settings > Appearance.",
 ) {
     category("Theme")
     dependsOn(settingsPatch)

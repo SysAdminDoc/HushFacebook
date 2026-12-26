@@ -230,6 +230,7 @@ import app.morphe.extension.facebook.stories.StorySeenForTests;
 import app.morphe.extension.facebook.stories.StoryMusic;
 import app.morphe.extension.facebook.stories.StoryUpload;
 import app.morphe.extension.facebook.stories.SuggestedStoriesForTests;
+import app.morphe.extension.facebook.theme.AccentColor;
 import app.morphe.extension.facebook.theme.AmoledTheme;
 import app.morphe.extension.facebook.theme.DarkMode;
 import app.morphe.extension.facebook.theme.FeedGapsForTests;
@@ -395,7 +396,7 @@ public class PausedHooksTest {
     private enum SidebarIcon { LIKE, BOOKMARK, APP_WHATSAPP }
 
     /** Stands in for FDS's colour token enum: the theme goes by the constant's name. */
-    private enum Surface { CARD_BACKGROUND }
+    private enum Surface { CARD_BACKGROUND, VERIFIED_BADGE }
 
     /** Stands in for Facebook's story navigation reasons, which the last-card tap goes by. */
     private enum NavigationReason { TAP_FORWARD }
@@ -1286,6 +1287,10 @@ public class PausedHooksTest {
                     DarkMode.answer(true);
                     return FeedGapsForTests.drawsTheGap();
                 }));
+        // With an accent picked, the verified mark beside a name takes it too (#721).
+        Settings.ACCENT_COLOR.save(AccentColor.Preset.GREEN);
+        probes.put(PatchFamily.ACCENT_COLOR, Collections.singletonList(
+                () -> AccentColor.fds(0xFF0866FF, Surface.VERIFIED_BADGE) != 0xFF0866FF));
         // Material You: a server colour in dark mode takes the palette's (D#527).
         probes.put(PatchFamily.MATERIAL_YOU_THEME, Collections.singletonList(MaterialYouForTests::recolours));
         // A request for a post's comments that names no order asks for the chosen one, and with

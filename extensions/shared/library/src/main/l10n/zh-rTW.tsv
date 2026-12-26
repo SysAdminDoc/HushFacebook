@@ -4073,8 +4073,11 @@ Short counts on reels	Reels 上的數字縮寫
 Leave out the decimal on reels	Reels 上的數字不含小數
 # context: a switch in Hushfacebook settings > Reels and Watch, for posts in the News feed
 Double tap a post's photo for comments	雙擊貼文的相片開啟留言
+# context: a switch in Hushfacebook settings > Appearance, under the accent color row
+Accent color on verified marks	認證標章使用強調色
 Writes big numbers on the Like, Comment and Share buttons under posts short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on posts overrules it. A change shows on the posts drawn after it.	將貼文下方「讚」、「留言」與「分享」按鈕上的大數字寫成縮寫：43,878 寫成 43.8K，1,234,567 寫成 1.2M。「隱藏貼文上的計數」優先。變更後繪製的貼文才會生效。
 With Short counts on posts on, leaves out the decimal: 43K for 43,878. A change shows on the posts drawn after it.	開啟「貼文上的數字縮寫」時，去掉小數：43,878 寫成 43K。變更後繪製的貼文才會生效。
 Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on reels overrules it. A change shows from the next reel.	將 Reels「讚」、「留言」與「分享」圖示下方的大數字寫成縮寫：43,878 寫成 43.8K，1,234,567 寫成 1.2M。「隱藏 Reels 上的計數」優先。從下一則 Reels 起生效。
 With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	開啟「Reels 上的數字縮寫」時，去掉小數：43,878 寫成 43K，Facebook 自己寫的 43.8K 也寫成 43K。從下一則 Reels 起生效。
 A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	雙擊動態消息中貼文的相片或影片會開啟它的留言。點按一下仍會開啟相片或影片，只是稍晚一點，因為要等等看是否有第二次點按。開啟「動態影片雙擊跳轉」或「點按動態影片顯示暫停按鈕」時，影片上的點按由它們處理。預設停用，因為尚未使用真實帳號測試。
+The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	認證名稱旁的藍色勾勾也會使用你的強調色，前提是 Facebook 以主題色彩繪製它。重新啟動 Facebook 後生效。

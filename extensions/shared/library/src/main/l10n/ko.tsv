@@ -4069,8 +4069,11 @@ Short counts on reels	릴스 숫자 짧게 표시
 Leave out the decimal on reels	릴스 숫자에서 소수점 빼기
 # context: a switch in Hushfacebook settings > Reels and Watch, for posts in the News feed
 Double tap a post's photo for comments	게시물 사진 두 번 탭하여 댓글 열기
+# context: a switch in Hushfacebook settings > Appearance, under the accent color row
+Accent color on verified marks	인증 배지에 강조 색상 적용
 Writes big numbers on the Like, Comment and Share buttons under posts short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on posts overrules it. A change shows on the posts drawn after it.	게시물 아래의 좋아요, 댓글 달기, 공유하기 버튼에 있는 큰 숫자를 짧게 써요. 43,878은 43.8K, 1,234,567은 1.2M으로 써요. 게시물의 숫자 숨기기가 우선해요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
 With Short counts on posts on, leaves out the decimal: 43K for 43,878. A change shows on the posts drawn after it.	게시물 숫자 짧게 표시가 켜져 있으면 소수점을 빼요. 43,878은 43K로 써요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
 Writes big numbers under a reel's Like, Comment and Share icons short: 43.8K for 43,878 and 1.2M for 1,234,567. Hide counts on reels overrules it. A change shows from the next reel.	릴스의 좋아요, 댓글 달기, 공유하기 아이콘 아래 큰 숫자를 짧게 써요. 43,878은 43.8K, 1,234,567은 1.2M으로 써요. 릴스의 숫자 숨기기가 우선해요. 변경 사항은 다음 릴스부터 적용돼요.
 With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.	릴스 숫자 짧게 표시가 켜져 있으면 소수점을 빼요. 43,878은 43K로 쓰고, Facebook이 쓴 43.8K도 43K로 써요. 변경 사항은 다음 릴스부터 적용돼요.
 A double tap on a feed post's photo or video opens its comments. A single tap still opens it, a moment later, since it waits to see whether a second tap comes. Double tap to skip on feed videos and Tap shows a pause button on feed videos keep a video's taps when they're on. Off by default, since it hasn't been tried on a real account yet.	피드 게시물의 사진이나 동영상을 두 번 탭하면 댓글이 열려요. 한 번 탭하면 여전히 사진이나 동영상이 열리지만, 두 번째 탭을 기다리느라 조금 늦게 열려요. 피드 동영상 두 번 탭하여 건너뛰기나 피드 동영상 탭하여 일시 정지 버튼 표시가 켜져 있으면 동영상의 탭은 그 설정이 받아요. 아직 실제 계정에서 테스트하지 않아서 기본적으로 꺼져 있어요.
+The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.	인증된 이름 옆의 파란 체크 표시도 강조 색상을 따라요. Facebook이 테마 색상으로 그리는 곳에서만 적용돼요. 변경 사항을 보려면 Facebook을 다시 시작하세요.

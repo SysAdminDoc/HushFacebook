@@ -5642,6 +5642,15 @@ public class Settings extends BaseSettings {
             new StringSetting("hushfacebook_accent_custom", "", true);
 
     /**
+     * With an accent picked in {@link #ACCENT_COLOR}, the verified mark beside a name takes it too,
+     * where FDS draws the mark from its verified badge tokens ({@link AccentColor}, #721). Off by
+     * default: the mark stays Facebook's blue. Screens pick their colours as they build, so a change
+     * brings up the restart row.
+     */
+    public static final BooleanSetting ACCENT_VERIFIED_BADGE =
+            new BooleanSetting("hushfacebook_accent_verified_badge", FALSE, true);
+
+    /**
      * An emoji, or a few characters, drawn after the Facebook logo at the top of Home in their own
      * colors (#360), with the Home header text patch in the build ({@link
      * app.morphe.extension.facebook.misc.HeaderText}). Blank is off, and so is a paused Facebook.
