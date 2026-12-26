@@ -272,6 +272,11 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.maxHeapSize = "1g"
+            // How many test JVMs run at once: one unless -Phushfacebook.testForks says more. Each
+            // holds its own 1 GB heap and Robolectric sandbox, and the classes are shared out
+            // among them, so a machine with the memory to spare can take two or three.
+            it.maxParallelForks = providers.gradleProperty("hushfacebook.testForks")
+                .map { forks -> forks.toInt().coerceIn(1, 8) }.getOrElse(1)
             // LicenseNoticeTest holds NOTICE against the copy generated into the payload, and
             // NOTICE is outside this module, so without this Gradle calls the task up to date
             // after NOTICE changes and the comparison never runs.
