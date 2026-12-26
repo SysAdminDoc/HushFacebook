@@ -4053,5 +4053,7 @@ The count on the Messenger button at the top of Home is %1$s.	Ana Sayfa'nın üs
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	Yamalı Facebook'unuz Rozet ve logo renkleri'ni içeriyorsa Messenger düğmesindeki sayı rozet rengini alır.
 # context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	Yamalı Facebook'unuz Rozet ve logo renkleri'ni içeriyorsa Messenger düğmesindeki sayı %1$s olur.
+Stay zoomed on reels	Reels'te yakınlaştırılmış kalsın
 Slide between saved posts	Kaydedilen gönderiler arasında kaydır
 With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	“Kaydedilen gönderileri sırada göster” açıkken kaydedilen bir gönderide yukarı veya aşağı kaydırmak, hâlâ kaydırılabilen uzun bir gönderide bile doğrudan sonraki ya da önceki kaydedilen öğeye geçer.
+With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	“Reels'te yakınlaştırmak için kıstır” açıkken parmaklarınızı kaldırdığınızda Reels videosu yakınlaştırılmış kalır ve oynamaya devam eder. Tek parmakla sürükleyin veya yeniden kıstırın. İşiniz bitince dokunun ya da Geri'ye basın, ardından sonraki Reels videosuna kaydırın.

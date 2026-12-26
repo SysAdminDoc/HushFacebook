@@ -135,7 +135,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * reel open full screen, zoom it too: the video surface {@link ReelFitPinch#videoUnder} finds under
  * them, when its player is one Tap to play knows a reel viewer's origin for. The zoom follows the
  * video, so the reel plays on, and it springs back once fewer than two fingers are down, Stay zoomed
- * or not, since a reel left zoomed would keep the swipe to the next one. A first finger held past
+ * or not, since a reel left zoomed keeps the swipe to the next one. Stay zoomed on reels (#721)
+ * keeps it as Stay zoomed keeps a photo's, until a tap or Back, and lets it go once the reel moves
+ * on. A first finger held past
  * the long-press time before the second lands is a hold for 2x, Facebook's own or Hold a reel for
  * 2x's, and stays theirs. One finger is never this one's on a reel, so a swipe, a tap and a double
  * tap reach Facebook as they came. A reel opened from the feed keeps zooming as a feed video while
@@ -368,8 +370,9 @@ public final class PinchZoom {
         HookStatus.bound(FAMILY, "pinch");
         if (reel) HookStatus.counted(FAMILY, REEL_ZOOMED);
         Zoom started = new Zoom((ViewGroup) root, area, event);
-        // A reel left zoomed would keep the swipe to the next one, so it always springs back.
-        started.keep = !reel && Settings.PINCH_TO_ZOOM_KEEP.get();
+        // A reel left zoomed keeps the swipe to the next one, so a reel's zoom stays only with its own
+        // switch (#721).
+        started.keep = reel ? Settings.PINCH_TO_ZOOM_KEEP_REELS.get() : Settings.PINCH_TO_ZOOM_KEEP.get();
         started.reel = reel;
         started.darkest = darkest();
         started.source = reel ? target : liveSource(target);
@@ -1326,10 +1329,10 @@ public final class PinchZoom {
             View from = source;
             if (!ticking || settling || from == null) return;
             try {
-                if (!from.isAttachedToWindow() || story && !from.isShown()) {
+                if (!from.isAttachedToWindow() || (story || reel) && !from.isShown()) {
                     ticking = false;
-                    // A story that moved on takes its zoom with it. A video scrolled away keeps its last frame.
-                    if (story) settle();
+                    // A story or a reel that moved on takes its zoom with it. A video scrolled away keeps its last frame.
+                    if (story || reel) settle();
                     return;
                 }
                 if (frozen) nextTick.run();

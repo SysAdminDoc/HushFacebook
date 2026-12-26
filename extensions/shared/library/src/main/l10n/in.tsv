@@ -4053,5 +4053,7 @@ The count on the Messenger button at the top of Home is %1$s.	Angka di tombol Me
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	Jika Facebook yang ditambal menyertakan Warna lencana dan logo, angka di tombol Messenger akan memakai warna lencana.
 # context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	Jika Facebook yang ditambal menyertakan Warna lencana dan logo, angka di tombol Messenger akan berwarna %1$s.
+Stay zoomed on reels	Tetap diperbesar di reels
 Slide between saved posts	Geser antar-postingan tersimpan
 With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	Jika “Tampilkan postingan tersimpan dalam urutan” aktif, geser ke atas atau ke bawah pada postingan tersimpan langsung membuka item tersimpan berikutnya atau sebelumnya, bahkan pada postingan panjang yang masih bisa digulir.
+With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	Jika “Cubit untuk zoom di reels” aktif, reel tetap diperbesar saat jari dilepas dan terus diputar. Geser dengan satu jari atau cubit lagi. Ketuk atau tekan Kembali jika sudah selesai, lalu geser ke reel berikutnya.

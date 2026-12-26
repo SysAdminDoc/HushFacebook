@@ -3939,5 +3939,7 @@ The count on the Messenger button at the top of Home is %1$s.	O número do botã
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	Se o seu Facebook com patches incluir Cores dos selos e do logo, o número do botão do Messenger usará a cor dos selos.
 # context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	Se o seu Facebook com patches incluir Cores dos selos e do logo, o número do botão do Messenger ficará %1$s.
+Stay zoomed on reels	Manter o zoom nos reels
 Slide between saved posts	Deslizar entre publicações salvas
 With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	Com “Mostrar publicações salvas na sequência” ativado, deslizar para cima ou para baixo em uma publicação salva leva direto ao próximo item salvo ou ao anterior, mesmo em uma publicação longa que você ainda poderia rolar.
+With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	Com “Pinçar para dar zoom nos reels” ativado, o reel continua ampliado quando você solta e segue reproduzindo. Arraste com um dedo ou faça o movimento de pinça de novo. Toque ou pressione Voltar quando terminar e depois deslize para o próximo reel.

@@ -203,6 +203,7 @@ final class SwitchLabels {
         if (setting == Settings.PINCH_TO_ZOOM_DIM) return L10n.t("Dim around a zoom");
         if (setting == Settings.PINCH_TO_ZOOM_LIVE) return L10n.t("Keep videos playing while zoomed");
         if (setting == Settings.PINCH_TO_ZOOM_REELS) return L10n.t("Pinch to zoom reels");
+        if (setting == Settings.PINCH_TO_ZOOM_KEEP_REELS) return L10n.t("Stay zoomed on reels");
         if (setting == Settings.DOWNLOAD_STORIES) return L10n.t("Save any story");
         if (setting == Settings.SAVE_STORY_PHOTOS) return L10n.t("Save photo on more stories");
         if (setting == Settings.DEFAULT_COMMENT_ORDER) return L10n.t("Default comment order");

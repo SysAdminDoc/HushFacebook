@@ -18,7 +18,7 @@ final class L10nTablePl {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(5512);
+        Map<String, String> table = new HashMap<>(5516);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -4474,6 +4474,8 @@ final class L10nTablePl {
                 "Zosta\u0144 na zapisanym filmie po jego ko\u0144cu");
         table.put("Stay zoomed",
                 "Zachowaj powi\u0119kszenie");
+        table.put("Stay zoomed on reels",
+                "Zachowaj powi\u0119kszenie rolek");
         table.put("Stays in while paused",
                 "Dzia\u0142a tak\u017ce podczas wstrzymania");
         table.put("Stays on screen",
@@ -4492,11 +4494,11 @@ final class L10nTablePl {
                 "Zako\u0144czono przegl\u0105danie rolek");
         table.put("Stopped. Posts deleted: %1$d",
                 "Zatrzymano. Usuni\u0119te posty: %1$d");
-        table.put("Stops Facebook keeping the motion sensor busy the whole time it's open, for shake to report and the phone movement details it collects, so phone gestures like a flashlight shake keep working. Shake to report stops. Restart Facebook to see the change.",
-                "Facebook przestaje zajmowa\u0107 czujnik ruchu przez ca\u0142y czas, gdy jest otwarty, na potrzeby funkcji \u201ePotrz\u0105\u015bnij, aby zg\u0142osi\u0107\u201d i zbieranych danych o ruchu telefonu, wi\u0119c gesty takie jak potrz\u0105\u015bni\u0119cie dla latarki nadal dzia\u0142aj\u0105. \u201ePotrz\u0105\u015bnij, aby zg\u0142osi\u0107\u201d przestaje dzia\u0142a\u0107. Uruchom ponownie Facebooka, aby zobaczy\u0107 zmian\u0119.");
     }
 
     private static void fill36(Map<String, String> table) {
+        table.put("Stops Facebook keeping the motion sensor busy the whole time it's open, for shake to report and the phone movement details it collects, so phone gestures like a flashlight shake keep working. Shake to report stops. Restart Facebook to see the change.",
+                "Facebook przestaje zajmowa\u0107 czujnik ruchu przez ca\u0142y czas, gdy jest otwarty, na potrzeby funkcji \u201ePotrz\u0105\u015bnij, aby zg\u0142osi\u0107\u201d i zbieranych danych o ruchu telefonu, wi\u0119c gesty takie jak potrz\u0105\u015bni\u0119cie dla latarki nadal dzia\u0142aj\u0105. \u201ePotrz\u0105\u015bnij, aby zg\u0142osi\u0107\u201d przestaje dzia\u0142a\u0107. Uruchom ponownie Facebooka, aby zobaczy\u0107 zmian\u0119.");
         table.put("Stops Facebook sending usage statistics in the background and running its on-phone learning tasks. Restart Facebook to see the change.",
                 "Facebook przestaje wysy\u0142a\u0107 w tle statystyki u\u017cycia i uruchamia\u0107 na telefonie swoje zadania uczenia maszynowego. Uruchom ponownie Facebooka, aby zobaczy\u0107 zmian\u0119.");
         table.put("Stops sending Facebook your list of watched reels, and where you stopped in each video and how long you watched it. Facebook ranks your feed with these, so videos you've watched may come back.",
@@ -4615,11 +4617,11 @@ final class L10nTablePl {
                 "Usuwa \u201eWy\u015blij do grupy\u201d, gdy wybierzesz co najmniej dwie osoby, oraz sposoby za\u0142o\u017cenia nowej grupy w menu udost\u0119pniania, \u017ceby nic, co udost\u0119pniasz, nie utworzy\u0142o przypadkiem czatu grupowego. \u201eWy\u015blij osobno\u201d zostaje.");
         table.put("Takes away the friend's picture with a reaction on it that Facebook puts on a photo or video when a friend reacted. A change shows on the posts drawn after it.",
                 "Usuwa zdj\u0119cie znajomego z reakcj\u0105, kt\u00f3re Facebook umieszcza na zdj\u0119ciu lub filmie, gdy znajomy zareagowa\u0142. Zmiana dotyczy post\u00f3w wy\u015bwietlonych po niej.");
-        table.put("Takes away the line that says someone is typing a comment. Your own typing is a separate switch under Privacy.",
-                "Usuwa wiersz z informacj\u0105, \u017ce kto\u015b pisze komentarz. Twoje w\u0142asne pisanie ma osobny prze\u0142\u0105cznik w sekcji Prywatno\u015b\u0107.");
     }
 
     private static void fill37(Map<String, String> table) {
+        table.put("Takes away the line that says someone is typing a comment. Your own typing is a separate switch under Privacy.",
+                "Usuwa wiersz z informacj\u0105, \u017ce kto\u015b pisze komentarz. Twoje w\u0142asne pisanie ma osobny prze\u0142\u0105cznik w sekcji Prywatno\u015b\u0107.");
         table.put("Takes away the line under a post that names who reacted, like \"Name and others reacted\". A change shows on the posts drawn after it.",
                 "Usuwa wiersz pod postem z informacj\u0105, kto zareagowa\u0142, np. \u201eImi\u0119 i inni zareagowali\u201d. Zmiana dotyczy post\u00f3w wy\u015bwietlonych po niej.");
         table.put("Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.",
@@ -4738,11 +4740,11 @@ final class L10nTablePl {
                 "Dotknij, aby odtworzy\u0107");
         table.put("Tap to see which.",
                 "Dotknij, aby zobaczy\u0107 kt\u00f3re.");
-        table.put("Tap to turn it back on.",
-                "Dotknij, aby zn\u00f3w w\u0142\u0105czy\u0107.");
     }
 
     private static void fill38(Map<String, String> table) {
+        table.put("Tap to turn it back on.",
+                "Dotknij, aby zn\u00f3w w\u0142\u0105czy\u0107.");
         table.put("Tapping Download on a reel or video will send its link to an app.",
                 "Dotkni\u0119cie Pobierz na rolce lub filmie wy\u015ble jego link do aplikacji.");
         table.put("Tapping a feed video shows a pause button in its middle and the video keeps playing, so a tap doesn't open it in Reels. Tap the button to pause or play. Tap the video again while the button shows to open it. Ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.",
@@ -4861,11 +4863,11 @@ final class L10nTablePl {
                 "Pasek relacji zachowuje tylko relacje, kt\u00f3re ju\u017c obejrzano, \u017ceby mo\u017cna by\u0142o znale\u017a\u0107 je ponownie. Wy\u0142\u0105cz, aby zobaczy\u0107 nowe. \u201eUkryj obejrzane relacje\u201d czeka, dop\u00f3ki to jest w\u0142\u0105czone. Dzia\u0142a, gdy Facebook nast\u0119pnym razem wczyta pasek.");
         table.put("The Subscribe button some authors get there instead, which subscribes with one tap. Follow buttons stay.",
                 "Przycisk Subskrybuj, kt\u00f3ry niekt\u00f3rzy autorzy maj\u0105 tam zamiast tego i kt\u00f3ry subskrybuje jednym dotkni\u0119ciem. Przyciski Obserwuj zostaj\u0105.");
-        table.put("The Upgrades section and its offers leave Facebook's Menu. Settings, Help and support and the rest of the Menu stay.",
-                "Sekcja Ulepszenia i jej oferty znikaj\u0105 z Menu Facebooka. Ustawienia, Pomoc i wsparcie oraz reszta Menu zostaj\u0105.");
     }
 
     private static void fill39(Map<String, String> table) {
+        table.put("The Upgrades section and its offers leave Facebook's Menu. Settings, Help and support and the rest of the Menu stay.",
+                "Sekcja Ulepszenia i jej oferty znikaj\u0105 z Menu Facebooka. Ustawienia, Pomoc i wsparcie oraz reszta Menu zostaj\u0105.");
         table.put("The Write a comment box under a post's comments goes away. You can still read every comment.",
                 "Pole \u201eNapisz komentarz\u201d pod komentarzami posta znika. Nadal mo\u017cesz czyta\u0107 wszystkie komentarze.");
         table.put("The Your shortcuts row leaves Facebook's Menu, with the groups and Pages Facebook keeps putting back in it. The Menu tiles under it stay.",
@@ -4984,11 +4986,11 @@ final class L10nTablePl {
                 "Zaokr\u0105glony pasek kart ma %1$s procent szeroko\u015bci ekranu.");
         table.put("The rounded tab bar keeps %1$s percent of its height.",
                 "Zaokr\u0105glony pasek kart zachowuje %1$s procent wysoko\u015bci.");
-        table.put("The row of emoji over the comment box goes away. You can still type emoji from your keyboard.",
-                "Rz\u0105d emoji nad polem komentarza znika. Nadal mo\u017cesz wpisywa\u0107 emoji z klawiatury.");
     }
 
     private static void fill40(Map<String, String> table) {
+        table.put("The row of emoji over the comment box goes away. You can still type emoji from your keyboard.",
+                "Rz\u0105d emoji nad polem komentarza znika. Nadal mo\u017cesz wpisywa\u0107 emoji z klawiatury.");
         table.put("The safe mode file is still there. Delete it first.",
                 "Plik trybu awaryjnego nadal istnieje. Najpierw go usu\u0144.");
         table.put("The saved copy of %1$s is missing. Choose the file again.",
@@ -5107,11 +5109,11 @@ final class L10nTablePl {
                 "Czasy na pasku przewijania");
         table.put("Times on the story seek bar",
                 "Czasy na pasku przewijania relacji");
-        table.put("Times together on the seek bar",
-                "Czasy razem na pasku przewijania");
     }
 
     private static void fill41(Map<String, String> table) {
+        table.put("Times together on the seek bar",
+                "Czasy razem na pasku przewijania");
         table.put("Title must include",
                 "Tytu\u0142 musi zawiera\u0107");
         table.put("To",
@@ -5230,11 +5232,11 @@ final class L10nTablePl {
                 "U\u017cyj logo Hushfacebooka");
         table.put("Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.",
                 "U\u017cywa kolejno\u015bci poni\u017cej. Wyb\u00f3r zrobiony w po\u015bcie obowi\u0105zuje do ponownego uruchomienia. Linki do komentarzy zachowuj\u0105 kolejno\u015b\u0107 Facebooka.");
-        table.put("Use the phone's emoji",
-                "U\u017cyj emoji telefonu");
     }
 
     private static void fill42(Map<String, String> table) {
+        table.put("Use the phone's emoji",
+                "U\u017cyj emoji telefonu");
         table.put("Use the system font",
                 "U\u017cyj czcionki systemowej");
         table.put("Use your fingerprint, face or screen lock to open it.",
@@ -5353,11 +5355,11 @@ final class L10nTablePl {
                 "Filmy, rolki i relacje przeskakuj\u0105 ciche fragmenty d\u017awi\u0119ku, wi\u0119c wyk\u0142ady i poradniki szybciej przechodz\u0105 do rzeczy.");
         table.put("View stories anonymously",
                 "Ogl\u0105daj relacje anonimowo");
-        table.put("View-only comments",
-                "Komentarze tylko do odczytu");
     }
 
     private static void fill43(Map<String, String> table) {
+        table.put("View-only comments",
+                "Komentarze tylko do odczytu");
         table.put("Waiting",
                 "Czeka");
         table.put("Waiting for Facebook's tab bar. Events only will apply when Facebook builds it.",
@@ -5476,11 +5478,13 @@ final class L10nTablePl {
                 "Gdy \u201ePowi\u0119kszanie dwoma palcami\u201d jest w\u0142\u0105czone, rozsu\u0144 palce na rolce na karcie Reels lub otwartej na pe\u0142nym ekranie, aby powi\u0119kszy\u0107 j\u0105 podczas odtwarzania. Obraz wraca, gdy pu\u015bcisz, a wszystko, co robisz jednym palcem, dzia\u0142a jak dot\u0105d. Gdy \u201eWype\u0142niaj ekran rolkami\u201d jest w\u0142\u0105czone, to powi\u0119kszanie zast\u0119puje gest, kt\u00f3ry pokazuje ca\u0142\u0105 rolk\u0119.");
         table.put("With Pinch to zoom on, the photo or story stays zoomed when you let go, and a story stays paused. Drag with one finger or pinch again. Tap or press Back when you're done.",
                 "Gdy \u201ePowi\u0119kszanie dwoma palcami\u201d jest w\u0142\u0105czone, zdj\u0119cie lub relacja zostaje powi\u0119kszona po puszczeniu, a relacja pozostaje wstrzymana. Przesuwaj jednym palcem lub rozsu\u0144 palce ponownie. Gdy sko\u0144czysz, dotknij lub naci\u015bnij Wstecz.");
-        table.put("With Pinch to zoom on, the screen around a photo or story darkens as you zoom in. Turn it off to keep the rest of the screen as it is.",
-                "Gdy \u201ePowi\u0119kszanie dwoma palcami\u201d jest w\u0142\u0105czone, ekran wok\u00f3\u0142 zdj\u0119cia lub relacji ciemnieje podczas powi\u0119kszania. Wy\u0142\u0105cz, aby reszta ekranu si\u0119 nie zmienia\u0142a.");
     }
 
     private static void fill44(Map<String, String> table) {
+        table.put("With Pinch to zoom on, the screen around a photo or story darkens as you zoom in. Turn it off to keep the rest of the screen as it is.",
+                "Gdy \u201ePowi\u0119kszanie dwoma palcami\u201d jest w\u0142\u0105czone, ekran wok\u00f3\u0142 zdj\u0119cia lub relacji ciemnieje podczas powi\u0119kszania. Wy\u0142\u0105cz, aby reszta ekranu si\u0119 nie zmienia\u0142a.");
+        table.put("With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.",
+                "Gdy opcja \u201ePowi\u0119kszaj rolki dwoma palcami\u201d jest w\u0142\u0105czona, rolka pozostaje powi\u0119kszona po puszczeniu i gra dalej. Przeci\u0105gnij jednym palcem lub ponownie zsu\u0144 albo rozsu\u0144 palce. Gdy sko\u0144czysz, dotknij ekranu lub naci\u015bnij Wstecz, a potem przesu\u0144 do nast\u0119pnej rolki.");
         table.put("With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.",
                 "Gdy \u201eZaokr\u0105glony pasek kart\u201d jest w\u0142\u0105czone, pigu\u0142ka dostaje jasn\u0105 szklan\u0105 kraw\u0119d\u017a i mi\u0119kki cie\u0144, a pod\u015bwietlenie za bie\u017c\u0105c\u0105 kart\u0105 przesuwa si\u0119, gdy wybierzesz inn\u0105.");
         table.put("With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.",
@@ -5597,13 +5601,13 @@ final class L10nTablePl {
                 "Twoja lista kafelk\u00f3w Menu do ukrycia b\u0119dzie pusta.");
         table.put("Your list of Menu tiles to hide will hold %1$d tile.",
                 "Twoja lista kafelk\u00f3w Menu do ukrycia b\u0119dzie zawiera\u0107 %1$d kafelek.");
+    }
+
+    private static void fill45(Map<String, String> table) {
         table.put("Your list of Menu tiles to hide will hold %1$d tiles.",
                 "Twoja lista kafelk\u00f3w Menu do ukrycia b\u0119dzie zawiera\u0107 %1$d kafelk\u00f3w.");
         table.put("Your list of Menu tiles to hide will hold %1$d tiles.|few",
                 "Twoja lista kafelk\u00f3w Menu do ukrycia b\u0119dzie zawiera\u0107 %1$d kafelki.");
-    }
-
-    private static void fill45(Map<String, String> table) {
         table.put("Your list of Menu tiles to hide will hold %1$d tiles.|many",
                 "Twoja lista kafelk\u00f3w Menu do ukrycia b\u0119dzie zawiera\u0107 %1$d kafelk\u00f3w.");
         table.put("Your list of feed types to hide will be empty.",

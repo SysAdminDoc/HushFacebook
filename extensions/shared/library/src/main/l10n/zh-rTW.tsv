@@ -4057,5 +4057,7 @@ The count on the Messenger button at the top of Home is %1$s.	首頁頂端 Messe
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will take the badge color.	如果你修補的 Facebook 包含「徽章和標誌顏色」，Messenger 按鈕上的數字將使用徽章顏色。
 # context: in the check before a settings file is imported; %1$s is a color code like #2ECC71
 If your patched Facebook includes Badge and logo colors, the Messenger button's count will be %1$s.	如果你修補的 Facebook 包含「徽章和標誌顏色」，Messenger 按鈕上的數字將為 %1$s。
+Stay zoomed on reels	Reels 保持縮放
 Slide between saved posts	在已儲存的貼文之間滑動切換
 With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.	開啟「在連播中顯示已儲存的貼文」後，在已儲存的貼文上往上或往下滑動會直接前往下一個或上一個已儲存的項目，即使這則長貼文還能繼續捲動。
+With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. Drag with one finger or pinch again. Tap or press Back when you're done, then swipe to the next reel.	開啟「雙指縮放 Reels」後，放開手指時 Reels 會保持放大並繼續播放。用單指拖曳或再次雙指縮放。看完後輕觸畫面或按返回鍵，接著滑到下一部 Reels。

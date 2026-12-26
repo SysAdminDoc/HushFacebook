@@ -105,6 +105,7 @@ public class PinchZoomReelTest {
         Settings.PINCH_TO_ZOOM.resetToDefault();
         Settings.PINCH_TO_ZOOM_REELS.resetToDefault();
         Settings.PINCH_TO_ZOOM_KEEP.resetToDefault();
+        Settings.PINCH_TO_ZOOM_KEEP_REELS.resetToDefault();
         Settings.PINCH_TO_ZOOM_DOUBLE_TAP.resetToDefault();
         Settings.PINCH_TO_ZOOM_LIVE.resetToDefault();
         HookStatus.clear();
@@ -199,6 +200,37 @@ public class PinchZoomReelTest {
         assertFalse("a reel's zoom stayed when the fingers lifted", zoom.parked);
         idle(1000);
         assertNull(PinchZoom.zoom());
+    }
+
+    /**
+     * #721: Stay zoomed on reels keeps a reel's zoom when the fingers lift, the reel playing on under it,
+     * and a tap lets it go. It starts off, and Pinch to zoom's own Stay zoomed doesn't turn it on.
+     */
+    @Test
+    public void withStayZoomedOnReelsAReelStaysZoomedUntilATap() {
+        assertFalse(Settings.PINCH_TO_ZOOM_KEEP_REELS.defaultValue);
+        Settings.PINCH_TO_ZOOM_KEEP_REELS.save(true);
+        pinch(0);
+        PinchZoom.Zoom zoom = PinchZoom.zoom();
+        assertNotNull(zoom);
+        assertTrue("a reel's zoom wasn't kept", zoom.keep);
+        long down = SystemClock.uptimeMillis();
+        touch(event(MotionEvent.ACTION_MOVE, new float[][] {{400, 800}, {700, 1100}}, down));
+        touch(event(pointer(MotionEvent.ACTION_POINTER_UP, 1), new float[][] {{400, 800}, {700, 1100}}, down));
+        assertFalse("the zoom sprang back with a finger still down", zoom.settling);
+        touch(event(MotionEvent.ACTION_UP, new float[][] {{400, 800}}, down));
+        assertTrue("the reel's zoom didn't stay when the fingers lifted", zoom.parked);
+        idle(1000);
+        assertSame("the kept zoom went by itself", zoom, PinchZoom.zoom());
+        int taken = frames.size();
+        idle(PinchZoom.FRAME_MILLIS * 3);
+        assertTrue("the kept zoom stopped following the reel", frames.size() > taken);
+
+        long tap = SystemClock.uptimeMillis();
+        PinchZoom.touch(activity, event(MotionEvent.ACTION_DOWN, new float[][] {{540, 960}}, tap));
+        PinchZoom.touch(activity, event(MotionEvent.ACTION_UP, new float[][] {{540, 960}}, tap));
+        idle(1000);
+        assertNull("a tap didn't let the reel's zoom go", PinchZoom.zoom());
     }
 
     /** A hold for 2x, Facebook's or Hold a reel for 2x's, has begun by the long-press time, and a second finger leaves it be. */

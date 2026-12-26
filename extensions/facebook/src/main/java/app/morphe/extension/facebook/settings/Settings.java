@@ -3016,6 +3016,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_pinch_to_zoom_reels", FALSE, Setting.parent(PINCH_TO_ZOOM));
 
     /**
+     * Pinch to zoom reels' own Stay zoomed (#721): a reel's zoom stays where the fingers left it when
+     * they lift, the reel playing on under it, until a tap, a pinch back to 1x or Back lets it go. While
+     * it stays, a swipe moves the zoom instead of going to the next reel. Starts off, which springs a
+     * reel's zoom back on the lift. Asked as each zoom starts.
+     */
+    public static final BooleanSetting PINCH_TO_ZOOM_KEEP_REELS =
+            new BooleanSetting("hushfacebook_pinch_to_zoom_keep_reels", FALSE, Setting.parent(PINCH_TO_ZOOM_REELS));
+
+    /**
      * Videos, reels and video stories start at the quality in {@link #PLAYBACK_QUALITY}, through
      * the same per-video choice Facebook's own quality menu makes
      * ({@link app.morphe.extension.facebook.media.QualityChoice}). A pick in that menu still wins

@@ -1318,6 +1318,12 @@ final class FeedPages {
                                 + "as before. With Fill the screen with reels on, this zoom takes over the pinch that shows "
                                 + "a reel whole."))
                         .needs(Settings.PINCH_TO_ZOOM));
+                // Asked as each zoom on a reel starts (#721).
+                stories.addPreference(toggle(context, Settings.PINCH_TO_ZOOM_KEEP_REELS,
+                        L10n.t("With Pinch to zoom reels on, a reel stays zoomed when you let go and keeps playing. "
+                                + "Drag with one finger or pinch again. Tap or press Back when you're done, then swipe "
+                                + "to the next reel."))
+                        .needs(Settings.PINCH_TO_ZOOM_REELS));
             }
         }
     }
