@@ -46,6 +46,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -376,6 +377,48 @@ internal fun hookCountPaint() {
     }
 }
 
+// ---- splash ----------------------------------------------------------------------------------
+
+/**
+ * The method making the logo Facebook shows as it starts (591 `LX/00HV;->A00`, 589 `LX/00Na;->A00`,
+ * FbMainActivitySplashHelper's): the one making an [ANIMATED_LOGO_VIEW], outside the view.
+ */
+internal fun isSplashMaker(method: Method) = method.definingClass != ANIMATED_LOGO_VIEW && method.body().any {
+    it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == ANIMATED_LOGO_VIEW
+}
+
+/** Each move-result of a [GET_DRAWABLE] in [method]: the logo's drawables (591 `fb_logo_blue_primarydex`). */
+internal fun logoLoads(method: Method): List<Int> {
+    val code = method.body()
+    return code.indices.filter { at ->
+        code[at].opcode == Opcode.MOVE_RESULT_OBJECT && code.getOrNull(at - 1)?.methodReference()?.toString() == GET_DRAWABLE
+    }
+}
+
+/** The splash logo (#721): each drawable [logoLoads] finds goes through [SPLASH_LOGO] as it's loaded. */
+internal fun hookSplashLogo() {
+    val makers = mutableListOf<Method>()
+    classDefForEachReferencing(types = listOf(ANIMATED_LOGO_VIEW)) { classDef ->
+        if (classDef.type.startsWith(ANY_EXTENSION)) return@classDefForEachReferencing
+        classDef.methods.filterTo(makers, ::isSplashMaker)
+    }
+    val maker = makers.singleOrNull() ?: refuse("expected one method making the starting logo, found ${makers.size}")
+    val loads = logoLoads(maker)
+    if (loads.isEmpty()) refuse("${maker.definingClass}->${maker.name} loads no drawable for its logo")
+    val method = mutableClassDefBy(maker.definingClass).findMutableMethodOf(maker)
+    val code = method.body()
+    for (at in loads.sortedDescending()) {
+        val logo = (code[at] as OneRegisterInstruction).registerA
+        method.addInstructions(
+            at + 1,
+            """
+                invoke-static/range { v$logo .. v$logo }, $SPLASH_LOGO
+                move-result-object v$logo
+            """,
+        )
+    }
+}
+
 /** Runs [hook]; a moved anchor costs only what [lost] names, as a warning. */
 private fun attempt(lost: String, hook: () -> Unit) {
     try {
@@ -437,5 +480,6 @@ val textColorsPatch = patch(
             hookButtonColors(findUfiButtons())
         }
         attempt("Count color leaves the counts over the buttons in Facebook's color") { hookCountPaint() }
+        attempt("Splash screen logo color leaves the logo Facebook opens with blue") { hookSplashLogo() }
     }
 }

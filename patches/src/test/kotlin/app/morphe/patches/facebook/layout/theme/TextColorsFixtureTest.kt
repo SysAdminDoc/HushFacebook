@@ -28,6 +28,7 @@ import app.morphe.patches.facebook.feed.posttext.wholeTextStep
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.util.namedRegisters
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -91,6 +92,44 @@ class TextColorsFixtureTest {
         assertEquals("$name: hands v$register over", register to 1, range.startRegister to range.registerCount)
         assertEquals(Opcode.MOVE_RESULT_OBJECT, code[at + 1].opcode)
         assertEquals("$name: takes the answer back", register, (code[at + 1] as OneRegisterInstruction).registerA)
+    }
+
+    @Test
+    fun `the starting logo goes through the extension as it loads, on each declared build`() = each { _, bundle ->
+        val name = bundle.name
+        val makers = FixtureDex.methodsWhere(bundle, { true }) { !it.definingClass.startsWith(EXTENSION_CLASSES) && isSplashMaker(it) }
+        assertEquals("$name: one method makes the starting logo", 1, makers.size)
+        val maker = makers.single()
+        val loads = logoLoads(maker)
+        assertTrue("$name: it loads its logo", loads.isNotEmpty())
+        val context = PatchContexts.of(FixtureDex.classes(bundle, setOf(maker.definingClass)).values)
+        with(context) { hookSplashLogo() }
+        val patched = after(context, maker)
+        val code = patched.code()
+        val hooks = code.indices.filter { code[it].calls() == SPLASH_LOGO }
+        assertEquals("$name: one hook per load", loads.size, hooks.size)
+        assertEquals("$name: and nothing else added", maker.code().size + 2 * loads.size, code.size)
+        for (at in hooks) {
+            val loaded = (code[at - 1] as OneRegisterInstruction).registerA
+            assertTrue("$name: right after a drawable loads", code[at - 2].calls()!!.endsWith("->getDrawable(I)Landroid/graphics/drawable/Drawable;"))
+            assertHook(name, code, at, SPLASH_LOGO, loaded)
+        }
+        // What the logo view and the plain ImageView are handed is what the extension answered.
+        val handovers = code.indices.filter { at ->
+            code[at].calls() == "Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V" ||
+                (code[at].opcode == Opcode.IPUT_OBJECT && ((code[at] as ReferenceInstruction).reference as FieldReference).let {
+                    it.definingClass == ANIMATED_LOGO_VIEW && it.type == "Landroid/graphics/drawable/Drawable;"
+                })
+        }
+        assertTrue("$name: the logo is handed to a view", handovers.isNotEmpty())
+        for (at in handovers) {
+            val logo = if (code[at].opcode == Opcode.IPUT_OBJECT) (code[at] as TwoRegisterInstruction).registerA
+            else (code[at] as FiveRegisterInstruction).registerD
+            val writers = patched.writersReaching(at, logo)
+            assertTrue("$name: the logo at $at comes from the extension", writers.isNotEmpty() && writers.all {
+                it > 0 && code[it].opcode == Opcode.MOVE_RESULT_OBJECT && code[it - 1].calls() == SPLASH_LOGO
+            })
+        }
     }
 
     @Test
