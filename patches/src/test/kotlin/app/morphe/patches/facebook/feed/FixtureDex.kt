@@ -88,6 +88,10 @@ internal object FixtureDex {
         return found
     }
 
+    /** Every method named [name], in the dex files whose strings hold that name: one Redex keeps. */
+    fun methodsNamed(bundle: File, name: String): List<Method> =
+        methodsWhere(bundle, { dex -> indexedOf(bundle, dex).hasString(name) }) { it.name == name }
+
     /**
      * Every method [wanted] picks that names [literal], itself or by asking a string table among the
      * classes holding it: the fixture side of the patches' own methodsNaming. A table's indices for

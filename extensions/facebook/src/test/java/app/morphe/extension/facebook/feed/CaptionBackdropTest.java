@@ -25,6 +25,9 @@ import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Looper;
+import android.text.SpannableStringBuilder;
+import android.text.StaticLayout;
+import android.text.TextPaint;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ScrollView;
@@ -575,6 +578,56 @@ public class CaptionBackdropTest {
         Settings.DIM_FEED_VIDEO_NAMES.save(true);
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         assertNull("paused, a feed video's name keeps Facebook's look", CaptionBackdrop.forReelName());
+    }
+
+    /**
+     * #721 (591): the box behind a name over a feed video that wrapped onto two lines ran past its last
+     * word to the edge of the room the name had, since Facebook's text measure gives a text that wraps all
+     * of it. A name that gets the box comes back marked, and both text measures then make it as wide as
+     * its widest line, with no threshold; a copy with its spans keeps the mark. Any other text keeps
+     * Facebook's own flag and threshold, and a name without the box, with its switch off or paused stays
+     * as it came.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aBoxedNameThatWrapsIsMeasuredToItsWidestLine() {
+        Object feedPost = new Object();
+        String name = "The Crafty Animations";
+        CaptionBackdrop.header(feedPost, Look.ON_MEDIA);
+        assertSame("with its switch off, the name was marked", name, CaptionBackdrop.fitName(name));
+
+        Settings.DIM_FEED_VIDEO_NAMES.save(true);
+        CaptionBackdrop.header(feedPost, Look.ON_MEDIA);
+        CharSequence fitted = CaptionBackdrop.fitName(name);
+        assertNotSame(name, fitted);
+        assertEquals(name, fitted.toString());
+        assertFalse("a fitted name stood in for the plain one", fitted.equals(new SpannableStringBuilder(name)));
+        assertSame("a fitted name was marked again", fitted, CaptionBackdrop.fitName(fitted));
+        assertTrue("a copy with its spans lost the mark", CaptionBackdrop.fitted(new SpannableStringBuilder(fitted)));
+
+        TextPaint paint = new TextPaint();
+        paint.setTextSize(48);
+        int room = Math.round(paint.measureText(name) * 0.8f);
+        StaticLayout wrapped = StaticLayout.Builder.obtain(fitted, 0, fitted.length(), paint, room).build();
+        assertEquals("the name didn't wrap", 2, wrapped.getLineCount());
+        float widest = Math.max(wrapped.getLineRight(0), wrapped.getLineRight(1));
+        assertTrue("its widest line fills the room, so fitting changes nothing", widest < room - 1);
+        assertTrue("a boxed name that wraps wasn't fitted", CaptionBackdrop.minimallyWide(wrapped, false));
+        assertEquals(0, CaptionBackdrop.minimalThreshold(wrapped, 12));
+        assertTrue(statusLine(), statusLine().contains(CaptionBackdrop.NAME_FITTED + " 1"));
+        StaticLayout oneLine = StaticLayout.Builder.obtain(fitted, 0, fitted.length(), paint, room * 2).build();
+        assertTrue(CaptionBackdrop.minimallyWide(oneLine, false));
+        assertTrue("a name on one line was counted", statusLine().contains(CaptionBackdrop.NAME_FITTED + " 1"));
+
+        StaticLayout plain = StaticLayout.Builder.obtain(name, 0, name.length(), paint, room).build();
+        assertFalse("a text nobody marked was fitted", CaptionBackdrop.minimallyWide(plain, false));
+        assertTrue("Facebook's own flag was dropped", CaptionBackdrop.minimallyWide(plain, true));
+        assertEquals("Facebook's own threshold was changed", 12, CaptionBackdrop.minimalThreshold(plain, 12));
+
+        CaptionBackdrop.header(feedPost, Look.DEFAULT);
+        assertSame("a name with no box was marked", name, CaptionBackdrop.fitName(name));
+        CaptionBackdrop.header(feedPost, Look.ON_MEDIA);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame("paused, the name was marked", name, CaptionBackdrop.fitName(name));
     }
 
     /**

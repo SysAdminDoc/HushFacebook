@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.facebook.feed.posttext
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
@@ -84,6 +85,38 @@ internal const val REEL_NAME_CHARS = "$CAPTION_BACKDROP->reelNameChars(${STRING}
 internal const val NAME_BLOCK = "$CAPTION_BACKDROP->nameBlock()V"
 internal const val FOR_NAME_BLOCK = "$CAPTION_BACKDROP->forNameBlock()$DRAWABLE"
 internal const val FOR_GROUP_NAME = "$CAPTION_BACKDROP->forGroupName()$DRAWABLE"
+private const val LAYOUT = "Landroid/text/Layout;"
+internal const val FIT_NAME = "$CAPTION_BACKDROP->fitName($CHAR_SEQUENCE)$CHAR_SEQUENCE"
+internal const val MINIMALLY_WIDE = "$CAPTION_BACKDROP->minimallyWide(${LAYOUT}Z)Z"
+internal const val MINIMAL_THRESHOLD = "$CAPTION_BACKDROP->minimalThreshold(${LAYOUT}I)I"
+
+/** The helper each header gets that hands its name's text to [FIT_NAME] (#721). */
+internal const val NAME_FIT_HELPER = "hushfacebookFitName"
+
+/** The name both of Facebook's text width measures keep through Redex (#721). */
+internal const val RESOLVE_WIDTH = "resolveWidth"
+
+/**
+ * Litho's text component's width (591 `LX/02lP;`, 589 `LX/02si;`): the room a text laid out in the
+ * [LAYOUT] had, or, when the component is minimally wide (the third parameter) and the text wraps, its
+ * widest line's width, if that's more than the threshold (the fourth) narrower.
+ */
+internal object TextWidthFingerprint : Fingerprint(
+    name = RESOLVE_WIDTH,
+    returnType = "I",
+    parameters = listOf("I", LAYOUT, "Z", "I"),
+)
+
+/**
+ * The same width for the primitive text Facebook's `usePrimitiveText` flag switches the text builder to
+ * (591 `LX/01UH;`, 589 `LX/01Pf;`), which reads the minimally wide flag and the threshold from its text
+ * style, the third parameter, and answers the width with whether it narrowed.
+ */
+internal object PrimitiveTextWidthFingerprint : Fingerprint(
+    name = RESOLVE_WIDTH,
+    returnType = "Landroid/util/Pair;",
+    parameters = listOf("I", LAYOUT, "L"),
+)
 private const val ARRAY_LIST = "Ljava/util/ArrayList;"
 
 /** One of the looks the post header can be drawn in, named in its look enum's static initializer (588 `LX/02ta;`). */
@@ -651,6 +684,107 @@ private fun nameBlockIn(
 }
 
 /**
+ * Facebook's two text width measures (#721): [text] for Litho's text component, and [primitive] for the
+ * primitive text, where [flag] is the instruction reading its style's minimally wide flag and [threshold]
+ * the one reading its threshold.
+ */
+internal class NameFits(val text: Method, val primitive: Method, val flag: Int, val threshold: Int)
+
+/**
+ * Finds both text width measures ([TextWidthFingerprint], [PrimitiveTextWidthFingerprint]). In the
+ * primitive one, the style is read for one flag and one whole number, and the parameter holding it is
+ * never written.
+ */
+internal fun findNameFits(): NameFits {
+    val text = TextWidthFingerprint.methodOrNull
+        ?: refuse("found no text component width ($RESOLVE_WIDTH with a layout, a flag and a threshold)")
+    val primitive = PrimitiveTextWidthFingerprint.methodOrNull
+        ?: refuse("found no primitive text width ($RESOLVE_WIDTH with a layout and a style)")
+    val where = "${primitive.definingClass}->${primitive.name}"
+    val implementation = primitive.implementation ?: refuse("$where has no body")
+    val code = implementation.instructions.toList()
+    val style = implementation.registerCount - 1
+    if (code.any { writes(it, style) }) refuse("$where writes the parameter holding its style")
+    fun reads(opcode: Opcode, type: String) = code.indices.filter { index ->
+        val instruction = code[index]
+        instruction.opcode == opcode && (instruction as TwoRegisterInstruction).registerB == style &&
+            ((instruction as ReferenceInstruction).reference as FieldReference).type == type
+    }
+    val flag = reads(Opcode.IGET_BOOLEAN, "Z").singleOrNull()
+        ?: refuse("expected $where to read one flag of its style, found ${reads(Opcode.IGET_BOOLEAN, "Z").size}")
+    val threshold = reads(Opcode.IGET, "I").singleOrNull()
+        ?: refuse("expected $where to read one whole number of its style, found ${reads(Opcode.IGET, "I").size}")
+    if (threshold < flag) refuse("$where reads its threshold before its minimally wide flag")
+    val registers = listOf(implementation.registerCount - 2, (code[flag] as TwoRegisterInstruction).registerA,
+        (code[threshold] as TwoRegisterInstruction).registerA)
+    if (registers.any { it > 15 }) refuse("$where keeps its layout or its flag past register 15")
+    if ((text.implementation?.registerCount ?: refuse("${text.definingClass}->${text.name} has no body")) > 16) {
+        refuse("${text.definingClass}->${text.name} keeps its parameters past register 15")
+    }
+    return NameFits(text, primitive, flag, threshold)
+}
+
+/**
+ * Has both text width measures ask [CAPTION_BACKDROP] whether the text is fitted to its widest line,
+ * [MINIMALLY_WIDE] for the flag and [MINIMAL_THRESHOLD] for the threshold (#721): the text component's at
+ * its start, from its parameters, and the primitive text's right after it reads each from its style.
+ */
+internal fun addNameFits(fits: NameFits) {
+    val extension = classDefByOrNull(CAPTION_BACKDROP)?.methods?.map { it.name }?.toSet().orEmpty()
+    listOf("fitName", "minimallyWide", "minimalThreshold").forEach { name ->
+        if (name !in extension) refuse("the extension has no $CAPTION_BACKDROP->$name()")
+    }
+    mutableClassDefBy(fits.text.definingClass).findMutableMethodOf(fits.text).addInstructions(
+        0,
+        """
+            invoke-static { p1, p2 }, $MINIMALLY_WIDE
+            move-result p2
+            invoke-static { p1, p3 }, $MINIMAL_THRESHOLD
+            move-result p3
+        """,
+    )
+    val code = fits.primitive.implementation!!.instructions.toList()
+    val flag = (code[fits.flag] as TwoRegisterInstruction).registerA
+    val threshold = (code[fits.threshold] as TwoRegisterInstruction).registerA
+    val primitive = mutableClassDefBy(fits.primitive.definingClass).findMutableMethodOf(fits.primitive)
+    // The later read first, so the earlier one's index still holds.
+    primitive.addInstructions(fits.threshold + 1, "invoke-static { p1, v$threshold }, $MINIMAL_THRESHOLD\nmove-result v$threshold")
+    primitive.addInstructions(fits.flag + 1, "invoke-static { p1, v$flag }, $MINIMALLY_WIDE\nmove-result v$flag")
+}
+
+/**
+ * Adds a helper to [host] that hands a [builderType] text builder's [text] to [FIT_NAME] and puts back
+ * what it answers (#721).
+ */
+private fun addFitHelper(host: String, builderType: String, text: FieldReference) {
+    val owner = mutableClassDefBy(host)
+    if (owner.methods.any { it.name == NAME_FIT_HELPER }) return
+    owner.methods.add(
+        ImmutableMethod(
+            host,
+            NAME_FIT_HELPER,
+            listOf(ImmutableMethodParameter(builderType, null, null)),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            MutableMethodImplementation(2),
+        ).toMutable().apply {
+            addInstructions(
+                0,
+                """
+                    iget-object v0, p0, $text
+                    invoke-static { v0 }, $FIT_NAME
+                    move-result-object v0
+                    iput-object v0, p0, $text
+                    return-void
+                """,
+            )
+        },
+    )
+}
+
+/**
  * Adds a helper to [host] that asks [ask] for a drawable and, given one, puts it on a [builderType]
  * text builder as its background.
  */
@@ -764,6 +898,11 @@ private fun addBefore(places: List<Place>, code: (Place) -> String) {
 private fun call(helper: String, builderType: String, register: Int, host: String) =
     "invoke-static/range { v$register .. v$register }, $host->$helper($builderType)V"
 
+/** A header name's hooks: its box, and with [fit] the mark that fits a boxed name to its widest line (#721). */
+private fun nameCalls(builderType: String, register: Int, host: String, fit: Boolean) =
+    call(REEL_NAME_HELPER, builderType, register, host) +
+        if (fit) "\n" + call(NAME_FIT_HELPER, builderType, register, host) else ""
+
 /**
  * Boxes the stories row's names and an open story's title (#490). Right after a name in the row goes
  * into its text builder, a helper on that class asks [CAPTION_BACKDROP] for a box and puts it on the
@@ -804,6 +943,7 @@ internal fun addReelNameBoxes(
     reel: ReelNames,
     lines: List<Place> = emptyList(),
     look: FieldReference? = null,
+    fit: Boolean = false,
 ) {
     val builderType = text.definingClass
     val style = findBoxStyle(builderType)
@@ -819,9 +959,10 @@ internal fun addReelNameBoxes(
         if (method.localRegisterCount() < 2) refuse("${method.definingClass}->${method.name} has no two registers of its own to name its props in")
     }
     addBoxHelper(host, REEL_NAME_HELPER, builderType, style, FOR_REEL_NAME)
+    if (fit) addFitHelper(host, builderType, text)
     addAfter(reel.marks) { "invoke-static/range { v${it.register} .. v${it.register} }, $REEL_AUTHOR" }
     addAfter(
-        reel.names.map { it to call(REEL_NAME_HELPER, builderType, it.register, host) } +
+        reel.names.map { it to nameCalls(builderType, it.register, host, fit) } +
             lines.map { it to "invoke-static/range { v${it.register} .. v${it.register} }, $NAME_LINES\nmove-result v${it.register}" },
     )
     reel.entries.forEach { (method, props) ->
@@ -878,7 +1019,7 @@ private fun switchOn(name: String) {
  * right after each line count is read it goes through the extension. The traced lambda runs inside
  * [FeedNames.build], after that start.
  */
-internal fun addFeedNameBoxes(text: FieldReference, feed: FeedNames) {
+internal fun addFeedNameBoxes(text: FieldReference, feed: FeedNames, fit: Boolean = false) {
     val builderType = text.definingClass
     val style = findBoxStyle(builderType)
     val host = feed.build.definingClass
@@ -890,8 +1031,9 @@ internal fun addFeedNameBoxes(text: FieldReference, feed: FeedNames) {
     // As in the reel header, the build's own first two registers are free at its start.
     if (feed.build.localRegisterCount() < 2) refuse("$host->${feed.build.name} has no two registers of its own to name its props in")
     addBoxHelper(host, REEL_NAME_HELPER, builderType, style, FOR_REEL_NAME)
+    if (fit) addFitHelper(host, builderType, text)
     addAfter(
-        feed.names.map { it to call(REEL_NAME_HELPER, builderType, it.register, host) } +
+        feed.names.map { it to nameCalls(builderType, it.register, host, fit) } +
             feed.lines.map { it to "invoke-static/range { v${it.register} .. v${it.register} }, $NAME_LINES\nmove-result v${it.register}" },
     )
     mutableClassDefBy(host).findMutableMethodOf(feed.build).addInstructions(

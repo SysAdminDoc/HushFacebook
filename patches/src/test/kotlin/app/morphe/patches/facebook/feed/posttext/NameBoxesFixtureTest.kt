@@ -657,4 +657,80 @@ class NameBoxesFixtureTest {
         }
         assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
     }
+
+    /**
+     * #721: both of Facebook's text width measures on every declared build, found by the name Redex keeps
+     * (591 arm64 `LX/02lP;` and `LX/01UH;`, 589 arm64 `LX/02si;` and `LX/01Pf;`, read 2026-12-26), and
+     * the hooks the patch adds. Litho's text component's asks the extension for its minimally wide flag
+     * and threshold at its start, from its own parameters; the primitive text's right after it reads each
+     * from its style. The rest of both is Facebook's.
+     */
+    @Test
+    fun `each declared build asks the extension how wide a boxed name is in both text measures`() {
+        val checked = mutableSetOf<String>()
+        try {
+            checkNameFits(checked)
+        } finally {
+            forgetNameFits()
+        }
+        assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
+    }
+
+    /** Each fingerprint keeps what it matched, so each bundle's context matches its own (and the next test's too). */
+    private fun forgetNameFits() {
+        TextWidthFingerprint.clearMatch()
+        PrimitiveTextWidthFingerprint.clearMatch()
+    }
+
+    private fun checkNameFits(checked: MutableSet<String>) {
+        for ((version, bundles) in declaredBundles()) {
+            for (bundle in bundles) {
+                forgetNameFits()
+                val where = bundle.name
+                val measures = FixtureDex.methodsNamed(bundle, RESOLVE_WIDTH)
+                val classes = FixtureDex.classes(bundle, measures.map { it.definingClass }.toSet())
+                val context = PatchContexts.of(classes.values.toList() + ExtensionDex.classDef(CAPTION_BACKDROP))
+                val fits = findNameFits()
+                val text = fits.text.code()
+                val primitive = fits.primitive.code()
+                assertEquals("$where: the text measure's parameters", listOf("I", "Landroid/text/Layout;", "Z", "I"),
+                    fits.text.parameterTypes.map { it.toString() })
+                assertTrue("$where: the primitive measure reads its flag first", fits.flag < fits.threshold)
+                addNameFits(fits)
+
+                val patchedText = context.mutableClassDefBy(fits.text.definingClass).methods
+                    .single { it.name == RESOLVE_WIDTH && it.returnType == "I" }.code()
+                assertEquals("$where: four instructions at the text measure's start", text.size + 4, patchedText.size)
+                val registers = fits.text.implementation!!.registerCount
+                val (layout, flag, threshold) = Triple(registers - 3, registers - 2, registers - 1)
+                assertTrue(patchedText[0].names(MINIMALLY_WIDE))
+                assertEquals("$where: the layout and the flag go in", listOf(layout, flag),
+                    (patchedText[0] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+                assertEquals(Opcode.MOVE_RESULT to flag, patchedText[1].opcode to (patchedText[1] as OneRegisterInstruction).registerA)
+                assertTrue(patchedText[2].names(MINIMAL_THRESHOLD))
+                assertEquals("$where: the layout and the threshold go in", listOf(layout, threshold),
+                    (patchedText[2] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+                assertEquals(Opcode.MOVE_RESULT to threshold, patchedText[3].opcode to (patchedText[3] as OneRegisterInstruction).registerA)
+                assertEquals("$where: the rest of the text measure is Facebook's", text.map { kind(it.opcode) },
+                    patchedText.drop(4).map { kind(it.opcode) })
+
+                val patchedPrimitive = context.mutableClassDefBy(fits.primitive.definingClass).methods
+                    .single { it.name == RESOLVE_WIDTH && it.returnType == "Landroid/util/Pair;" }.code()
+                assertEquals("$where: two instructions after each read", primitive.size + 4, patchedPrimitive.size)
+                val styleLayout = fits.primitive.implementation!!.registerCount - 2
+                for ((read, call) in listOf(fits.flag to MINIMALLY_WIDE, fits.threshold + 2 to MINIMAL_THRESHOLD)) {
+                    val value = (patchedPrimitive[read] as TwoRegisterInstruction).registerA
+                    val hook = patchedPrimitive[read + 1]
+                    assertTrue("$where: the read at $read hands its value to $call", hook.names(call))
+                    assertEquals(listOf(styleLayout, value), (hook as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+                    assertEquals(Opcode.MOVE_RESULT to value,
+                        patchedPrimitive[read + 2].opcode to (patchedPrimitive[read + 2] as OneRegisterInstruction).registerA)
+                }
+                val hooks = setOf(fits.flag + 1, fits.flag + 2, fits.threshold + 3, fits.threshold + 4)
+                assertEquals("$where: the rest of the primitive measure is Facebook's", unpadded(primitive).map { kind(it.opcode) },
+                    unpadded(patchedPrimitive.filterIndexed { at, _ -> at !in hooks }).map { kind(it.opcode) })
+                checked += version
+            }
+        }
+    }
 }

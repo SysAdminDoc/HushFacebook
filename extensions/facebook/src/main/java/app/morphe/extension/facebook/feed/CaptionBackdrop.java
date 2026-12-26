@@ -130,6 +130,15 @@ public final class CaptionBackdrop {
     /** The member the report names once a header's name and the line under it have asked for one box (#490). */
     static final String NAME_BLOCK = "post name block backdrop";
 
+    /** The member the report names once a name has asked whether its box fits its widest line (#721). */
+    static final String NAME_FIT = "boxed name width";
+
+    /** The member the report names once Facebook's text measure has asked whether a text fits its widest line (#721). */
+    static final String NAME_MEASURE = "boxed name measure";
+
+    /** Counted each time a boxed name that wraps is measured to its widest line instead of all the room it had. */
+    static final String NAME_FITTED = "boxed name fitted to its widest line";
+
     /** The member the report names once a full-screen video's date has asked for its box (#490). */
     static final String VIEWER_DATE = "full-screen video date backdrop";
 
@@ -230,6 +239,10 @@ public final class CaptionBackdrop {
 
     /** Whether a caption has been marked yet, so the text measure looks for a mark only once there can be one. */
     private static volatile boolean anyMarked;
+
+    /** Whether a name has been marked to fit yet ({@link #fitName}), so the text measures look only once there can be one. */
+    private static volatile boolean anyNameFitted;
+    private static volatile boolean loggedNameFit;
 
     /** The box {@link #forCaption} made on this thread a moment ago for a folded caption, for {@link #foldedText} (#490). */
     private static final ThreadLocal<Drawable> FOLDED_BOX = new ThreadLocal<>();
@@ -898,6 +911,118 @@ public final class CaptionBackdrop {
     }
 
     /**
+     * Whether the name the header on this thread builds gets the box, alone or in the column with the line
+     * under it: a reel's with Dark box behind reel names on, a feed post's drawn over its video with Dark
+     * box behind feed video names on. Counts nothing.
+     */
+    private static boolean namesBoxed() {
+        boolean reel = Boolean.TRUE.equals(REEL_HEADER.get());
+        if (!reel && !Boolean.TRUE.equals(MEDIA_HEADER.get())) return false;
+        if (!Utils.settingsReady()) return false;
+        return reel ? Settings.DIM_REEL_NAMES.get() : Settings.DIM_FEED_VIDEO_NAMES.get();
+    }
+
+    /**
+     * The hook, right after the post header hands its text builder the name, beside {@link #forReelName}:
+     * a name that gets the box comes back as a {@link FittedName}, so Facebook's text measure makes it as
+     * wide as its widest line ({@link #minimallyWide}). Facebook gives a name that wraps all the room it
+     * had, and the box ran past the name's last word to the edge of that room (#721, a two-line name over
+     * a feed video on 591). Anything else comes back as it was.
+     */
+    public static CharSequence fitName(@Nullable CharSequence name) {
+        try {
+            HookStatus.bound(FAMILY, NAME_FIT);
+            if (name == null || name.length() == 0 || name instanceof FittedName || !namesBoxed()) return name;
+            // A copy leaves out spans that ask not to be copied, so a name carrying one keeps Facebook's width.
+            if (name instanceof Spanned && ((Spanned) name).getSpans(0, name.length(), NoCopySpan.class).length > 0) {
+                return name;
+            }
+            anyNameFitted = true;
+            return new FittedName(name);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, NAME_FIT, failure);
+            return name;
+        }
+    }
+
+    /**
+     * The hook at the start of both of Facebook's text width measures (Litho's text component and the
+     * primitive text): whether the text laid out in [layout] is made as wide as its widest line. [asked] is
+     * what Facebook asked for; a {@link FittedName} also says yes (#721). Facebook's measure does the rest:
+     * a text on one line keeps its width, and one that wraps is as wide as its widest line.
+     */
+    public static boolean minimallyWide(@Nullable Layout layout, boolean asked) {
+        if (asked || !anyNameFitted || layout == null) return asked;
+        try {
+            if (!fitted(layout.getText())) return false;
+            HookStatus.bound(FAMILY, NAME_MEASURE);
+            if (layout.getLineCount() > 1) {
+                HookStatus.counted(FAMILY, NAME_FITTED);
+                if (!loggedNameFit) {
+                    loggedNameFit = true;
+                    Logger.printDebug(() -> "Full post text: a boxed name that wraps is as wide as its widest line");
+                }
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, NAME_MEASURE, failure);
+            return asked;
+        }
+    }
+
+    /**
+     * The hook beside {@link #minimallyWide}: how much narrower the widest line must be than the room the
+     * text had before the measure takes it. 0 for a {@link FittedName}, so the box ends at its widest line
+     * even when that's only a little short of the room; [asked], Facebook's own, for anything else.
+     */
+    public static int minimalThreshold(@Nullable Layout layout, int asked) {
+        if (!anyNameFitted || layout == null) return asked;
+        try {
+            return fitted(layout.getText()) ? 0 : asked;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, NAME_MEASURE, failure);
+            return asked;
+        }
+    }
+
+    /** Whether [text] is a name {@link #fitName} marked, or a copy of one with its spans. */
+    static boolean fitted(@Nullable CharSequence text) {
+        if (text instanceof FittedName) return true;
+        return text instanceof Spanned && ((Spanned) text).getSpans(0, text.length(), NameFit.class).length > 0;
+    }
+
+    /**
+     * A boxed name's text (#721): a copy of the name, spans and all, so it draws, reads and taps the same,
+     * marked over its whole text with a {@link NameFit}. It's equal only to another fitted name, so a
+     * layout Facebook keeps for the plain name never stands in for it.
+     */
+    static final class FittedName extends SpannableString {
+        FittedName(CharSequence source) {
+            super(source);
+            for (NameFit earlier : getSpans(0, length(), NameFit.class)) removeSpan(earlier);
+            setSpan(NameFit.MARK, 0, length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof FittedName && super.equals(other);
+        }
+
+        @Override
+        public int hashCode() {
+            return super.hashCode() * 31 + 7;
+        }
+    }
+
+    /** The mark over a {@link FittedName}: a span, so it comes along on a copy Facebook makes of the name with its spans. */
+    static final class NameFit {
+        static final NameFit MARK = new NameFit();
+
+        private NameFit() {
+        }
+    }
+
+    /**
      * The hook, right before the details of a video open in the full-screen player (a feed video, a Page's
      * reel) take the post's date, the line under the caption (#490). Answers the box while Dark box behind
      * open captions or Dark box behind folded captions is on, so the date gets the box the caption above it
@@ -948,10 +1073,8 @@ public final class CaptionBackdrop {
 
     /** The box for the name the header on this thread builds, or null: see {@link #forReelName}. */
     private static Drawable nameBox() {
+        if (!namesBoxed()) return null;
         boolean reel = Boolean.TRUE.equals(REEL_HEADER.get());
-        if (!reel && !Boolean.TRUE.equals(MEDIA_HEADER.get())) return null;
-        if (!Utils.settingsReady()) return null;
-        if (reel ? !Settings.DIM_REEL_NAMES.get() : !Settings.DIM_FEED_VIDEO_NAMES.get()) return null;
         HookStatus.invoked(FAMILY);
         if (reel) {
             HookStatus.counted(FAMILY, REEL_NAMED);

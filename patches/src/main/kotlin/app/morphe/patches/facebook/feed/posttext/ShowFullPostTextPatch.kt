@@ -272,10 +272,17 @@ val showFullPostTextPatch = patch(
                         null
                     }
                 }
+                // A boxed name that wraps is measured to its widest line, so its box ends there (#721).
+                val fits = try {
+                    findNameFits()
+                } catch (missing: PatchException) {
+                    patchLog.warning("${missing.message}, so the box behind a name that wraps runs to the edge of its room")
+                    null
+                }
                 // Each header's column is boxed only where its name hooks went in: they say whose name it is.
                 val named = mutableSetOf<String>()
                 try {
-                    addReelNameBoxes(tray.text, reel, lines, look)
+                    addReelNameBoxes(tray.text, reel, lines, look, fits != null)
                     named += reel.names.map { it.method.definingClass }
                     if (group != null) {
                         try {
@@ -296,7 +303,7 @@ val showFullPostTextPatch = patch(
                 }
                 if (feed != null) {
                     try {
-                        addFeedNameBoxes(tray.text, feed)
+                        addFeedNameBoxes(tray.text, feed, fits != null)
                         named += feed.build.definingClass
                     } catch (missing: PatchException) {
                         patchLog.warning("${missing.message}, so a feed post's name keeps Facebook's look and line limit")
@@ -308,6 +315,13 @@ val showFullPostTextPatch = patch(
                         addNameBlockBoxes(tray.text, hooked)
                     } catch (missing: PatchException) {
                         patchLog.warning("${missing.message}, so a boxed name's date line keeps Facebook's look")
+                    }
+                }
+                if (fits != null && named.isNotEmpty()) {
+                    try {
+                        addNameFits(fits)
+                    } catch (missing: PatchException) {
+                        patchLog.warning("${missing.message}, so the box behind a name that wraps runs to the edge of its room")
                     }
                 }
             }

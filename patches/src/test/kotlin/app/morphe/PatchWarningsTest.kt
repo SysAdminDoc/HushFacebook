@@ -68,7 +68,7 @@ class PatchWarningsTest {
         "facebook/feed/postprompts/HidePostPromptsPatch.kt" to 4,
         "facebook/feed/postprompts/PostFollowText.kt" to 2,
         "facebook/feed/postprompts/ReactionsOnLikeButton.kt" to 4,
-        "facebook/feed/posttext/ShowFullPostTextPatch.kt" to 29,
+        "facebook/feed/posttext/ShowFullPostTextPatch.kt" to 31,
         "facebook/feed/posttext/TranslatePostsPatch.kt" to 1,
         "facebook/feed/profilepictures/HideProfilePicturesPatch.kt" to 5,
         "facebook/feed/reels/HideFeedReelsPatch.kt" to 1,
@@ -160,6 +160,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(357, listed.values.sum())
+        assertEquals(359, listed.values.sum())
     }
 }
