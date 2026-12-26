@@ -38,6 +38,7 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import app.morphe.extension.facebook.settings.PatchFamilyForTests;
 import app.morphe.extension.facebook.settings.Settings;
@@ -56,6 +57,9 @@ public class LogoEmojiTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
     private static final String PUMPKIN = new String(Character.toChars(0x1F383));
+    /** A snowflake with its emoji mark: thin lines that showed soft where a tree stayed clear (#721). */
+    private static final String SNOWFLAKE = "\u2744\uFE0F";
+    private static final String TREE = new String(Character.toChars(0x1F332));
     private static final String JOINER = String.valueOf((char) 0x200D);
     private static final String FAMILY = new String(Character.toChars(0x1F468)) + JOINER
             + new String(Character.toChars(0x1F469)) + JOINER + new String(Character.toChars(0x1F467));
@@ -68,12 +72,12 @@ public class LogoEmojiTest {
         HookStatus.clear();
     }
 
-    /** A canvas that notes each piece of text and what its paint carried. */
+    /** A canvas that notes each piece of text and each picture, and what its paint carried. */
     private static final class Recorder extends Canvas {
         final List<String> texts = new ArrayList<>();
+        final List<Bitmap> pictures = new ArrayList<>();
         final List<float[]> places = new ArrayList<>();
         final List<ColorFilter> filters = new ArrayList<>();
-        final List<Float> sizes = new ArrayList<>();
         final List<Integer> flags = new ArrayList<>();
 
         Recorder() {
@@ -85,8 +89,15 @@ public class LogoEmojiTest {
             texts.add(text);
             places.add(new float[]{x, y});
             filters.add(paint.getColorFilter());
-            sizes.add(paint.getTextSize());
             flags.add(paint.getFlags());
+        }
+
+        @Override
+        public void drawBitmap(Bitmap bitmap, float left, float top, Paint paint) {
+            pictures.add(bitmap);
+            places.add(new float[]{left, top});
+            filters.add(paint == null ? null : paint.getColorFilter());
+            flags.add(paint == null ? 0 : paint.getFlags());
         }
     }
 
@@ -167,10 +178,12 @@ public class LogoEmojiTest {
 
         assertTrue("the wordmark is drawn", wordmark.drawn);
         assertEquals("at its own width, at the left", new Rect(0, 0, 120, 24), wordmark.drawnIn);
-        assertEquals(1, canvas.texts.size());
-        assertEquals(PUMPKIN, canvas.texts.get(0));
+        assertEquals("the emoji is drawn once, as a picture", 1, canvas.pictures.size());
+        assertTrue("and not as text the canvas scales", canvas.texts.isEmpty());
+        assertEquals(PUMPKIN, tail.emoji());
         assertTrue("the emoji starts after the wordmark ends", canvas.places.get(0)[0] >= 120);
         assertTrue("and inside the drawable", canvas.places.get(0)[0] < tail.getIntrinsicWidth());
+        assertTrue("about as tall as the wordmark", Math.abs(canvas.pictures.get(0).getHeight() - 24) <= 2);
     }
 
     @Test
@@ -189,6 +202,7 @@ public class LogoEmojiTest {
         shown.setBounds(0, 0, shown.getIntrinsicWidth(), shown.getIntrinsicHeight());
         Recorder canvas = new Recorder();
         shown.draw(canvas);
+        assertEquals(1, canvas.pictures.size());
         assertEquals(1, canvas.filters.size());
         assertNull("the emoji was drawn in its own colors", canvas.filters.get(0));
     }
@@ -232,20 +246,155 @@ public class LogoEmojiTest {
     }
 
     @Test
-    public void theEmojiLandsOnWholePixelsAtAWholeSize() {
+    public void theEmojiLandsOnWholePixelsAtItsOwnSize() {
         Wordmark wordmark = new Wordmark();
         LogoEmoji.Tail tail = new LogoEmoji.Tail(wordmark, PUMPKIN, 24, false);
         tail.setBounds(0, 0, tail.getIntrinsicWidth(), 24);
         Recorder canvas = new Recorder();
         tail.draw(canvas);
 
-        float size = canvas.sizes.get(0);
-        assertEquals("a whole text size", Math.floor(size), size, 0f);
+        // drawBitmap(bitmap, left, top, paint) puts each of the picture's pixels on one of the canvas's.
+        assertEquals("one picture, drawn pixel for pixel", 1, canvas.pictures.size());
         float[] at = canvas.places.get(0);
         assertEquals("a whole x", Math.floor(at[0]), at[0], 0f);
         assertEquals("a whole y", Math.floor(at[1]), at[1], 0f);
         assertEquals("no subpixel text positioning", 0, canvas.flags.get(0) & Paint.SUBPIXEL_TEXT_FLAG);
         assertTrue("the emoji's picture is filtered when scaled", (canvas.flags.get(0) & Paint.FILTER_BITMAP_FLAG) != 0);
+    }
+
+    /**
+     * #721: a tree came out clear after the logo and a snowflake blurred. A color emoji is a picture
+     * the font holds at one size (Noto's are 128 pixels tall), which the phone's font engine scales to
+     * the text size. The emoji has to come out as the font's picture shrunk by area, where it lands:
+     * drawn eight times as large in the same place and averaged eight by eight, neither softer nor more
+     * jagged. Measured 2026-12-25, the test engine's own scaling lands 0.012 to 0.029 apart from that,
+     * the snowflake furthest, and the tail's picture 0.002 to 0.004. The phone's engine blurs more.
+     */
+    @Test
+    public void everyEmojiIsDrawnSharp() {
+        StringBuilder off = new StringBuilder();
+        String[] emojis = {SNOWFLAKE, TREE};
+        String[] names = {"snowflake", "tree"};
+        for (int e = 0; e < emojis.length; e++) {
+            String emoji = emojis[e];
+            for (int height : new int[]{37, 40, 45, 63}) {
+                LogoEmoji.Tail tail = new LogoEmoji.Tail(new Wordmark(), emoji, height, false);
+                int width = tail.getIntrinsicWidth();
+                Bitmap drawn = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                tail.setBounds(0, 0, width, height);
+                tail.draw(new Canvas(drawn));
+
+                float[][][] shown = premultiplied(drawn);
+                float[][][] reference = areaAveraged(emoji, width, height, 120 + Math.max(1, height / 6), 8);
+                assertTrue("the emoji font draws " + names[e], sharpness(reference) > 0);
+                double ratio = sharpness(shown) / sharpness(reference);
+                double apart = difference(shown, reference);
+                String line = String.format(Locale.ROOT, "%s at %d px: %.3f as sharp, %.3f apart", names[e], height, ratio, apart);
+                System.out.println(line);
+                if (ratio < 0.96 || ratio > 1.04 || apart > MOST_APART) off.append(line).append('\n');
+            }
+        }
+        assertEquals("every emoji as the font's picture shrunk by area", "", off.toString());
+    }
+
+    /** How far an emoji may be from its picture shrunk by area: the sum of the channels' differences over the picture's. */
+    private static final double MOST_APART = 0.01;
+
+    /** Under a canvas scaled two times, the emoji is drawn at the screen's pixels, not scaled up from the drawable's. */
+    @Test
+    public void aScaledCanvasGetsTheEmojiAtItsOwnPixels() {
+        LogoEmoji.Tail tail = new LogoEmoji.Tail(new Wordmark(), PUMPKIN, 24, false);
+        tail.setBounds(0, 0, tail.getIntrinsicWidth(), 24);
+        Recorder canvas = new Recorder();
+        canvas.scale(2f, 2f);
+        tail.draw(canvas);
+
+        assertEquals(1, canvas.pictures.size());
+        assertTrue("twice as many pixels for twice the size", Math.abs(canvas.pictures.get(0).getHeight() - 48) <= 2);
+    }
+
+    /** The text size the tail gives [emoji] for an ink [height]: the sizing it has always used. */
+    private static int textSize(String emoji, int height) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Rect ink = new Rect();
+        paint.setTextSize(100f);
+        paint.getTextBounds(emoji, 0, emoji.length(), ink);
+        return Math.max(1, (int) (100f * height / ink.height()));
+    }
+
+    /**
+     * [emoji] as a [width] by [height] tail draws it with its baseline starting at [x], drawn [times]
+     * as large in the same place and averaged [times] by [times].
+     */
+    private static float[][][] areaAveraged(String emoji, int width, int height, int x, int times) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTextSize(textSize(emoji, height));
+        Rect ink = new Rect();
+        paint.getTextBounds(emoji, 0, emoji.length(), ink);
+        int y = Math.round(height / 2f - (ink.top + ink.bottom) / 2f);
+        paint.setTextSize(textSize(emoji, height) * times);
+        Bitmap big = Bitmap.createBitmap(width * times, height * times, Bitmap.Config.ARGB_8888);
+        new Canvas(big).drawText(emoji, x * times, y * times, paint);
+        float[][][] large = premultiplied(big);
+        float[][][] small = new float[height][width][4];
+        for (int row = 0; row < height * times; row++) {
+            for (int column = 0; column < width * times; column++) {
+                for (int c = 0; c < 4; c++) small[row / times][column / times][c] += large[row][column][c] / (times * times);
+            }
+        }
+        return small;
+    }
+
+    /** The sum of how far [image]'s channels are from [reference]'s, over the sum of [reference]'s. */
+    private static double difference(float[][][] image, float[][][] reference) {
+        double apart = 0;
+        double total = 0;
+        for (int y = 0; y < reference.length; y++) {
+            for (int x = 0; x < reference[y].length; x++) {
+                for (int c = 0; c < 4; c++) {
+                    apart += Math.abs(image[y][x][c] - reference[y][x][c]);
+                    total += reference[y][x][c];
+                }
+            }
+        }
+        return apart / total;
+    }
+
+    /** [bitmap]'s pixels as premultiplied channels from 0 to 1: red, green, blue, alpha. */
+    private static float[][][] premultiplied(Bitmap bitmap) {
+        int w = bitmap.getWidth();
+        int h = bitmap.getHeight();
+        int[] argb = new int[w * h];
+        bitmap.getPixels(argb, 0, w, 0, 0, w, h);
+        float[][][] out = new float[h][w][4];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int c = argb[y * w + x];
+                float a = (c >>> 24) / 255f;
+                out[y][x][0] = ((c >> 16) & 0xFF) / 255f * a;
+                out[y][x][1] = ((c >> 8) & 0xFF) / 255f * a;
+                out[y][x][2] = (c & 0xFF) / 255f * a;
+                out[y][x][3] = a;
+            }
+        }
+        return out;
+    }
+
+    /** How much an image changes from each pixel to the next, summed, so empty room around it adds nothing. */
+    private static double sharpness(float[][][] image) {
+        double sum = 0;
+        for (int y = 0; y < image.length; y++) {
+            for (int x = 0; x < image[y].length; x++) {
+                float here = shade(image[y][x]);
+                if (x + 1 < image[y].length) sum += Math.abs(shade(image[y][x + 1]) - here);
+                if (y + 1 < image.length) sum += Math.abs(shade(image[y + 1][x]) - here);
+            }
+        }
+        return sum;
+    }
+
+    private static float shade(float[] pixel) {
+        return (pixel[0] + pixel[1] + pixel[2]) / 3f + pixel[3];
     }
 
     @Test
