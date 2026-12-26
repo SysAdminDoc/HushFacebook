@@ -9,17 +9,20 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.misc.settings.WORDMARK_NAVIGATION_BAR
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,8 +36,9 @@ import java.io.File
  * no Menu tab is on the bar. With Classic tabs' Menu tab the Reels header's Menu button read a null
  * runnable and its tap ran nothing. Each read of that runnable goes through the extension, which hands back
  * an opener of the Menu tab where Facebook left none; the set-up records the main screen controller
- * whether or not it goes on; and the extension's tab switch is the controller's own. Reads the
- * fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
+ * whether or not it goes on; and the extension's tab switch is the controller's own. With Keep the
+ * profile tab on there's no Menu tab, so Facebook's own Menu button goes in the top bar, left of the
+ * logo. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class ClassicMenuButtonFixtureTest {
     private fun bundles(check: (File) -> Unit) {
@@ -149,5 +153,37 @@ class ClassicMenuButtonFixtureTest {
             Opcode.RETURN), stub.take(4).map { it.opcode })
         assertEquals("$name: the controller's tab switch", "${controller.type}->${sites.showTab.name}(JZ)Z",
             stub[1].method().toString())
+    }
+
+    /**
+     * #724: older accounts have Menu as a button left of the logo and the profile as the last tab.
+     * With Keep the profile tab on no Menu tab goes on the bar, and Facebook's top bar then makes
+     * its Menu button (a check of the kept tabs ClassicTabsFixtureTest pins) and puts it at the bar's
+     * start, before the logo's view goes in after it.
+     */
+    @Test
+    fun `each declared build puts its top bar Menu button left of the logo`() = bundles { bundle ->
+        val name = bundle.name
+        val bar = FixtureDex.classes(bundle, setOf(WORDMARK_NAVIGATION_BAR)).getValue(WORDMARK_NAVIGATION_BAR)
+        val entry = bar.methods.single { holdsString(it, "WordmarkNavigationBar.initSlidingPanelEntryButton") }
+        val entryCode = entry.code()
+        val adds = entryCode.indices.filter { entryCode[it].method()?.toString() == "Landroid/view/ViewGroup;->addView(Landroid/view/View;I)V" }
+        assertEquals("$name: the Menu button's adds", 1, adds.size)
+        val index = entryCode[adds.single()].registers().last()
+        val set = entryCode.subList(0, adds.single()).last { (it as? OneRegisterInstruction)?.registerA == index &&
+            it.opcode.setsRegister() }
+        assertTrue("$name: the Menu button doesn't go in first: $set",
+            set.opcode == Opcode.CONST_4 && (set as NarrowLiteralInstruction).narrowLiteral == 0)
+
+        val contents = bar.methods.single { holdsString(it, "WordmarkNavigationBar.initContents") }.code()
+        val made = contents.indexOfFirst { it.method()?.let { call -> call.definingClass == bar.type && call.name == entry.name &&
+            call.parameterTypes.map(CharSequence::toString) == entry.types() } == true }
+        val logo = contents.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "WordmarkNavigationBar#addWordmarkViewToLayout"
+        }
+        assertTrue("$name: the Menu button is made at $made, the logo goes in at $logo", made in 0 until logo)
+        assertTrue("$name: the logo isn't added after the Menu button", contents.drop(logo).any {
+            it.method()?.toString() == "Landroid/view/ViewGroup;->addView(Landroid/view/View;)V"
+        })
     }
 }
