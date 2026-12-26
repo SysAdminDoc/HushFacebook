@@ -158,6 +158,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(351, listed.values.sum())
+        assertEquals(352, listed.values.sum())
     }
 }
