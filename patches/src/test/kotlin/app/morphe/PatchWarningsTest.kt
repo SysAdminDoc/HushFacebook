@@ -55,6 +55,7 @@ class PatchWarningsTest {
         "facebook/downloads/photo/PhotoSizeAnchors.kt" to 2,
         "facebook/downloads/reel/DownloadReelPatch.kt" to 11,
         "facebook/feed/actionrow/ButtonIcons.kt" to 1,
+        "facebook/feed/actionrow/PostActionButtonsPatch.kt" to 1,
         "facebook/feed/actionrow/SendMessageCta.kt" to 1,
         "facebook/feed/aidetected/HideAiDetectedPostsPatch.kt" to 1,
         "facebook/feed/autotranslation/TurnOffAutoTranslationPatch.kt" to 1,
@@ -160,6 +161,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(359, listed.values.sum())
+        assertEquals(360, listed.values.sum())
     }
 }

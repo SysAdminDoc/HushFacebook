@@ -4,11 +4,14 @@
  */
 package app.morphe.extension.facebook.feed;
 
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.DiagnosticCategory;
@@ -73,6 +76,60 @@ public final class PostSaveButton {
             Logger.diagnosticError(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
                 () -> "could not change the buttons under a post", t);
             return types;
+        }
+    }
+
+    /** The name Facebook's row gives the Save button's item, beside "Like", "Comment" and "Share" (591). */
+    static final String SAVE_ITEM = "Save";
+
+    /** Counted under the patch's name each time the Save button shows how many saved the post. */
+    static final String SAVE_COUNT_SHOWN = "Save count shown";
+
+    private static volatile boolean saveCountLogged;
+
+    /**
+     * The hook, first thing where the row with the counts inside its buttons writes a button's count,
+     * handed the button's item name (#721). True for Save while Save count on the Save button is on, so
+     * the patch reads the count Facebook keeps for the post and hands it to {@link #saveCountText}.
+     * False for every other button, and off, paused, before the settings are ready or on a throw, so
+     * Facebook's own code writes the count, which for Save is none.
+     */
+    public static boolean countsSaves(String name) {
+        try {
+            if (!SAVE_ITEM.equals(name) || !Utils.settingsReady() || !Settings.POST_SAVE_COUNT.get()) return false;
+            HookStatus.invoked(FamilyNames.POST_ACTION_BUTTONS);
+            HookStatus.bound(FamilyNames.POST_ACTION_BUTTONS, "save count");
+            return true;
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.POST_ACTION_BUTTONS, "save count", t);
+            return false;
+        }
+    }
+
+    /**
+     * The Save button's text with the count Facebook keeps for the post (#721), the way the row writes
+     * "12 likes": "12 saves" in the phone's language, the number written short with Short counts on
+     * posts on. Null, so the button shows its word, when Facebook sent no count or 0, or Hide counts
+     * on posts is on. Never throws.
+     */
+    public static String saveCountText(Integer count) {
+        try {
+            if (count == null || count <= 0) return null;
+            if (Settings.HIDE_POST_COUNTS.get()) return null;
+            String number = Settings.SHORT_POST_COUNTS.get()
+                    ? PostPrompts.shortCount(count, Settings.SHORT_POST_COUNTS_WHOLE.get(), Locale.getDefault())
+                    : null;
+            if (number == null) number = NumberFormat.getIntegerInstance(Locale.getDefault()).format(count);
+            String text = L10n.quantity(count, "%1$s save", "%1$s saves", number);
+            HookStatus.counted(FamilyNames.POST_ACTION_BUTTONS, SAVE_COUNT_SHOWN);
+            if (!saveCountLogged) {
+                saveCountLogged = true;
+                Logger.printDebug(() -> "Post action buttons: the Save button showed how many saved the post");
+            }
+            return text;
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.POST_ACTION_BUTTONS, "save count", t);
+            return null;
         }
     }
 

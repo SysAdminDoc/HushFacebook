@@ -960,6 +960,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_post_save_button", FALSE);
 
     /**
+     * "12 saves" on a post's Save button in the row that puts the counts inside the buttons, from the
+     * count Facebook keeps on the post's feedback and never draws there (#721,
+     * {@link app.morphe.extension.facebook.feed.PostSaveButton#countsSaves}). Starts off. Works on a
+     * Save button Facebook draws itself too, so it doesn't hang off {@link #POST_SAVE_BUTTON}. Read
+     * each time a button's count is written, so a change shows on posts drawn after it.
+     */
+    public static final BooleanSetting POST_SAVE_COUNT =
+            new BooleanSetting("hushfacebook_post_save_count", FALSE);
+
+    /**
      * A Download button in the row under a post holding a video or photos (issue #151, {@link
      * app.morphe.extension.facebook.download.PostDownloadButton}). It saves through Download feed
      * and Watch videos and Save any photo, so it needs those on. Starts off.

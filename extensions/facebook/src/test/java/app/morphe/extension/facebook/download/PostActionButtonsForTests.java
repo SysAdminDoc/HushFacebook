@@ -35,6 +35,11 @@ public final class PostActionButtonsForTests {
         return !PostSaveButton.types(Arrays.asList("REACT", SAVE, "SHARE"), SAVE).contains(SAVE);
     }
 
+    /** True when the row's count picker is told to write Save's count (#721). */
+    public static boolean countsSaves() {
+        return PostSaveButton.countsSaves("Save");
+    }
+
     /** True when a row of Like (Facebook's REACT), Comment and Share loses Like. */
     public static boolean hidesLike() {
         return !PostSaveButton.types(Arrays.asList("REACT", "COMMENT", "SHARE"), SAVE).contains("REACT");

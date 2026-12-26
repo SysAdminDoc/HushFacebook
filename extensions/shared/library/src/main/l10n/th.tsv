@@ -4105,3 +4105,10 @@ Facebook's color. Tap to pick one.	สีของ Facebook แตะเพื�
 Keep the reaction count	คงจำนวนความรู้สึกไว้
 # context: description of the switch Keep the reaction count; "Hide the reaction preview on posts" is another switch, match its own row
 With Hide the reaction preview on posts on, the number of reactions stays beside the Like button, on it and under the post. Only the reaction icons and names are hidden. A change shows on the posts drawn after it.	เมื่อเปิด "ซ่อนการแสดงตัวอย่างความรู้สึกบนโพสต์" จำนวนความรู้สึกจะยังแสดงข้างปุ่มถูกใจ บนปุ่ม และใต้โพสต์ ซ่อนเฉพาะไอคอนความรู้สึกและชื่อ การเปลี่ยนแปลงจะแสดงบนโพสต์ที่โหลดขึ้นมาหลังจากนั้น
+# context: switch title in News feed, after Save button under posts; turns on a count of how many saved a post, shown on its Save button
+Save count on the Save button	จำนวนการบันทึกบนปุ่มบันทึก
+# context: description of the switch Save count on the Save button; Like, Comment and Share are Facebook's own buttons, "Hide counts on posts" and "Short counts on posts" are other switches, match their own rows
+Shows how many saved a post on its Save button, as Like, Comment and Share show their counts, when Facebook sends the number. Hide counts on posts and Short counts on posts apply to it too. A change shows on the posts drawn after it.	แสดงจำนวนคนที่บันทึกโพสต์บนปุ่มบันทึก เหมือนที่ปุ่มถูกใจ ความคิดเห็น และแชร์แสดงจำนวน เมื่อ Facebook ส่งตัวเลขมา ซ่อนจำนวนบนโพสต์และตัวเลขแบบย่อบนโพสต์ก็ใช้กับปุ่มนี้ด้วย การเปลี่ยนแปลงจะแสดงในโพสต์ที่แสดงหลังจากนั้น
+# context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
+%1$s save	บันทึก %1$s ครั้ง
+%1$s saves	บันทึก %1$s ครั้ง

@@ -2663,6 +2663,15 @@
     },
     {
       "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/facebook/feed/actionrow/SaveCount.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #721 from Facebook 591: the row that puts the counts inside a post's buttons asks one method for each button's text, which answers a count only for the items named Like, Comment and Share, so Save never shows one, while the kept Save button plugin reads the post's save count off its feedback to log an impression. The patch gives the plugin a copy of that reader starting from the post's props, and where the method reads the item's name it asks the extension whether this is Save with the switch on; then the copy's count goes to the extension, whose text, like 12 saves, is the answer."
+    },
+    {
+      "paths": [
         "patches/src/main/kotlin/app/morphe/patches/facebook/feed/actionrow/SendMessageCta.kt"
       ],
       "origin": "original",

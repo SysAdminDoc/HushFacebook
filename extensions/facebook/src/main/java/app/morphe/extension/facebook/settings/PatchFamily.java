@@ -166,7 +166,7 @@ public enum PatchFamily {
     DELETE_OWN_POSTS(FamilyNames.DELETE_OWN_POSTS, "deleteOwnPosts", null,
             Settings.DELETE_OWN_POSTS, Settings.DELETE_OLD_POSTS),
     POST_ACTION_BUTTONS(FamilyNames.POST_ACTION_BUTTONS, "postActionButtons", null,
-            Settings.POST_SAVE_BUTTON, Settings.POST_DOWNLOAD_BUTTON, Settings.HIDE_POST_LIKE_BUTTON,
+            Settings.POST_SAVE_BUTTON, Settings.POST_SAVE_COUNT, Settings.POST_DOWNLOAD_BUTTON, Settings.HIDE_POST_LIKE_BUTTON,
             Settings.HIDE_POST_COMMENT_BUTTON, Settings.HIDE_POST_REPOST_BUTTON, Settings.HIDE_POST_SHARE_BUTTON,
             Settings.HIDE_POST_SEND_BUTTON, Settings.HIDE_POST_STARS_BUTTON, Settings.HIDE_POST_SAVE_BUTTON,
             Settings.HIDE_POST_SEND_MESSAGE, Settings.IGNORE_POST_ROW_TAPS, Settings.POST_BUTTON_ICONS),

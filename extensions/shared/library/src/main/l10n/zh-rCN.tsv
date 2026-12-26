@@ -4100,3 +4100,10 @@ Facebook's color. Tap to pick one.	Facebook 的颜色。点按可选择一种颜
 Keep the reaction count	保留回应数
 # context: description of the switch Keep the reaction count; "Hide the reaction preview on posts" is another switch, match its own row
 With Hide the reaction preview on posts on, the number of reactions stays beside the Like button, on it and under the post. Only the reaction icons and names are hidden. A change shows on the posts drawn after it.	开启“隐藏帖子上的回应预览”时，回应数仍显示在赞按钮旁边、按钮上和帖子下方，只隐藏回应图标和名字。更改会在之后绘制的帖子上显示。
+# context: switch title in News feed, after Save button under posts; turns on a count of how many saved a post, shown on its Save button
+Save count on the Save button	收藏按钮上的收藏数
+# context: description of the switch Save count on the Save button; Like, Comment and Share are Facebook's own buttons, "Hide counts on posts" and "Short counts on posts" are other switches, match their own rows
+Shows how many saved a post on its Save button, as Like, Comment and Share show their counts, when Facebook sends the number. Hide counts on posts and Short counts on posts apply to it too. A change shows on the posts drawn after it.	当 Facebook 发送收藏数时，像赞、评论和分享显示数字一样，在收藏按钮上显示帖子被收藏的次数。“隐藏帖子上的数字”和“帖子上的数字缩写”也适用于它。更改会在之后显示的帖子上生效。
+# context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
+%1$s save	%1$s 次收藏
+%1$s saves	%1$s 次收藏

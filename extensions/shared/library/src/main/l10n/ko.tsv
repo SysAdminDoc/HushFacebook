@@ -4105,3 +4105,10 @@ Facebook's color. Tap to pick one.	Facebook 색상이에요. 탭하여 색상을
 Keep the reaction count	감정 표현 수 유지
 # context: description of the switch Keep the reaction count; "Hide the reaction preview on posts" is another switch, match its own row
 With Hide the reaction preview on posts on, the number of reactions stays beside the Like button, on it and under the post. Only the reaction icons and names are hidden. A change shows on the posts drawn after it.	게시물의 감정 표현 미리보기 숨기기가 켜져 있어도 감정 표현 수는 좋아요 버튼 옆, 버튼 위, 게시물 아래에 그대로 보여요. 감정 표현 아이콘과 이름만 숨겨져요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
+# context: switch title in News feed, after Save button under posts; turns on a count of how many saved a post, shown on its Save button
+Save count on the Save button	저장 버튼에 저장 수 표시
+# context: description of the switch Save count on the Save button; Like, Comment and Share are Facebook's own buttons, "Hide counts on posts" and "Short counts on posts" are other switches, match their own rows
+Shows how many saved a post on its Save button, as Like, Comment and Share show their counts, when Facebook sends the number. Hide counts on posts and Short counts on posts apply to it too. A change shows on the posts drawn after it.	Facebook이 숫자를 보내면 좋아요, 댓글 달기, 공유하기처럼 저장 버튼에 게시물을 저장한 수를 표시해요. 게시물의 숫자 숨기기와 게시물 숫자 짧게 표시도 적용돼요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
+# context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
+%1$s save	저장 %1$s회
+%1$s saves	저장 %1$s회

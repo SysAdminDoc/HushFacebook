@@ -4105,3 +4105,10 @@ Facebook's color. Tap to pick one.	Цветът на Facebook. Докосни, �
 Keep the reaction count	Запазване на броя реакции
 # context: description of the switch Keep the reaction count; "Hide the reaction preview on posts" is another switch, match its own row
 With Hide the reaction preview on posts on, the number of reactions stays beside the Like button, on it and under the post. Only the reaction icons and names are hidden. A change shows on the posts drawn after it.	Когато „Скриване на прегледа на реакциите в публикациите“ е включено, броят реакции остава до бутона „Харесвам“, върху него и под публикацията. Скриват се само иконите на реакциите и имената. Промяната се вижда в публикациите, показани след нея.
+# context: switch title in News feed, after Save button under posts; turns on a count of how many saved a post, shown on its Save button
+Save count on the Save button	Брой запазвания на бутона „Запазване“
+# context: description of the switch Save count on the Save button; Like, Comment and Share are Facebook's own buttons, "Hide counts on posts" and "Short counts on posts" are other switches, match their own rows
+Shows how many saved a post on its Save button, as Like, Comment and Share show their counts, when Facebook sends the number. Hide counts on posts and Short counts on posts apply to it too. A change shows on the posts drawn after it.	Показва на бутона „Запазване“ колко души са запазили публикацията, както „Харесвам“, „Коментар“ и „Споделяне“ показват своите броячи, когато Facebook изпрати числото. „Скриване на броячите в публикациите“ и „Кратки числа в публикациите“ важат и за него. Промяната се вижда в публикациите, показани след нея.
+# context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
+%1$s save	%1$s запазване
+%1$s saves	%1$s запазвания

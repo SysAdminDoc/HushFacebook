@@ -321,6 +321,7 @@ public final class SettingsBackup {
             Settings.FRIEND_LIST_WATCH,
             Settings.DELETE_OWN_POSTS,
             Settings.POST_SAVE_BUTTON,
+            Settings.POST_SAVE_COUNT,
             Settings.POST_DOWNLOAD_BUTTON,
             Settings.HIDE_POST_LIKE_BUTTON,
             Settings.HIDE_POST_COMMENT_BUTTON,

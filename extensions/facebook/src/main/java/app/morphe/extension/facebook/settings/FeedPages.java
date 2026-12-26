@@ -425,6 +425,10 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.POST_SAVE_BUTTON,
                         L10n.t("Adds Facebook's own Save button next to Like, Comment and Share under posts. A saved post "
                                 + "shows its bookmark filled in.")));
+                feed.addPreference(toggle(context, Settings.POST_SAVE_COUNT,
+                        L10n.t("Shows how many saved a post on its Save button, as Like, Comment and Share show their "
+                                + "counts, when Facebook sends the number. Hide counts on posts and Short counts on posts "
+                                + "apply to it too. A change shows on the posts drawn after it.")));
                 if (build.contains(PatchFamily.VIDEO_DOWNLOAD) || build.contains(PatchFamily.PHOTO_DOWNLOAD)) {
                     feed.addPreference(toggle(context, Settings.POST_DOWNLOAD_BUTTON,
                             L10n.t("Adds a Download button under posts with a video or photos. It saves the video, the "

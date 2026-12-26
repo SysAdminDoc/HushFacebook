@@ -5,6 +5,7 @@
 package app.morphe.patches.facebook.feed.actionrow
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -23,6 +24,7 @@ import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -63,6 +65,17 @@ val postActionButtonsPatch = patch(
         requireStatusMethod("postActionButtons")
         val row = actionRow()
         hookTypes(row)
+        // The Save button shows how many saved the post, where Facebook keeps that number (#721).
+        try {
+            val saves = findSaveCount()
+            if (saves == null) {
+                patchLog.info("Post action buttons: this Facebook build keeps no save count for its Save button, so Save count on the Save button shows nothing.")
+            } else {
+                addSaveCount(saves)
+            }
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so the Save button shows no count")
+        }
         hookDownload(row)
         ignoreRowTaps()
         hideSendMessage()

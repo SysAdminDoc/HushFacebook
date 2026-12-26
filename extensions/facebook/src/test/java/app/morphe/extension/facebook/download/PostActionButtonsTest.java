@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 import app.morphe.extension.facebook.feed.PostButtonIcons;
 import app.morphe.extension.facebook.feed.PostRowTaps;
@@ -90,6 +91,10 @@ public class PostActionButtonsTest {
         Settings.HIDE_POST_SAVE_BUTTON.resetToDefault();
         Settings.IGNORE_POST_ROW_TAPS.resetToDefault();
         Settings.POST_BUTTON_ICONS.resetToDefault();
+        Settings.POST_SAVE_COUNT.resetToDefault();
+        Settings.HIDE_POST_COUNTS.resetToDefault();
+        Settings.SHORT_POST_COUNTS.resetToDefault();
+        Settings.SHORT_POST_COUNTS_WHOLE.resetToDefault();
         PostDownloadButton.videoInBuildForTests = null;
         PostDownloadButton.photoInBuildForTests = null;
         HookStatus.clear();
@@ -181,6 +186,45 @@ public class PostActionButtonsTest {
         for (BooleanSetting hide : hides()) hide.save(true);
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         assertSame(ROW, PostSaveButton.types(ROW, Type.SAVE));
+    }
+
+    @Test
+    public void onlySaveIsCountedAndOnlyWithItsSwitchOn() {
+        assertFalse("starts off", Settings.POST_SAVE_COUNT.get());
+        assertFalse(PostSaveButton.countsSaves("Save"));
+        Settings.POST_SAVE_COUNT.save(true);
+        assertTrue(PostSaveButton.countsSaves("Save"));
+        // Facebook's own picker answers these three, and anything else stays its own.
+        for (String name : new String[] {"Like", "Comment", "Share", "Overflow", "save", "", null}) {
+            assertFalse(String.valueOf(name), PostSaveButton.countsSaves(name));
+        }
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("paused", PostSaveButton.countsSaves("Save"));
+    }
+
+    @Test
+    public void theSaveCountReadsLikeTheOtherButtons() {
+        Locale before = Locale.getDefault();
+        Locale.setDefault(Locale.US);
+        try {
+            assertEquals("1 save", PostSaveButton.saveCountText(1));
+            assertEquals("12 saves", PostSaveButton.saveCountText(12));
+            assertEquals("43,878 saves", PostSaveButton.saveCountText(43_878));
+            assertTrue(statusLine(), statusLine().contains("Save count shown"));
+            // No count, or none yet, leaves the button its word.
+            assertNull(PostSaveButton.saveCountText(null));
+            assertNull(PostSaveButton.saveCountText(0));
+            assertNull(PostSaveButton.saveCountText(-3));
+            Settings.SHORT_POST_COUNTS.save(true);
+            assertEquals("43.8K saves", PostSaveButton.saveCountText(43_878));
+            assertEquals("under a thousand stays whole", "999 saves", PostSaveButton.saveCountText(999));
+            Settings.SHORT_POST_COUNTS_WHOLE.save(true);
+            assertEquals("43K saves", PostSaveButton.saveCountText(43_878));
+            Settings.HIDE_POST_COUNTS.save(true);
+            assertNull("Hide counts on posts hides it too", PostSaveButton.saveCountText(12));
+        } finally {
+            Locale.setDefault(before);
+        }
     }
 
     @Test

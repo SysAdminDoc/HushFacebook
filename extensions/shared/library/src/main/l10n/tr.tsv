@@ -4105,3 +4105,10 @@ Facebook's color. Tap to pick one.	Facebook'un rengi. Bir renk seçmek için dok
 Keep the reaction count	Tepki sayısını koru
 # context: description of the switch Keep the reaction count; "Hide the reaction preview on posts" is another switch, match its own row
 With Hide the reaction preview on posts on, the number of reactions stays beside the Like button, on it and under the post. Only the reaction icons and names are hidden. A change shows on the posts drawn after it.	Gönderilerdeki tepki önizlemesini gizle açıkken tepki sayısı Beğen düğmesinin yanında, üzerinde ve gönderinin altında kalır. Yalnızca tepki simgeleri ve adlar gizlenir. Değişiklik, sonrasında yüklenen gönderilerde görünür.
+# context: switch title in News feed, after Save button under posts; turns on a count of how many saved a post, shown on its Save button
+Save count on the Save button	Kaydet düğmesinde kaydetme sayısı
+# context: description of the switch Save count on the Save button; Like, Comment and Share are Facebook's own buttons, "Hide counts on posts" and "Short counts on posts" are other switches, match their own rows
+Shows how many saved a post on its Save button, as Like, Comment and Share show their counts, when Facebook sends the number. Hide counts on posts and Short counts on posts apply to it too. A change shows on the posts drawn after it.	Facebook sayıyı gönderdiğinde, Beğen, Yorum Yap ve Paylaş'ın sayılarını gösterdiği gibi Kaydet düğmesinde gönderiyi kaç kişinin kaydettiğini gösterir. Gönderilerdeki sayıları gizle ve Gönderilerde kısa sayılar buna da uygulanır. Değişiklik sonradan gösterilen gönderilerde görünür.
+# context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
+%1$s save	%1$s kaydetme
+%1$s saves	%1$s kaydetme

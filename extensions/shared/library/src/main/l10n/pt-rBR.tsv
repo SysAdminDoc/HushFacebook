@@ -3991,3 +3991,10 @@ Facebook's color. Tap to pick one.	Cor do Facebook. Toque para escolher uma.
 Keep the reaction count	Manter o número de reações
 # context: description of the switch Keep the reaction count; "Hide the reaction preview on posts" is another switch, match its own row
 With Hide the reaction preview on posts on, the number of reactions stays beside the Like button, on it and under the post. Only the reaction icons and names are hidden. A change shows on the posts drawn after it.	Com Ocultar a prévia de reações nas publicações ligado, o número de reações fica ao lado do botão Curtir, nele e embaixo da publicação. Só os ícones de reação e os nomes somem. A mudança aparece nas publicações carregadas depois dela.
+# context: switch title in News feed, after Save button under posts; turns on a count of how many saved a post, shown on its Save button
+Save count on the Save button	Número de salvamentos no botão Salvar
+# context: description of the switch Save count on the Save button; Like, Comment and Share are Facebook's own buttons, "Hide counts on posts" and "Short counts on posts" are other switches, match their own rows
+Shows how many saved a post on its Save button, as Like, Comment and Share show their counts, when Facebook sends the number. Hide counts on posts and Short counts on posts apply to it too. A change shows on the posts drawn after it.	Mostra no botão Salvar quantas pessoas salvaram a publicação, como Curtir, Comentar e Compartilhar mostram seus números, quando o Facebook envia o número. Ocultar os números nas publicações e Números curtos nas publicações também valem para ele. A mudança aparece nas publicações exibidas depois.
+# context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
+%1$s save	%1$s salvamento
+%1$s saves	%1$s salvamentos
