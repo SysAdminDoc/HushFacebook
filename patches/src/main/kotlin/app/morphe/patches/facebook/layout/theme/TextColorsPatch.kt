@@ -4,14 +4,19 @@
  */
 package app.morphe.patches.facebook.layout.theme
 
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.actionrow.actionRow
+import app.morphe.patches.facebook.feed.methodsHolding
+import app.morphe.patches.facebook.feed.postprompts.FDS_BLING_BAR
 import app.morphe.patches.facebook.feed.postprompts.PILLS_BLING_BAR
 import app.morphe.patches.facebook.feed.posttext.Place
 import app.morphe.patches.facebook.feed.posttext.callsStep
@@ -83,6 +88,8 @@ private const val GET_DRAWABLE = "Landroid/content/Context;->getDrawable(I)$LOGO
 private fun refuse(detail: String): Nothing = throw PatchException(detail)
 
 private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+private fun Instruction.fieldReference(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
 
 private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
@@ -221,11 +228,12 @@ private fun Method.sources(index: Int, register: Int, depth: Int = 0): List<Int>
 }
 
 /**
- * The FDS text constructor calls in [method] whose color comes from a token the button holds: the
- * token is read from an object's field (591 `LX/03tG;->A00`), where a pressed reaction's text takes a
- * token constant and a color of its own (`sget-object PRIMARY_TEXT`) and stays as it is.
+ * The FDS text constructor calls in [method] whose color comes from a token read from an object's
+ * field, one [field] picks every way the token can come. On the button under a post that's the token
+ * the button holds (591 `LX/03tG;->A00`), where a pressed reaction's text takes a token constant and
+ * a color of its own (`sget-object PRIMARY_TEXT`) and stays as it is.
  */
-internal fun tokenTextCalls(method: Method): List<Int> {
+internal fun tokenTextCalls(method: Method, field: (FieldReference) -> Boolean = { true }): List<Int> {
     val code = method.body()
     return code.indices.filter { index ->
         val call = code[index]
@@ -237,7 +245,9 @@ internal fun tokenTextCalls(method: Method): List<Int> {
         if (types.size < 2 || types.last() != CHARS) return@filter false
         val token = (call as RegisterRangeInstruction).startRegister + 1
         val sources = method.sources(index, token)
-        sources.isNotEmpty() && sources.all { it >= 0 && code[it].opcode == Opcode.IGET_OBJECT }
+        sources.isNotEmpty() && sources.all { at ->
+            at >= 0 && code[at].opcode == Opcode.IGET_OBJECT && code[at].fieldReference()?.let(field) == true
+        }
     }
 }
 
@@ -286,57 +296,93 @@ internal fun findUfiButtons(): UfiButtons {
  * so the extension leaves them as they are.
  */
 internal fun hookButtonColors(found: UfiButtons) {
-    val button = mutableClassDefBy(found.type)
-    if (button.fields.any { it.name == UNDER_POST }) refuse("${found.type} already has $UNDER_POST")
-    button.instanceFields.add(ImmutableField(found.type, UNDER_POST, "Z", AccessFlags.PUBLIC.value, null, null, null).toMutable())
-    button.methods.add(
+    addMark(found.type, UNDER_POST, MARK_UNDER_POST)
+    val textMethod = mutableClassDefBy(found.type).findMutableMethodOf(found.textMethod)
+    textMethod.insert(
+        textMethod.wordAsks(found.calls, BUTTON_TEXT_COLOR) { mark, held, at ->
+            val self = textMethod.registerHoldingThis(at) ?: refuse("${found.type}->${textMethod.name} has no this at $at")
+            """
+                move-object/from16 v$held, v$self
+                iget-boolean v$mark, v$held, ${found.type}->$UNDER_POST:Z
+            """
+        },
+    )
+    found.renders.groupBy { it.first }.forEach { (method, at) ->
+        val mutable = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
+        mutable.insert(marksAfter(mutable, at.map { it.second }, found.type, MARK_UNDER_POST))
+    }
+}
+
+/** Code to add before the instruction at [index]: at its label when [atLabel], so a jump to it runs the code too. */
+private class Insertion(val index: Int, val atLabel: Boolean, val code: String)
+
+/** Adds [insertions], each made against this method's code as it was, from the last one up so every index still holds. */
+private fun MutableMethod.insert(insertions: List<Insertion>) {
+    for (insertion in insertions.sortedByDescending { it.index }) {
+        if (insertion.atLabel) addInstructionsAtControlFlowLabel(insertion.index, insertion.code)
+        else addInstructions(insertion.index, insertion.code)
+    }
+}
+
+/** Gives [type] a boolean mark, [field], off until the static [helper] sets it on the instance it's handed. */
+private fun addMark(type: String, field: String, helper: String) {
+    val owner = mutableClassDefBy(type)
+    if (owner.fields.any { it.name == field }) refuse("$type already has $field")
+    owner.instanceFields.add(ImmutableField(type, field, "Z", AccessFlags.PUBLIC.value, null, null, null).toMutable())
+    owner.methods.add(
         ImmutableMethod(
-            found.type, MARK_UNDER_POST, listOf(ImmutableMethodParameter(found.type, null, null)), "V",
+            type, helper, listOf(ImmutableMethodParameter(type, null, null)), "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(2),
         ).toMutable().apply {
             addInstructions(
                 0,
                 """
                     const/4 v0, 0x1
-                    iput-boolean v0, p0, ${found.type}->$UNDER_POST:Z
+                    iput-boolean v0, p0, $type->$field:Z
                     return-void
                 """,
             )
         },
     )
+}
 
-    val textMethod = button.findMutableMethodOf(found.textMethod)
-    val liveness = RegisterLiveness.of(textMethod)
-    val code = textMethod.body()
-    val hooks = found.calls.map { at ->
+/** Right after each constructor call at [made] in [method], the instance it made goes to [type]'s [helper]. */
+private fun marksAfter(method: Method, made: List<Int>, type: String, helper: String): List<Insertion> {
+    val code = method.body()
+    return made.map { index ->
+        val instance = code[index].namedRegisters().first()
+        Insertion(index + 1, false, "invoke-static/range { v$instance .. v$instance }, $type->$helper($type)V")
+    }
+}
+
+/**
+ * An ask right before each FDS text constructor call at [calls] in this method: the call's words go
+ * through [hook] with a mark, the color token they're drawn in and the words, and the answer goes
+ * back where the words were. [mark] gives the lines putting the mark in its register, handed that
+ * register, a second one free to use on the way and the call's index. Each ask goes at the call's
+ * label, so a jump to the call runs it too.
+ */
+private fun MutableMethod.wordAsks(calls: List<Int>, hook: String, mark: (mark: Int, held: Int, at: Int) -> String): List<Insertion> {
+    val liveness = RegisterLiveness.of(this)
+    val code = body()
+    return calls.map { at ->
         val call = code[at] as RegisterRangeInstruction
         val token = call.startRegister + 1
         val words = call.startRegister + call.registerCount - 1
-        val self = textMethod.registerHoldingThis(at) ?: refuse("${found.type}->${textMethod.name} has no this at $at")
         val taken = liveness.liveInto(at) + call.namedRegisters()
-        val free = (0 until minOf(16, textMethod.implementation!!.registerCount)).filter { it !in taken }
-        if (free.size < 3) refuse("${found.type}->${textMethod.name} has no three free registers under v16 at $at")
-        val (mark, held, text) = free
-        at to """
-            move-object/from16 v$held, v$self
-            iget-boolean v$mark, v$held, ${found.type}->$UNDER_POST:Z
-            move-object/from16 v$held, v$token
-            move-object/from16 v$text, v$words
-            invoke-static { v$mark, v$held, v$text }, $BUTTON_TEXT_COLOR
-            move-result-object v$text
-            move-object/from16 v$words, v$text
-        """
-    }
-    // From the last, so the earlier indices hold. At the call's label: a jump to the call runs the hook too.
-    for ((at, hook) in hooks.sortedByDescending { it.first }) textMethod.addInstructionsAtControlFlowLabel(at, hook)
-
-    found.renders.groupBy { it.first }.forEach { (method, at) ->
-        val mutable = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
-        val body = mutable.body()
-        at.map { it.second }.sortedDescending().forEach { index ->
-            val made = body[index].namedRegisters().first()
-            mutable.addInstructions(index + 1, "invoke-static/range { v$made .. v$made }, ${found.type}->$MARK_UNDER_POST(${found.type})V")
-        }
+        val free = (0 until minOf(16, implementation!!.registerCount)).filter { it !in taken }
+        if (free.size < 3) refuse("$definingClass->$name has no three free registers under v16 at $at")
+        val (flag, held, text) = free
+        Insertion(
+            at, true,
+            mark(flag, held, at) + """
+                move-object/from16 v$held, v$token
+                move-object/from16 v$text, v$words
+                invoke-static { v$flag, v$held, v$text }, $hook
+                move-result-object v$text
+                move-object/from16 v$words, v$text
+            """,
+        )
     }
 }
 
@@ -375,6 +421,126 @@ internal fun hookCountPaint() {
             """,
         )
     }
+}
+
+// ---- the FDS reactions bar -------------------------------------------------------------------
+
+/** The text tokens of the FDS reactions bar's style (591 `LX/0584;`, 589 `LX/04vH;`), kept names no other class has. */
+internal const val PRIMARY_TEXT_COLOR = "primaryTextColor"
+internal const val SECONDARY_TEXT_COLOR = "secondaryTextColor"
+private val BAR_TOKENS = setOf(PRIMARY_TEXT_COLOR, SECONDARY_TEXT_COLOR)
+
+/** The text token of the reaction count's style (591 `LX/03sb;`, 589 `LX/03uo;`), beside its [CLIP_COLOR]. */
+internal const val TEXT_COLOR = "textColor"
+
+internal const val BAR_COUNT = "$TEXT_COLORS->barCount(ZLjava/lang/Object;$CHARS)$CHARS"
+
+/** What the reaction count component gets: a mark for one the FDS reactions bar makes, and the helper setting it. */
+internal const val IN_BAR = "hushfacebookInBar"
+internal const val MARK_IN_BAR = "hushfacebookMarkInBar"
+
+/**
+ * The other reactions bar over a post, the one Facebook draws with FDS ([FDS_BLING_BAR]): [content],
+ * the method building its row (591 `LX/06YU;->invoke`, 589 `LX/06rO;->invoke`, the lambda its
+ * component hands Litho), with [itemTexts], the FDS texts there drawing the comment, share and view
+ * counts in a text token of the bar's style; and [count], the reaction count component (591
+ * `LX/03to;`, 589 `LX/03w0;`) the row makes at [countMade], whose [countRender] draws the count at
+ * [countTexts] in its own style's [TEXT_COLOR].
+ */
+internal class FdsBlingBar(
+    val content: Method,
+    val itemTexts: List<Int>,
+    val count: String,
+    val countMade: List<Int>,
+    val countRender: Method,
+    val countTexts: List<Int>,
+)
+
+/** Whether [type] is a class of the build with instance fields named all of [names]. */
+private fun holdsFields(type: String, vararg names: String): Boolean {
+    val fields = classDefByOrNull(type)?.instanceFields?.map { it.name } ?: return false
+    return names.all { it in fields }
+}
+
+/** The indices of [method]'s calls to a constructor of [type]. */
+private fun constructions(method: Method, type: String): List<Int> {
+    val code = method.body()
+    return code.indices.filter { at -> code[at].methodReference()?.let { it.definingClass == type && it.name == "<init>" } == true }
+}
+
+/**
+ * Finds the FDS reactions bar. BlingBarComponent's render ([FDS_BLING_BAR]) makes the bar's component
+ * (591 `LX/057x;`, 589 `LX/04vA;`) with its style, the one enum holding [PRIMARY_TEXT_COLOR] and
+ * [SECONDARY_TEXT_COLOR]. The row is the one method outside the component that reads those tokens
+ * and names the component, and the reaction count component is the one class the row makes that holds
+ * a style with [TEXT_COLOR] and [CLIP_COLOR] and has one method drawing an FDS text in that textColor.
+ */
+internal fun findFdsBlingBar(): FdsBlingBar {
+    val renders = classDefByStrings(FDS_BLING_BAR, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(ANY_EXTENSION) }.distinctBy { it.type }
+        .flatMap { methodsHolding(it, FDS_BLING_BAR) }
+    val render = renders.singleOrNull() ?: refuse("expected one method naming $FDS_BLING_BAR, found ${renders.size}")
+    val components = render.body().mapNotNull { it.methodReference() }.filter { it.name == "<init>" }.mapNotNull { init ->
+        init.parameterTypes.map(CharSequence::toString).firstOrNull { holdsFields(it, PRIMARY_TEXT_COLOR, SECONDARY_TEXT_COLOR) }
+            ?.let { init.definingClass to it }
+    }.distinct()
+    val (component, style) = components.singleOrNull()
+        ?: refuse("${render.definingClass}->${render.name} makes ${components.size} components in the bar's style")
+
+    fun readsToken(field: FieldReference) = field.definingClass == style && field.name in BAR_TOKENS
+    fun namesComponent(instruction: Instruction) = when (val reference = (instruction as? ReferenceInstruction)?.reference) {
+        is TypeReference -> reference.type == component
+        is FieldReference -> reference.definingClass == component
+        else -> false
+    }
+    val contents = mutableListOf<Method>()
+    classDefForEachReferencing(names = BAR_TOKENS) { classDef ->
+        if (classDef.type == component || classDef.type.startsWith(ANY_EXTENSION)) return@classDefForEachReferencing
+        classDef.methods.filterTo(contents) { method ->
+            val code = method.body()
+            code.any { it.opcode == Opcode.IGET_OBJECT && it.fieldReference()?.let(::readsToken) == true } && code.any(::namesComponent)
+        }
+    }
+    val content = contents.singleOrNull() ?: refuse("expected one method reading $style's text tokens for $component, found ${contents.size}")
+    val itemTexts = tokenTextCalls(content, ::readsToken)
+    if (itemTexts.isEmpty()) refuse("${content.definingClass}->${content.name} draws no FDS text in $style's text tokens")
+
+    val made = content.body().mapNotNull { it.methodReference() }.filter { it.name == "<init>" }.map { it.definingClass }.distinct()
+    val counts = made.mapNotNull { type ->
+        val classDef = classDefByOrNull(type) ?: return@mapNotNull null
+        val styles = classDef.instanceFields.map { it.type }.filter { holdsFields(it, TEXT_COLOR, CLIP_COLOR) }.toSet()
+        if (styles.isEmpty()) return@mapNotNull null
+        val draws = classDef.methods.map { method ->
+            method to tokenTextCalls(method) { it.name == TEXT_COLOR && it.definingClass in styles }
+        }.filter { it.second.isNotEmpty() }
+        draws.singleOrNull()?.let { (method, calls) -> Triple(type, method, calls) }
+    }
+    val (count, countRender, countTexts) = counts.singleOrNull()
+        ?: refuse("${content.definingClass}->${content.name} makes ${counts.size} reaction count components drawing in a $TEXT_COLOR")
+    return FdsBlingBar(content, itemTexts, count, constructions(content, count), countRender, countTexts)
+}
+
+/**
+ * The FDS reactions bar's counts (#721): the row's count texts go through [BAR_COUNT] with the mark
+ * on, the reaction count component gets a mark ([IN_BAR]) the row sets right after making one, and
+ * the component's count texts go through [BAR_COUNT] with that mark. The component's other makers
+ * (seventeen on 591) leave it off, so the extension leaves their counts as they are.
+ */
+internal fun hookFdsBlingBar(found: FdsBlingBar) {
+    addMark(found.count, IN_BAR, MARK_IN_BAR)
+    val render = mutableClassDefBy(found.count).findMutableMethodOf(found.countRender)
+    val drawn = render.wordAsks(found.countTexts, BAR_COUNT) { mark, held, at ->
+        val self = render.registerHoldingThis(at) ?: refuse("${found.count}->${render.name} has no this at $at")
+        """
+            move-object/from16 v$held, v$self
+            iget-boolean v$mark, v$held, ${found.count}->$IN_BAR:Z
+        """
+    }
+    render.insert(drawn)
+
+    val content = mutableClassDefBy(found.content.definingClass).findMutableMethodOf(found.content)
+    val asks = content.wordAsks(found.itemTexts, BAR_COUNT) { mark, _, _ -> "const/4 v$mark, 0x1" }
+    content.insert(asks + marksAfter(content, found.countMade, found.count, MARK_IN_BAR))
 }
 
 // ---- splash ----------------------------------------------------------------------------------
@@ -480,6 +646,9 @@ val textColorsPatch = patch(
             hookButtonColors(findUfiButtons())
         }
         attempt("Count color leaves the counts over the buttons in Facebook's color") { hookCountPaint() }
+        attempt("Count color leaves the counts in the other reactions bar over the buttons in Facebook's color") {
+            hookFdsBlingBar(findFdsBlingBar())
+        }
         attempt("Splash screen logo color leaves the logo Facebook opens with blue") { hookSplashLogo() }
     }
 }

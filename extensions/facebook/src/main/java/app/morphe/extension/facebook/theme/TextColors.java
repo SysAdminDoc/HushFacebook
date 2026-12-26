@@ -61,7 +61,11 @@ public final class TextColors {
     static final String COUNT_COLORED = "count drawn in the picked color";
     static final String SPLASH_COLORED = "splash logo drawn in the picked color";
 
-    /** The FDS color tokens a button under a post draws its words and counts in, when nothing is pressed. */
+    /**
+     * The FDS color tokens a button under a post draws its words and counts in when nothing is
+     * pressed, and the FDS reactions bar its counts. Over a photo or a colored background the
+     * tokens are others (SECONDARY_TEXT_ON_MEDIA, SECONDARY_TEXT_ON_COLOR).
+     */
     static final Set<String> BUTTON_TOKENS =
             Collections.unmodifiableSet(new HashSet<>(Arrays.asList("PRIMARY_TEXT", "SECONDARY_TEXT")));
 
@@ -137,15 +141,30 @@ public final class TextColors {
     public static CharSequence buttonText(boolean underPost, Object token, CharSequence text) {
         try {
             HookStatus.invoked(FAMILY);
-            if (!underPost || text == null || text.length() == 0 || !(token instanceof Enum)
-                    || !BUTTON_TOKENS.contains(((Enum<?>) token).name())) {
-                return text;
-            }
+            if (!underPost || text == null || text.length() == 0 || !plainText(token)) return text;
             boolean count = hasDigit(text);
             return whole(text, count ? Part.COUNT : Part.BUTTON, count ? "button count" : "button label",
                     count ? COUNT_COLORED : BUTTON_COLORED);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "button text", failure);
+            return text;
+        }
+    }
+
+    /**
+     * A count in the other reactions bar over a post, the one Facebook draws with FDS: the
+     * reactions, comments, shares and views, on their way into the FDS text that draws them in
+     * [token]'s color. Only a count made for that bar ([inBar]) in a plain text color changes; over
+     * a photo or a colored background the bar keeps Facebook's colour. Every one is a count, a
+     * reaction count that names people too. Never throws.
+     */
+    public static CharSequence barCount(boolean inBar, Object token, CharSequence text) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (!inBar || !plainText(token)) return text;
+            return whole(text, Part.COUNT, "bar count", COUNT_COLORED);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "bar count", failure);
             return text;
         }
     }
@@ -273,6 +292,11 @@ public final class TextColors {
         if (span instanceof Picked) return false;
         return span instanceof ClickableSpan || span instanceof URLSpan || span instanceof ForegroundColorSpan
                 || (span instanceof TextAppearanceSpan && ((TextAppearanceSpan) span).getTextColor() != null);
+    }
+
+    /** Whether [token] is an FDS color token of plain text on a post, by its name. */
+    private static boolean plainText(Object token) {
+        return token instanceof Enum && BUTTON_TOKENS.contains(((Enum<?>) token).name());
     }
 
     private static boolean hasDigit(CharSequence text) {

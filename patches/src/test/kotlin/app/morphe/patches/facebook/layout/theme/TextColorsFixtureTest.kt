@@ -15,6 +15,7 @@ import app.morphe.patches.facebook.feed.actionrow.LIST
 import app.morphe.patches.facebook.feed.actionrow.SAVE_TAG
 import app.morphe.patches.facebook.feed.actionrow.actionRow
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.postprompts.FDS_BLING_BAR
 import app.morphe.patches.facebook.feed.postprompts.PILLS_BLING_BAR
 import app.morphe.patches.facebook.feed.posttext.FEED_TITLE_TRACE
 import app.morphe.patches.facebook.feed.posttext.TRANSLATION_TEXT
@@ -27,6 +28,7 @@ import app.morphe.patches.facebook.feed.posttext.translatePostsPatch
 import app.morphe.patches.facebook.feed.posttext.wholeTextStep
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.facebook.misc.extension.registerHoldingThis
 import app.morphe.util.namedRegisters
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -35,6 +37,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -61,6 +64,15 @@ import java.io.File
  * `A09` (`A07`) makes its words' FDSText twice: from the token it holds, and for a pressed reaction from
  * PRIMARY_TEXT and a color of its own. `LX/03sq;->render` and `LX/03sp;->render` (589 `LX/03v8;` and
  * `LX/03v7;`) make it from a row item; four other places make it for other screens.
+ *
+ * The other reactions bar, the one Facebook draws with FDS (read 2026-12-25): its component (591
+ * `LX/057x;`, 589 `LX/04vA;`) hands Litho a lambda (591 `LX/06YU;->invoke` case 0, 589 `LX/06rO;`)
+ * that builds the row. That row draws the comment, share and view counts as one FDSText in its style's
+ * primaryTextColor or secondaryTextColor (591 enum `LX/0584;`, 589 `LX/04vH;`: SURFACE gives
+ * PRIMARY_TEXT and SECONDARY_TEXT, MEDIA and COLOR the _ON_MEDIA and _ON_COLOR tokens), and makes the
+ * reaction count component (591 `LX/03to;`, 589 `LX/03w0;`, made in 17 other places too) twice, once
+ * only for what TalkBack reads. That component draws the count as an FDSText in its own style's
+ * textColor (591 `LX/03sb;`, 589 `LX/03uo;`), in two branches of its render.
  */
 class TextColorsFixtureTest {
     private val versions = Fixtures.versions()
@@ -328,6 +340,108 @@ class TextColorsFixtureTest {
             assertTrue("$name: right after it's made", made.calls()!!.startsWith("${button.type}-><init>("))
             assertEquals(made.namedRegisters().first(), (body[marks.single()] as RegisterRangeInstruction).startRegister)
             assertEquals("$name: where the finder said", index, marks.single() - 1)
+        }
+    }
+
+    private fun Instruction.field(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
+
+    /** How many of [code]'s instructions are code: the nop the patcher adds or drops to align a switch's table doesn't count. */
+    private fun real(code: List<Instruction>) = code.count { it.opcode != Opcode.NOP }
+
+    /** The indices of [code]'s calls to a constructor of [type]. */
+    private fun makes(code: List<Instruction>, type: String) = code.indices.filter { code[it].calls()?.startsWith("$type-><init>(") == true }
+
+    @Test
+    fun `the counts in the FDS reactions bar go through the extension, on each declared build`() = each { _, bundle ->
+        val name = bundle.name
+        // The bar's row reads its style's primaryTextColor, a kept name no other class has.
+        val contents = FixtureDex.methodsWhere(bundle, { dex -> dex.stringSection.any { it == PRIMARY_TEXT_COLOR } }) { method ->
+            !method.definingClass.startsWith(EXTENSION_CLASSES) &&
+                method.code().any { it.opcode == Opcode.IGET_OBJECT && it.field()?.name == PRIMARY_TEXT_COLOR }
+        }
+        assertEquals("$name: one method reads the bar style's primaryTextColor", 1, contents.size)
+        val content = contents.single()
+        val contentCode = content.code()
+        val style = contentCode.first { it.opcode == Opcode.IGET_OBJECT && it.field()?.name == PRIMARY_TEXT_COLOR }.field()!!.definingClass
+        val items = makes(contentCode, FDS_TEXT)
+        assertEquals("$name: the row draws its comment, share and view counts in one FDS text", 1, items.size)
+
+        // The reaction count component: made in the row, with a style holding textColor and clipColor.
+        val made = FixtureDex.classes(bundle, contentCode.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            .filter { it.name == "<init>" }.map { it.definingClass }.toSet())
+        val styles = FixtureDex.classes(bundle, made.values.flatMap { classDef -> classDef.instanceFields.map { it.type } }.toSet())
+            .filterValues { classDef -> classDef.instanceFields.map { it.name }.containsAll(listOf(TEXT_COLOR, CLIP_COLOR)) }
+        val counts = made.values.filter { classDef -> classDef.instanceFields.any { it.type in styles } }
+        assertEquals("$name: the row makes one reaction count component", 1, counts.size)
+        val count = counts.single()
+        val countStyle = count.instanceFields.first { it.type in styles }.type
+        val countMade = makes(contentCode, count.type)
+        assertEquals("$name: twice, once only for what TalkBack reads", 2, countMade.size)
+        val draws = count.methods.map { it to makes(it.code(), FDS_TEXT) }.filter { it.second.isNotEmpty() }
+        assertEquals("$name: one method of it draws the count", 1, draws.size)
+        val (render, texts) = draws.single()
+        assertEquals("$name: in two branches", 2, texts.size)
+
+        val holders = FixtureDex.classesHolding(bundle, FDS_BLING_BAR).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+        val extra = FixtureDex.classes(bundle, setOf(content.definingClass, style, countStyle)).values
+        val context = PatchContexts.of((holders + extra + count).distinctBy { it.type })
+        val found = with(context) { findFdsBlingBar() }
+        assertTrue("$name: the row", MethodUtil.methodSignaturesMatch(found.content, content) && found.content.definingClass == content.definingClass)
+        assertEquals("$name: its count texts", items, found.itemTexts)
+        assertEquals("$name: the reaction count component", count.type, found.count)
+        assertEquals("$name: where the row makes it", countMade, found.countMade)
+        assertTrue("$name: its render", MethodUtil.methodSignaturesMatch(found.countRender, render))
+        assertEquals("$name: its count texts", texts, found.countTexts)
+
+        with(context) { hookFdsBlingBar(found) }
+        // The row: each count text asks with a mark that's always on, its token and its words.
+        val row = after(context, content).code()
+        assertEquals("$name: six instructions per count text, one per component made", real(contentCode) + 6 * items.size + countMade.size, real(row))
+        val rowTexts = makes(row, FDS_TEXT)
+        for (at in rowTexts) {
+            val make = row[at] as RegisterRangeInstruction
+            val ask = row[at - 3] as FiveRegisterInstruction
+            assertEquals("$name: the row asks right before its count text", BAR_COUNT, row[at - 3].calls())
+            assertEquals("$name: with the mark on", Opcode.CONST_4, row[at - 6].opcode)
+            assertEquals(1L, (row[at - 6] as NarrowLiteralInstruction).narrowLiteral.toLong())
+            assertEquals(ask.registerC, (row[at - 6] as OneRegisterInstruction).registerA)
+            assertEquals("$name: the token", make.startRegister + 1, (row[at - 5] as TwoRegisterInstruction).registerB)
+            assertEquals(ask.registerD, (row[at - 5] as TwoRegisterInstruction).registerA)
+            assertEquals("$name: the words", make.startRegister + make.registerCount - 1, (row[at - 4] as TwoRegisterInstruction).registerB)
+            assertEquals(ask.registerE, (row[at - 4] as TwoRegisterInstruction).registerA)
+            assertEquals(Opcode.MOVE_RESULT_OBJECT, row[at - 2].opcode)
+            assertEquals("$name: the answer goes back", make.startRegister + make.registerCount - 1, (row[at - 1] as TwoRegisterInstruction).registerA)
+        }
+        assertEquals(items.size, rowTexts.size)
+        val marks = makes(row, count.type)
+        assertEquals(countMade.size, marks.size)
+        for (at in marks) {
+            assertEquals("$name: each reaction count the row makes is marked right after", "${count.type}->$MARK_IN_BAR(${count.type})V", row[at + 1].calls())
+            assertEquals((row[at] as RegisterRangeInstruction).startRegister, (row[at + 1] as RegisterRangeInstruction).startRegister)
+        }
+
+        // The component: the mark, and each count text asking with it, read off this.
+        val marked = context.mutableClassDefBy(count.type)
+        assertTrue("$name: the mark", marked.instanceFields.any { it.name == IN_BAR && it.type == "Z" })
+        assertTrue("$name: and its helper", marked.methods.any { it.name == MARK_IN_BAR })
+        val patched = after(context, render)
+        val drawn = patched.code()
+        assertEquals("$name: seven instructions per count text", real(render.code()) + 7 * texts.size, real(drawn))
+        val drawnTexts = makes(drawn, FDS_TEXT)
+        assertEquals(texts.size, drawnTexts.size)
+        for (at in drawnTexts) {
+            val make = drawn[at] as RegisterRangeInstruction
+            val ask = drawn[at - 3] as FiveRegisterInstruction
+            assertEquals("$name: the component asks right before its count text", BAR_COUNT, drawn[at - 3].calls())
+            assertEquals("$name: off this", patched.registerHoldingThis(at - 7), (drawn[at - 7] as TwoRegisterInstruction).registerB)
+            assertEquals("$name: with its mark", "${count.type}->$IN_BAR:Z", (drawn[at - 6] as ReferenceInstruction).reference.toString())
+            assertEquals((drawn[at - 7] as TwoRegisterInstruction).registerA, (drawn[at - 6] as TwoRegisterInstruction).registerB)
+            assertEquals(ask.registerC, (drawn[at - 6] as TwoRegisterInstruction).registerA)
+            assertEquals("$name: the token", make.startRegister + 1, (drawn[at - 5] as TwoRegisterInstruction).registerB)
+            assertEquals(ask.registerD, (drawn[at - 5] as TwoRegisterInstruction).registerA)
+            assertEquals("$name: the words", make.startRegister + make.registerCount - 1, (drawn[at - 4] as TwoRegisterInstruction).registerB)
+            assertEquals(ask.registerE, (drawn[at - 4] as TwoRegisterInstruction).registerA)
+            assertEquals("$name: the answer goes back", make.startRegister + make.registerCount - 1, (drawn[at - 1] as TwoRegisterInstruction).registerA)
         }
     }
 }

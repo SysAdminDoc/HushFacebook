@@ -47,7 +47,7 @@ public class TextColorsTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
     /** Stands in for Facebook's FDS color tokens: only the names count. */
-    private enum Token { PRIMARY_TEXT, SECONDARY_TEXT, ACCENT, SECONDARY_TEXT_ON_MEDIA }
+    private enum Token { PRIMARY_TEXT, SECONDARY_TEXT, ACCENT, SECONDARY_TEXT_ON_MEDIA, SECONDARY_TEXT_ON_COLOR }
 
     private static final int GREEN = 0xFF2ECC71;
 
@@ -214,6 +214,32 @@ public class TextColorsTest {
         Settings.COUNT_COLOR.resetToDefault();
         assertSame("a blank count row leaves counts", "12", TextColors.buttonText(true, Token.SECONDARY_TEXT, "12"));
         assertEquals("the label still takes its pick", GREEN, colours(TextColors.buttonText(true, Token.SECONDARY_TEXT, "Share"))[0]);
+    }
+
+    /** The reactions bar Facebook draws with FDS: every count in it takes the count pick, names alone too. */
+    @Test
+    public void theFdsBarsCountsTakeTheCountPickOnPlainText() {
+        assertSame("a blank count row leaves them", "12 comments", TextColors.barCount(true, Token.SECONDARY_TEXT, "12 comments"));
+        Settings.COUNT_COLOR.save("#FF00AA");
+        Settings.BUTTON_COLOR.save("#2ECC71");
+        assertEquals(0xFFFF00AA, colours(TextColors.barCount(true, Token.SECONDARY_TEXT, "12 comments"))[0]);
+        assertEquals(0xFFFF00AA, colours(TextColors.barCount(true, Token.PRIMARY_TEXT, "3 shares"))[0]);
+        assertEquals("a reaction count of one name is a count too", 0xFFFF00AA,
+                colours(TextColors.barCount(true, Token.SECONDARY_TEXT, "Ann Lee"))[0]);
+        assertEquals(statusLine(), 3, counted(TextColors.COUNT_COLORED));
+
+        assertSame("over a photo stays", "12", TextColors.barCount(true, Token.SECONDARY_TEXT_ON_MEDIA, "12"));
+        assertSame("on a color stays", "12", TextColors.barCount(true, Token.SECONDARY_TEXT_ON_COLOR, "12"));
+        assertSame("a reaction count made outside the bar stays", "12", TextColors.barCount(false, Token.SECONDARY_TEXT, "12"));
+        assertSame("a token that isn't an enum", "12", TextColors.barCount(true, "SECONDARY_TEXT", "12"));
+        assertSame("no token", "12", TextColors.barCount(true, null, "12"));
+        assertNull(TextColors.barCount(true, Token.SECONDARY_TEXT, null));
+        assertSame("", TextColors.barCount(true, Token.SECONDARY_TEXT, ""));
+
+        Runnable facebooks = () -> assertSame("12", TextColors.barCount(true, Token.SECONDARY_TEXT, "12"));
+        SettingsContextRule.withoutContext(facebooks);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        facebooks.run();
     }
 
     @Test
