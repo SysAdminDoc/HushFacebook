@@ -4033,3 +4033,5 @@ With Daily total on, Home, Feeds, Video and Reels will be covered for the rest o
 Night hours will start at %1$s.	ช่วงกลางคืนจะเริ่มต้นเวลา %1$s
 # context: in the check before a settings file is imported; %1$s is a time of day
 Night hours will end at %1$s.	ช่วงกลางคืนจะสิ้นสุดเวลา %1$s
+Fix pale AV1 videos	แก้ไขวิดีโอ AV1 ที่ซีดจาง
+Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	บางครั้งวิดีโอ AV1 ของ Facebook ไม่ได้บอกช่วงสีของตัวเองให้หน้าจอทราบ จึงดูซีดจาง ตัวเลือกนี้ใส่ข้อมูลนั้นกลับคืนและไม่เปลืองแบตเตอรี่ ลองใช้ก่อนสวิตช์ด้านล่าง

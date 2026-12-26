@@ -4091,3 +4091,5 @@ With Daily total on, Home, Feeds, Video and Reels will be covered for the rest o
 Night hours will start at %1$s.	Godziny nocne zaczną się o %1$s.
 # context: in the check before a settings file is imported; %1$s is a time of day
 Night hours will end at %1$s.	Godziny nocne skończą się o %1$s.
+Fix pale AV1 videos	Popraw blade filmy AV1
+Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	Filmy AV1 na Facebooku czasem nie podają ekranowi swojego zakresu kolorów, więc wyglądają blado. To go przywraca i nie zużywa baterii. Spróbuj tego przed przełącznikiem poniżej.

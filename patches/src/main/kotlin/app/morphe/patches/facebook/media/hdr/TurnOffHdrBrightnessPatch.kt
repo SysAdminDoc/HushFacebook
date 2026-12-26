@@ -91,7 +91,11 @@ internal val textureVideoPatch = patch {
  * string Facebook parses goes to the extension's SdrRenditions first, which takes out an HDR
  * rendition when the manifest also has an SDR one at least as tall, so the player never picks it.
  *
- * A third, Fix washed-out video colors (#308), is for phones whose display hardware shows a
+ * Fix pale AV1 videos (#784) works one step before the screen: Facebook's AV1 decoder settings
+ * take the extension's answer for whether to leave an SDR frame's color range unlabeled
+ * (Av1ColorRange.kt), so the frames go to the panel labeled limited range on their own layer.
+ *
+ * A fourth, Fix washed-out video colors (#308), is for phones whose display hardware shows a
  * video's own layer pale until something covers it, which Disable HW overlays fixes: each answer
  * of Facebook's must-use-a-SurfaceView decision goes to the extension's TextureVideo, which says
  * no, and so does each read of the player's own TextureView preference behind that no, which says
@@ -120,9 +124,11 @@ val turnOffHdrBrightnessPatch = patch(
         val windows = windowCallers()
         val surfaces = surfaceViewBuilders()
         val manifest = manifestParse()
+        val av1 = av1ColorRangeWrite(PATCH)
         hookWindowCalls(windows)
         hookSurfaceViews(surfaces)
         hookManifestParse(manifest)
+        av1?.let(::hookAv1ColorRange)
         enableStatus("turnOffHdrBrightness")
     }
 }

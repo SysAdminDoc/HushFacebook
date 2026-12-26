@@ -4033,3 +4033,5 @@ With Daily total on, Home, Feeds, Video and Reels will be covered for the rest o
 Night hours will start at %1$s.	Les heures de nuit commenceront à %1$s.
 # context: in the check before a settings file is imported; %1$s is a time of day
 Night hours will end at %1$s.	Les heures de nuit se termineront à %1$s.
+Fix pale AV1 videos	Corriger les vidéos AV1 pâles
+Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	Les vidéos AV1 de Facebook n'indiquent parfois pas leur plage de couleurs à l'écran, si bien qu'elles paraissent pâles. Ceci la rétablit sans consommer de batterie. Essayez-le avant l'option ci-dessous.

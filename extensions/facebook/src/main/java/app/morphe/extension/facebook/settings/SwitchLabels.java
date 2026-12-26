@@ -446,6 +446,7 @@ final class SwitchLabels {
         if (setting == Settings.BACKGROUND_PLAY_BUTTON) return L10n.t("Background play button in the window");
         if (setting == Settings.TURN_OFF_HDR_BRIGHTNESS) return L10n.t("Turn off HDR brightness");
         if (setting == Settings.PREFER_SDR_RENDITIONS) return L10n.t("Play SDR versions of HDR videos");
+        if (setting == Settings.AV1_COLOR_RANGE) return L10n.t("Fix pale AV1 videos");
         if (setting == Settings.DRAW_VIDEOS_WITH_THE_SCREEN) return L10n.t("Fix washed-out video colors");
         if (setting == Settings.SKIP_SILENT_PARTS) return L10n.t("Skip silent parts");
         if (setting == Settings.AUDIO_DELAY) return L10n.t("Audio delay");

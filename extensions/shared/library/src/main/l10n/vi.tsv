@@ -4033,3 +4033,5 @@ With Daily total on, Home, Feeds, Video and Reels will be covered for the rest o
 Night hours will start at %1$s.	Giờ ban đêm sẽ bắt đầu lúc %1$s.
 # context: in the check before a settings file is imported; %1$s is a time of day
 Night hours will end at %1$s.	Giờ ban đêm sẽ kết thúc lúc %1$s.
+Fix pale AV1 videos	Sửa video AV1 bị nhạt
+Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	Video AV1 của Facebook đôi khi không báo cho màn hình dải màu của chúng nên trông nhạt. Tùy chọn này trả lại thông tin đó và không tốn pin. Hãy thử trước công tắc bên dưới.

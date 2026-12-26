@@ -4033,3 +4033,5 @@ With Daily total on, Home, Feeds, Video and Reels will be covered for the rest o
 Night hours will start at %1$s.	Jam malam akan dimulai pukul %1$s.
 # context: in the check before a settings file is imported; %1$s is a time of day
 Night hours will end at %1$s.	Jam malam akan selesai pukul %1$s.
+Fix pale AV1 videos	Perbaiki video AV1 yang pucat
+Facebook's AV1 videos sometimes don't tell the screen their color range, so they show pale. This puts it back and costs no battery. Try it before the switch below.	Video AV1 Facebook kadang tidak memberi tahu layar rentang warnanya, jadi tampak pucat. Ini mengembalikannya dan tidak boros baterai. Coba ini sebelum sakelar di bawah.

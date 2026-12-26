@@ -83,6 +83,7 @@ class PatchWarningsTest {
         "facebook/media/backgroundplay/BackgroundPlayPatch.kt" to 1,
         "facebook/media/buffer/VideoBufferPatch.kt" to 3,
         "facebook/media/feedsound/KeepFeedVideosMutedPatch.kt" to 5,
+        "facebook/media/hdr/Av1ColorRange.kt" to 1,
         "facebook/media/hdr/PlaybackFormatEvidencePatch.kt" to 1,
         "facebook/media/pip/PictureInPicturePatch.kt" to 12,
         "facebook/media/progressbar/KeepProgressBarPatch.kt" to 3,
@@ -157,6 +158,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(350, listed.values.sum())
+        assertEquals(351, listed.values.sum())
     }
 }

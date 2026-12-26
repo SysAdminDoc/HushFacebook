@@ -3105,6 +3105,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_draw_videos_with_the_screen", FALSE);
 
     /**
+     * Facebook's AV1 decoder labels each SDR frame with its color range even where its server flag
+     * says to skip that ({@link app.morphe.extension.facebook.media.Av1ColorRange}, #784), so AV1
+     * videos don't show pale and keep their own layer. Starts off. Off or paused, the next video's
+     * player takes Facebook's flag again.
+     */
+    public static final BooleanSetting AV1_COLOR_RANGE =
+            new BooleanSetting("hushfacebook_av1_color_range", FALSE);
+
+    /**
      * Videos, reels and stories play past the silent stretches in their sound ({@link
      * app.morphe.extension.facebook.media.SkipSilence}). Starts off. Off or paused, each player
      * gets Facebook's own flag again from its next seek or video.

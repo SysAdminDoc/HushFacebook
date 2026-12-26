@@ -759,6 +759,10 @@ final class VideoPages {
                         L10n.t("When Facebook also sends an HDR video in SDR at the same size, play that version instead. "
                                 + "The screen doesn't brighten and the picture stays as sharp. Works with the switch above "
                                 + "on or off.")));
+                // Asked as each video's player is set up, so a change shows from the next video.
+                playback.addPreference(toggle(context, Settings.AV1_COLOR_RANGE,
+                        L10n.t("Facebook's AV1 videos sometimes don't tell the screen their color range, so they show "
+                                + "pale. This puts it back and costs no battery. Try it before the switch below.")));
                 // Asked as each player picks its view, so a change shows from the next video.
                 playback.addPreference(toggle(context, Settings.DRAW_VIDEOS_WITH_THE_SCREEN,
                         L10n.t("Videos and reels draw together with the rest of the screen, like Disable HW overlays "
