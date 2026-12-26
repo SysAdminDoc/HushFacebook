@@ -170,9 +170,16 @@ public final class ReelsStatusBar {
         reels = StartTab.VIDEO.isTab(tab.getClass().getName());
         if (!told || was != reels) {
             boolean reelsNow = reels;
-            Logger.printDebug(() -> "Reels status bar: the tab bar shows " + tab.getClass().getName()
-                    + (reelsNow ? ", the Reels tab" : "") + "; see-through " + Settings.TRANSLUCENT_BARS.get()
-                    + ", tabs at the bottom " + Settings.BOTTOM_TAB_BAR.get() + ", paused " + Setting.isPaused());
+            // The switch and where the bar is laid out are told apart: a report read the switch's
+            // false as the tabs sitting at the top while they were at the bottom (#724).
+            Logger.printDebug(() -> {
+                Boolean onTop = TabBarScrollAway.tabBarOnTop();
+                return "Reels status bar: the tab bar shows " + tab.getClass().getName()
+                        + (reelsNow ? ", the Reels tab" : "") + "; see-through " + Settings.TRANSLUCENT_BARS.get()
+                        + ", Tab bar at the bottom switch " + Settings.BOTTOM_TAB_BAR.get() + ", tab bar laid out "
+                        + (onTop == null ? "not seen yet" : onTop ? "at the top" : "at the bottom")
+                        + ", paused " + Setting.isPaused();
+            });
         }
         told = true;
         refresh(bar);
