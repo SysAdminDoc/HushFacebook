@@ -294,6 +294,13 @@ public class LikeButtonFacesTest {
         assertNull("the overruled switch still gave faces", LikeButtonFaces.facesFor(thumb, ""));
         Settings.REACTIONS_ON_LIKE_BUTTON.save(false);
 
+        // #721: Keep the reaction count puts the number back on the Like button, faces still hidden.
+        Settings.KEEP_REACTION_COUNT.save(true);
+        assertEquals("Keep the reaction count left the Like button's count out", "12", LikeButtonFaces.likeText(thumb, "12"));
+        assertNull("Keep the reaction count gave the button faces", LikeButtonFaces.facesFor(thumb, "12"));
+        Settings.KEEP_REACTION_COUNT.save(false);
+        assertEquals("the count stayed with Keep the reaction count off again", "", LikeButtonFaces.likeText(thumb, "12"));
+
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         assertEquals("a paused Hushfacebook left the count out", "12", LikeButtonFaces.likeText(thumb, "12"));
         PauseForTests.resume();

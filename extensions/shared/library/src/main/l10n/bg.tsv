@@ -4101,3 +4101,7 @@ Facebook's color	Цветът на Facebook
 Facebook's color. Tap to pick one.	Цветът на Facebook. Докосни, за да избереш.
 # context: summary of a text color row; %1$s is the picked color code, like #2ECC71
 %1$s. Restart Facebook to see the change.	%1$s. Рестартирай Facebook, за да видиш промяната.
+# context: switch title under Hide the reaction preview on posts in News feed; the count is the number of reactions
+Keep the reaction count	Запазване на броя реакции
+# context: description of the switch Keep the reaction count; "Hide the reaction preview on posts" is another switch, match its own row
+With Hide the reaction preview on posts on, the number of reactions stays beside the Like button, on it and under the post. Only the reaction icons and names are hidden. A change shows on the posts drawn after it.	Когато „Скриване на прегледа на реакциите в публикациите“ е включено, броят реакции остава до бутона „Харесвам“, върху него и под публикацията. Скриват се само иконите на реакциите и имената. Промяната се вижда в публикациите, показани след нея.

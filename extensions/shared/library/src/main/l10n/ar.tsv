@@ -3195,3 +3195,7 @@ Facebook's color	لون فيسبوك
 Facebook's color. Tap to pick one.	لون فيسبوك. اضغط لاختيار لون.
 # context: summary of a text color row; %1$s is the picked color code, like #2ECC71
 %1$s. Restart Facebook to see the change.	%1$s. أعد تشغيل فيسبوك لترى التغيير.
+# context: switch title under Hide the reaction preview on posts in News feed; the count is the number of reactions
+Keep the reaction count	إبقاء عدد التفاعلات
+# context: description of the switch Keep the reaction count; "Hide the reaction preview on posts" is another switch, match its own row
+With Hide the reaction preview on posts on, the number of reactions stays beside the Like button, on it and under the post. Only the reaction icons and names are hidden. A change shows on the posts drawn after it.	عند تفعيل إخفاء معاينة التفاعل على المنشورات، يبقى عدد التفاعلات بجانب زر أعجبني وعليه وتحت المنشور. تُخفى أيقونات التفاعل والأسماء فقط. يظهر التغيير على المنشورات المرسومة بعده.

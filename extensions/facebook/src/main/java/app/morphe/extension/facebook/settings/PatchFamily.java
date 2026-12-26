@@ -84,7 +84,7 @@ public enum PatchFamily {
             Settings.HIDE_POST_PROMPTS, Settings.HIDE_POST_FOLLOW_LINK, Settings.HIDE_POST_SUBSCRIBE_LINK,
             Settings.HIDE_POST_JOIN_BUTTON, Settings.HIDE_POST_X,
             Settings.HIDE_POST_COUNTS, Settings.SHORT_POST_COUNTS, Settings.SHORT_POST_COUNTS_WHOLE,
-            Settings.HIDE_POST_REACTIONS, Settings.HIDE_COMMENT_REACTIONS,
+            Settings.HIDE_POST_REACTIONS, Settings.KEEP_REACTION_COUNT, Settings.HIDE_COMMENT_REACTIONS,
             Settings.HIDE_COMMENT_REACTION_COUNTS, Settings.REACTIONS_ON_LIKE_BUTTON, Settings.LIKE_FACE_WITHOUT_COUNT, Settings.HIDE_REACTION_BUBBLES, Settings.HIDE_REACTOR_NAMES,
             Settings.SHOW_POST_COMMENT_BUTTON),
     PROFILE_PICTURES(FamilyNames.PROFILE_PICTURES, "profilePictures", null,

@@ -4905,6 +4905,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_post_reactions", FALSE);
 
     /**
+     * With {@link #HIDE_POST_REACTIONS} on, a post's reaction count stays where Facebook draws it:
+     * beside the Like button, on it, in the bling bar and on a search result's card, while the faces
+     * and the names are left out (#721). Off by default, so the switch above takes the count too, as
+     * it did for #483. A change shows on the posts drawn after it.
+     */
+    public static final BooleanSetting KEEP_REACTION_COUNT =
+            new BooleanSetting("hushfacebook_keep_post_reaction_count", FALSE, Setting.parent(HIDE_POST_REACTIONS));
+
+    /**
      * The stacked reaction faces in the corner of a comment bubble are left undrawn, and a tap on them
      * still opens the list of reactions
      * ({@link app.morphe.extension.facebook.feed.PostPrompts#hideReactionPreview(boolean)}, #158). Off by

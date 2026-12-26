@@ -218,6 +218,7 @@ public final class SettingsBackup {
             Settings.SHORT_POST_COUNTS,
             Settings.SHORT_POST_COUNTS_WHOLE,
             Settings.HIDE_POST_REACTIONS,
+            Settings.KEEP_REACTION_COUNT,
             Settings.HIDE_COMMENT_REACTIONS,
             Settings.HIDE_COMMENT_REACTION_COUNTS,
             Settings.REACTIONS_ON_LIKE_BUTTON,

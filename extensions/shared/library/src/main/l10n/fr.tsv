@@ -4101,3 +4101,7 @@ Facebook's color	Couleur de Facebook
 Facebook's color. Tap to pick one.	Couleur de Facebook. Touchez pour en choisir une.
 # context: summary of a text color row; %1$s is the picked color code, like #2ECC71
 %1$s. Restart Facebook to see the change.	%1$s. Redémarrez Facebook pour voir le changement.
+# context: switch title under Hide the reaction preview on posts in News feed; the count is the number of reactions
+Keep the reaction count	Garder le nombre de réactions
+# context: description of the switch Keep the reaction count; "Hide the reaction preview on posts" is another switch, match its own row
+With Hide the reaction preview on posts on, the number of reactions stays beside the Like button, on it and under the post. Only the reaction icons and names are hidden. A change shows on the posts drawn after it.	Avec Masquer l'aperçu des réactions sur les publications activé, le nombre de réactions reste à côté du bouton J'aime, dessus et sous la publication. Seuls les icônes de réaction et les noms sont masqués. Un changement apparaît sur les publications affichées ensuite.

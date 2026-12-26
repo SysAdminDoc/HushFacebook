@@ -431,12 +431,14 @@ public final class LikeButtonFaces {
      * reaction count ("12"), which Hide the reaction preview on posts leaves out: an icon a Like
      * button's builders noted gets an empty text, the one Facebook builds for a post nobody reacted
      * to, so the button keeps its icon and its tap (#483). The Comment and Share buttons, a text
-     * without a count, and everything with the switch off, paused or on a throw keep their own.
+     * without a count, everything with Keep the reaction count on (#721), and everything with the
+     * switch off, paused or on a throw keep their own.
      */
     @Nullable
     public static String likeText(@Nullable Object icon, @Nullable String text) {
         try {
-            if (icon == null || !hasCount(text) || !Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get()) {
+            if (icon == null || !hasCount(text) || !Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get()
+                    || PostPrompts.keepsReactionCount()) {
                 return text;
             }
             synchronized (likeIcons) {

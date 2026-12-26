@@ -128,6 +128,8 @@ class ReactionPreviewFixtureTest {
                 assertNotNull("$name: the bling bar's reaction segments weren't found", segments)
                 assertEquals("$name: bling bar: reaction segments (${Integer.toBinaryString(segments!!.mask)})",
                     REACTION_SEGMENTS.size, Integer.bitCount(segments.mask))
+                assertTrue("$name: bling bar: the count is one of the reaction segments (#721)",
+                    Integer.bitCount(segments.count) == 1 && segments.mask and segments.count == segments.count)
                 val barMethod = context.mutableClassDefBy(bar.type).methods.single { isDrawMethod(it, "onDraw") }
                 val barPatched = barMethod.implementation!!.instructions.toList()
                 val barBefore = bar.method("onDraw").implementation!!.instructions.toList()
@@ -143,7 +145,8 @@ class ReactionPreviewFixtureTest {
                 assertEquals("$name: bling bar: shape of the segment question",
                     listOf(Opcode.CONST, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.INVOKE_VIRTUAL),
                     barPatched.subList(segmentAsk - 1, segmentAsk + 4).map { it.opcode })
-                assertEquals("$name: bling bar: the mask handed over", segments.mask.toLong(),
+                assertEquals("$name: bling bar: the mask handed over, the count's bit above it",
+                    (segments.mask or (segments.count shl COUNT_SEGMENT_SHIFT)).toLong(),
                     (barPatched[segmentAsk - 1] as NarrowLiteralInstruction).wideLiteral)
                 val draw = (barPatched[segmentAsk + 3] as ReferenceInstruction).reference as MethodReference
                 assertEquals("$name: bling bar: the question sits before the segment's draw",

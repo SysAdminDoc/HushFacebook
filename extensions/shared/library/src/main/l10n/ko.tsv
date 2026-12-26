@@ -4101,3 +4101,7 @@ Facebook's color	Facebook 색상
 Facebook's color. Tap to pick one.	Facebook 색상이에요. 탭하여 색상을 고르세요.
 # context: summary of a text color row; %1$s is the picked color code, like #2ECC71
 %1$s. Restart Facebook to see the change.	%1$s. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+# context: switch title under Hide the reaction preview on posts in News feed; the count is the number of reactions
+Keep the reaction count	감정 표현 수 유지
+# context: description of the switch Keep the reaction count; "Hide the reaction preview on posts" is another switch, match its own row
+With Hide the reaction preview on posts on, the number of reactions stays beside the Like button, on it and under the post. Only the reaction icons and names are hidden. A change shows on the posts drawn after it.	게시물의 감정 표현 미리보기 숨기기가 켜져 있어도 감정 표현 수는 좋아요 버튼 옆, 버튼 위, 게시물 아래에 그대로 보여요. 감정 표현 아이콘과 이름만 숨겨져요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.

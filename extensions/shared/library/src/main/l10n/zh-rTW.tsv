@@ -4105,3 +4105,7 @@ Facebook's color	Facebook 的顏色
 Facebook's color. Tap to pick one.	Facebook 的顏色。點按以選擇顏色。
 # context: summary of a text color row; %1$s is the picked color code, like #2ECC71
 %1$s. Restart Facebook to see the change.	%1$s。重新啟動 Facebook 即可看到變更。
+# context: switch title under Hide the reaction preview on posts in News feed; the count is the number of reactions
+Keep the reaction count	保留心情數
+# context: description of the switch Keep the reaction count; "Hide the reaction preview on posts" is another switch, match its own row
+With Hide the reaction preview on posts on, the number of reactions stays beside the Like button, on it and under the post. Only the reaction icons and names are hidden. A change shows on the posts drawn after it.	開啟「隱藏貼文上的心情預覽」時，心情數仍會顯示在讚按鈕旁、按鈕上和貼文下方，只隱藏心情圖示和名字。變更後繪製的貼文才會生效。

@@ -475,6 +475,11 @@ public class PostPromptsTest {
         assertNull("a count under 1,000 was shortened", PostPrompts.shortCount(999, false, us));
         assertEquals("1K", PostPrompts.shortCount(1000, false, us));
         assertEquals("1K", PostPrompts.shortCount(1050, false, us));
+        assertEquals("1.2K", PostPrompts.shortCount(1234, false, us));
+        assertEquals("1K", PostPrompts.shortCount(1234, true, us));
+        assertEquals("2K", PostPrompts.shortCount(2000, false, us));
+        assertEquals("2.9K", PostPrompts.shortCount(2999, false, us));
+        assertEquals("2K", PostPrompts.shortCount(2999, true, us));
         assertEquals("4.1K", PostPrompts.shortCount(4100, false, us));
         assertEquals("43.8K", PostPrompts.shortCount(43878, false, us));
         assertEquals("43K", PostPrompts.shortCount(43878, true, us));
@@ -536,6 +541,41 @@ public class PostPromptsTest {
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         assertFalse("paused, a reaction segment went", PostPrompts.blingBarSegment(reactions, 0));
         PauseForTests.resume();
+    }
+
+    /**
+     * Keep the reaction count (#721): with Hide the reaction preview on posts on, the post's count stays
+     * wherever Facebook draws it, the bling bar's count segment included, while its faces, its names
+     * line and a "Sam and 55 others" summary stay hidden. Off, the count goes with the faces (#483), and
+     * on its own it changes nothing.
+     */
+    @Test
+    public void keepTheReactionCountLeavesTheCountWithTheFacesHidden() {
+        int bar = 0b111 | (0b100 << PostPrompts.COUNT_SEGMENT);
+        Settings.HIDE_POST_REACTIONS.save(true);
+        assertTrue("the count segment stayed with only the Hide switch on", PostPrompts.blingBarSegment(bar, 2));
+        assertNull("the count stayed with only the Hide switch on", PostPrompts.reactionCount("56"));
+
+        Settings.KEEP_REACTION_COUNT.save(true);
+        assertTrue("the faces came back", PostPrompts.blingBarSegment(bar, 0));
+        assertTrue("the names line came back", PostPrompts.blingBarSegment(bar, 1));
+        assertFalse("the bar's count segment went", PostPrompts.blingBarSegment(bar, 2));
+        assertTrue("a count segment no bit names came back", PostPrompts.blingBarSegment(0b111, 2));
+        assertFalse("the comments count went", PostPrompts.blingBarSegment(bar, 5));
+        assertEquals("the count beside the Like button went", "56", PostPrompts.reactionCount("56"));
+        assertEquals("a short count went", "1.2K", PostPrompts.reactionCount("1.2K"));
+        assertNull("the names came back with the count", PostPrompts.reactionCount("Sam and 55 others"));
+        assertNull("a name came back", PostPrompts.reactionCount("Sam"));
+        assertEquals("the FDS bar's count went", "15", PostPrompts.blingBarCount("15"));
+        assertEquals("a search card's count went", "13", PostPrompts.searchReactionCount("13"));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("paused, the faces went", PostPrompts.blingBarSegment(bar, 0));
+        PauseForTests.resume();
+
+        Settings.HIDE_POST_REACTIONS.save(false);
+        assertFalse("Keep the reaction count alone hid the faces", PostPrompts.blingBarSegment(bar, 0));
+        assertEquals("Keep the reaction count alone changed the count", "56", PostPrompts.reactionCount("56"));
     }
 
     /**

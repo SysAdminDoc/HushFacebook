@@ -688,10 +688,12 @@ public class PausedHooksTest {
                 () -> PostPrompts.blingBarSegment(0b111, 0),
                 // A button's number reads short (#721).
                 () -> !"43,878".equals(PostPrompts.postCountNumber(43878, "43,878")),
-                // So is the count beside a post's faces.
-                () -> PostPrompts.reactionCount("56") == null,
+                // So is the count beside a post's faces, which Keep the reaction count would keep (#721).
+                () -> countHidden(() -> PostPrompts.reactionCount("56") == null),
                 // And the count under a post card in search results.
-                () -> PostPrompts.searchReactionCount("13") == null,
+                () -> countHidden(() -> PostPrompts.searchReactionCount("13") == null),
+                // Keep the reaction count keeps it, the faces still going (#721).
+                () -> PostPrompts.blingBarSegment(0b111 | (0b100 << 16), 0) && !PostPrompts.blingBarSegment(0b111 | (0b100 << 16), 2),
                 // The friend bubbles over a post's media are left out.
                 PostPrompts::hideReactionBubbles,
                 // So is the line naming who reacted.
@@ -1689,6 +1691,16 @@ public class PausedHooksTest {
 
     /** Stands in for Facebook's footer status enum: the hook goes by the value's name. */
     private enum FooterStatus { HIDDEN }
+
+    /** A post's reaction count probe with Keep the reaction count off, which leaves the count where it was (#721). */
+    private static boolean countHidden(java.util.function.BooleanSupplier probe) {
+        Settings.KEEP_REACTION_COUNT.save(false);
+        try {
+            return probe.getAsBoolean();
+        } finally {
+            Settings.KEEP_REACTION_COUNT.save(true);
+        }
+    }
 
     /** A playing reel's caption kept over the time above the bar: with the time beside the bar there's no row to keep (#729). */
     private static boolean liftsACaptionOverTheTime() {

@@ -83,6 +83,7 @@ final class SwitchLabels {
         if (setting == Settings.SHORT_POST_COUNTS) return L10n.t("Short counts on posts");
         if (setting == Settings.SHORT_POST_COUNTS_WHOLE) return L10n.t("Leave out the decimal on posts");
         if (setting == Settings.HIDE_POST_REACTIONS) return L10n.t("Hide the reaction preview on posts");
+        if (setting == Settings.KEEP_REACTION_COUNT) return L10n.t("Keep the reaction count");
         if (setting == Settings.HIDE_COMMENT_REACTIONS) return L10n.t("Hide the reaction preview on comments");
         if (setting == Settings.HIDE_COMMENT_REACTION_COUNTS) return L10n.t("Hide reaction counts on comments");
         if (setting == Settings.REACTIONS_ON_LIKE_BUTTON) return L10n.t("Show reactions on the Like button");

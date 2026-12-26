@@ -125,7 +125,7 @@ internal fun hideReactionPreview() {
     // The count beside a comment's faces asks with the same flag (#483).
     hideCommentCounts(component)
     mutableClassDefBy(facepile).methods.single { isDrawMethod(it, "draw") }.skipDrawWhen(facepileAsk(facepile))
-    mutableClassDefBy(bar.type).methods.single { isDrawMethod(it, "onDraw") }.askAboutSegmentAt(paint, segments.mask)
+    mutableClassDefBy(bar.type).methods.single { isDrawMethod(it, "onDraw") }.askAboutSegmentAt(paint, segments.handed)
 }
 
 /*
@@ -142,10 +142,22 @@ internal fun hideReactionPreview() {
 
 /** The names Facebook gives the reaction segments: the icons, the names line and the count. */
 internal val REACTION_SEGMENTS = listOf("segmentTokenPile", "segmentSocialSentence", "segmentReactorsCount")
+
+/** The one of [REACTION_SEGMENTS] that holds the count, which Keep the reaction count leaves drawn (#721). */
+internal const val COUNT_SEGMENT_NAME = "segmentReactorsCount"
+
+/** Where the count segment's bit starts in the number the extension is handed, above the reaction segments' bits. */
+internal const val COUNT_SEGMENT_SHIFT = 16
 internal const val BLING_BAR_SEGMENT = "$POST_PROMPTS->blingBarSegment(II)Z"
 
-/** The bling bar's segment type and the bits of its segment array that hold the reaction segments. */
-internal data class ReactionSegments(val type: String, val mask: Int)
+/**
+ * The bling bar's segment type, the bits of its segment array that hold the reaction segments, and the
+ * bit of the one holding the count.
+ */
+internal data class ReactionSegments(val type: String, val mask: Int, val count: Int) {
+    /** What [BLING_BAR_SEGMENT] is handed: the reaction segments' bits, and the count's above them. */
+    val handed: Int get() = mask or (count shl COUNT_SEGMENT_SHIFT)
+}
 
 /**
  * The segment type and the reaction segments' bits in [bar]'s array: bit i for array index i. Null
@@ -166,17 +178,19 @@ internal fun reactionSegments(bar: ClassDef): ReactionSegments? {
     if (!arrayType.startsWith("[L")) return null
     val registers = code[fill].callRegisters()
     var mask = 0
+    var count = 0
     for (name in REACTION_SEGMENTS) {
         val names = code.indices.filter { code[it].loadsString(name) }
         val check = names.singleOrNull()?.minus(1)?.takeIf { it >= 0 && code[it].opcode == Opcode.IF_NEZ } ?: return null
         val register = (code[check] as OneRegisterInstruction).registerA
         val position = registers.indexOf(register)
-        if (position < 0 || registers.lastIndexOf(register) != position || position > 31) return null
+        if (position < 0 || registers.lastIndexOf(register) != position || position >= COUNT_SEGMENT_SHIFT) return null
         val read = filler.writersReaching(check, register)
         if (read.size != 1 || read.single() < 0 || filler.writersReaching(fill, register) != read) return null
         mask = mask or (1 shl position)
+        if (name == COUNT_SEGMENT_NAME) count = 1 shl position
     }
-    return ReactionSegments(arrayType.substring(1), mask)
+    return ReactionSegments(arrayType.substring(1), mask, count)
 }
 
 private fun Instruction.loadsString(value: String): Boolean =

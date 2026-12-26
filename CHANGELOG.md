@@ -4,6 +4,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+* New `Keep the reaction count` switch under `Hide the reaction preview on posts` in News feed. With both on, the number of reactions stays beside the Like button, on it, in the line under a post and on search result cards, and only the reaction icons and the names of who reacted are hidden. Off, `Hide the reaction preview on posts` takes the count too, as before. (#721)
 * With `Dark box behind feed video names` or `Dark box behind reel names` on, the box behind a name that wraps onto a second line ends at the name's longest line. It ran on to the edge of the room Facebook gave the name, so a two-line name at a large text size had a long empty dark stretch beside it. (#721)
 * `Hide sponsored Marketplace listings` now also takes the ads out of Marketplace's Local tab. That tab gets all of its listings from one request, so Hushfacebook lets the request go and takes the ads out of what comes back, as it does in search, and the tab's other listings stay. Checked in tests, not yet on a phone. (#787)
 * `Count color` now also paints the counts in the other reactions bar Facebook draws above the buttons on some posts: the reaction count and the comment, share and view counts there kept Facebook's color. Where that bar sits over a photo, a video or a colored background, its counts keep Facebook's color, as the buttons do. Checked in tests, not yet on a phone. (#721)

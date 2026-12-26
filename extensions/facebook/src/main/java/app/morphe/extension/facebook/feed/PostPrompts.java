@@ -594,13 +594,46 @@ public final class PostPrompts {
 
     /**
      * The hook in front of each segment PillsBlingBarView paints, with the bits of the bar's
-     * reaction segments (the reaction icons, the names and the count) and the segment's index
-     * (#721). True skips that one segment, its width kept; the comment, share and view counts beside
-     * it are never hidden. Same answers and cost as {@link #hideReactionPreview()} otherwise.
+     * reaction segments (the reaction icons, the names and the count) in the low {@link
+     * #COUNT_SEGMENT} bits, the count's own bit above them, and the segment's index (#721). True skips
+     * that one segment, its width kept; the comment, share and view counts beside it are never
+     * hidden, and with Keep the reaction count on neither is the count. Same answers and cost as
+     * {@link #hideReactionPreview()} otherwise.
      */
     public static boolean blingBarSegment(int reactionSegments, int index) {
-        if (index < 0 || index >= Integer.SIZE || (reactionSegments & (1 << index)) == 0) return false;
+        if (index < 0 || index >= COUNT_SEGMENT || (reactionSegments & (1 << index)) == 0) return false;
+        if ((reactionSegments >>> COUNT_SEGMENT & (1 << index)) != 0 && keepsReactionCount()) return false;
         return hideReactionPreview(false);
+    }
+
+    /** Where the bling bar's count segment bit starts in what {@link #blingBarSegment} is handed. */
+    static final int COUNT_SEGMENT = 16;
+
+    /**
+     * Whether Keep the reaction count leaves a post's reaction count where Hide the reaction preview
+     * on posts would take it (#721). False before the settings are ready or on a throw, so the count
+     * goes with the faces as it always has.
+     */
+    static boolean keepsReactionCount() {
+        try {
+            return Utils.settingsReady() && Settings.KEEP_REACTION_COUNT.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reaction count kept", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether [text] is a count on its own ("56", "1.2K"), with no space in it, unlike "Name and 55
+     * others", whose names stay hidden with the faces even when Keep the reaction count is on.
+     */
+    static boolean bareCount(String text) {
+        if (!LikeButtonFaces.hasCount(text)) return false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (Character.isWhitespace(c) || Character.isSpaceChar(c)) return false;
+        }
+        return true;
     }
 
     /**
@@ -654,8 +687,9 @@ public final class PostPrompts {
      * the count next to the faces in Facebook's inline layout ("56"), or "Name and 55 others" in the
      * other one. With the post switch on it answers null, the text Facebook itself builds the
      * summary with when it has none, so nothing is drawn there, while the description TalkBack reads
-     * and the tap on the row stay (#158). Otherwise, and for a text Facebook already left empty,
-     * Facebook's own text comes back.
+     * and the tap on the row stay (#158). With Keep the reaction count on, a count on its own stays
+     * ({@link #bareCount}, #721). Otherwise, and for a text Facebook already left empty, Facebook's
+     * own text comes back.
      */
     public static String reactionCount(String text) {
         try {
@@ -663,6 +697,7 @@ public final class PostPrompts {
             HookStatus.bound(FAMILY, "reaction count");
             if (text == null || text.isEmpty()) return text;
             if (!Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get()) return text;
+            if (bareCount(text) && keepsReactionCount()) return text;
             HookStatus.counted(FAMILY, COUNT_HIDDEN);
             if (!countLogged) {
                 countLogged = true;
@@ -680,15 +715,15 @@ public final class PostPrompts {
      * the count's text ("15"). The faces beside it are the ones {@link #hideReactionPreview(Drawable,
      * boolean)} keeps from drawing, so with the post switch on it answers an empty text and the bar
      * keeps its comments, shares and views with nothing where the faces and count were, while what
-     * TalkBack reads stays (#483). Otherwise, and for a text Facebook already left empty, Facebook's
-     * own text comes back.
+     * TalkBack reads stays (#483). With Keep the reaction count on the count stays (#721).
+     * Otherwise, and for a text Facebook already left empty, Facebook's own text comes back.
      */
     public static String blingBarCount(String text) {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, "bling bar count");
             if (text == null || text.isEmpty()) return text;
-            if (!Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get()) return text;
+            if (!Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get() || keepsReactionCount()) return text;
             HookStatus.counted(FAMILY, COUNT_HIDDEN);
             if (!countLogged) {
                 countLogged = true;
@@ -710,15 +745,16 @@ public final class PostPrompts {
      * The hook, in the builder of what a post card in search results draws, right after it reads the
      * text of the one item under the post: the count ("13") Facebook shows beside a thumbs-up (#778).
      * With the post switch on it answers null, the text the card is built with when a post has no
-     * such item, so the card leaves out the icon and the count together. Otherwise, and for a text
-     * Facebook already left empty, Facebook's own text comes back.
+     * such item, so the card leaves out the icon and the count together. With Keep the reaction count
+     * on both stay (#721). Otherwise, and for a text Facebook already left empty, Facebook's own text
+     * comes back.
      */
     public static String searchReactionCount(String text) {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, "search result reaction count");
             if (text == null || text.isEmpty()) return text;
-            if (!Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get()) return text;
+            if (!Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get() || keepsReactionCount()) return text;
             HookStatus.counted(FAMILY, SEARCH_COUNT_HIDDEN);
             if (!searchCountLogged) {
                 searchCountLogged = true;
