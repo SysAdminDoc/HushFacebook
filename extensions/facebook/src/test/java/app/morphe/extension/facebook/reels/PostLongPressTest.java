@@ -99,6 +99,8 @@ public class PostLongPressTest {
         PostLongPress.reset();
         PauseForTests.resume();
         Settings.LONG_PRESS_OPENS_COMMENTS.resetToDefault();
+        Settings.DOUBLE_TAP_FEED_COMMENTS.resetToDefault();
+        PostDoubleTap.forget();
         HookStatus.clear();
     }
 
@@ -726,6 +728,89 @@ public class PostLongPressTest {
         waitFor(100);
         send(event(MotionEvent.ACTION_UP, at));
         assertTrue("a quick tap isn't late: " + statusLine(), statusLine().contains(PostLongPress.LIFTED_LATE + " 1"));
+    }
+
+    private static void waitOutTheDoubleTap() {
+        waitFor(ViewConfiguration.getDoubleTapTimeout() + 50L);
+    }
+
+    /**
+     * Double tap a post's photo for its comments (#721): the first tap's lift is held back as a
+     * cancel, a second tap on the photo in time clicks Comment and its lift is cancelled too, and the
+     * photo never gets a tap. A lone tap reaches the photo as a fresh tap once the wait is up.
+     */
+    @Test
+    public void aDoubleTapOnAPostsPhotoOpensItsCommentsAndALoneTapStillReachesThePhoto() {
+        Settings.DOUBLE_TAP_FEED_COMMENTS.save(true);
+        int[] at = middleOf(photo);
+        assertEquals(MotionEvent.ACTION_DOWN, deliver(event(MotionEvent.ACTION_DOWN, at)).getActionMasked());
+        waitFor(40);
+        assertEquals("the first lift wasn't held back", MotionEvent.ACTION_CANCEL,
+                deliver(event(MotionEvent.ACTION_UP, at)).getActionMasked());
+        waitFor(80);
+        deliver(event(MotionEvent.ACTION_DOWN, new int[] {at[0] + 4, at[1] + 4}));
+        waitFor(40);
+        assertEquals("the second lift reached the photo", MotionEvent.ACTION_CANCEL,
+                deliver(event(MotionEvent.ACTION_UP, new int[] {at[0] + 4, at[1] + 4})).getActionMasked());
+        assertEquals(List.of("comment"), clicked);
+        waitOutTheDoubleTap();
+        assertTrue("the photo got a tap from a double tap: " + facebook, facebook.isEmpty());
+        assertTrue(statusLine(), statusLine().contains(PostDoubleTap.OPENED + " 1"));
+
+        deliver(event(MotionEvent.ACTION_DOWN, at));
+        waitFor(40);
+        assertEquals(MotionEvent.ACTION_CANCEL, deliver(event(MotionEvent.ACTION_UP, at)).getActionMasked());
+        assertTrue("the lone tap came through before its wait: " + facebook, facebook.isEmpty());
+        waitOutTheDoubleTap();
+        assertEquals("the lone tap never reached the photo", List.of("photo tap"), facebook);
+        assertEquals("a lone tap opened comments", 1, clicked.size());
+        assertTrue(statusLine(), statusLine().contains(PostDoubleTap.HANDED_ON + " 1"));
+    }
+
+    /** A tap that comes too late, moves, or lands off the photo is no double tap, and nothing is held for those. */
+    @Test
+    public void aSlowSecondTapADragOrATapOffThePhotoIsNoDoubleTap() {
+        Settings.DOUBLE_TAP_FEED_COMMENTS.save(true);
+        int[] at = middleOf(photo);
+        deliver(event(MotionEvent.ACTION_DOWN, at));
+        deliver(event(MotionEvent.ACTION_UP, at));
+        waitOutTheDoubleTap();
+        assertEquals(List.of("photo tap"), facebook);
+        deliver(event(MotionEvent.ACTION_DOWN, at));
+        deliver(event(MotionEvent.ACTION_UP, at));
+        assertTrue("a tap after the wait opened comments", clicked.isEmpty());
+        waitOutTheDoubleTap();
+
+        deliver(event(MotionEvent.ACTION_DOWN, at));
+        deliver(event(MotionEvent.ACTION_MOVE, new int[] {at[0], at[1] + 200}));
+        assertEquals("a drag's lift was held", MotionEvent.ACTION_UP,
+                deliver(event(MotionEvent.ACTION_UP, new int[] {at[0], at[1] + 200})).getActionMasked());
+
+        for (View off : new View[] {name, comment}) {
+            int[] there = middleOf(off);
+            deliver(event(MotionEvent.ACTION_DOWN, there));
+            assertEquals("a tap off the photo was held", MotionEvent.ACTION_UP,
+                    deliver(event(MotionEvent.ACTION_UP, there)).getActionMasked());
+            waitOutTheDoubleTap();
+        }
+        assertFalse(statusLine(), statusLine().contains(PostDoubleTap.OPENED));
+    }
+
+    @Test
+    public void offOrPausedADoubleTapIsFacebooks() {
+        int[] at = middleOf(photo);
+        assertFalse(Settings.DOUBLE_TAP_FEED_COMMENTS.defaultValue);
+        deliver(event(MotionEvent.ACTION_DOWN, at));
+        assertEquals(MotionEvent.ACTION_UP, deliver(event(MotionEvent.ACTION_UP, at)).getActionMasked());
+        Settings.DOUBLE_TAP_FEED_COMMENTS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        deliver(event(MotionEvent.ACTION_DOWN, at));
+        assertEquals("paused, the lift was held", MotionEvent.ACTION_UP,
+                deliver(event(MotionEvent.ACTION_UP, at)).getActionMasked());
+        deliver(event(MotionEvent.ACTION_DOWN, at));
+        deliver(event(MotionEvent.ACTION_UP, at));
+        waitOutTheDoubleTap();
+        assertTrue("paused, a double tap opened comments", clicked.isEmpty());
     }
 
     @Test

@@ -386,6 +386,7 @@ final class SwitchLabels {
         if (setting == Settings.TAP_SHOWS_CONTROLS) return L10n.t("Tap shows the controls");
         if (setting == Settings.DOUBLE_TAP_OPENS_COMMENTS) return L10n.t("Double tap opens comments");
         if (setting == Settings.LONG_PRESS_OPENS_COMMENTS) return L10n.t("Long press opens comments");
+        if (setting == Settings.DOUBLE_TAP_FEED_COMMENTS) return L10n.t("Double tap a post's photo for comments");
         if (setting == Settings.SELECT_POST_TEXT) return L10n.t("Select part of a post's text");
         if (setting == Settings.SELECT_HELD_TEXT) return L10n.t("Select text Facebook doesn't copy");
         if (setting == Settings.HOLD_PHOTO_TO_REACT) return L10n.t("Hold a feed photo to react");

@@ -81,7 +81,8 @@ val openCommentsWithGesturePatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "Open comments with a gesture",
     description = "Open a reel's comments with a double tap or a long press, on the sheet the Comment button opens, " +
-        "instead of liking or holding, and a feed post's with a long press on its photo or name line. Starts off. " +
+        "instead of liking or holding, and a feed post's with a long press on its photo or name line or a double " +
+        "tap on its photo or video. Starts off. " +
         "Turn it on in Hushfacebook settings > Reels and Watch. It also lets a long press on a post's text open " +
         "that text to select part of it, a switch in Hushfacebook settings > News feed. Two more switches there make " +
         "holding a post's photo, or its video, open its reactions or give one reaction you pick.",

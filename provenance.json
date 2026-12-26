@@ -2717,6 +2717,13 @@
       "changes": "Written for Hushfacebook: Keep a backup file saves what Export settings writes to one file in a folder Android's folder picker granted, a few seconds after the last setting change, under a name with the Hushfacebook and Facebook versions, and turns itself off with a toast when the folder can't be reached."
     },
     {
+      "paths": ["extensions/facebook/src/main/java/app/morphe/extension/facebook/reels/PostDoubleTap.java"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #721: Double tap a post's photo for comments holds a quick tap on a feed post's photo or video back for the double tap time, clicks the post's Comment button on a second tap there, and hands a lone tap on to Facebook as a fresh tap at the same spot once the time is up."
+    },
+    {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ReelsTextSize.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/reels/ReelsTextSize.kt"

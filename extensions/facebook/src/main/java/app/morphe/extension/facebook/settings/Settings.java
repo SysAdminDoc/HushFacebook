@@ -2043,6 +2043,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_long_press_opens_comments", FALSE);
 
     /**
+     * A double tap on a feed post's photo or video opens its comments, as a tap on Comment does
+     * ({@link app.morphe.extension.facebook.reels.PostDoubleTap}, #721). A single tap still does what
+     * it did, a moment later. Off by default.
+     */
+    public static final BooleanSetting DOUBLE_TAP_FEED_COMMENTS =
+            new BooleanSetting("hushfacebook_double_tap_feed_comments", FALSE);
+
+    /**
      * A long press on a feed post's text, which Facebook answers by copying all of it, also opens
      * that text in a box where a part can be selected and copied
      * ({@link app.morphe.extension.facebook.reels.PostTextSelect}, #294). Starts off.

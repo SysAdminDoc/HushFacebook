@@ -566,6 +566,12 @@ final class VideoPages {
                             + "reel's more button still opens that menu. Holding a feed post's photo or the line with its "
                             + "name opens that post's comments, and holding its text or a profile picture works as before. "
                             + "Off by default, since it hasn't been tried on a real account yet.")));
+            // Read as each touch comes, so no restart (#721).
+            reels.addPreference(toggle(context, Settings.DOUBLE_TAP_FEED_COMMENTS,
+                    L10n.t("A double tap on a feed post's photo or video opens its comments. A single tap still opens "
+                            + "it, a moment later, since it waits to see whether a second tap comes. Double tap to skip "
+                            + "on feed videos and Tap shows a pause button on feed videos keep a video's taps when "
+                            + "they're on. Off by default, since it hasn't been tried on a real account yet.")));
         }
         if (build.contains(PatchFamily.KEEP_REEL_SPEED)) {
             reels.addPreference(toggle(context, Settings.KEEP_REEL_SPEED,

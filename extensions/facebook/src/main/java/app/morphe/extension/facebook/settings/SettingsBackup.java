@@ -450,6 +450,7 @@ public final class SettingsBackup {
             Settings.TAP_SHOWS_CONTROLS,
             Settings.DOUBLE_TAP_OPENS_COMMENTS,
             Settings.LONG_PRESS_OPENS_COMMENTS,
+            Settings.DOUBLE_TAP_FEED_COMMENTS,
             Settings.SELECT_POST_TEXT,
             Settings.SELECT_HELD_TEXT,
             Settings.HOLD_PHOTO_TO_REACT,

@@ -90,6 +90,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *
  * <p>A held press left to Facebook counts why, and with Debug logging on logs the view under the
  * finger, so a phone's report says which check passed the hold over.
+ *
+ * <p>Double tap a post's photo for comments (#721) reads every touch first ({@link PostDoubleTap}),
+ * and finds the photo and the Comment button the same way ({@link #rowAt}, {@link #openComments}).
  */
 public final class PostLongPress {
     private static final String FAMILY = FamilyNames.REEL_GESTURES;
@@ -159,6 +162,8 @@ public final class PostLongPress {
     private static volatile long sheetDue;
     /** Why the last {@link #rowAt} found no row, one of the passed labels above. */
     @Nullable static String passedOver;
+    /** Whether the row the last {@link #rowAt} found was found through the post's photo. */
+    static boolean onPicture;
     private static final Runnable FIRE = PostLongPress::fire;
 
     private PostLongPress() {
@@ -168,9 +173,12 @@ public final class PostLongPress {
     public static void touch(@Nullable Activity activity, @Nullable MotionEvent event) {
         try {
             if (activity == null || event == null) return;
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) PostTextSelect.pressedOn(activity);
             Window window = activity.getWindow();
-            touch(window == null ? null : window.getDecorView(), event);
+            View root = window == null ? null : window.getDecorView();
+            // A tap held back for a double tap on a post's photo reaches the rest as a cancel (#721).
+            PostDoubleTap.touch(activity, root, event);
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) PostTextSelect.pressedOn(activity);
+            touch(root, event);
         } catch (Throwable failure) {
             stop();
             swallowing = false;
@@ -333,6 +341,28 @@ public final class PostLongPress {
         }
     }
 
+    /**
+     * Opens [row]'s comments as a hold does, for Double tap a post's photo for comments (#721): clicks
+     * its Comment button, or scrolls a post running past the bottom of the feed up by what's under and
+     * clicks the button once its footer is mounted. Says whether the click happened or is on its way.
+     */
+    static boolean openComments(View row) {
+        reacting = false;
+        List<View> footer = footerLine(row);
+        if (footer != null) return open(footer.get(1));
+        View list = (View) row.getParent();
+        int under = under(row);
+        if (under <= 0 || !list.canScrollVertically(1)) {
+            noButton(row);
+            return false;
+        }
+        list.scrollBy(0, under);
+        HookStatus.counted(FAMILY, SCROLLED);
+        Logger.printDebug(() -> "Feed double tap: " + SCROLLED + ", " + under + " px");
+        openOnceShown(row, presses, SHOW_TRIES);
+        return true;
+    }
+
     /** Clicks [comment], counting it, and says whether it took the click. */
     private static boolean open(View comment) {
         sheetDue = SystemClock.uptimeMillis() + SHEET_WAIT;
@@ -454,6 +484,7 @@ public final class PostLongPress {
     @Nullable
     static View rowAt(View root, int x, int y) {
         passedOver = null;
+        onPicture = false;
         View view = hit(root, x, y);
         if (view instanceof SeekBar) return pass(ON_BAR);
         View picture = null;
@@ -478,6 +509,7 @@ public final class PostLongPress {
                     boolean inset = Boolean.FALSE.equals(text) && shown * 10 >= view.getWidth() * 9;
                     if (shown < view.getWidth() && !inset) return pass(NARROW_LONG_PRESS);
                 }
+                onPicture = picture != null;
                 return view;
             }
             if (isScroller(up)) return pass(SCROLLER);
@@ -710,7 +742,9 @@ public final class PostLongPress {
         swallowing = false;
         reacting = false;
         passedOver = null;
+        onPicture = false;
         sheetDue = 0L;
+        PostDoubleTap.forget();
         ReactionHold.reset();
         StoppedListHold.reset();
     }
