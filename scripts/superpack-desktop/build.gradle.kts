@@ -14,6 +14,12 @@ dependencies {
     // and macOS. unidbg-android brings Unicorn, the slow fallback.
     implementation("com.github.zhkl0228:unidbg-dynarmic:0.9.9")
     runtimeOnly("org.slf4j:slf4j-simple:2.0.16")
+    // MetaSigner, which superpack-unpack.ps1 runs on the APK before the library goes to unidbg.
+    implementation("com.android.tools.build:apksig:9.5.3")
+    constraints {
+        // unidbg 0.9.9 asks for 1.2.83 (it uses IOUtils.close); 1.2.84 fixes GHSA-crf3-v9rr-v7hj.
+        implementation("com.alibaba:fastjson:1.2.84")
+    }
 }
 
 sourceSets {

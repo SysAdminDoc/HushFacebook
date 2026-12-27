@@ -16,13 +16,15 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import hushfacebook.superpack.DecodeStore;
+import hushfacebook.superpack.MetaSigner;
 import hushfacebook.superpack.StorelessApk;
 
 /**
  * The steps scripts/superpack-unpack.ps1 takes over adb, run on the phone itself: find the APK
  * that holds metadata.txt (the input, or a bundle's base.apk), take the Superpack store it names
  * and the libsuperpack-jni.so for this process's CPU, decode the store with {@link DecodeStore},
- * then have {@link StorelessApk} write the store-less copy.
+ * then have {@link StorelessApk} write the store-less copy. Every APK the store or the library
+ * comes from must be signed by Meta ({@link MetaSigner}) before the library is taken out.
  */
 final class Unpacker {
     private static final String DIR = "assets/secondary-program-dex-jars/";
@@ -56,6 +58,7 @@ final class Unpacker {
     private final String abi;
     private final Log log;
     private final Stage stage;
+    private File signedByMeta;
 
     /**
      * @param work      emptied by the caller, holds every intermediate file
@@ -73,6 +76,8 @@ final class Unpacker {
 
     String unpack(File input, File output) throws Exception {
         File apk = apkWithMetadata(input);
+        requireMeta(apk);
+        signedByMeta = apk;
         File metadata = new File(work, "metadata.txt");
         File store;
         try (ZipFile zip = new ZipFile(apk)) {
@@ -130,7 +135,7 @@ final class Unpacker {
     }
 
     /** The library in the input, then in a bundle's base.apk, then in its split for this CPU. */
-    private File findLibrary(File input, File apk) throws IOException {
+    private File findLibrary(File input, File apk) throws IOException, Refusal {
         File found = libraryIn(input);
         if (found == null && !apk.equals(input)) found = libraryIn(apk);
         if (found != null) return found;
@@ -147,10 +152,11 @@ final class Unpacker {
         }
     }
 
-    private File libraryIn(File apk) throws IOException {
+    private File libraryIn(File apk) throws IOException, Refusal {
         try (ZipFile zip = new ZipFile(apk)) {
             ZipEntry entry = zip.getEntry("lib/" + abi + "/libsuperpack-jni.so");
             if (entry == null) return null;
+            if (!apk.equals(signedByMeta)) requireMeta(apk);
             File extracted = new File(work, "libsuperpack-jni.so");
             copy(zip, entry, extracted);
             if (!libraries.isDirectory() && !libraries.mkdirs()) throw new IOException("can't make " + libraries);
@@ -166,6 +172,13 @@ final class Unpacker {
             if (!kept.setReadOnly()) throw new IOException("can't make " + kept.getName() + " read-only");
             return kept;
         }
+    }
+
+    /** A bundle's own zip has no signature, so a library sitting in it is refused here too. */
+    private void requireMeta(File apk) throws Refusal {
+        log.line("checking who signed " + apk.getName());
+        String why = MetaSigner.refusal(apk);
+        if (why != null) throw new Refusal(R.string.not_meta, why);
     }
 
     private static void copy(ZipFile zip, ZipEntry entry, File target) throws IOException {

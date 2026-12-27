@@ -44,6 +44,13 @@ androidComponents {
     }
 }
 
+dependencies {
+    // MetaSigner checks that Meta signed the picked file before its library runs (apksig has no
+    // dependencies of its own; the same version AGP builds with).
+    implementation("com.android.tools.build:apksig:9.5.3")
+    testImplementation("junit:junit:4.13.2")
+}
+
 // AGP 9 hands every app the Kotlin standard library. This one is plain Java, and the library
 // alone would be 2.6 MB of its 2.8 MB.
 configurations.configureEach {

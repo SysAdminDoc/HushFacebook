@@ -11,6 +11,11 @@
     installed on the device: the decoder runs from /data/local/tmp as the shell user and its
     folder is removed afterwards.
 
+    Before the library leaves the APK, every APK the store or the library comes from has to carry
+    a signature by Meta that verifies (MetaSigner.java, run on this PC): the library is native code,
+    so a repackaged copy would otherwise run its own code on the device or in the emulator. The adb
+    route reads the signature with the apksigner.jar beside the SDK's d8.
+
     The library has to match the device's CPU. When the input's doesn't (an arm64 APK and an
     x86_64 emulator), -LibraryFrom names another APK or bundle of the same Facebook version whose
     library does, and the SHA-1 check proves the decode.
@@ -85,7 +90,8 @@ function Build-Decoder {
     $sources = Join-Path $PSScriptRoot 'superpack'
     $out = Join-Path $Root 'build\superpack'
     $jar = Join-Path $out 'decoder.jar'
-    $files = @(Get-ChildItem -LiteralPath $sources -Recurse -Filter '*.java')
+    # MetaSigner runs on this PC against apksig, so the device's jar leaves it out.
+    $files = @(Get-ChildItem -LiteralPath $sources -Recurse -Filter '*.java' | Where-Object { $_.Name -ne 'MetaSigner.java' })
     $newest = ($files | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
     if ((Test-Path -LiteralPath $jar -PathType Leaf) -and (Get-Item -LiteralPath $jar).LastWriteTimeUtc -gt $newest) { return $jar }
 
@@ -156,6 +162,8 @@ function Find-Library {
     try {
         $entry = $zip.GetEntry("lib/$Abi/libsuperpack-jni.so")
         if ($entry) {
+            # The file whose signature has to be Meta's before the library runs.
+            $script:LibraryApk = $Path
             $target = Join-Path $WorkDir 'libsuperpack-jni.so'
             [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $true)
             return $target
@@ -228,12 +236,26 @@ try {
         throw "No libsuperpack-jni.so for this device's CPU ($abi) in $(if ($LibraryFrom) { $LibraryFrom } else { $InputPath }). Use a device that matches the APK, or pass -LibraryFrom with an APK of the same Facebook version built for $abi."
     }
 
+    # Every jar by name: pwsh on Linux and macOS expands a lib/* argument before java sees it.
+    if ($Desktop) { $classPath = @(Get-ChildItem -LiteralPath $decoder -Filter '*.jar' -File | ForEach-Object { $_.FullName }) -join [IO.Path]::PathSeparator }
+    $signed = @($apk, $script:LibraryApk | Select-Object -Unique)
+    $signerLines = if ($Desktop) {
+        @(& $Java -cp $classPath hushfacebook.superpack.MetaSigner @signed 2>&1)
+    } else {
+        $apksigner = Join-Path (Split-Path -Parent $D8) 'lib/apksigner.jar'
+        if (-not (Test-Path -LiteralPath $apksigner -PathType Leaf)) { throw "No apksigner.jar at $apksigner to check who signed $InputPath. Pass the -D8 of an SDK build-tools folder." }
+        @(& $Java -cp $apksigner (Join-Path $PSScriptRoot 'superpack/hushfacebook/superpack/MetaSigner.java') @signed 2>&1)
+    }
+    $signerExit = $LASTEXITCODE
+    $refused = @($signerLines | ForEach-Object { "$_" } | Where-Object { $_ -match '^REFUSED ' })
+    if ($refused.Count -gt 0) { throw "$InputPath isn't Facebook as Meta signed it, so its library won't run: $(($refused -replace '^REFUSED [^:]+: ', '') -join '; ')" }
+    if ($signerExit -ne 0) { throw "Couldn't check who signed $InputPath ($signerExit): $($signerLines -join ' ')" }
+    Write-Host "[superpack] signed by Meta: $(($signed | ForEach-Object { Split-Path -Leaf $_ }) -join ', ')"
+
     $decoded = Join-Path $work 'decoded'
     $storeMb = [math]::Round((Get-Item -LiteralPath $store).Length / 1MB, 1)
     if ($Desktop) {
         Write-Host "[superpack] decoding $storeMb MB store on this PC ($abi under unidbg)"
-        # Every jar by name: pwsh on Linux and macOS expands a lib/* argument before java sees it.
-        $classPath = @(Get-ChildItem -LiteralPath $decoder -Filter '*.jar' -File | ForEach-Object { $_.FullName }) -join [IO.Path]::PathSeparator
         # unidbg loads its emulator through System.loadLibrary, which JDK 24 and newer warn about.
         $lines = @(& $Java -Xmx1g --enable-native-access=ALL-UNNAMED -cp $classPath hushfacebook.superpack.desktop.DesktopDecode $library $store $metadata $decoded 2>&1 |
             ForEach-Object { "$_".TrimEnd() } | Where-Object { $_ })

@@ -6,5 +6,9 @@ rootProject.name = "superpack-desktop"
 dependencyResolutionManagement {
     repositories {
         mavenCentral()
+        // apksig is published only to Google's repository.
+        google {
+            content { includeGroup("com.android.tools.build") }
+        }
     }
 }

@@ -24,6 +24,7 @@
     <string name="not_facebook">That file isn\'t a Facebook APK or .apkm bundle.</string>
     <string name="already_unpacked">That build already keeps its code where Morphe Manager reads it, so there\'s nothing to unpack. Patch it as it is.</string>
     <string name="no_store">That Facebook build has no packed code store to unpack.</string>
+    <string name="not_meta">That file isn\'t Facebook as Meta signed it: %1$s. Hush Unpacker won\'t run the library inside it. Download Facebook from a site that keeps Meta\'s signature.</string>
     <string name="no_library">That file has no unpacking library for this phone\'s CPU (%1$s). Download the Facebook build made for %1$s and pick that one.</string>
     <string name="not_verified">Facebook\'s library didn\'t hand back every file intact, so nothing was written.</string>
     <string name="no_space">This needs about %1$d MB of free space and the phone has %2$d MB. Free some up and try again.</string>
