@@ -122,6 +122,16 @@ final class FeedPages {
                 L10n.t("Adds a 5 more minutes button to the break screen. It works once per break, and the break "
                         + "then comes back at full length."))
                 .needs(Settings.TAKE_BREAKS));
+        Preference fade = toggle(context, Settings.BREAK_FADE,
+                L10n.t("Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step at a time "
+                        + "and scrolling slows, so the break doesn't come all at once. The break still comes on time."))
+                .needs(Settings.TAKE_BREAKS);
+        fade.setOnPreferenceChangeListener((preference, value) -> {
+            // The screen under the settings stays resumed, so the fade goes at once when this goes off.
+            BreakTimer.switched();
+            return true;
+        });
+        opening.addPreference(fade);
         // A day's total and night hours put up the same cover, each with its lists after its switch,
         // greyed out by the shared page while either switch above them is off.
         opening.addPreference(toggle(context, Settings.BREAK_DAILY,

@@ -3680,6 +3680,10 @@ Allow 5 more minutes	Permitir 5 minutos más
 Your break is back in 5 minutes.	Tu descanso vuelve en 5 minutos.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Añade un botón de 5 minutos más a la pantalla de descanso. Funciona una vez por descanso, y luego el descanso vuelve con su duración completa.
+# context: switch title under Take breaks, after Allow 5 more minutes; before a break the browsing screens slowly turn gray
+Fade before a break	Atenuar antes de un descanso
+# context: description of that switch
+Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step at a time and scrolling slows, so the break doesn't come all at once. The break still comes on time.	En los últimos 5 minutos antes de un descanso, Inicio, Feeds, Video y Reels se vuelven grises paso a paso y el desplazamiento se hace más lento, para que el descanso no llegue de golpe. El descanso llega igual a su hora.
 # context: row under Opening pause; your own words at the top of the pause screen
 Pause title	Título de la pausa
 # context: dialog message of the Pause title row; %1$d is the most characters

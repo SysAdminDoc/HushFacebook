@@ -3680,6 +3680,10 @@ Allow 5 more minutes	5 dakika daha izin ver
 Your break is back in 5 minutes.	Molan 5 dakika sonra geri gelecek.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Mola ekranına 5 dakika daha düğmesi ekler. Her molada bir kez çalışır, sonra mola tam süresiyle geri gelir.
+# context: switch title under Take breaks, after Allow 5 more minutes; before a break the browsing screens slowly turn gray
+Fade before a break	Moladan önce soldur
+# context: description of that switch
+Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step at a time and scrolling slows, so the break doesn't come all at once. The break still comes on time.	Moladan önceki son 5 dakikada Ana Sayfa, Akışlar, Video ve Reels adım adım griye döner ve kaydırma yavaşlar, böylece mola birden gelmez. Mola yine de zamanında gelir.
 # context: row under Opening pause; your own words at the top of the pause screen
 Pause title	Mola başlığı
 # context: dialog message of the Pause title row; %1$d is the most characters

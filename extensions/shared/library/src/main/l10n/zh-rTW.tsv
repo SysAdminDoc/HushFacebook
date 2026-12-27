@@ -3684,6 +3684,10 @@ Allow 5 more minutes	允許再用 5 分鐘
 Your break is back in 5 minutes.	5 分鐘後繼續休息。
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	在休息畫面加上「再用 5 分鐘」按鈕。每次休息只能用一次，之後休息會以完整時長重新開始。
+# context: switch title under Take breaks, after Allow 5 more minutes; before a break the browsing screens slowly turn gray
+Fade before a break	休息前逐漸變淡
+# context: description of that switch
+Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step at a time and scrolling slows, so the break doesn't come all at once. The break still comes on time.	在休息前的最後 5 分鐘，首頁、動態消息、影片和 Reels 會一步步變灰，滑動也會變慢，讓休息不會突然到來。休息仍會準時開始。
 # context: row under Opening pause; your own words at the top of the pause screen
 Pause title	暫停標題
 # context: dialog message of the Pause title row; %1$d is the most characters

@@ -626,6 +626,7 @@ public final class SettingsBackup {
             Settings.TAKE_BREAKS,
             Settings.BREAK_AFTER_REELS,
             Settings.BREAK_SNOOZE,
+            Settings.BREAK_FADE,
             Settings.BREAK_REELS_LONGER,
             Settings.BREAK_DAILY,
             Settings.BREAK_NIGHT,

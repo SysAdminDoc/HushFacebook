@@ -2762,6 +2762,10 @@ Allow 5 more minutes	السماح بـ 5 دقائق إضافية
 Your break is back in 5 minutes.	ستعود استراحتك بعد 5 دقائق.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	يضيف زر 5 دقائق إضافية إلى شاشة الاستراحة. يعمل مرة واحدة في كل استراحة، ثم تعود الاستراحة بطولها الكامل.
+# context: switch title under Take breaks, after Allow 5 more minutes; before a break the browsing screens slowly turn gray
+Fade before a break	تلاشٍ قبل الاستراحة
+# context: description of that switch
+Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step at a time and scrolling slows, so the break doesn't come all at once. The break still comes on time.	في آخر 5 دقائق قبل الاستراحة، تتحول الرئيسية والخلاصات والفيديو والريلز إلى الرمادي خطوة بخطوة ويبطؤ التمرير، فلا تأتي الاستراحة دفعة واحدة. تبقى الاستراحة في موعدها.
 # context: row under Opening pause; your own words at the top of the pause screen
 Pause title	عنوان الإيقاف المؤقت
 # context: dialog message of the Pause title row; %1$d is the most characters

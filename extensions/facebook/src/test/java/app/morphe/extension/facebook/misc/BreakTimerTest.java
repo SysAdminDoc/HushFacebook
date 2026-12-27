@@ -16,8 +16,10 @@ import android.content.Intent;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.Button;
 import android.widget.TextView;
 
@@ -65,6 +67,14 @@ public class BreakTimerTest {
     /** A browsing screen, as the feed screen check sees it, that counts the times it was sent away. */
     public static final class Feed extends Activity {
         int sentBack;
+        /** Where the last touch reached the screen, after anything in front of its window. */
+        float touchedX = Float.NaN;
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent event) {
+            touchedX = event.getX();
+            return super.dispatchTouchEvent(event);
+        }
 
         @Override
         public boolean moveTaskToBack(boolean nonRoot) {
@@ -102,6 +112,7 @@ public class BreakTimerTest {
         Settings.BREAK_LENGTH.resetToDefault();
         Settings.BREAK_AFTER_REELS.resetToDefault();
         Settings.BREAK_SNOOZE.resetToDefault();
+        Settings.BREAK_FADE.resetToDefault();
         Settings.BREAK_REELS.resetToDefault();
         Settings.BREAK_REELS_LONGER.resetToDefault();
         Settings.BREAK_DAILY.resetToDefault();
@@ -781,6 +792,65 @@ public class BreakTimerTest {
         pass(Duration.ofMinutes(1).toMillis());
         assertTrue(BreakTimer.covering());
         assertEquals(View.VISIBLE, button("5 more minutes").getVisibility());
+    }
+
+    /** A drag on [feed]'s window from x [from] to [to], and where the move reached the screen. */
+    private static float drag(Feed feed, float from, float to) {
+        Window.Callback touches = feed.getWindow().getCallback();
+        long at = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(at, at, MotionEvent.ACTION_DOWN, from, 500f, 0);
+        MotionEvent move = MotionEvent.obtain(at, at + 16, MotionEvent.ACTION_MOVE, to, 500f, 0);
+        try {
+            touches.dispatchTouchEvent(down);
+            touches.dispatchTouchEvent(move);
+        } finally {
+            down.recycle();
+            move.recycle();
+        }
+        return feed.touchedX;
+    }
+
+    @Test
+    public void fadeBeforeABreakGraysAndSlowsTheLastMinutesAndGoesWithTheCover() {
+        assertFalse("Fade before a break starts on", Settings.BREAK_FADE.get());
+        Settings.BREAK_FADE.save(true);
+        Feed feed = screen(Feed.class);
+        View content = feed.findViewById(android.R.id.content);
+        int ownLayer = content.getLayerType();
+        BreakTimer.resumed(feed);
+        pass(Duration.ofMinutes(4).plusSeconds(30).toMillis());
+        assertEquals("faded with more than 5 minutes left", 0, BreakFade.shown(feed));
+
+        pass(Duration.ofMinutes(1).toMillis());
+        assertEquals("4:30 left", 1, BreakFade.shown(feed));
+        assertEquals("no gray over the screen", View.LAYER_TYPE_HARDWARE, content.getLayerType());
+        pass(Duration.ofMinutes(4).toMillis());
+        assertEquals("0:30 left", BreakFade.STEPS, BreakFade.shown(feed));
+        assertEquals("a drag at the last step moves the page two fifths as far", 140f, drag(feed, 100f, 200f), 0.01f);
+        assertFalse("the fade brought the break early", BreakTimer.covering());
+
+        pass(30_000);
+        assertTrue("the break didn't come on time", BreakTimer.covering());
+        assertEquals("the fade outlasted the cover", 0, BreakFade.shown(feed));
+        assertEquals(ownLayer, content.getLayerType());
+        assertEquals("a drag stayed slow under the cover", 200f, drag(feed, 100f, 200f), 0.01f);
+    }
+
+    @Test
+    public void fadeBeforeABreakGoesTheMomentItsSwitchDoes() {
+        Settings.BREAK_FADE.save(true);
+        Feed feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        pass(Duration.ofMinutes(8).plusSeconds(30).toMillis());
+        assertEquals("1:30 left", 4, BreakFade.shown(feed));
+
+        Settings.BREAK_FADE.save(false);
+        BreakTimer.switched();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("the gray stayed with the switch off", 0, BreakFade.shown(feed));
+        assertEquals("a drag stayed slow with the switch off", 200f, drag(feed, 100f, 200f), 0.01f);
+        pass(Duration.ofMinutes(1).plusSeconds(30).toMillis());
+        assertTrue("the break didn't come on time", BreakTimer.covering());
     }
 
     @Test

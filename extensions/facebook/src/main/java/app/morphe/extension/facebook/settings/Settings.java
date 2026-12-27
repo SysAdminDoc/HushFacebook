@@ -4009,6 +4009,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_break_snooze", FALSE, Setting.parent(TAKE_BREAKS));
 
     /**
+     * Over the last 5 minutes before a {@link #TAKE_BREAKS} break, the browsing screen in front turns
+     * gray a step a minute and a drag on it moves the page less (BreakFade). The settings entry's
+     * own, like Take breaks. Off by default.
+     */
+    public static final BooleanSetting BREAK_FADE =
+            new BooleanSetting("hushfacebook_break_fade", FALSE, Setting.parent(TAKE_BREAKS));
+
+    /**
      * Each break {@link #BREAK_AFTER_REELS} starts lasts one more {@link #BREAK_LENGTH} than the
      * last one it started since Facebook's cold start, up to an hour. In Resume long videos' family
      * with the reel count. Off by default.

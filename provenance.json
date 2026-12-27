@@ -1996,6 +1996,15 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/BreakFade.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: Fade before a break, Take breaks' gradual friction. Over the last 5 minutes before a break the browsing screen in front turns gray a step a minute, through a saturation filter on a hardware layer over its content view, and a drag on it moves the page less, through a wrapper in front of its window's touches that scales each drag about where it started. Both are given back when the cover comes, a break or snooze is under way, or the switch goes off."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/BlockedListPictures.java"
       ],
       "origin": "original",

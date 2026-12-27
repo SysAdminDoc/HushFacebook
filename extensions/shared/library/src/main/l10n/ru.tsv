@@ -3734,6 +3734,10 @@ Allow 5 more minutes	Разрешить еще 5 минут
 Your break is back in 5 minutes.	Перерыв вернется через 5 минут.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Добавляет на экран перерыва кнопку «Еще 5 минут». Она работает один раз за перерыв, после чего перерыв возвращается полностью.
+# context: switch title under Take breaks, after Allow 5 more minutes; before a break the browsing screens slowly turn gray
+Fade before a break	Затухание перед перерывом
+# context: description of that switch
+Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step at a time and scrolling slows, so the break doesn't come all at once. The break still comes on time.	За последние 5 минут до перерыва разделы «Главная», «Ленты», «Видео» и Reels постепенно становятся серыми, а прокрутка замедляется, чтобы перерыв не наступал внезапно. Перерыв все равно начинается вовремя.
 # context: row under Opening pause; your own words at the top of the pause screen
 Pause title	Заголовок задержки
 # context: dialog message of the Pause title row; %1$d is the most characters

@@ -484,6 +484,7 @@ public final class BreakTimer {
                     save(activity);
                 }
                 closeCovers();
+                BreakFade.clearAll();
                 return;
             }
             load(activity);
@@ -497,12 +498,14 @@ public final class BreakTimer {
             if (snoozeEndsAt != NEVER && now >= snoozeEndsAt) snoozeOver(activity);
             if (limitSnoozeEndsAt != NEVER && now >= limitSnoozeEndsAt) limitSnoozeOver(activity);
             if (limited(activity, now)) {
+                BreakFade.clearAll();
                 main.postDelayed(tick, nextTickMs(now));
                 return;
             }
             if (endsAt != NEVER) {
                 if (now < endsAt) {
                     onBreak(activity, now);
+                    BreakFade.clearAll();
                     main.postDelayed(tick, nextTickMs(now));
                     return;
                 }
@@ -524,6 +527,7 @@ public final class BreakTimer {
             }
             // The day's time can run out on this tick, and its cover then goes up at once.
             limited(activity, now);
+            fade(activity, counts);
             main.postDelayed(tick, nextTickMs(now));
         } catch (Throwable failure) {
             Logger.printException(() -> "Breaks: could not count", failure);
@@ -540,6 +544,20 @@ public final class BreakTimer {
         if (snoozeEndsAt != NEVER) next = Math.min(next, snoozeEndsAt - now);
         if (limitSnoozeEndsAt != NEVER) next = Math.min(next, limitSnoozeEndsAt - now);
         return Math.max(1, next);
+    }
+
+    /**
+     * Fade before a break: the step the use time left shows on [activity] while it's browsing toward
+     * a break ([counts]), and none anywhere while a break, a snooze or a day's or night's cover is up
+     * or the switch is off.
+     */
+    private static void fade(Activity activity, boolean counts) {
+        if (!Settings.BREAK_FADE.get() || endsAt != NEVER || snoozeEndsAt != NEVER || limitEndsAt != NEVER
+                || covering()) {
+            BreakFade.clearAll();
+            return;
+        }
+        BreakFade.show(activity, counts ? BreakFade.step(useMs() - usedMs) : 0);
     }
 
     private static void count(Activity activity, long now) {
@@ -1125,6 +1143,8 @@ public final class BreakTimer {
     /** Forgets this process's count, break, screens and covers. */
     static void forgetForTests() {
         reset();
+        BreakFade.clearAll();
+        BreakFade.forgetForTests();
         dayUsedMs = 0;
         day = NEVER;
         limitSnoozedFor = NEVER;

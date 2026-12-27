@@ -3680,6 +3680,10 @@ Allow 5 more minutes	5분 더 허용
 Your break is back in 5 minutes.	5분 뒤에 휴식이 다시 시작돼요.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	휴식 화면에 5분 더 버튼을 추가해요. 휴식마다 한 번만 쓸 수 있고, 그 뒤 휴식이 처음 길이 그대로 다시 시작돼요.
+# context: switch title under Take breaks, after Allow 5 more minutes; before a break the browsing screens slowly turn gray
+Fade before a break	휴식 전에 흐려지기
+# context: description of that switch
+Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step at a time and scrolling slows, so the break doesn't come all at once. The break still comes on time.	휴식 전 마지막 5분 동안 홈, 피드, 동영상, 릴스가 단계적으로 회색이 되고 스크롤이 느려져서 휴식이 갑자기 오지 않아요. 휴식은 그래도 제시간에 와요.
 # context: row under Opening pause; your own words at the top of the pause screen
 Pause title	멈춤 화면 제목
 # context: dialog message of the Pause title row; %1$d is the most characters

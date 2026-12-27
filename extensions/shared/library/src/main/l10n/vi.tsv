@@ -3680,6 +3680,10 @@ Allow 5 more minutes	Cho phép thêm 5 phút
 Your break is back in 5 minutes.	Giờ nghỉ sẽ quay lại sau 5 phút.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Thêm nút Thêm 5 phút vào màn hình nghỉ. Nút chỉ dùng được một lần mỗi lần nghỉ, sau đó giờ nghỉ quay lại đủ thời lượng.
+# context: switch title under Take breaks, after Allow 5 more minutes; before a break the browsing screens slowly turn gray
+Fade before a break	Mờ dần trước khi nghỉ
+# context: description of that switch
+Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step at a time and scrolling slows, so the break doesn't come all at once. The break still comes on time.	Trong 5 phút cuối trước khi nghỉ, Trang chủ, Bảng feed, Video và Reels chuyển dần sang xám từng bước và cuộn chậm lại, để giờ nghỉ không đến đột ngột. Giờ nghỉ vẫn đến đúng lúc.
 # context: row under Opening pause; your own words at the top of the pause screen
 Pause title	Tiêu đề tạm dừng
 # context: dialog message of the Pause title row; %1$d is the most characters

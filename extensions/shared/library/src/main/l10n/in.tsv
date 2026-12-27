@@ -3680,6 +3680,10 @@ Allow 5 more minutes	Izinkan 5 menit lagi
 Your break is back in 5 minutes.	Istirahatmu kembali dalam 5 menit.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Menambahkan tombol 5 menit lagi di layar istirahat. Tombol ini berfungsi sekali per istirahat, lalu istirahat kembali dengan durasi penuh.
+# context: switch title under Take breaks, after Allow 5 more minutes; before a break the browsing screens slowly turn gray
+Fade before a break	Memudar sebelum istirahat
+# context: description of that switch
+Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step at a time and scrolling slows, so the break doesn't come all at once. The break still comes on time.	Selama 5 menit terakhir sebelum istirahat, Beranda, Feed, Video, dan Reels berubah abu-abu sedikit demi sedikit dan gulir melambat, jadi istirahat tidak datang tiba-tiba. Istirahat tetap datang tepat waktu.
 # context: row under Opening pause; your own words at the top of the pause screen
 Pause title	Judul jeda
 # context: dialog message of the Pause title row; %1$d is the most characters
