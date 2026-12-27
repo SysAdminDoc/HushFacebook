@@ -67,6 +67,11 @@ internal const val CLONE_PACKAGE_OPTION = "packageName"
 internal const val CLONE_LABEL = "hushfacebook_clone_label"
 
 private const val ORIGINAL = AppCompatibilities.FACEBOOK_PACKAGE
+
+/** The app a clone is made from: its package, the name messages give it and the patch a refusal names. */
+internal class CloneOf(val packageName: String, val app: String, val patch: String)
+
+internal val FACEBOOK_CLONE = CloneOf(ORIGINAL, "Facebook", CLONE_PATCH_NAME)
 private const val CLONE_STRINGS = "res/values/strings.xml"
 
 /** Install beside Meta's apps' prefix for the permissions every patched Meta app declares. */
@@ -85,13 +90,13 @@ internal fun isClonePackage(name: String?) = name != null && name.length <= 150 
 
 internal fun isCloneLabel(label: String?) = label != null && labelPattern.matches(label) && label.trimEnd() == label
 
-private fun fail(detail: String): Nothing =
-    throw PatchException("$CLONE_PATCH_NAME: $detail. Start with an unmodified supported APK.")
+private fun fail(detail: String, patch: String = CLONE_PATCH_NAME): Nothing =
+    throw PatchException("$patch: $detail. Start with an unmodified supported APK.")
 
-/** Facebook's own name or one of its own dotted names, moved under [newPackage]. Null for anything else. */
-internal fun cloneName(value: String, newPackage: String): String? = when {
-    value == ORIGINAL -> newPackage
-    value.startsWith("$ORIGINAL.") -> newPackage + value.removePrefix(ORIGINAL)
+/** [original]'s own name or one of its own dotted names, moved under [newPackage]. Null for anything else. */
+internal fun cloneName(value: String, newPackage: String, original: String = ORIGINAL): String? = when {
+    value == original -> newPackage
+    value.startsWith("$original.") -> newPackage + value.removePrefix(original)
     else -> null
 }
 
@@ -118,41 +123,43 @@ private val permissionTags = setOf("permission", "uses-permission", "uses-permis
  * names stay as they are: they name DEX classes, and the launcher aliases keep the names Facebook's
  * own icon switch looks up. The labels point at [CLONE_LABEL], which the caller writes.
  */
-internal fun Document.renameForClone(newPackage: String, label: String): CloneManifest {
-    if (!isClonePackage(newPackage)) fail("$newPackage can't be used as a package name")
-    if (!isCloneLabel(label)) fail("\"$label\" can't be used as an app name")
+internal fun Document.renameForClone(newPackage: String, label: String, of: CloneOf = FACEBOOK_CLONE): CloneManifest {
+    fun no(detail: String): Nothing = fail(detail, of.patch)
+    val stock = of.packageName
+    if (!isClonePackage(newPackage)) no("$newPackage can't be used as a package name")
+    if (!isCloneLabel(label)) no("\"$label\" can't be used as an app name")
     val manifest = documentElement
-    if (manifest.tagName != "manifest") fail("the manifest isn't Facebook's")
+    if (manifest.tagName != "manifest") no("the manifest isn't ${of.app}'s")
     val current = manifest.getAttribute("package")
-    if (current != ORIGINAL) {
-        fail("the package is already $current. Pick either Clone app or this patch, not both")
+    if (current != stock) {
+        no("the package is already $current. Pick either Clone app or this patch, not both")
     }
-    val application = all("application").singleOrNull() ?: fail("expected one application")
-    if (application.getAttribute("android:label").isEmpty()) fail("Facebook's application has no label")
-    if ((all("activity") + all("activity-alias")).none { it.isLauncherEntry() }) fail("Facebook's manifest has no launcher entry")
+    val application = all("application").singleOrNull() ?: no("expected one application")
+    if (application.getAttribute("android:label").isEmpty()) no("${of.app}'s application has no label")
+    if ((all("activity") + all("activity-alias")).none { it.isLauncherEntry() }) no("${of.app}'s manifest has no launcher entry")
 
     // Facebook's own permissions move. The two every patched Meta app shares must already carry the
     // shared names, which two apps signed with the same key can both declare.
     val declared = all("permission").map { it.getAttribute("android:name") }
-    val permissions = declared.mapNotNull { name -> cloneName(name, newPackage)?.let { name to it } }.toMap()
+    val permissions = declared.mapNotNull { name -> cloneName(name, newPackage, stock)?.let { name to it } }.toMap()
     val stuck = declared.filter { it !in permissions && !it.startsWith(SHARED_PREFIX) }
-    if (stuck.isNotEmpty()) fail("Facebook declares ${stuck.joinToString()} under a name another app can own")
-    if (permissions.isEmpty()) fail("Facebook declares no permissions of its own")
+    if (stuck.isNotEmpty()) no("${of.app} declares ${stuck.joinToString()} under a name another app can own")
+    if (permissions.isEmpty()) no("${of.app} declares no permissions of its own")
 
     // Providers under <queries> only ask for another app's authority, so only declared ones move.
     val original = mutableListOf<String>()
     val authorities = linkedMapOf<String, String>()
     val providers = application.children("provider").associateWith { provider ->
         val names = provider.getAttribute("android:authorities").split(';').map { it.trim() }.filter { it.isNotEmpty() }
-        if (names.isEmpty()) fail("a provider has no authority")
-        val moved = names.map { name -> cloneName(name, newPackage) ?: fail("provider authority $name isn't Facebook's own") }
+        if (names.isEmpty()) no("a provider has no authority")
+        val moved = names.map { name -> cloneName(name, newPackage, stock) ?: no("provider authority $name isn't ${of.app}'s own") }
         original += names
         names.zip(moved).forEach { (from, to) -> authorities[from] = to }
         moved.joinToString(";")
     }
     if (authorities.isEmpty() || original.toSet().size != original.size || authorities.values.toSet().size != authorities.size ||
         authorities.values.any { it in authorities.keys }
-    ) fail("provider authorities would collide")
+    ) no("provider authorities would collide")
 
     // Everything above can stop the patch. Nothing below can, so a failure leaves the manifest as it was.
     providers.forEach { (provider, moved) -> provider.setAttribute("android:authorities", moved) }
@@ -169,22 +176,22 @@ internal fun Document.renameForClone(newPackage: String, label: String): CloneMa
         if (!element.hasAttribute("android:taskAffinity")) continue
         val affinity = element.getAttribute("android:taskAffinity")
         if (affinity.isEmpty() || affinity.startsWith(":")) continue
-        element.setAttribute("android:taskAffinity", cloneName(affinity, newPackage) ?: "$newPackage.$affinity")
+        element.setAttribute("android:taskAffinity", cloneName(affinity, newPackage, stock) ?: "$newPackage.$affinity")
         affinities++
     }
 
     // Push services address an app by a category equal to its package.
     var pushCategories = 0
     for (filter in all("intent-filter")) for (category in filter.children("category")) {
-        if (category.getAttribute("android:name") == ORIGINAL) {
+        if (category.getAttribute("android:name") == stock) {
             category.setAttribute("android:name", newPackage)
             pushCategories++
         }
     }
-    for (metadata in all("meta-data")) if (metadata.getAttribute("android:value") == ORIGINAL) metadata.setAttribute("android:value", newPackage)
+    for (metadata in all("meta-data")) if (metadata.getAttribute("android:value") == stock) metadata.setAttribute("android:value", newPackage)
     // The copy asks to see itself, not Facebook, if a build ever lists Facebook among the apps it asks to see.
     for (queries in all("queries")) for (query in queries.children("package")) {
-        if (query.getAttribute("android:name") == ORIGINAL) query.setAttribute("android:name", newPackage)
+        if (query.getAttribute("android:name") == stock) query.setAttribute("android:name", newPackage)
     }
 
     // The labels point at a string resource, since some launchers show text written straight into

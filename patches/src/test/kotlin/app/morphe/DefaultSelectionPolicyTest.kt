@@ -30,6 +30,8 @@ class DefaultSelectionPolicyTest {
             "without that MicroG it gets no push notifications.",
         "Clone install under another package name" to "It installs the patched app as a second Facebook under " +
             "another package name, which may not get push notifications, and only someone who wants two needs it.",
+        "Clone install in Lite" to "It installs the patched app as a second Facebook Lite under another package " +
+            "name, which may not get push notifications, and only someone who wants two needs it.",
     )
 
     private fun shippedPatches() = run {

@@ -225,6 +225,7 @@ Along with [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), you ca
 * **Open links in external browser in Lite** opens links to other websites in your own browser. Facebook's own pages stay in Lite.
 * **Video controls in Lite** adds a seek bar to short videos. Double tap the left side to go back or the right side to skip ahead.
 * **Download videos in Lite** works when Lite has a direct MP4 link. Hold the left third of the video and tap **Download video**. The file goes to Downloads. Hold anywhere else for Lite's usual menu.
+* **Clone install in Lite** installs a second Lite beside the first, as `com.facebook.lite.hush` called Lite Clone unless you pick another name in Manager. It's left out of Manager's default selection, since push notifications may not reach the copy.
 
 Lite has its own small Hushfacebook settings page. Hold Lite's icon on the home screen and tap **Hushfacebook** to turn `Hide sponsored posts in Lite`, `Open links in external browser in Lite` and `Video controls in Lite` off and on again without patching again. Android 6.0 and 7.0 have no icon shortcuts, so there the first start puts a **Hushfacebook** icon on the home screen instead, which opens the same page.
 
@@ -237,7 +238,7 @@ Facebook 591 needs Android 11. On a 64-bit phone with Android 9 or 10, Facebook 
 | 64-bit, Android 8.0 or newer | `518002410` (`518002418` and `518002427` work too) |
 | 32-bit, or Android 6.0 and 7 | `518002426` |
 
-Lite 544 doesn't run on Android 5 or older. Lite gets the four Lite patches above and its own small settings page. The rest of Hushfacebook is for Facebook itself.
+Lite 544 doesn't run on Android 5 or older. Lite gets the five Lite patches above and its own small settings page. The rest of Hushfacebook is for Facebook itself.
 
 ## Verify a download
 

@@ -2793,6 +2793,15 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Facebook Lite 544 (#92, #451): Lite's Hushfacebook settings page, a dialog over Lite opened from a launcher shortcut that Lite's launcher activity hands over, with a switch per Lite patch in Lite's own preferences, and Open links in external browser in Lite, which hooks Facebook's browser activity right after its superclass onCreate and onNewIntent and sends links to other websites to the phone's browser, out of Facebook's l.php redirect."
+    },
+    {
+      "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/facebooklite/coexist/LiteCloneInstallPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Facebook Lite 544 (D#55), after this project's Clone install under another package name: the same manifest rename, given Lite's package, moves Lite's permissions, provider authorities, task affinities and push category under the copy's name once Meta's two shared permissions carry this project's names, and the app name goes into a string resource. Lite's code is changed at patch time, since the copy's name is known then: each literal naming one of Lite's own provider authorities, Lite's package where only the running app can be meant (the same sites Facebook's clone finds) and Meta's shared FB_APP_COMMUNICATION permission load the copy's name instead."
     }
   ]
 }

@@ -159,12 +159,13 @@ Under Opening Facebook, **Opening pause** makes you wait a few seconds before Fa
 
 ## Facebook Lite
 
-Four patches are for Facebook Lite (`com.facebook.lite`), on Lite 544.0.0.11.106 for arm64-v8a and armeabi-v7a phones. Lite keeps most of its code in a compressed archive the patcher can't read, so take Lite's APK from APKMirror, run it through Hush Unpacker and patch the APK it makes. Manager lists them under Facebook Lite.
+Five patches are for Facebook Lite (`com.facebook.lite`), on Lite 544.0.0.11.106 for arm64-v8a and armeabi-v7a phones. Lite keeps most of its code in a compressed archive the patcher can't read, so take Lite's APK from APKMirror, run it through Hush Unpacker and patch the APK it makes. Manager lists them under Facebook Lite.
 
-Lite has its own Hushfacebook settings page, with a switch for each of these patches you picked except `Download videos in Lite`. To open it, hold Lite's icon on the home screen and tap **Hushfacebook**. That needs a launcher that shows app shortcuts. On Android 6.0 and 7.0, which have none, the first start puts a **Hushfacebook** icon on the home screen instead, once. Every switch starts on, and a change works from the next post, video or link without patching again.
+Lite has its own Hushfacebook settings page, with a switch for each of these patches you picked except `Download videos in Lite` and `Clone install in Lite`. To open it, hold Lite's icon on the home screen and tap **Hushfacebook**. That needs a launcher that shows app shortcuts. On Android 6.0 and 7.0, which have none, the first start puts a **Hushfacebook** icon on the home screen instead, once. Every switch starts on, and a change works from the next post, video or link without patching again.
 
 | Patch | What it does |
 |---|---|
+| `Clone install in Lite` | Installs a second copy of Facebook Lite beside the first under its own package name and app name. Lite's Hushfacebook settings open in the copy the same way. It isn't selected by default because push notifications may not reach the copy, and you only need it for a second Lite. Turn on Expert mode in Manager to pick it. Works as soon as you patch it in, with no switch. |
 | `Download videos in Lite` | Hold the left third of a video in Facebook Lite, then tap Download video to save it in Downloads. Works on videos with a direct MP4 link. Hold elsewhere for Lite's usual action. |
 | `Hide sponsored posts in Lite` | Removes sponsored posts from Facebook Lite's news feed, with no gap left behind. On by default. Turn it off on Lite's Hushfacebook settings page: hold Lite's icon and tap Hushfacebook. Unpack Lite with Hush Unpacker before you patch it. |
 | `Open links in external browser in Lite` | Opens links to other websites in your own browser instead of Facebook Lite's, out of Facebook's link redirect when there is one. Facebook's own pages still open in Lite. On by default. Turn it off on Lite's Hushfacebook settings page: hold Lite's icon and tap Hushfacebook. |

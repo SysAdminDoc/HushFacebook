@@ -812,6 +812,62 @@
       "options": []
     },
     {
+      "name": "Clone install in Lite",
+      "description": "Installs a second copy of Facebook Lite beside the first under its own package name and app name. Lite's Hushfacebook settings open in the copy the same way. It isn't selected by default because push notifications may not reach the copy, and you only need it for a second Lite. Turn on Expert mode in Manager to pick it. Works as soon as you patch it in, with no switch.",
+      "category": "Fixes",
+      "use": false,
+      "dependencies": [
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.lite": [
+          "544.0.0.11.106"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook Lite",
+          "packageName": "com.facebook.lite",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "544.0.0.11.106",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 518002410,
+                "ARMEABI_V7A": 518002426
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "The copy's unique app ID, like com.facebook.lite.hush. Use words joined by dots, each starting with a letter. It can't match Facebook Lite or another Meta app.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.facebook.lite.hush",
+          "values": null
+        },
+        {
+          "key": "cloneAppName",
+          "title": "App name",
+          "description": "The name shown under the copy's home screen icon. Up to 40 characters, starting with a letter or number.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Lite Clone",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Clone install under another package name",
       "description": "Installs a second copy of Facebook beside the first under its own package name and app name, for a phone where Facebook came preinstalled and a patched one won't install over it. Hushfacebook settings open in the copy the same way. It isn't selected by default because push notifications may not reach the copy, and you only need it for a second Facebook. Turn on Expert mode in Manager to pick it. Works as soon as you patch it in, with no switch.",
       "category": "Fixes",
