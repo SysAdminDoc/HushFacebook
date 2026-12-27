@@ -86,7 +86,8 @@ val bottomTabBarPatch = patch(
         "where it's easier to reach. `Tab bar position` can also put it at the top, as older Facebook had it, or " +
         "leave it where Facebook puts it. `Tab bar while scrolling` lets it slide away as you scroll or keeps it on " +
         "screen, and another switch keeps the top bar on screen. One gives " +
-        "tablets and unfolded phones the phone layout so the bar can move there too, and another keeps the feed in " +
+        "tablets and unfolded phones the phone layout so the bar can move there too, or Facebook's own tablet layout " +
+        "on an account that hasn't been given it, and another keeps the feed in " +
         "a column down the middle on those big screens. One makes the top bar and " +
         "the tab bar see-through. `Top bar color` paints the top bar on Home and the strip behind the status bar a " +
         "color you type, and `Top bar second color` turns that into a fade from left to right. Blank keeps " +

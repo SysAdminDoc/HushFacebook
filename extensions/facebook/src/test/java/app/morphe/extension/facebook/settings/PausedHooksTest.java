@@ -1252,7 +1252,7 @@ public class PausedHooksTest {
                 // A Menu button Facebook left nothing to run opens the Menu tab (#724).
                 ClassicTabsForTests::opensMenu,
                 () -> BottomTabBar.override(TriState.NO.ordinal()) == TriState.YES.ordinal(),
-                BottomTabBar::phoneLayout,
+                () -> BottomTabBar.bigScreenLayout() >= 0,
                 TabBarScrollAway::slidesAway,
                 () -> TabBarScrollAway.topBarOffset("app_header_container", -120) == 0,
                 () -> TabBarScrollAway.topBarFade("app_header_container", 1f) == 0f,

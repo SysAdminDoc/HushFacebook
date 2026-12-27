@@ -114,6 +114,10 @@ The top bar with search and Messenger stays put while you scroll down, instead o
 Phone layout on big screens	Tata letak ponsel di layar besar
 # context: description of that switch; on a big screen Facebook keeps the tab bar at the top in a wider layout, so the tab bar switches above it do nothing there
 A tablet or an unfolded phone gets the layout Facebook uses on a phone, so the tab bar choices above work on the big screen too. Facebook's wider big screen layout goes away. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	Tablet atau ponsel lipat yang terbuka mendapat tata letak yang dipakai Facebook di ponsel, jadi pengaturan bilah tab di atas juga berfungsi di layar besar. Tata letak layar besar Facebook yang lebih lebar hilang. Mati secara bawaan, karena belum dicoba di layar besar. Mulai ulang Facebook untuk melihat perubahannya.
+# context: switch title under Appearance, after Phone layout on big screens; Facebook's own layout for tablets and unfolded phones, which Facebook gives only some accounts
+Tablet layout on big screens	Tata letak tablet di layar besar
+# context: description of that switch
+A tablet or an unfolded phone gets the layout Facebook made for big screens, even if your account hasn't been given it yet. A phone keeps its own layout. It can't be on with Phone layout on big screens. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	Tablet atau ponsel lipat yang terbuka mendapat tata letak yang dibuat Facebook untuk layar besar, meski akun Anda belum mendapatkannya. Ponsel tetap memakai tata letaknya sendiri. Tidak bisa aktif bersama Tata letak ponsel di layar besar. Mati secara bawaan, karena belum dicoba di layar besar. Mulai ulang Facebook untuk melihat perubahannya.
 # context: switch title under Appearance, after Phone layout on big screens; it makes Facebook's top bar (search and Messenger) and its tab bar partly transparent
 See-through bars	Bilah tembus pandang
 # context: description of that switch; the feed is the list of posts on Home, and blurred means frosted like glass

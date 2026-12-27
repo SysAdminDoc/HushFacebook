@@ -33,6 +33,9 @@ public final class BottomTabBar {
     /** Counted each time Facebook's big screen layout check is answered no. */
     static final String PHONE_LAYOUT = "Big screen given the phone layout";
 
+    /** Counted each time Facebook's big screen layout check is answered yes. */
+    static final String TABLET_LAYOUT = "Big screen given the tablet layout";
+
     /** Facebook's three-way preference value. Its class and its constants keep their names. */
     static final String TRI_STATE = "com.facebook.common.util.TriState";
 
@@ -85,22 +88,36 @@ public final class BottomTabBar {
 
     /**
      * The hook at the top of Facebook's check of whether its big screen layout may run at all, a
-     * set of MobileConfig flags (#149). Answering true tells it no, the answer accounts outside
-     * Facebook's big screen rollout get: a tablet or an unfolded phone then gets the phone layout,
-     * where the tab bar's place is the override {@link #override} answers, and every tab bar
-     * switch works. Off, paused, before the settings are ready, or when anything here fails, it's
-     * false and Facebook's own check runs.
+     * set of MobileConfig flags (#149). 0 answers no, the answer accounts outside Facebook's big
+     * screen rollout get: a tablet or an unfolded phone then gets the phone layout, where the tab
+     * bar's place is the override {@link #override} answers, and every tab bar switch works. 1
+     * answers yes, so such a screen gets Facebook's own tablet layout on an account the rollout
+     * left out (D#752); Facebook still checks that the window is wide and tall enough after it,
+     * so a phone keeps its layout. Phone layout wins when both switches are on. Off, paused,
+     * before the settings are ready, or when anything here fails, it's -1 and Facebook's own check
+     * runs. The three-way answer follows DucAnh1053's fork of this project (commit 3bbecaa6c).
      */
-    public static boolean phoneLayout() {
+    public static int bigScreenLayout() {
         try {
             HookStatus.invoked(FAMILY);
-            if (!Utils.settingsReady() || !Settings.PHONE_LAYOUT_ON_BIG_SCREENS.get()) return false;
+            if (!Utils.settingsReady()) return -1;
+            String counted;
+            int answer;
+            if (Settings.PHONE_LAYOUT_ON_BIG_SCREENS.get()) {
+                counted = PHONE_LAYOUT;
+                answer = 0;
+            } else if (Settings.TABLET_LAYOUT_ON_BIG_SCREENS.get()) {
+                counted = TABLET_LAYOUT;
+                answer = 1;
+            } else {
+                return -1;
+            }
             HookStatus.bound(FAMILY, "big screen layout");
-            HookStatus.counted(FAMILY, PHONE_LAYOUT);
-            return true;
+            HookStatus.counted(FAMILY, counted);
+            return answer;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "big screen layout", failure);
-            return false;
+            return -1;
         }
     }
 

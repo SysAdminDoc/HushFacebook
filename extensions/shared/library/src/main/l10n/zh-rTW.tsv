@@ -118,6 +118,10 @@ The top bar with search and Messenger stays put while you scroll down, instead o
 Phone layout on big screens	在大螢幕使用手機版面配置
 # context: description of that switch; on a big screen Facebook keeps the tab bar at the top in a wider layout, so the tab bar switches above it do nothing there
 A tablet or an unfolded phone gets the layout Facebook uses on a phone, so the tab bar choices above work on the big screen too. Facebook's wider big screen layout goes away. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	平板或展開的摺疊手機會使用 Facebook 的手機版面配置，讓上方的分頁列選項也能在大螢幕生效，並取代 Facebook 較寬的大螢幕版面配置。預設停用，因為尚未在大螢幕上測試。重新啟動 Facebook 後生效。
+# context: switch title under Appearance, after Phone layout on big screens; Facebook's own layout for tablets and unfolded phones, which Facebook gives only some accounts
+Tablet layout on big screens	在大螢幕使用平板版面配置
+# context: description of that switch
+A tablet or an unfolded phone gets the layout Facebook made for big screens, even if your account hasn't been given it yet. A phone keeps its own layout. It can't be on with Phone layout on big screens. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	平板或展開的摺疊手機會使用 Facebook 為大螢幕設計的版面配置，即使你的帳號還沒有取得。手機維持自己的版面配置。無法與「在大螢幕使用手機版面配置」同時開啟。預設停用，因為尚未在大螢幕上測試。重新啟動 Facebook 後生效。
 # context: switch title under Appearance, after Phone layout on big screens; it makes Facebook's top bar (search and Messenger) and its tab bar partly transparent
 See-through bars	透明列
 # context: description of that switch; the feed is the list of posts on Home, and blurred means frosted like glass

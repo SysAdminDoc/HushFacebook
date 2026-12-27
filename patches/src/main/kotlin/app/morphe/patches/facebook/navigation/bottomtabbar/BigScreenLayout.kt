@@ -41,9 +41,12 @@ import com.android.tools.smali.dexlib2.util.MethodUtil
  * 586 (2026-11-09) moved the override's read into a method of its own (LX/02Cc;->A05), which
  * asks no check; the place's `(Activity)Z` methods in that class ask the big screen check before
  * they call it (A09 asks LX/01AV;->A09), so [bigScreenChecksInCallers] looks there.
+ *
+ * Tablet layout on big screens (D#752) answers the same gate yes instead. The window size test
+ * comes after the gate, so only a screen that's wide and tall enough takes the tablet layout.
  */
 
-internal const val PHONE_LAYOUT = "$BOTTOM_TAB_BAR->phoneLayout()Z"
+internal const val BIG_SCREEN_LAYOUT = "$BOTTOM_TAB_BAR->bigScreenLayout()I"
 
 // ACTIVITY is TabBarScrollAwayPatch.kt's.
 private const val CONTEXT = "Landroid/content/Context;"
@@ -131,28 +134,28 @@ internal fun hookBigScreenLayout(reads: List<OverrideRead>) {
         it.name == gate.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
             it.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT)
     } ?: return skip("$gate isn't in this build")
-    if (gateMethod.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference)?.toString() == PHONE_LAYOUT } == true) return
+    if (gateMethod.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference)?.toString() == BIG_SCREEN_LAYOUT } == true) return
     if (gateMethod.implementation!!.registerCount < 2) return skip("$gate has no local register to borrow")
-    gateMethod.answerPhoneLayout()
+    gateMethod.answerBigScreenLayout()
 }
 
 private fun skip(why: String) {
-    patchLog.warning("$PATCH: $why, so Phone layout on big screens does nothing on this build")
+    patchLog.warning("$PATCH: $why, so Phone layout and Tablet layout on big screens do nothing on this build")
 }
 
 /**
- * [hookBigScreenLayout] for the gate itself: while the switch is on it answers no before it
- * reads a flag; otherwise its own first instruction runs. v0 is a local the gate sets before it
- * reads it, and the label binds to that real first instruction.
+ * [hookBigScreenLayout] for the gate itself: the extension's 0 (no, the phone layout) or 1 (yes,
+ * the tablet layout) is returned before the gate reads a flag; -1 runs its own first instruction.
+ * v0 is a local the gate sets before it reads it, and the label binds to that real first
+ * instruction.
  */
-internal fun MutableMethod.answerPhoneLayout() {
+internal fun MutableMethod.answerBigScreenLayout() {
     addInstructions(
         0,
         """
-            invoke-static { }, $PHONE_LAYOUT
+            invoke-static { }, $BIG_SCREEN_LAYOUT
             move-result v0
-            if-eqz v0, :facebook
-            const/4 v0, 0x0
+            if-ltz v0, :facebook
             return v0
         """,
         ExternalLabel("facebook", getInstruction(0)),

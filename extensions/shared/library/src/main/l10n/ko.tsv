@@ -114,6 +114,10 @@ The top bar with search and Messenger stays put while you scroll down, instead o
 Phone layout on big screens	큰 화면에서 휴대폰 레이아웃 사용
 # context: description of that switch; on a big screen Facebook keeps the tab bar at the top in a wider layout, so the tab bar switches above it do nothing there
 A tablet or an unfolded phone gets the layout Facebook uses on a phone, so the tab bar choices above work on the big screen too. Facebook's wider big screen layout goes away. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	태블릿이나 펼친 폴더블 휴대폰에서 Facebook이 휴대폰에서 쓰는 레이아웃을 사용해서, 위의 탭 바 설정이 큰 화면에서도 적용돼요. Facebook의 넓은 큰 화면 레이아웃은 사라져요. 아직 큰 화면에서 테스트하지 않아서 기본적으로 꺼져 있어요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+# context: switch title under Appearance, after Phone layout on big screens; Facebook's own layout for tablets and unfolded phones, which Facebook gives only some accounts
+Tablet layout on big screens	큰 화면에서 태블릿 레이아웃 사용
+# context: description of that switch
+A tablet or an unfolded phone gets the layout Facebook made for big screens, even if your account hasn't been given it yet. A phone keeps its own layout. It can't be on with Phone layout on big screens. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	태블릿이나 펼친 폴더블 휴대폰에서 Facebook이 큰 화면용으로 만든 레이아웃을 사용해요. 계정에 아직 제공되지 않았어도 적용돼요. 휴대폰은 원래 레이아웃을 유지해요. 큰 화면에서 휴대폰 레이아웃 사용과 함께 켤 수 없어요. 아직 큰 화면에서 테스트하지 않아서 기본적으로 꺼져 있어요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 # context: switch title under Appearance, after Phone layout on big screens; it makes Facebook's top bar (search and Messenger) and its tab bar partly transparent
 See-through bars	반투명 바
 # context: description of that switch; the feed is the list of posts on Home, and blurred means frosted like glass

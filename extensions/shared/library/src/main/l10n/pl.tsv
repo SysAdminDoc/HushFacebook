@@ -118,6 +118,10 @@ The top bar with search and Messenger stays put while you scroll down, instead o
 Phone layout on big screens	Układ telefonu na dużych ekranach
 # context: description of that switch; on a big screen Facebook keeps the tab bar at the top in a wider layout, so the tab bar switches above it do nothing there
 A tablet or an unfolded phone gets the layout Facebook uses on a phone, so the tab bar choices above work on the big screen too. Facebook's wider big screen layout goes away. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	Tablet lub rozłożony telefon dostaje układ, którego Facebook używa na telefonie, więc powyższe opcje paska kart działają też na dużym ekranie. Szerszy układ Facebooka dla dużych ekranów znika. Domyślnie wyłączony, bo nie był jeszcze sprawdzony na dużym ekranie. Uruchom ponownie Facebooka, aby zobaczyć zmianę.
+# context: switch title under Appearance, after Phone layout on big screens; Facebook's own layout for tablets and unfolded phones, which Facebook gives only some accounts
+Tablet layout on big screens	Układ tabletu na dużych ekranach
+# context: description of that switch
+A tablet or an unfolded phone gets the layout Facebook made for big screens, even if your account hasn't been given it yet. A phone keeps its own layout. It can't be on with Phone layout on big screens. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	Tablet lub rozłożony telefon dostaje układ, który Facebook przygotował dla dużych ekranów, nawet jeśli twoje konto jeszcze go nie dostało. Telefon zachowuje swój układ. Nie może być włączony razem z opcją Układ telefonu na dużych ekranach. Domyślnie wyłączony, bo nie był jeszcze sprawdzony na dużym ekranie. Uruchom ponownie Facebooka, aby zobaczyć zmianę.
 # context: switch title under Appearance, after Phone layout on big screens; it makes Facebook's top bar (search and Messenger) and its tab bar partly transparent
 See-through bars	Przezroczyste paski
 # context: description of that switch; the feed is the list of posts on Home, and blurred means frosted like glass

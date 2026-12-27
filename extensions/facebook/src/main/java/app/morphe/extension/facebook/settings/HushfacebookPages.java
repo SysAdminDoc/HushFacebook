@@ -110,6 +110,11 @@ final class HushfacebookPages {
                             + "above work on the big screen too. Facebook's wider big screen layout goes away. Off by "
                             + "default, since it hasn't been tried on a big screen yet. Restart Facebook to see the "
                             + "change.")));
+            tabs.addPreference(toggle(context, Settings.TABLET_LAYOUT_ON_BIG_SCREENS,
+                    L10n.t("A tablet or an unfolded phone gets the layout Facebook made for big screens, even if your "
+                            + "account hasn't been given it yet. A phone keeps its own layout. It can't be on with Phone "
+                            + "layout on big screens. Off by default, since it hasn't been tried on a big screen yet. "
+                            + "Restart Facebook to see the change.")));
             // Facebook pads the Reels page for the bar as the page is set up, so a change waits for a restart.
             tabs.addPreference(toggle(context, Settings.HIDE_REELS_TAB_BAR,
                     L10n.t("The tab bar goes away while the Reels tab is open, and the reel gets the whole screen. "

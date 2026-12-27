@@ -114,6 +114,10 @@ The top bar with search and Messenger stays put while you scroll down, instead o
 Phone layout on big screens	เลย์เอาต์โทรศัพท์บนหน้าจอขนาดใหญ่
 # context: description of that switch; on a big screen Facebook keeps the tab bar at the top in a wider layout, so the tab bar switches above it do nothing there
 A tablet or an unfolded phone gets the layout Facebook uses on a phone, so the tab bar choices above work on the big screen too. Facebook's wider big screen layout goes away. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	แท็บเล็ตหรือโทรศัพท์แบบพับที่กางออกจะได้เลย์เอาต์ที่ Facebook ใช้บนโทรศัพท์ เพื่อให้ตัวเลือกแถบแท็บด้านบนทำงานบนหน้าจอขนาดใหญ่ได้ด้วย โดยเลย์เอาต์หน้าจอขนาดใหญ่ที่กว้างกว่าของ Facebook จะหายไป ปิดใช้งานตามค่าเริ่มต้นเนื่องจากยังไม่ได้ทดสอบกับหน้าจอขนาดใหญ่ เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง
+# context: switch title under Appearance, after Phone layout on big screens; Facebook's own layout for tablets and unfolded phones, which Facebook gives only some accounts
+Tablet layout on big screens	เลย์เอาต์แท็บเล็ตบนหน้าจอขนาดใหญ่
+# context: description of that switch
+A tablet or an unfolded phone gets the layout Facebook made for big screens, even if your account hasn't been given it yet. A phone keeps its own layout. It can't be on with Phone layout on big screens. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	แท็บเล็ตหรือโทรศัพท์แบบพับที่กางออกจะได้เลย์เอาต์ที่ Facebook ทำไว้สำหรับหน้าจอขนาดใหญ่ แม้บัญชีของคุณจะยังไม่ได้รับก็ตาม โทรศัพท์จะยังใช้เลย์เอาต์ของตัวเอง เปิดพร้อมกับเลย์เอาต์โทรศัพท์บนหน้าจอขนาดใหญ่ไม่ได้ ปิดใช้งานตามค่าเริ่มต้นเนื่องจากยังไม่ได้ทดสอบกับหน้าจอขนาดใหญ่ เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง
 # context: switch title under Appearance, after Phone layout on big screens; it makes Facebook's top bar (search and Messenger) and its tab bar partly transparent
 See-through bars	แถบแบบโปร่งใส
 # context: description of that switch; the feed is the list of posts on Home, and blurred means frosted like glass

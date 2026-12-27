@@ -52,6 +52,7 @@ public class BottomTabBarTest {
         Settings.BOTTOM_TAB_BAR.resetToDefault();
         Settings.TOP_TAB_BAR.resetToDefault();
         Settings.PHONE_LAYOUT_ON_BIG_SCREENS.resetToDefault();
+        Settings.TABLET_LAYOUT_ON_BIG_SCREENS.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
         LogBufferManager.clearLogBuffer();
         HookStatus.clear();
@@ -157,8 +158,8 @@ public class BottomTabBarTest {
     @Test
     public void phoneLayoutOnBigScreensAnswersFacebooksGateNo() {
         Settings.PHONE_LAYOUT_ON_BIG_SCREENS.save(true);
-        assertTrue("the big screen gate kept Facebook's answer", BottomTabBar.phoneLayout());
-        assertTrue(BottomTabBar.phoneLayout());
+        assertEquals("the big screen gate kept Facebook's answer", 0, BottomTabBar.bigScreenLayout());
+        assertEquals(0, BottomTabBar.bigScreenLayout());
         assertEquals(FamilyNames.BOTTOM_TAB_BAR + ": invoked 2, 1 found, 0 missing. Counted: "
                 + BottomTabBar.PHONE_LAYOUT + " 2", statusLine());
     }
@@ -166,15 +167,33 @@ public class BottomTabBarTest {
     @Test
     public void phoneLayoutOffOrPausedLeavesFacebooksGate() {
         assertFalse("the switch doesn't start off", Settings.PHONE_LAYOUT_ON_BIG_SCREENS.get());
-        assertFalse("off, the big screen gate was answered", BottomTabBar.phoneLayout());
+        assertEquals("off, the big screen gate was answered", -1, BottomTabBar.bigScreenLayout());
         Settings.PHONE_LAYOUT_ON_BIG_SCREENS.save(true);
         for (HushfacebookPause.Reason reason : new HushfacebookPause.Reason[] {
                 HushfacebookPause.Reason.SWITCH, HushfacebookPause.Reason.CRASH_LOOP}) {
             PauseForTests.pause(reason);
-            assertFalse("a Hushfacebook paused by " + reason + " answered the big screen gate", BottomTabBar.phoneLayout());
+            assertEquals("a Hushfacebook paused by " + reason + " answered the big screen gate", -1, BottomTabBar.bigScreenLayout());
             PauseForTests.resume();
         }
         String line = statusLine();
         assertFalse("a gate that kept Facebook's answer was counted: " + line, line != null && line.contains("Counted"));
+    }
+
+    @Test
+    public void tabletLayoutAnswersFacebooksGateYesAndPhoneLayoutWins() {
+        assertEquals(true, Settings.TABLET_LAYOUT_ON_BIG_SCREENS.rebootApp);
+        Settings.TABLET_LAYOUT_ON_BIG_SCREENS.save(true);
+        assertEquals("the big screen gate kept Facebook's answer", 1, BottomTabBar.bigScreenLayout());
+        assertEquals(FamilyNames.BOTTOM_TAB_BAR + ": invoked 1, 1 found, 0 missing. Counted: "
+                + BottomTabBar.TABLET_LAYOUT + " 1", statusLine());
+
+        Settings.PHONE_LAYOUT_ON_BIG_SCREENS.save(true);
+        assertFalse("both switches can be on at once", Settings.TABLET_LAYOUT_ON_BIG_SCREENS.isAvailable());
+        assertEquals("phone layout doesn't win", 0, BottomTabBar.bigScreenLayout());
+
+        Settings.PHONE_LAYOUT_ON_BIG_SCREENS.save(false);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("a paused Hushfacebook answered the big screen gate", -1, BottomTabBar.bigScreenLayout());
+        PauseForTests.resume();
     }
 }
