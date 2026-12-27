@@ -60,6 +60,7 @@ Hushfacebook, then More settings, About and Licenses.
   JhouHank's translation      https://github.com/JhouHank/HushFacebook
   MangaThatsFine's translation https://github.com/MangaThatsFine/HushFacebook
   Arnab11's tablet layout     https://github.com/Arnab11/HushFacebook
+  taqee's AV1 color fix       https://github.com/taqee/facebook-color-fix
   morphe-patches (Andrew's)   https://github.com/andrewliang25/morphe-patches
   morphe-patches (rushiforai) https://github.com/rushiforai/morphe-patches
   FroggoMorphePatches         https://github.com/SapitoSucio/FroggoMorphePatches
@@ -101,6 +102,14 @@ stopping at a pager so the tabs beside it keep theirs, and the Home Reels
 shelf kept near a phone's size. It was reworked so phones keep their
 layout, and the shelf's cards are sized from a phone's width where Facebook
 works them out, in place of scaling the shelf's views down.
+
+Fix pale AV1 videos follows taqee's facebook-color-fix (GPL-3.0, the
+repository above), his measurements in issue 784 and pull request 785, from
+commit b9cdd509c0f32fc702ea2fc727350a8995ce2ab2 of
+https://github.com/taqee/HushFacebook: Facebook's AV1 decoder leaves an
+ordinary video's color range unset while a server flag is on, and storing
+false in that one setting puts it back with the video still on its own
+layer. It was written anew as a switch of its own that can be turned off.
 
 
 Morphe: Project Name Restriction

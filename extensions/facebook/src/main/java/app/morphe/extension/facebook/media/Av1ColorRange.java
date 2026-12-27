@@ -1,6 +1,9 @@
 /*
  * Copyright 2026 Hushfacebook contributors
  * https://github.com/SysAdminDoc/Hushfacebook
+ *
+ * The cause of pale AV1 videos and the one stored value that fixes it follow taqee's pull
+ * request 785 and his measurements in issue 784 (#784, #785).
  */
 package app.morphe.extension.facebook.media;
 

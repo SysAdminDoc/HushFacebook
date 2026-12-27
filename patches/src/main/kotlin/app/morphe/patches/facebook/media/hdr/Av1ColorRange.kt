@@ -1,6 +1,9 @@
 /*
  * Copyright 2026 Hushfacebook contributors
  * https://github.com/SysAdminDoc/Hushfacebook
+ *
+ * The decoder setting this hooks and the value that fixes pale AV1 videos follow taqee's pull
+ * request 785 and his measurements in issue 784 (#784, #785).
  */
 package app.morphe.patches.facebook.media.hdr
 

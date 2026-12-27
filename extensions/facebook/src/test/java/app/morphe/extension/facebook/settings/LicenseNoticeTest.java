@@ -43,6 +43,7 @@ public class LicenseNoticeTest {
                 "https://github.com/ArunTS96/FroggoMorphePatches",
                 "https://github.com/SysAdminDoc/hushfeed",
                 "https://github.com/Arnab11/HushFacebook",
+                "https://github.com/taqee/facebook-color-fix",
                 "https://gitlab.com/ReVanced/revanced-patches"}) {
             assertTrue("NOTICE does not name " + upstream, LicenseNotice.TEXT.contains(upstream));
         }
