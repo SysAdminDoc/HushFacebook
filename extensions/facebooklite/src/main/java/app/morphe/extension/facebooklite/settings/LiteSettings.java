@@ -42,6 +42,7 @@ public final class LiteSettings {
 
         /** Whether this Lite carries the switch's patch, so the page lists only switches that do something. */
         public boolean patched() {
+            if (allPatchedForTests) return true;
             if (this == HIDE_SPONSORED) return hideSponsoredPatched();
             if (this == VIDEO_CONTROLS) return videoControlsPatched();
             return linksPatched();
@@ -51,6 +52,8 @@ public final class LiteSettings {
     private static volatile SharedPreferences preferences;
     /** Stands in for the preference file in a JVM test, where Android's is a stub. */
     private static volatile Map<String, Boolean> testValues;
+    /** Stands in for every switch's patch in a JVM test, where no patch rewrote the checks below. */
+    private static volatile boolean allPatchedForTests;
 
     private LiteSettings() {
     }
@@ -114,5 +117,9 @@ public final class LiteSettings {
     /** For JVM tests: a map in place of the preference file, or null to go back to it. */
     static void useForTests(Map<String, Boolean> values) {
         testValues = values;
+    }
+
+    static void patchAllForTests(boolean patched) {
+        allPatchedForTests = patched;
     }
 }
