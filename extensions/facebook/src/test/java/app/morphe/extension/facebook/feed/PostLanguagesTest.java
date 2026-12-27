@@ -234,7 +234,9 @@ public class PostLanguagesTest {
             awaitQuietly(answer);
             return null;
         }, false);
-        PostLanguages.waitForTests(300, 5000);
+        // Long enough that a stalled test JVM still tells one wait from two (a full suite on a paging PC took
+        // 587 ms over one 300 ms wait).
+        PostLanguages.waitForTests(1000, 5000);
         long began = System.nanoTime();
         try {
             assertEquals(PostLanguages.NOT_YET, PostLanguages.judge(Arrays.asList(
@@ -243,7 +245,7 @@ public class PostLanguagesTest {
             answer.countDown();
         }
         long waitedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - began);
-        assertTrue("one 300 ms wait for the post, two would be 600: " + waitedMillis, waitedMillis < 500);
+        assertTrue("one 1000 ms wait for the post, two would be 2000: " + waitedMillis, waitedMillis < 1600);
         Utils.awaitBackgroundTasksForTests();
     }
 
