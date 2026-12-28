@@ -234,6 +234,7 @@ public final class SettingsBackup {
             Settings.HIDE_SEEN_POSTS,
             Settings.SEEN_POSTS_COME_BACK_ONCE,
             Settings.SEEN_POSTS_IN_REELS,
+            Settings.SEEN_POSTS_SWIPED_REELS,
             Settings.HIDE_META_AI_QUESTIONS,
             Settings.KEEP_POST_DATES,
             Settings.HIDE_POST_SONGS,

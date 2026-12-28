@@ -4047,6 +4047,10 @@ Facebook's AV1 videos sometimes don't tell the screen their color range, so they
 Hide reels you've already watched	Ẩn reel bạn đã xem
 # context: description of the switch Hide reels you've already watched
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Reel bạn đã phát vài giây sẽ không xuất hiện trong các reel tải tiếp theo, ở tab Reels và sau một reel bạn mở từ Trang chủ. Reel bạn đã mở và reel đang phát vẫn được giữ.
+# context: switch title under Hide reels you've already watched, under Hide posts you've already seen in News feed
+Count reels you swipe past	Tính cả reel bạn lướt qua
+# context: description of the switch Count reels you swipe past
+A reel that plays on your screen for about a second counts as watched too, so one you swipe past after a look stays out as well.	Reel phát trên màn hình của bạn khoảng một giây cũng được tính là đã xem, nên reel bạn lướt qua sau khi nhìn qua cũng không xuất hiện lại.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	Bật %1$s trong Bảng tin để chúng không quay lại trong Reels.
 # context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home

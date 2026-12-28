@@ -5099,6 +5099,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_seen_posts_in_reels", FALSE, Setting.parent(HIDE_SEEN_POSTS));
 
     /**
+     * With {@link #SEEN_POSTS_IN_REELS} on, a reel that stays on screen about a second counts as
+     * watched too, so one you swiped past after a look goes on the same list (#783). Off by default.
+     */
+    public static final BooleanSetting SEEN_POSTS_SWIPED_REELS =
+            new BooleanSetting("hushfacebook_seen_posts_swiped_reels", FALSE, Setting.parent(SEEN_POSTS_IN_REELS));
+
+    /**
      * How long a seen post stays hidden while {@link #HIDE_SEEN_POSTS} is on. It isn't a switch.
      * Its row is greyed out while the switch is off: the settings page enables each row by its
      * setting's availability after every change, which would otherwise undo the row's own greying.

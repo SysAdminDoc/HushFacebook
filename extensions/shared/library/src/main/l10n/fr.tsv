@@ -4047,6 +4047,10 @@ Facebook's AV1 videos sometimes don't tell the screen their color range, so they
 Hide reels you've already watched	Masquer les reels déjà vus
 # context: description of the switch Hide reels you've already watched
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Les reels que vous avez lus quelques secondes restent hors des reels chargés ensuite, dans l'onglet Reels et après un reel ouvert depuis l'Accueil. Le reel que vous avez ouvert et celui en cours de lecture restent.
+# context: switch title under Hide reels you've already watched, under Hide posts you've already seen in News feed
+Count reels you swipe past	Compter les reels que vous passez
+# context: description of the switch Count reels you swipe past
+A reel that plays on your screen for about a second counts as watched too, so one you swipe past after a look stays out as well.	Un reel lu environ une seconde à l'écran compte aussi comme vu, donc celui que vous passez après un coup d'œil reste lui aussi à l'écart.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	Activez %1$s dans Fil d'actualité pour les garder hors des Reels.
 # context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home

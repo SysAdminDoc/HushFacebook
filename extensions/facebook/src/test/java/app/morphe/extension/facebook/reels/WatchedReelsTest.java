@@ -83,6 +83,7 @@ public class WatchedReelsTest {
     @After
     public void restore() {
         PauseForTests.resume();
+        Settings.SEEN_POSTS_SWIPED_REELS.resetToDefault();
         Settings.SEEN_POSTS_IN_REELS.resetToDefault();
         Settings.SEEN_POSTS_COME_BACK_ONCE.resetToDefault();
         Settings.HIDE_SEEN_POSTS.resetToDefault();
@@ -224,6 +225,41 @@ public class WatchedReelsTest {
         ResumePlayback.started(new Player(next), Trigger.BY_USER);
         Reel back = reel("1001");
         assertTrue(page(back).isEmpty());
+    }
+
+    /** A reel player starts [videoId] and has played [playedMs] of it when the checks run. */
+    private static void onScreen(String videoId, int playedMs) {
+        Params params = new Params(videoId, 30_000);
+        params.reel = true;
+        Player player = new Player(params);
+        ResumePlayback.started(player, Trigger.BY_USER);
+        player.position = playedMs;
+        RecentlyWatchedForTests.runChecks();
+    }
+
+    /**
+     * The reporter's other case: reels only looked at and swiped past came back too. With `Count reels
+     * you swipe past` on, a reel that played on screen about a second goes on the list and comes off
+     * later pages, while one flicked straight past doesn't. Off, which is how it ships, only a reel
+     * played past the few-second check counts.
+     */
+    @Test
+    public void aReelSwipedPastAfterASecondCountsWithItsSwitchOn() {
+        ResumePlaybackForTests.install();
+        RecentlyWatchedForTests.install();
+        Settings.RECENTLY_WATCHED.save(false);
+        assertFalse(Settings.SEEN_POSTS_SWIPED_REELS.defaultValue);
+
+        onScreen("1001", 1_200);
+        onScreen("1009", 0);
+        assertEquals("off, a reel swiped past after a second stays", 1, page(reel("1001")).size());
+
+        Settings.SEEN_POSTS_SWIPED_REELS.save(true);
+        onScreen("1002", 1_200);
+        onScreen("1003", 200);
+        onScreen("1009", 0);
+        assertTrue("a reel on screen a second counts", page(reel("1002")).isEmpty());
+        assertEquals("a reel flicked straight past doesn't", 1, page(reel("1003")).size());
     }
 
     /** Off, which is how it ships, a played reel stays, and so it does with Hide seen posts off or paused. */

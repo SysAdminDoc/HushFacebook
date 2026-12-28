@@ -4051,6 +4051,10 @@ Facebook's AV1 videos sometimes don't tell the screen their color range, so they
 Hide reels you've already watched	隱藏已看過的 Reels
 # context: description of the switch Hide reels you've already watched
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	你播放過幾秒的 Reels 不會出現在之後載入的 Reels 中，包括 Reels 分頁和從首頁開啟的 Reels 之後。你開啟的那則和正在播放的那則會保留。
+# context: switch title under Hide reels you've already watched, under Hide posts you've already seen in News feed
+Count reels you swipe past	滑過的 Reels 也算已看
+# context: description of the switch Count reels you swipe past
+A reel that plays on your screen for about a second counts as watched too, so one you swipe past after a look stays out as well.	在螢幕上播放約一秒的 Reels 也會算作已看過，所以你看一眼就滑走的那則也不會再出現。
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	在動態消息中啟用 %1$s，它們就不會再出現在 Reels 中。
 # context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home

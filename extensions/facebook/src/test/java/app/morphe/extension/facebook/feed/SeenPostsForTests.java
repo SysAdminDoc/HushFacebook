@@ -9,6 +9,10 @@ import com.facebook.graphql.model.GraphQLStory;
 import java.io.File;
 import java.io.IOException;
 
+import app.morphe.extension.facebook.media.RecentlyWatchedForTests;
+import app.morphe.extension.facebook.media.ResumePlayback;
+import app.morphe.extension.facebook.media.ResumePlaybackForTests;
+
 /**
  * Hide seen posts with its patch-time flag filled in, for a test outside this package. A test JVM
  * has no patched {@code SettingsStatus}, so the rule would see itself as not in the build.
@@ -95,6 +99,30 @@ public final class SeenPostsForTests {
     /** How many posts the store remembers. */
     public static int size() {
         return SeenPosts.size();
+    }
+
+    /**
+     * For the pause probe: a reel that plays on screen a little over a second, short of the watch
+     * check. True when the store took it, which `Count reels you swipe past` does while Hushfacebook
+     * runs and must never do paused (#783).
+     */
+    public static boolean countsAReelSwipedPast() {
+        return withStore(() -> {
+            ResumePlaybackForTests.install();
+            RecentlyWatchedForTests.install();
+            try {
+                ResumePlaybackForTests.Params params = new ResumePlaybackForTests.Params("3344556677", 30_000);
+                params.reel = true;
+                ResumePlaybackForTests.Player player = new ResumePlaybackForTests.Player(params);
+                ResumePlayback.started(player, ResumePlaybackForTests.Trigger.BY_USER);
+                player.position = 1_200;
+                RecentlyWatchedForTests.runChecks();
+                return SeenPosts.size() > 0;
+            } finally {
+                RecentlyWatchedForTests.forget();
+                ResumePlaybackForTests.forget();
+            }
+        });
     }
 
     private interface Check {

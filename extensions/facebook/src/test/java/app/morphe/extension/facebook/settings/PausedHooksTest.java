@@ -708,8 +708,10 @@ public class PausedHooksTest {
                 () -> ProfilePictures.commentPicture("picture") == null,
                 () -> ProfilePictures.reelPictureHidden(false),
                 () -> ProfilePictures.reelGroupPictureCorner() != 0));
-        // A post the store remembers is dropped by the feed guard while the switch is on.
-        probes.put(PatchFamily.SEEN_POSTS, Collections.singletonList(SeenPostsForTests::hidesARememberedPost));
+        // A post the store remembers is dropped by the feed guard while the switch is on, and a reel
+        // on screen a second goes on the list with Count reels you swipe past (#783).
+        probes.put(PatchFamily.SEEN_POSTS, Arrays.asList(SeenPostsForTests::hidesARememberedPost,
+                SeenPostsForTests::countsAReelSwipedPast));
         // The pill socket's yes for Meta AI's questions is answered as a no, so it draws no row for
         // them, and its default way of drawing a pill drops one typed meta_ai. The call-to-action
         // selector hears Meta AI's question chips don't apply, and the caption deep dive reads as missing.

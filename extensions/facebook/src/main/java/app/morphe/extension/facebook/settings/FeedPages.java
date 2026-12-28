@@ -1004,6 +1004,11 @@ final class FeedPages {
                 L10n.t("Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab "
                         + "and after one you open from Home. The reel you opened and the one playing are kept."))
                 .needs(Settings.HIDE_SEEN_POSTS);
+        // Greyed out by the shared page while Hide reels you've already watched is off.
+        SwitchPreference swiped = !reels ? null : toggle(context, Settings.SEEN_POSTS_SWIPED_REELS,
+                L10n.t("A reel that plays on your screen for about a second counts as watched too, so one you swipe "
+                        + "past after a look stays out as well."))
+                .needs(Settings.HIDE_SEEN_POSTS, Settings.SEEN_POSTS_IN_REELS);
         Preference keep = seenKeepRow(context);
         Row forget = new Row(context);
         forget.setTitle(L10n.t("Forget seen posts"));
@@ -1019,11 +1024,15 @@ final class FeedPages {
         // works either way, so a list is never out of reach.
         onceMore.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
         if (inReels != null) inReels.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
+        if (swiped != null) {
+            swiped.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue() && Settings.SEEN_POSTS_IN_REELS.savedValue());
+        }
         keep.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
         seen.setOnPreferenceChangeListener((preference, value) -> {
             boolean now = Boolean.TRUE.equals(value);
             onceMore.setEnabled(now);
             if (inReels != null) inReels.setEnabled(now);
+            if (swiped != null) swiped.setEnabled(now && Settings.SEEN_POSTS_IN_REELS.savedValue());
             keep.setEnabled(now);
             // Off forgets the list. The file goes on a background thread.
             if (!now) SeenPosts.clear();
@@ -1032,6 +1041,7 @@ final class FeedPages {
         feed.addPreference(seen);
         feed.addPreference(onceMore);
         if (inReels != null) feed.addPreference(inReels);
+        if (swiped != null) feed.addPreference(swiped);
         feed.addPreference(keep);
         feed.addPreference(forget);
     }

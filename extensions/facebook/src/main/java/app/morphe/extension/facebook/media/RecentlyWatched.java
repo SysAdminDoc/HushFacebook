@@ -99,6 +99,16 @@ public final class RecentlyWatched {
     /** How far the video has to have played on by then. A pause or a stalled start stays put. */
     static final int MIN_PLAYED_MS = 2_000;
 
+    /**
+     * With Hide seen posts' swiped reels switch on, how long after a start a reel's player has to
+     * still have it for Hide seen posts to count it (#783), so a reel looked at and swiped past
+     * counts. Recently watched keeps its own check.
+     */
+    static final long ON_SCREEN_MS = 1_000;
+
+    /** How far the reel has to have played on by then, so one flicked straight past doesn't count. */
+    static final int ON_SCREEN_PLAYED_MS = 500;
+
     /** The Hook status names: a failure under each, and the count of entries kept. */
     static final String PLAYER_HOOK = "recently watched video";
     static final String STORY_HOOK = "recently watched story";
@@ -316,6 +326,10 @@ public final class RecentlyWatched {
             long seen = facts.live ? -1 : seenGeneration;
             timer.after(WATCHED_AFTER_MS, () -> stillPlaying(held, kind, videoId, length, startedAt,
                     observedGeneration, seen, screen));
+            // A reel looked at and swiped past counts for Hide seen posts with its swiped reels switch (#783).
+            if (facts.reel && seen >= 0 && SeenPosts.swipedReelsOn()) {
+                timer.after(ON_SCREEN_MS, () -> stillOnScreen(held, videoId, startedAt, seen));
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, PLAYER_HOOK, failure);
         }
@@ -346,6 +360,20 @@ public final class RecentlyWatched {
         }
     }
 
+    /**
+     * The swiped reels check after a reel's start: its player still has [videoId] and has played on
+     * by {@link #ON_SCREEN_PLAYED_MS} since [startedAt], or wrapped around, so it was on screen about
+     * {@link #ON_SCREEN_MS}. Hide seen posts then counts it as it counts a reel played past the watch
+     * check. A position the patch can't read counts as played on. Never throws.
+     */
+    static void stillOnScreen(WeakReference<Object> held, String videoId, int startedAt, long seenGeneration) {
+        try {
+            if (playedOnBy(held, videoId, startedAt, ON_SCREEN_PLAYED_MS)) SeenPosts.watched(videoId, seenGeneration);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, PLAYER_HOOK, failure);
+        }
+    }
+
     /** A stop, release or bind retires the preview without cancelling a watch or a feed seen check. */
     static void playerLeft(@Nullable Object player) {
         WeakReference<Object> last = latest;
@@ -368,13 +396,18 @@ public final class RecentlyWatched {
      * read counts as played on.
      */
     static boolean playedOn(WeakReference<Object> held, String videoId, int startedAt) {
+        return playedOnBy(held, videoId, startedAt, MIN_PLAYED_MS);
+    }
+
+    /** {@link #playedOn} with [minimum] in place of {@link #MIN_PLAYED_MS}. */
+    static boolean playedOnBy(WeakReference<Object> held, String videoId, int startedAt, int minimum) {
         Object player = held.get();
         if (player == null) return false;
         ResumePlayback.Facts facts = ResumePlayback.facts(player);
         if (facts == null || !videoId.equals(facts.videoId)) return false;
         int now = ResumePlayback.access.position(player);
         boolean known = now != ResumePlayback.NOT_PATCHED_TIME && startedAt != ResumePlayback.NOT_PATCHED_TIME;
-        return !known || now < startedAt || now - startedAt >= MIN_PLAYED_MS;
+        return !known || now < startedAt || now - startedAt >= minimum;
     }
 
     /**

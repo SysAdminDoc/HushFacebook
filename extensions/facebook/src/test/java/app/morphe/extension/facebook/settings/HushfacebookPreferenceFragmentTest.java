@@ -2281,15 +2281,26 @@ public class HushfacebookPreferenceFragmentTest {
             Preference reels = rows.get(switchAt + 2);
             assertEquals(Settings.SEEN_POSTS_IN_REELS.key, reels.getKey());
             assertEquals("Hide reels you've already watched", String.valueOf(reels.getTitle()));
-            assertEquals(Settings.SEEN_POSTS_KEEP.key, rows.get(switchAt + 3).getKey());
+            // Count reels you swipe past sits under it, greyed out until both are on.
+            Preference swiped = rows.get(switchAt + 3);
+            assertEquals(Settings.SEEN_POSTS_SWIPED_REELS.key, swiped.getKey());
+            assertEquals("Count reels you swipe past", String.valueOf(swiped.getTitle()));
+            assertEquals(Settings.SEEN_POSTS_KEEP.key, rows.get(switchAt + 4).getKey());
             assertFalse("the Reels switch is open with Hide seen posts off", reels.isEnabled());
+            assertFalse("the swiped reels switch is open with Hide seen posts off", swiped.isEnabled());
             String greyed = String.valueOf(reels.getSummary());
             assertTrue("the greyed Reels switch doesn't say why: " + greyed,
                     greyed.contains("Turn on") && greyed.contains(SwitchLabels.title(Settings.HIDE_SEEN_POSTS)));
             assertTrue(seen.getOnPreferenceChangeListener().onPreferenceChange(seen, true));
             assertTrue(reels.isEnabled());
+            assertFalse("the swiped reels switch is open with its parent off", swiped.isEnabled());
+            Settings.SEEN_POSTS_IN_REELS.save(true);
+            assertTrue(seen.getOnPreferenceChangeListener().onPreferenceChange(seen, true));
+            assertTrue(swiped.isEnabled());
             assertTrue(seen.getOnPreferenceChangeListener().onPreferenceChange(seen, false));
             assertFalse(reels.isEnabled());
+            assertFalse(swiped.isEnabled());
+            Settings.SEEN_POSTS_IN_REELS.resetToDefault();
 
             Preference history = rows.get(indexOfKey(rows, Settings.DONT_SEND_REEL_WATCH_HISTORY.key));
             String said = String.valueOf(history.getSummary());

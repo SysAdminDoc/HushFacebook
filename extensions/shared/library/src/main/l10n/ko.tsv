@@ -4047,6 +4047,10 @@ Facebook's AV1 videos sometimes don't tell the screen their color range, so they
 Hide reels you've already watched	이미 본 릴스 숨기기
 # context: description of the switch Hide reels you've already watched
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	몇 초 이상 재생한 릴스는 릴스 탭과 홈에서 연 릴스 다음에 불러오는 릴스에 다시 나오지 않아요. 연 릴스와 지금 재생 중인 릴스는 그대로 남아요.
+# context: switch title under Hide reels you've already watched, under Hide posts you've already seen in News feed
+Count reels you swipe past	넘긴 릴스도 본 것으로 치기
+# context: description of the switch Count reels you swipe past
+A reel that plays on your screen for about a second counts as watched too, so one you swipe past after a look stays out as well.	화면에서 1초쯤 재생된 릴스도 본 것으로 쳐서, 잠깐 보고 넘긴 릴스도 다시 나오지 않아요.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	릴스에 다시 나오지 않게 하려면 뉴스피드에서 "%1$s" 스위치를 켜세요.
 # context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home

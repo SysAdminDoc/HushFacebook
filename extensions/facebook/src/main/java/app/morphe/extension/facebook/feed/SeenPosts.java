@@ -380,6 +380,20 @@ public final class SeenPosts {
     }
 
     /**
+     * Whether a reel that plays on screen about a second goes on the played list too, so one swiped
+     * past after a look counts (#783): {@link Settings#SEEN_POSTS_SWIPED_REELS} under {@link #reelsOn}.
+     * Never throws.
+     */
+    public static boolean swipedReelsOn() {
+        try {
+            return reelsOn() && Settings.SEEN_POSTS_SWIPED_REELS.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, REELS_PAGES, failure);
+            return false;
+        }
+    }
+
+    /**
      * Whether the Reels item's [story] holds a video played within the days the list keeps, read
      * as the feed guard reads a post's one video. The video playing now never counts: it is played
      * a few seconds in, and a page bringing it again would pull it from under you. With Let each post
