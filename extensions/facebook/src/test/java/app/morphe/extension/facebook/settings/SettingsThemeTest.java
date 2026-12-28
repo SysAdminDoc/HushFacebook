@@ -212,6 +212,8 @@ public class SettingsThemeTest {
         ImageView icon = feed.findViewById(android.R.id.icon);
         assertEquals(dp(ScreenColors.GLYPH_DP), icon.getLayoutParams().width);
         assertGlyph("News feed", ScreenColors.current().summary, feed);
+        // The grid gives Notifications a red tile; that red isn't a warning, so its glyph stays grey.
+        assertGlyph("Notifications", ScreenColors.current().summary, rowView("section_Notifications"));
         assertEquals(0, icon.getPaddingLeft());
         GradientDrawable card = card(rowView("section_Privacy"));
         assertEquals("the card's corners", dp(ScreenColors.CARD_RADIUS_DP), card.getCornerRadii()[0], 0.5f);

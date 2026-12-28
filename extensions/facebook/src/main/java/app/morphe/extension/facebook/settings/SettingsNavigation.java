@@ -1594,9 +1594,9 @@ final class SettingsNavigation extends BaseAdapter {
             }
             // The main page's rows lead with a grey line glyph; the ones about the account and what
             // Meta sees keep their warning red. The grid alone still draws colored tiles.
-            int tile = tileColor(item);
-            if (tile != 0) {
-                palette().paintGlyph(row, tile == CategoryTiles.RED ? MetaSees.red(palette()) : palette().summary,
+            // Red goes by what the row is, never its tile: the grid's Notifications tile is red too.
+            if (tileColor(item) != 0) {
+                palette().paintGlyph(row, warns(item) ? MetaSees.red(palette()) : palette().summary,
                         item.isEnabled());
             }
             // A section's button is its glyph and name; the purpose line stays for search to find
@@ -1870,6 +1870,11 @@ final class SettingsNavigation extends BaseAdapter {
         if (item == suspended) return CategoryTiles.RED;
         if (item == supportProject) return CategoryTiles.PINK;
         return 0;
+    }
+
+    /** The main-page rows whose glyph keeps the warning red: what Meta sees, the account, a suspension. */
+    private boolean warns(Preference item) {
+        return MetaSeesScreen.ROW.equals(item.getKey()) || item == accountCard || item == suspended;
     }
 
     private static ScreenColors palette() { return ScreenColors.current(); }
