@@ -203,6 +203,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     static final String CHECK_NOW = "action_check_for_release";
     /** The Supported links row's key. It stores nothing either. */
     static final String SUPPORTED_LINKS = "action_supported_links";
+    static final String CHOOSE_LINKS = "action_choose_links";
     /** The start of the key of each row for another app holding Facebook's addresses, numbered (#644). */
     static final String OTHER_LINK_HOLDER = "action_link_holder_";
     /** The key of the overview row saying which download has sharp icons for this screen (#365). */
@@ -831,6 +832,24 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         row.setTitle(L10n.t("Supported links"));
         row.setPersistent(false);
         row.setSummary(SupportedLinks.summary(SupportedLinks.read(context).state));
+        row.setOnPreferenceClickListener(p -> {
+            openLinkSettings(context);
+            return true;
+        });
+        return row;
+    }
+
+    /**
+     * Why Android won't send Facebook's links here by itself. Its title reads like a way to choose them,
+     * so a tap opens the same page as Supported links instead of doing nothing (#792).
+     */
+    Preference chooseLinksRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(CHOOSE_LINKS);
+        row.setTitle(L10n.t("Choose which links open here"));
+        row.setSummary(L10n.t("Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself "
+                + "sends those links here. Your other link settings stay."));
+        row.setPersistent(false);
         row.setOnPreferenceClickListener(p -> {
             openLinkSettings(context);
             return true;

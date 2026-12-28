@@ -403,16 +403,24 @@ public class SupportedLinksTest {
     /**
      * The last row says why Android won't verify a patched build, what selecting the addresses does
      * instead, and that the other link settings stay (theLinkSwitchesStayAsTheyAre holds it to that).
+     * Its title reads like a way to choose them, so a tap opens Open by default like Supported links
+     * does, never nothing (#792).
      */
     @Test
     public void theScreenExplainsWhyAndroidWontVerifyThisBuild() throws Exception {
         answer = state(true, hosts(NONE, NONE));
         PreferenceGroup links = show(true).findPreference(KEY).getParent();
         Preference explanation = links.getPreference(links.getPreferenceCount() - 1);
-        assertFalse(explanation.isSelectable());
         assertEquals("Choose which links open here", String.valueOf(explanation.getTitle()));
         assertEquals("Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself "
                 + "sends those links here. Your other link settings stay.", String.valueOf(explanation.getSummary()));
+        assertTrue(explanation.isSelectable());
+        assertNotNull(explanation.getOnPreferenceClickListener());
+        assertTrue(explanation.getOnPreferenceClickListener().onPreferenceClick(explanation));
+        Intent started = shadowOf(controller.get()).getNextStartedActivity();
+        assertNotNull(started);
+        assertEquals(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, started.getAction());
+        assertEquals("package:" + RuntimeEnvironment.getApplication().getPackageName(), started.getDataString());
     }
 
     /**

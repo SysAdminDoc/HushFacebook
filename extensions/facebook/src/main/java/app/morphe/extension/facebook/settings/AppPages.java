@@ -613,9 +613,7 @@ final class AppPages {
         if (build.contains(PatchFamily.RESTORE_TRUST)) links.addPreference(InstagramAppRow.of(context));
         links.addPreference(page.supportedLinksRow(context));
         for (Preference holder : page.linkHolderRows(context)) links.addPreference(holder);
-        links.addPreference(info(context, L10n.t("Choose which links open here"),
-                L10n.t("Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends "
-                        + "those links here. Your other link settings stay.")));
+        links.addPreference(page.chooseLinksRow(context));
     }
 
     /** The row's key, for the settings search. No setting is behind it. */
