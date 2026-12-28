@@ -675,10 +675,12 @@ public final class PostPrompts {
      * and whether they belong to a comment. Each surface answers to its own Hide switch as {@link
      * #hideReactionPreview(boolean)} does, and a post's faces that switch keeps are then offered to
      * Show reactions on the Like button, which holds them back while the row's Like button draws them
-     * (#541).
+     * (#541). Faces that are all reactions left out of the previews draw nothing ({@link
+     * ReactionsLeftOut#blankPile}, #721).
      */
     public static boolean hideReactionPreview(Drawable facepile, boolean comment) {
         if (hideReactionPreview(comment)) return true;
+        if (ReactionsLeftOut.blankPile(facepile)) return true;
         return !comment && LikeButtonFaces.movedFrom(facepile);
     }
 

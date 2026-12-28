@@ -49,6 +49,7 @@ import app.morphe.extension.facebook.comments.CommentSheetOptions;
 import app.morphe.extension.facebook.feed.FeedTypeNames;
 import app.morphe.extension.facebook.feed.HiddenTally;
 import app.morphe.extension.facebook.feed.PostDates;
+import app.morphe.extension.facebook.feed.ReactionsLeftOut;
 import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.feed.TranslateLanguages;
 import app.morphe.extension.facebook.misc.BreakTimer;
@@ -399,6 +400,7 @@ final class FeedPages {
                                 + "Like button, on it and under the post. Only the reaction icons and names are hidden. "
                                 + "A change shows on the posts drawn after it."))
                         .needs(Settings.HIDE_POST_REACTIONS));
+                feed.addPreference(leftOutReactionsRow(page, context));
                 feed.addPreference(toggle(context, Settings.REACTIONS_ON_LIKE_BUTTON,
                         L10n.t("Moves a post's reaction faces from the end of its button row onto the Like button, "
                                 + "right before the count. The Like button likes and reacts as before. A video showing "
@@ -828,6 +830,59 @@ final class FeedPages {
                 return;
             }
             row.setSummary(postMenuItemsSummary(PostMenuItems.hidden()));
+            list.dismiss();
+        });
+    }
+
+    /** The row's key, for the settings search. The setting it writes is a list of codes. */
+    static final String LEFT_OUT_REACTIONS_ROW = "action_preview_left_out_reactions";
+
+    /** The reactions left out of the reaction previews, picked from a list of checkboxes (#721). */
+    static Preference leftOutReactionsRow(HushfacebookPreferenceFragment page, Context context) {
+        Row row = new Row(context);
+        row.setKey(LEFT_OUT_REACTIONS_ROW);
+        row.setTitle(L10n.t("Reactions to leave out of previews"));
+        row.setPersistent(false);
+        row.setSummary(leftOutReactionsSummary(Settings.PREVIEW_LEFT_OUT_REACTIONS.get()));
+        row.setOnPreferenceClickListener(p -> {
+            showLeftOutReactions(page, context, row);
+            return true;
+        });
+        return row;
+    }
+
+    /** The row's summary: the reactions [stored] leaves out, by their names, or none. */
+    static String leftOutReactionsSummary(String stored) {
+        List<String> codes = ReactionsLeftOut.codes(stored);
+        if (codes.isEmpty()) return L10n.t("None picked. Every reaction shows in the previews.");
+        List<String> names = new ArrayList<>();
+        for (String code : codes) names.add(ReactionsLeftOut.label(code));
+        return L10n.f("Left out: %s", L10n.join(names));
+    }
+
+    /** The list: every reaction, ticked when it's left out. Save keeps the ticks. */
+    private static void showLeftOutReactions(HushfacebookPreferenceFragment page, Context context, Preference row) {
+        List<String> codes = ReactionsLeftOut.choices();
+        List<String> picked = ReactionsLeftOut.codes(Settings.PREVIEW_LEFT_OUT_REACTIONS.get());
+        CharSequence[] names = new CharSequence[codes.size()];
+        boolean[] ticked = new boolean[codes.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = ReactionsLeftOut.label(codes.get(i));
+            ticked[i] = picked.contains(codes.get(i));
+        }
+        AlertDialog list = page.show(new AlertDialog.Builder(context)
+                .setTitle(L10n.t("Reactions to leave out of previews"))
+                .setMultiChoiceItems(names, ticked, (shown, which, isTicked) -> ticked[which] = isTicked)
+                .setPositiveButton(L10n.t("Save"), null)
+                .setNegativeButton(L10n.t("Cancel"), null));
+        if (list == null) return;
+        list.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(button -> {
+            List<String> left = new ArrayList<>();
+            for (int i = 0; i < ticked.length; i++) {
+                if (ticked[i]) left.add(codes.get(i));
+            }
+            Settings.PREVIEW_LEFT_OUT_REACTIONS.save(TextUtils.join(",", left));
+            row.setSummary(leftOutReactionsSummary(Settings.PREVIEW_LEFT_OUT_REACTIONS.get()));
             list.dismiss();
         });
     }

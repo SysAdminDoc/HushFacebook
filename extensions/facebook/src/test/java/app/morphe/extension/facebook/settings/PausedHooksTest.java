@@ -117,6 +117,7 @@ import app.morphe.extension.facebook.feed.NotificationFooter;
 import app.morphe.extension.facebook.feed.PostDates;
 import app.morphe.extension.facebook.feed.PostPrompts;
 import app.morphe.extension.facebook.feed.LikeButtonFaces;
+import app.morphe.extension.facebook.feed.ReactionsLeftOut;
 import app.morphe.extension.facebook.feed.AskBeforeLike;
 import app.morphe.extension.facebook.feed.ProfilePictures;
 import app.morphe.extension.facebook.feed.FriendsTabSuggestionsForTests;
@@ -696,6 +697,15 @@ public class PausedHooksTest {
                 () -> countHidden(() -> PostPrompts.searchReactionCount("13") == null),
                 // Keep the reaction count keeps it, the faces still going (#721).
                 () -> PostPrompts.blingBarSegment(0b111 | (0b100 << 16), 0) && !PostPrompts.blingBarSegment(0b111 | (0b100 << 16), 2),
+                // A reaction picked in Reactions to leave out of previews is left out of them (#721).
+                () -> {
+                    Settings.PREVIEW_LEFT_OUT_REACTIONS.save("haha");
+                    try {
+                        return ReactionsLeftOut.leaveOut(new Object(), "115940658764963");
+                    } finally {
+                        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("");
+                    }
+                },
                 // The friend bubbles over a post's media are left out.
                 PostPrompts::hideReactionBubbles,
                 // So is the line naming who reacted.

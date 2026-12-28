@@ -4951,6 +4951,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_keep_post_reaction_count", FALSE, Setting.parent(HIDE_POST_REACTIONS));
 
     /**
+     * The reactions left out of the stacked faces under posts, at the top of a post's comments and on
+     * comments, as a comma-separated list of codes (like, love, care, haha, wow, sad, angry): the other
+     * faces close up, the counts stay Facebook's and a tap still opens the list of reactions
+     * ({@link app.morphe.extension.facebook.feed.ReactionsLeftOut}, #721). Empty by default, so every
+     * reaction shows. {@link #HIDE_POST_REACTIONS} wins. A change shows on the posts drawn after it.
+     */
+    public static final StringSetting PREVIEW_LEFT_OUT_REACTIONS =
+            new StringSetting("hushfacebook_preview_left_out_reactions", "");
+
+    /**
      * The stacked reaction faces in the corner of a comment bubble are left undrawn, and a tap on them
      * still opens the list of reactions
      * ({@link app.morphe.extension.facebook.feed.PostPrompts#hideReactionPreview(boolean)}, #158). Off by

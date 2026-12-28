@@ -125,6 +125,12 @@ val hidePostPromptsPatch = patch(
         } catch (missing: PatchException) {
             patchLog.warning("${missing.message}, so posts in search results keep their reaction count")
         }
+        // #721: Reactions to leave out of previews. A moved picker costs only that list.
+        try {
+            leaveOutReactions()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so the reaction previews keep every reaction")
+        }
         hideReactionBubbles()
         hideReactorNames()
         showPostCommentButton()

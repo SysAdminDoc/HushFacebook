@@ -4126,3 +4126,7 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 %1$s saves	%1$s enregistrements
 Run Reels behind the tab bar	Reels derrière la barre d'onglets
 With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	Avec Barres transparentes ou Barre d'onglets arrondie activée et les onglets en bas, un reel se pose sur le bord inférieur de l'écran, derrière la barre d'onglets, et la bande noire de Facebook passe au-dessus au lieu de rester sous la légende.
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	Réactions à exclure des aperçus
+None picked. Every reaction shows in the previews.	Aucune choisie. Toutes les réactions apparaissent dans les aperçus.
+Left out: %s	Exclues : %s

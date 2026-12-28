@@ -4126,3 +4126,7 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 %1$s saves	%1$s запазвания
 Run Reels behind the tab bar	Reels зад лентата с раздели
 With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	При включени „Прозрачни ленти“ или „Заоблена лента с раздели“ и раздели долу клипът стои на долния ръб на екрана, зад лентата с раздели, а черната ивица на Facebook отива над него, вместо под описанието.
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	Реакции, изключени от прегледите
+None picked. Every reaction shows in the previews.	Нищо не е избрано. Всички реакции се показват в прегледите.
+Left out: %s	Изключени: %s

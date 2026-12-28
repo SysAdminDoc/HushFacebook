@@ -48,6 +48,7 @@ import app.morphe.extension.facebook.download.SaveFolder;
 import app.morphe.extension.facebook.download.SaveTo;
 import app.morphe.extension.facebook.download.SendLink;
 import app.morphe.extension.facebook.feed.FeedTypeNames;
+import app.morphe.extension.facebook.feed.ReactionsLeftOut;
 import app.morphe.extension.facebook.feed.PostSources;
 import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.menu.MenuTiles;
@@ -1169,6 +1170,13 @@ public final class SettingsBackup {
     static final StringSetting FEED_TYPES = Settings.HIDDEN_FEED_TYPES;
 
     /**
+     * The reactions left out of the reaction previews, held in a file exactly as their row stores
+     * them: reaction codes, commas between. A list {@link ReactionsLeftOut#clean} would change
+     * refuses the whole file, as a feed types list does.
+     */
+    static final StringSetting LEFT_OUT_REACTIONS = Settings.PREVIEW_LEFT_OUT_REACTIONS;
+
+    /**
      * The tab bar's order, held in a file exactly as its row stores it: tab keys, commas between. An
      * order {@link TabOrder#clean} would change refuses the whole file, as a Menu tiles list does.
      */
@@ -1252,7 +1260,7 @@ public final class SettingsBackup {
 
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
-            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, MARKETPLACE_SELLERS, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, GROUP_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, FEED_COLUMN_WIDTH, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
+            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, MARKETPLACE_SELLERS, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, GROUP_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, FEED_COLUMN_WIDTH, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, LEFT_OUT_REACTIONS, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS,
                     BREAK_DAILY_LIMIT, NIGHT_FROM, NIGHT_UNTIL, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
@@ -1378,6 +1386,7 @@ public final class SettingsBackup {
         private static final String MENU_TILES_NAME = "hidden_menu_tiles";
         private static final String TILE_ORDER_NAME = "menu_tile_order";
         private static final String FEED_TYPES_NAME = "hidden_feed_types";
+        private static final String LEFT_OUT_REACTIONS_NAME = "preview_left_out_reactions";
         private static final String TAB_ORDER_NAME = "tab_order";
         private static final String HOME_FEED_NAME = "home_feed";
         private static final String BACKGROUND_NAME = "amoled_background";
@@ -1533,6 +1542,9 @@ public final class SettingsBackup {
         /** The clean list of feed types to hide the file holds, or null when it names none. Set once, as it's read. */
         @Nullable
         String feedTypes;
+        /** The clean list of reactions to leave out of previews the file holds, or null when it names none. Set once, as it's read. */
+        @Nullable
+        String leftOutReactions;
         /** The clean tab order the file holds, or null when it names none. Set once, as it's read. */
         @Nullable
         String tabOrder;
@@ -1859,6 +1871,8 @@ public final class SettingsBackup {
             if (tileOrderChange != null) changes.put(TILE_ORDER, tileOrderChange);
             String feedTypesChange = feedTypesChange();
             if (feedTypesChange != null) changes.put(FEED_TYPES, feedTypesChange);
+            String leftOutReactionsChange = leftOutReactionsChange();
+            if (leftOutReactionsChange != null) changes.put(LEFT_OUT_REACTIONS, leftOutReactionsChange);
             String tabOrderChange = tabOrderChange();
             if (tabOrderChange != null) changes.put(TAB_ORDER, tabOrderChange);
             if (seenKeep != null && seenKeep != SEEN_KEEP.savedValue()) changes.put(SEEN_KEEP, seenKeep);
@@ -2163,6 +2177,13 @@ public final class SettingsBackup {
             return feedTypes.equals(FeedTypeNames.clean(FEED_TYPES.savedValue())) ? null : feedTypes;
         }
 
+        /** The reactions to leave out of previews this file sets, or null when it names none or the ones already set. */
+        @Nullable
+        String leftOutReactionsChange() {
+            if (leftOutReactions == null) return null;
+            return leftOutReactions.equals(ReactionsLeftOut.clean(LEFT_OUT_REACTIONS.savedValue())) ? null : leftOutReactions;
+        }
+
         /** The tab order this file sets, or null when it names none or the one already set. */
         @Nullable
         String tabOrderChange() {
@@ -2433,6 +2454,7 @@ public final class SettingsBackup {
             if (menuTiles != null) state.putString(MENU_TILES_NAME, menuTiles);
             if (tileOrder != null) state.putString(TILE_ORDER_NAME, tileOrder);
             if (feedTypes != null) state.putString(FEED_TYPES_NAME, feedTypes);
+            if (leftOutReactions != null) state.putString(LEFT_OUT_REACTIONS_NAME, leftOutReactions);
             if (tabOrder != null) state.putString(TAB_ORDER_NAME, tabOrder);
             if (homeFeed != null) state.putString(HOME_FEED_NAME, homeFeed.fileValue);
             if (background != null) state.putString(BACKGROUND_NAME, background);
@@ -2548,6 +2570,9 @@ public final class SettingsBackup {
             Object feedTypes = state.get(FEED_TYPES_NAME);
             read.feedTypes = feedTypes instanceof String && FeedTypeNames.isClean((String) feedTypes)
                     ? (String) feedTypes : null;
+            Object leftOutReactions = state.get(LEFT_OUT_REACTIONS_NAME);
+            read.leftOutReactions = leftOutReactions instanceof String && ReactionsLeftOut.isClean((String) leftOutReactions)
+                    ? (String) leftOutReactions : null;
             Object tabOrder = state.get(TAB_ORDER_NAME);
             read.tabOrder = tabOrder instanceof String && TabOrder.isClean((String) tabOrder)
                     ? (String) tabOrder : null;
@@ -2703,6 +2728,7 @@ public final class SettingsBackup {
             switches.put(MENU_TILES.key, MenuTiles.clean(of(MENU_TILES)));
             switches.put(TILE_ORDER.key, MenuTiles.clean(of(TILE_ORDER)));
             switches.put(FEED_TYPES.key, FeedTypeNames.clean(of(FEED_TYPES)));
+            switches.put(LEFT_OUT_REACTIONS.key, ReactionsLeftOut.clean(of(LEFT_OUT_REACTIONS)));
             switches.put(TAB_ORDER.key, TabOrder.clean(of(TAB_ORDER)));
             // The colour as the row keeps it, so a file never carries one an import would refuse.
             String background = AmoledBackground.stored(of(BACKGROUND));
@@ -2878,6 +2904,7 @@ public final class SettingsBackup {
         String menuTiles = null;
         String tileOrder = null;
         String feedTypes = null;
+        String leftOutReactions = null;
         String tabOrder = null;
         FeedsSubtab homeFeed = null;
         String background = null;
@@ -3336,6 +3363,14 @@ public final class SettingsBackup {
                 feedTypes = (String) value;
                 continue;
             }
+            if (LEFT_OUT_REACTIONS.key.equals(name)) {
+                Object value = values.opt(name);
+                if (!(value instanceof String) || !ReactionsLeftOut.isClean((String) value)) {
+                    throw new Rejected(Reason.VALUE, "Not one clean list of reactions: " + name);
+                }
+                leftOutReactions = (String) value;
+                continue;
+            }
             if (TAB_ORDER.key.equals(name)) {
                 Object value = values.opt(name);
                 if (!(value instanceof String) || !TabOrder.isClean((String) value)) {
@@ -3411,6 +3446,7 @@ public final class SettingsBackup {
         read.menuTiles = menuTiles;
         read.tileOrder = tileOrder;
         read.feedTypes = feedTypes;
+        read.leftOutReactions = leftOutReactions;
         read.tabOrder = tabOrder;
         read.homeFeed = homeFeed;
         read.background = background;

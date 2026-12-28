@@ -1367,6 +1367,15 @@
     },
     {
       "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/facebook/feed/postprompts/ReactionsLeftOut.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #721: reactions left out of the reaction previews. PillsBlingBarView (a kept class name) hands a feedback's top reactions to its token pile drawable, and the class it asks has the loops every preview takes its faces from: each reads a top reaction's count by its key, turns the reaction's id into Facebook's reaction type and skips the type that stands for no reaction. The patch adds helpers that ask the extension about each type and hand the loop the no-reaction type for one left out, give an emptied list back its first left-out reaction so the row keeps its count and tap, and tag each face the type's face getter makes with its id, and has the token pile's draw ask the extension first thing, returning before it paints when every face it holds is left out."
+    },
+    {
+      "paths": [
         "patches/src/main/kotlin/app/morphe/patches/facebook/feed/postprompts/ReactionsOnLikeButton.kt"
       ],
       "origin": "original",

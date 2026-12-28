@@ -4186,3 +4186,7 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 %1$s saves|many	%1$s сохранений
 Run Reels behind the tab bar	Reels за панелью вкладок
 With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	Когда включены Прозрачные панели или Скруглённая панель вкладок, а вкладки внизу, ролик опирается на нижний край экрана за панелью вкладок, и чёрная полоса Facebook переходит наверх, а не остаётся под подписью.
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	Реакции, скрытые в предварительном просмотре
+None picked. Every reaction shows in the previews.	Ничего не выбрано. В предварительном просмотре видны все реакции.
+Left out: %s	Скрыты: %s

@@ -4126,3 +4126,7 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 %1$s saves	%1$s kaydetme
 Run Reels behind the tab bar	Reels sekme çubuğunun arkasında
 With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	Saydam çubuklar veya Yuvarlak sekme çubuğu açıkken ve sekmeler alttayken reel ekranın alt kenarına oturur, sekme çubuğunun arkasında kalır ve Facebook'un siyah şeridi açıklamanın altı yerine üstüne geçer.
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	Önizlemelerde gösterilmeyecek tepkiler
+None picked. Every reaction shows in the previews.	Hiçbiri seçilmedi. Tüm tepkiler önizlemelerde görünür.
+Left out: %s	Gösterilmeyenler: %s

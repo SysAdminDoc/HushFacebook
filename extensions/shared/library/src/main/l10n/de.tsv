@@ -4126,3 +4126,7 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 %1$s saves	%1$s Speicherungen
 Run Reels behind the tab bar	Reels hinter der Tab-Leiste
 With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	Mit Durchsichtige Leisten oder Abgerundete Tab-Leiste an und den Tabs unten sitzt ein Reel am unteren Rand des Bildschirms hinter der Tab-Leiste, und Facebooks schwarzer Streifen rückt darüber statt unter die Beschreibung.
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	In Vorschauen ausgelassene Reaktionen
+None picked. Every reaction shows in the previews.	Keine ausgewählt. Jede Reaktion wird in den Vorschauen gezeigt.
+Left out: %s	Ausgelassen: %s

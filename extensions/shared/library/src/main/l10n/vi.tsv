@@ -4126,3 +4126,7 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 %1$s saves	%1$s lượt lưu
 Run Reels behind the tab bar	Reels phía sau thanh tab
 With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	Khi bật Thanh trong suốt hoặc Thanh tab bo tròn và tab ở dưới cùng, reel nằm sát mép dưới màn hình, phía sau thanh tab, và dải đen của Facebook chuyển lên phía trên thay vì nằm dưới chú thích.
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	Biểu cảm bỏ khỏi bản xem trước
+None picked. Every reaction shows in the previews.	Chưa chọn gì. Mọi biểu cảm đều hiện trong bản xem trước.
+Left out: %s	Đã bỏ: %s

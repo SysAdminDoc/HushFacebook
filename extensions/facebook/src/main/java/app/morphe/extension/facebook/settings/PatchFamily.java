@@ -758,6 +758,11 @@ public enum PatchFamily {
                 line.append(", ").append(Settings.HOLD_REACTION.key).append('=')
                         .append(Settings.HOLD_REACTION.savedValue());
             }
+            // The reactions left out of the previews follow the reaction switches (#721).
+            if (setting == Settings.KEEP_REACTION_COUNT) {
+                line.append(", ").append(Settings.PREVIEW_LEFT_OUT_REACTIONS.key).append('=')
+                        .append(Settings.PREVIEW_LEFT_OUT_REACTIONS.savedValue());
+            }
         }
         // Whether a picture is behind the Home feed, never its name, and the top bar's colors,
         // which no switch holds (#672, #671).
@@ -835,9 +840,10 @@ public enum PatchFamily {
                 }
             }
         }
-        // Leaving out the decimal shortens nothing without Short counts on posts (#721).
+        // Leaving out the decimal shortens nothing without Short counts on posts, and the reactions
+        // left out of the previews run by their list with every switch off (#721).
         if (this == POST_PROMPTS) {
-            anyOn = false;
+            anyOn = !Settings.PREVIEW_LEFT_OUT_REACTIONS.savedValue().isEmpty();
             for (BooleanSetting setting : switches) {
                 if (setting != Settings.SHORT_POST_COUNTS_WHOLE) anyOn |= setting.savedValue();
             }
