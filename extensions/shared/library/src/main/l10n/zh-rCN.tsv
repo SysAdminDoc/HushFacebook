@@ -4120,7 +4120,7 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 %1$s save	%1$s 次收藏
 %1$s saves	%1$s 次收藏
 Run Reels behind the tab bar	Reels 延伸到标签栏后方
-With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	开启透明栏或圆角标签栏且标签栏在底部时，Reels 贴在屏幕底边，延伸到标签栏后方，Facebook 留下的黑边会移到上方，而不是在说明文字下面.
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays.	开启透明栏或圆角标签栏且标签栏在底部时，Reels 贴在屏幕底边，延伸到标签栏后方，Facebook 留下的黑边会移到上方，而不是在说明文字下面。等待点按的 Reels 会在 Facebook 安排的位置显示封面，直到开始播放.
 # context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
 Reactions to leave out of previews	预览中不显示的回应
 None picked. Every reaction shows in the previews.	未选择。预览中显示所有回应。

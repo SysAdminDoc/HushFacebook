@@ -4125,7 +4125,7 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 %1$s save	저장 %1$s회
 %1$s saves	저장 %1$s회
 Run Reels behind the tab bar	탭 바 뒤까지 릴스 표시
-With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	반투명 바나 둥근 탭 바가 켜져 있고 탭이 하단에 있으면 릴스가 화면 아래쪽 가장자리에 붙어 탭 바 뒤까지 이어지고, Facebook의 검은 띠는 설명 아래가 아니라 릴스 위로 옮겨집니다.
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays.	반투명 바나 둥근 탭 바가 켜져 있고 탭이 하단에 있으면 릴스가 화면 아래쪽 가장자리에 붙어 탭 바 뒤까지 이어지고, Facebook의 검은 띠는 설명 아래가 아니라 릴스 위로 옮겨집니다. 탭을 기다리는 릴스는 재생될 때까지 Facebook이 정한 위치에 커버를 표시합니다.
 # context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
 Reactions to leave out of previews	미리보기에서 뺄 감정 표현
 None picked. Every reaction shows in the previews.	선택한 항목이 없습니다. 모든 감정 표현이 미리보기에 표시됩니다.

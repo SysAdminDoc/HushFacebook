@@ -196,7 +196,11 @@ public final class ReelFill {
      * back as {@link #CENTER} (#654). Facebook's placements were made for cutting the sides off, and
      * on a nearly square screen some of them leave the reel against the top or the bottom. A reel
      * {@link #fills} left fitted with room above and below, where {@link #behindTabBar} says so,
-     * comes back as {@link #BOTTOM} (#793). Anything else keeps Facebook's placement. Never throws.
+     * comes back as {@link #BOTTOM} (#793). Only the player view moves: the cover picture Facebook's
+     * cover plugin draws over a reel that waits for a tap is a layer of its own in the reel's page,
+     * so a held reel shows its cover in Facebook's place until it plays (S22, 2026-12-28: every
+     * check with Tap to play on looked unchanged, Rounded tab bar too, while the log set each reel on
+     * the bottom edge at its first decoded frame). Anything else keeps Facebook's placement. Never throws.
      */
     public static int places(int placement) {
         try {

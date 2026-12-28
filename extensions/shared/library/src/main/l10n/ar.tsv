@@ -3223,7 +3223,7 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 %1$s saves|few	%1$s عمليات حفظ
 %1$s saves|many	%1$s عملية حفظ
 Run Reels behind the tab bar	الريلز خلف شريط التبويبات
-With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	مع تشغيل أشرطة شفافة أو شريط التبويبات المستدير ووجود التبويبات في الأسفل، يستقر الريل على الحافة السفلية للشاشة خلف شريط التبويبات، وينتقل الشريط الأسود الذي يتركه فيسبوك إلى أعلاه بدل أن يكون تحت الوصف.
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays.	مع تشغيل أشرطة شفافة أو شريط التبويبات المستدير ووجود التبويبات في الأسفل، يستقر الريل على الحافة السفلية للشاشة خلف شريط التبويبات، وينتقل الشريط الأسود الذي يتركه فيسبوك إلى أعلاه بدل أن يكون تحت الوصف. ويُظهر الريل الذي ينتظر لمسة غلافه في المكان الذي يضعه فيه فيسبوك حتى يبدأ تشغيله.
 # context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
 Reactions to leave out of previews	التفاعلات المستبعدة من المعاينات
 None picked. Every reaction shows in the previews.	لم يتم اختيار شيء. تظهر كل التفاعلات في المعاينات.

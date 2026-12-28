@@ -4185,7 +4185,7 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 %1$s saves|few	%1$s zapisania
 %1$s saves|many	%1$s zapisań
 Run Reels behind the tab bar	Reels pod paskiem kart
-With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	Gdy „Przezroczyste paski” lub „Zaokrąglony pasek kart” są włączone, a karty są na dole, rolka opiera się o dolną krawędź ekranu, pod paskiem kart, a czarny pas Facebooka przechodzi nad nią zamiast pod opis.
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays.	Gdy „Przezroczyste paski” lub „Zaokrąglony pasek kart” są włączone, a karty są na dole, rolka opiera się o dolną krawędź ekranu, pod paskiem kart, a czarny pas Facebooka przechodzi nad nią zamiast pod opis. Rolka czekająca na dotknięcie pokazuje okładkę tam, gdzie umieszcza ją Facebook, dopóki się nie odtworzy.
 # context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
 Reactions to leave out of previews	Reakcje pomijane w podglądach
 None picked. Every reaction shows in the previews.	Nic nie wybrano. Wszystkie reakcje są widoczne w podglądach.

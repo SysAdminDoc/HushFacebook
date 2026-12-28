@@ -4125,7 +4125,7 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 %1$s save	%1$s simpanan
 %1$s saves	%1$s simpanan
 Run Reels behind the tab bar	Reels di belakang bilah tab
-With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	Dengan Bilah tembus pandang atau Bilah tab membulat aktif dan tab di bawah, reel menempel di tepi bawah layar, di belakang bilah tab, dan pita hitam dari Facebook pindah ke atasnya, bukan di bawah keterangan.
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays.	Dengan Bilah tembus pandang atau Bilah tab membulat aktif dan tab di bawah, reel menempel di tepi bawah layar, di belakang bilah tab, dan pita hitam dari Facebook pindah ke atasnya, bukan di bawah keterangan. Reel yang menunggu ketukan menampilkan sampulnya di tempat yang ditentukan Facebook sampai diputar.
 # context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
 Reactions to leave out of previews	Reaksi yang tidak ditampilkan di pratinjau
 None picked. Every reaction shows in the previews.	Belum ada yang dipilih. Semua reaksi tampil di pratinjau.

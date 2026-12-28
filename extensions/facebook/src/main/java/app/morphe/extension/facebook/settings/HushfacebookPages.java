@@ -371,11 +371,14 @@ final class HushfacebookPages {
                     L10n.t("With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the "
                             + "highlight behind the tab you're on slides over when you pick another tab.")));
             if (build.contains(PatchFamily.REEL_DECLUTTER)) {
-                // Asked each time a player view is sized, so a change shows on the next reel (#793).
+                // Asked each time a player view is sized, so a change shows on the next reel (#793). Only
+                // the player view moves: the cover Facebook shows over a reel that waits (Tap to play)
+                // is its own layer, laid out where Facebook puts it.
                 appearance.addPreference(toggle(context, Settings.REELS_BEHIND_TAB_BAR,
                         L10n.t("With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on "
                                 + "the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above "
-                                + "it instead of under the caption.")));
+                                + "it instead of under the caption. A reel waiting for a tap shows its cover where "
+                                + "Facebook puts it until it plays.")));
             }
             // Read on every touch, and the screen in front is watched as it changes (#744).
             appearance.addPreference(toggle(context, Settings.SLIDE_TAB_BAR,
