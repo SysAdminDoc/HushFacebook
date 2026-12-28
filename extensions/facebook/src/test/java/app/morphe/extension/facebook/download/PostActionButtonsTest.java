@@ -227,6 +227,79 @@ public class PostActionButtonsTest {
         }
     }
 
+    /**
+     * The label candidates the row with the counts inside its buttons tries in order, as 591 and 589
+     * build them: every count, then the first two, the first one and none, each a button's count where
+     * it has one and its word after that.
+     */
+    private static List<List<String>> facebooksCandidates(List<String> texts, List<String> counts, List<String> labels) {
+        List<Integer> kept = new ArrayList<>();
+        for (int k : new int[] {texts.size(), 2, 1, 0}) {
+            if (k <= texts.size() && !kept.contains(k)) kept.add(k);
+        }
+        List<List<String>> candidates = new ArrayList<>();
+        for (int k : kept) {
+            List<String> candidate = new ArrayList<>();
+            for (int i = 0; i < texts.size(); i++) {
+                candidate.add(i < k ? (counts.get(i) != null ? counts.get(i) : texts.get(i)) : labels.get(i));
+            }
+            candidates.add(candidate);
+        }
+        return candidates;
+    }
+
+    private static final List<String> FIVE_WORDS = Arrays.asList("Like", "Comment", "Share", "Save", "Download");
+
+    @Test
+    public void addedButtonsGiveUpTheirWordsBeforeACountGoes() {
+        List<String> counts = Arrays.asList("12 likes", "3 comments", "5 shares", null, null);
+        List<List<String>> facebook = facebooksCandidates(FIVE_WORDS, counts, FIVE_WORDS);
+        List<List<String>> row = PostSaveButton.labelCandidates(facebook, FIVE_WORDS, counts, FIVE_WORDS);
+        assertEquals("every count first, as Facebook tries it", facebook.get(0), row.get(0));
+        // With Save and Download added, Facebook's next try drops Share's and Comment's counts (#721).
+        assertEquals("then the counts with Save and Download as icons",
+                Arrays.asList("12 likes", "3 comments", "5 shares", "", ""), row.get(1));
+        assertTrue("Facebook's two counts come only after", row.indexOf(facebook.get(1)) > 1);
+        assertEquals("words alone stay the last try", facebook.get(facebook.size() - 1), row.get(row.size() - 1));
+        for (List<String> candidate : row) {
+            assertFalse("never a row of icons alone: " + candidate, String.join("", candidate).isEmpty());
+        }
+        assertTrue(statusLine(), statusLine().contains("counts kept before words"));
+    }
+
+    @Test
+    public void theSaveCountGoesBeforeShares() {
+        List<String> words = FIVE_WORDS.subList(0, 4);
+        List<String> counts = Arrays.asList("12 likes", "3 comments", "5 shares", "8 saves");
+        Settings.POST_SAVE_BUTTON.save(false);
+        Settings.POST_DOWNLOAD_BUTTON.save(false);
+        Settings.POST_SAVE_COUNT.save(true);
+        List<List<String>> row = PostSaveButton.labelCandidates(facebooksCandidates(words, counts, words), words, counts, words);
+        assertEquals(counts, row.get(0));
+        assertEquals("Save's count goes first", Arrays.asList("12 likes", "3 comments", "5 shares", "Save"), row.get(1));
+        assertEquals("then its word", Arrays.asList("12 likes", "3 comments", "5 shares", ""), row.get(2));
+    }
+
+    @Test
+    public void facebooksOwnRowsAndPausedRowsKeepFacebooksTries() {
+        List<String> words = FIVE_WORDS.subList(0, 3);
+        List<String> counts = Arrays.asList("12 likes", "3 comments", "5 shares");
+        List<List<String>> three = facebooksCandidates(words, counts, words);
+        assertSame("Like, Comment and Share alone", three, PostSaveButton.labelCandidates(three, words, counts, words));
+
+        List<String> five = Arrays.asList("12 likes", "3 comments", "5 shares", null, null);
+        List<List<String>> facebook = facebooksCandidates(FIVE_WORDS, five, FIVE_WORDS);
+        Settings.POST_SAVE_BUTTON.save(false);
+        Settings.POST_DOWNLOAD_BUTTON.save(false);
+        assertSame("nothing added to the row", facebook, PostSaveButton.labelCandidates(facebook, FIVE_WORDS, five, FIVE_WORDS));
+        Settings.POST_SAVE_BUTTON.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame("paused", facebook, PostSaveButton.labelCandidates(facebook, FIVE_WORDS, five, FIVE_WORDS));
+        PauseForTests.resume();
+        assertSame("lists that don't line up", facebook,
+                PostSaveButton.labelCandidates(facebook, FIVE_WORDS, counts, FIVE_WORDS));
+    }
+
     @Test
     public void saveJoinsTheEndOfTheRow() {
         List<?> types = PostSaveButton.types(Arrays.asList("LIKE", "COMMENT", "SHARE"), SAVE);

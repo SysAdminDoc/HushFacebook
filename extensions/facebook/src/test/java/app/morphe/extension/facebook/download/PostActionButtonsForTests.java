@@ -7,6 +7,7 @@ package app.morphe.extension.facebook.download;
 import org.robolectric.RuntimeEnvironment;
 
 import java.util.Arrays;
+import java.util.List;
 
 import app.morphe.extension.facebook.feed.PostRowTaps;
 import app.morphe.extension.facebook.feed.PostSaveButton;
@@ -38,6 +39,15 @@ public final class PostActionButtonsForTests {
     /** True when the row's count picker is told to write Save's count (#721). */
     public static boolean countsSaves() {
         return PostSaveButton.countsSaves("Save");
+    }
+
+    /** True when a row with Save added tries its counts with Save as an icon before it drops Share's count (#721). */
+    public static boolean keepsCountsBeforeWords() {
+        List<String> words = Arrays.asList("Like", "Comment", "Share", "Save");
+        List<String> counts = Arrays.asList("12 likes", "3 comments", "5 shares", null);
+        List<List<String>> facebook = Arrays.asList(Arrays.asList("12 likes", "3 comments", "5 shares", "Save"),
+                Arrays.asList("12 likes", "3 comments", "Share", "Save"), words);
+        return PostSaveButton.labelCandidates(facebook, words, counts, words).size() > facebook.size();
     }
 
     /** True when a row of Like (Facebook's REACT), Comment and Share loses Like. */

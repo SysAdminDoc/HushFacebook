@@ -12,7 +12,9 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.posttext.loadsString
 import app.morphe.patches.facebook.feed.posttext.methodsWithString
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.readsAfter
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -117,13 +119,7 @@ internal fun findSaveCount(): SaveCount? {
     val propsRegister = read.registerA
     if (propsRegister == parameter || count.readsAfter(1, parameter).isNotEmpty()) refuse("$where reads its parameter again")
 
-    val pickers = methodsWithString(COUNTED_ITEMS[1]).filter { method ->
-        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == STRING_TYPE &&
-            COUNTED_ITEMS.all { loadsString(method, it) } &&
-            method.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == HASH_CODE } == true
-    }
-    val picker = pickers.singleOrNull()
-        ?: refuse("expected one method answering a count for ${COUNTED_ITEMS.joinToString()}, found ${pickers.size}")
+    val picker = findCountPicker()
     val at = "${picker.definingClass}->${picker.name}"
     val pickerCode = picker.implementation!!.instructions.toList()
     val first = picker.implementation!!.registerCount - picker.parameterTypes.size
@@ -151,6 +147,100 @@ internal fun findSaveCount(): SaveCount? {
         ?: refuse("expected $at to read the post's props (${propsRead.type}) from one parameter, found ${propsReads.size}")
     if (component > 15 || component == item || component == scratch) refuse("$at holds its component in v$component")
     return SaveCount(picker, hash - 2, scratch, item, component, itemTag, tagName, props, count, propsRegister)
+}
+
+/**
+ * The row's count picker: the one static method answering a String that loads each of
+ * [COUNTED_ITEMS] and switches on a name's hashCode. Refuses unless there is exactly one.
+ */
+internal fun findCountPicker(): Method {
+    val pickers = methodsWithString(COUNTED_ITEMS[1]).filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == STRING_TYPE &&
+            COUNTED_ITEMS.all { loadsString(method, it) } &&
+            method.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == HASH_CODE } == true
+    }
+    return pickers.singleOrNull()
+        ?: refuse("expected one method answering a count for ${COUNTED_ITEMS.joinToString()}, found ${pickers.size}")
+}
+
+/*
+ * What the row tries until it fits (#721). Read from 591 and 589 arm64, 2026-12-28; the obfuscated
+ * names are for reviewers.
+ * - The lambda that asks the picker for each button's count (591 LX/04Mw;->invoke case 0, 589
+ *   LX/04OG;) hands three lists to a static (List, List, List) -> List in its own class (591 and 589
+ *   A00): each button's text without a count, its count text or null, and its word alone. That
+ *   builder answers the candidates the row tries in order, every count, then the first two, the
+ *   first one and none (Arrays.asList(size, 2, 1, 0), each a count where it has one and the word
+ *   after), and the row's measure (the lambda holding "No label candidates", fields named
+ *   $labelCandidates and $countTapTargetMinWidth) takes the first whose widths add up to no more
+ *   than its room; the last one fits its words from the left and leaves the rest as icons.
+ * - With Save and Download added, or a count on Save, every count rarely fits and the next try drops
+ *   Share's and Comment's counts. So the builder's answer goes to the extension with its three lists,
+ *   which are its parameters and never written in its body, before each return.
+ */
+
+/** The candidates builder and its return-objects as (index, register). */
+internal class LabelCandidates(val builder: Method, val returns: List<Pair<Int, Int>>)
+
+internal const val LABEL_CANDIDATES = "$POST_SAVE_BUTTON->labelCandidates($LIST$LIST$LIST$LIST)$LIST"
+
+private val THREE_LISTS = listOf(LIST, LIST, LIST)
+
+/**
+ * Finds the builder of the row's label candidates through [picker]: the one static
+ * (List, List, List) -> List called by the methods that load "Like" and call the picker. Refuses
+ * unless it's there once, with its parameters and answers in registers a 4-bit call can name and
+ * its parameters unwritten at each return.
+ */
+internal fun findLabelCandidates(picker: Method): LabelCandidates {
+    fun MethodReference.isPicker() = definingClass == picker.definingClass && name == picker.name &&
+        parameters() == picker.parameterTypes.map(CharSequence::toString) && returnType == picker.returnType
+    val askers = methodsWithString(COUNTED_ITEMS[0]).filter { method ->
+        method.code().any { (it as? ReferenceInstruction)?.reference.let { ref -> ref is MethodReference && ref.isPicker() } }
+    }
+    val calls = askers.flatMap { asker ->
+        asker.code().filter { it.opcode == Opcode.INVOKE_STATIC }
+            .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
+            .filter { it.returnType == LIST && it.parameters() == THREE_LISTS }
+    }.distinctBy { it.toString() }
+    val call = calls.singleOrNull()
+        ?: refuse("expected one static (List, List, List) -> List beside the count picker, found ${calls.size}")
+    val builder = classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
+        it.name == call.name && it.returnType == LIST && it.parameterTypes.map(CharSequence::toString) == THREE_LISTS
+    } ?: refuse("$call has no body in this build")
+    val where = "${builder.definingClass}->${builder.name}"
+    if (!AccessFlags.STATIC.isSet(builder.accessFlags)) refuse("$where isn't static")
+    val registers = builder.implementation!!.registerCount
+    val parameters = (registers - 3 until registers).toList()
+    if (parameters.last() > 15) refuse("$where holds its lists in v${parameters.first()} to v${parameters.last()}")
+    val code = builder.code()
+    val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+        .map { it to (code[it] as OneRegisterInstruction).registerA }
+    if (returns.isEmpty()) refuse("$where never returns")
+    returns.forEach { (at, answer) ->
+        if (answer > 15) refuse("$where answers from v$answer")
+        parameters.forEach { parameter ->
+            if (builder.writersReaching(at, parameter) != listOf(-1)) refuse("$where writes v$parameter before its answer")
+        }
+    }
+    return LabelCandidates(builder, returns)
+}
+
+/** Before each of the builder's returns its answer goes to the extension with the three lists and comes back. */
+internal fun keepCountsBeforeWords(found: LabelCandidates) {
+    val builder = mutableClassDefBy(found.builder.definingClass).methods.first {
+        it.name == found.builder.name && it.returnType == LIST && it.parameterTypes.map(CharSequence::toString) == THREE_LISTS
+    }
+    val first = builder.implementation!!.registerCount - 3
+    found.returns.sortedByDescending { it.first }.forEach { (at, answer) ->
+        builder.addInstructionsAtControlFlowLabel(
+            at,
+            """
+                invoke-static { v$answer, v$first, v${first + 1}, v${first + 2} }, $LABEL_CANDIDATES
+                move-result-object v$answer
+            """,
+        )
+    }
 }
 
 /** Adds the plugin's copy of its count reader and the picker's question where it reads the item's name. */

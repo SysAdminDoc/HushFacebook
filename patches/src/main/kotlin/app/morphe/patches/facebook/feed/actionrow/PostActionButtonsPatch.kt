@@ -76,6 +76,12 @@ val postActionButtonsPatch = patch(
         } catch (missing: PatchException) {
             patchLog.warning("${missing.message}, so the Save button shows no count")
         }
+        // Save, Download and Save's count give way before Like's, Comment's or Share's count does (#721).
+        try {
+            keepCountsBeforeWords(findLabelCandidates(findCountPicker()))
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so added buttons can still push the counts out of the row")
+        }
         hookDownload(row)
         ignoreRowTaps()
         hideSendMessage()

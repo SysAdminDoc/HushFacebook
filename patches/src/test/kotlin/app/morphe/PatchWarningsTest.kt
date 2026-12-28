@@ -55,7 +55,7 @@ class PatchWarningsTest {
         "facebook/downloads/photo/PhotoSizeAnchors.kt" to 2,
         "facebook/downloads/reel/DownloadReelPatch.kt" to 11,
         "facebook/feed/actionrow/ButtonIcons.kt" to 1,
-        "facebook/feed/actionrow/PostActionButtonsPatch.kt" to 1,
+        "facebook/feed/actionrow/PostActionButtonsPatch.kt" to 2,
         "facebook/feed/actionrow/SendMessageCta.kt" to 1,
         "facebook/feed/aidetected/HideAiDetectedPostsPatch.kt" to 1,
         "facebook/feed/autotranslation/TurnOffAutoTranslationPatch.kt" to 1,

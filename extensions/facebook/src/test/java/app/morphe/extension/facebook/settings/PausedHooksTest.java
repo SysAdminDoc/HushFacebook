@@ -874,6 +874,8 @@ public class PausedHooksTest {
                 PostActionButtonsForTests::leavesTheTapOff,
                 // The row's count picker writes Save's count (#721).
                 PostActionButtonsForTests::countsSaves,
+                // A row with Save added keeps its counts before Save's word (#721).
+                PostActionButtonsForTests::keepsCountsBeforeWords,
                 // The Send message bar under a post is told it doesn't apply (#609).
                 () -> SendMessageCta.hidesSendMessage(SendMessageCta.SEND_MESSAGE)));
         // Marketplace's feed query asks to skip its ads, an ads-only query isn't sent, and a search
