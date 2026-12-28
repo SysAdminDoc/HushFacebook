@@ -241,6 +241,9 @@ public final class SeekPreviewRoom {
         private int barRight;
         private int kept;
         private int paddedTo = -1;
+        /** #729: the buttons down the reel's side that could reach the time beside the bar, found once per layout. */
+        private final ArrayList<WeakReference<View>> sideButtons = new ArrayList<>();
+        private boolean buttonsScanned;
 
         Room(View label, ViewGroup frame, ViewTreeObserver tree) {
             heldLabel = new WeakReference<>(label);
@@ -257,6 +260,7 @@ public final class SeekPreviewRoom {
         @Override
         public void onGlobalLayout() {
             scanned = false;
+            buttonsScanned = false;
         }
 
         /** A neighboring reel's footer can slide under the time between layouts (#706). */
@@ -323,7 +327,9 @@ public final class SeekPreviewRoom {
          * #729: with the time beside the bar, the time's text ends where the bar's track ended, centered
          * on the bar's line, and the track ends before it, clear of the digits by the thumb's overhang
          * and {@link #GAP_DP}. The room kept only grows for a bar, so the track's end doesn't move as
-         * the digits change. A null [bar] gives both back, unless Facebook changed them since.
+         * the digits change. A button down the reel's side that reaches the time's line moves the text's
+         * end short of it ({@link #sideClear}). A null [bar] gives both back, unless Facebook changed
+         * them since.
          */
         private void placeBeside(View label, @Nullable View bar) {
             View padded = paddedBar == null ? null : paddedBar.get();
@@ -347,9 +353,25 @@ public final class SeekPreviewRoom {
                 barRight = bar.getPaddingRight();
             }
             kept = Math.max(kept, text[2] - text[0]);
-            int gap = Math.round(GAP_DP * label.getResources().getDisplayMetrics().density)
-                    + (bar instanceof AbsSeekBar ? Math.max(0, ((AbsSeekBar) bar).getThumbOffset()) : 0);
-            int want = barRight + kept + gap;
+            int space = Math.round(GAP_DP * label.getResources().getDisplayMetrics().density);
+            int gap = space + (bar instanceof AbsSeekBar ? Math.max(0, ((AbsSeekBar) bar).getThumbOffset()) : 0);
+            float currentX = label.getTranslationX();
+            float currentY = label.getTranslationY();
+            int ownX = currentX == besideToX ? besideX : 0;
+            int ownY = currentY == besideToY ? besideY : 0;
+            label.getLocationInWindow(at);
+            int textRight = at[0] - ownX + text[2];
+            int labelTop = at[1] - ownY;
+            bar.getLocationInWindow(at);
+            int barLeft = at[0];
+            int top = bar.getPaddingTop();
+            int line = at[1] + top + (bar.getHeight() - top - bar.getPaddingBottom()) / 2;
+            int moveY = line - (labelTop + (text[1] + text[3]) / 2);
+            // Where the track ended before this shortened it, and how far short of that the text stops.
+            int end = barLeft + bar.getWidth() - barRight;
+            int textTop = labelTop + moveY + text[1];
+            int clear = sideClear(label, bar, barLeft, end, text[2] - text[0], textTop, textTop + text[3] - text[1], space);
+            int want = barRight + clear + kept + gap;
             if (bar.getPaddingRight() != want) {
                 bar.setPadding(bar.getPaddingLeft(), bar.getPaddingTop(), want, bar.getPaddingBottom());
                 if (!resized(bar)) {
@@ -360,21 +382,61 @@ public final class SeekPreviewRoom {
                 }
             }
             paddedTo = want;
-            float currentX = label.getTranslationX();
-            float currentY = label.getTranslationY();
-            int ownX = currentX == besideToX ? besideX : 0;
-            int ownY = currentY == besideToY ? besideY : 0;
-            label.getLocationInWindow(at);
-            int textRight = at[0] - ownX + text[2];
-            int textLine = at[1] - ownY + (text[1] + text[3]) / 2;
-            bar.getLocationInWindow(at);
-            int top = bar.getPaddingTop();
-            besideX = at[0] + bar.getWidth() - barRight - textRight;
-            besideY = at[1] + top + (bar.getHeight() - top - bar.getPaddingBottom()) / 2 - textLine;
+            besideX = end - clear - textRight;
+            besideY = moveY;
             besideToX = currentX - ownX + besideX;
             besideToY = currentY - ownY + besideY;
             if (currentX != besideToX) label.setTranslationX(besideToX);
             if (currentY != besideToY) label.setTranslationY(besideToY);
+        }
+
+        /**
+         * #729: how far short of [end], where the track ended, the time's text of [width] has to stop to
+         * stay off the buttons down the reel's side. On the S22's Reels tab (591, 2026-12-28) the side
+         * column's last button, More options at 945,2007 to 1080,2083, reached down past the bar's line,
+         * and its three dots sat on the digits from 823 to 1046. A button counts when it starts in the
+         * bar's last quarter, is narrower than a quarter of the bar and reaches into the text's [top] to
+         * [bottom]: the text then ends [space] short of its left edge. The buttons are looked for in the
+         * reel's page once per layout, and each frame reads only where they are, as the lift above the
+         * tab bar moves the details without a layout.
+         */
+        private int sideClear(View label, View bar, int barLeft, int end, int width, int top, int bottom, int space) {
+            if (!buttonsScanned) {
+                sideButtons.clear();
+                View page = CaptionRoom.pageOf(label);
+                if (page != null) {
+                    findButtons(page, heldFrame.get(), barLeft + bar.getWidth() * 3 / 4, end, bar.getWidth() / 4, 0);
+                }
+                buttonsScanned = true;
+            }
+            int clear = 0;
+            for (int i = 0; i < sideButtons.size(); i++) {
+                View button = sideButtons.get(i).get();
+                if (button == null || !button.isShown()) continue;
+                button.getLocationInWindow(at);
+                if (at[1] >= bottom || at[1] + button.getHeight() <= top) continue;
+                if (at[0] >= end || at[0] + button.getWidth() <= end - width) continue;
+                clear = Math.max(clear, end - at[0] + space);
+            }
+            return clear;
+        }
+
+        /**
+         * Notes each button in [view] that takes presses, is narrower than [narrow] and starts from
+         * [from] up to [to] in the window. The scrubber's own frame, [skip], holds none.
+         */
+        private void findButtons(View view, @Nullable View skip, int from, int to, int narrow, int depth) {
+            if (view == skip || view.getVisibility() != View.VISIBLE || depth > CaptionRoom.MAX_DEPTH) return;
+            if ((view.isClickable() || view.isLongClickable()) && view.getWidth() > 0 && view.getWidth() < narrow) {
+                view.getLocationInWindow(at);
+                if (at[0] >= from && at[0] < to) sideButtons.add(new WeakReference<>(view));
+                return;
+            }
+            if (!(view instanceof ViewGroup)) return;
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                findButtons(group.getChildAt(i), skip, from, to, narrow, depth + 1);
+            }
         }
 
         private void giveTimeBack(View label) {
