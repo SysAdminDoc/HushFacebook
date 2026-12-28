@@ -420,6 +420,41 @@ public class CenteredFeedTest {
         assertEquals("the feed is the column's width once", 666, feed.getWidth());
     }
 
+    /**
+     * #531: a profile opened on a tablet that had turned and back kept the whole width, or was
+     * narrowed late with its rows still sized for the whole width. Facebook's list lays its rows out
+     * itself once they come, so the screen isn't laid out again and no global layout follows. The
+     * list found with no rows is asked again before the next frame, and its tab page narrows then.
+     */
+    @Test
+    public void aListWhoseRowsComeWithoutALayoutOfTheScreenIsCenteredBeforeTheNextFrame() {
+        FrameLayout page = contentFrame(window);
+        // A profile whose rows all fit, as on a tablet: it doesn't scroll (seen on 591).
+        RecyclerView profile = listIn(page, false, 0, 300);
+        layOut();
+        CenteredFeed.attach(window);
+        window.getViewTreeObserver().dispatchOnGlobalLayout();
+        assertPadding("no rows yet", page, 0, 0, 0, 0);
+        window.getViewTreeObserver().dispatchOnPreDraw();
+        assertPadding("still none", page, 0, 0, 0, 0);
+
+        // The rows come and the list lays them out itself: no layout of the screen, no global layout.
+        for (int i = 0; i < 4; i++) {
+            put(profile, new View(activity), 300);
+        }
+        profile.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1400, View.MeasureSpec.EXACTLY));
+        profile.layout(0, 0, 1000, 1400);
+        window.getViewTreeObserver().dispatchOnPreDraw();
+        assertPadding("its tab page narrowed before the frame", page, 167, 0, 167, 0);
+        layOut();
+        assertEquals("its rows are the column's width", 666, profile.getChildAt(0).getWidth());
+
+        window.getViewTreeObserver().dispatchOnPreDraw();
+        assertTrue("set once", statusLine().contains(CenteredFeed.CENTERED + " 1"));
+        assertFalse(statusLine(), statusLine().contains("threw"));
+    }
+
     @Test
     public void aListWhoseRowsIgnoreItsPaddingIsLeftWide() {
         // A list with no frame of its own whose rows Facebook sized from the list's width (Litho, 588).
