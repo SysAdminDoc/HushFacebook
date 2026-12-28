@@ -2,31 +2,41 @@
 
   py -3.13 tools/release_text.py cut --version 0.9.0 --summary FILE [--date 2026-10-09]
   py -3.13 tools/release_text.py bump --version 0.9.0
+  py -3.13 tools/release_text.py guide
   py -3.13 tools/release_text.py check-translations
-  py -3.13 tools/release_text.py github-notes --version 0.9.0 --out FILE
+  py -3.13 tools/release_text.py github-notes --version 0.9.0 --out FILE [--intro FILE]
   py -3.13 tools/release_text.py index --version 0.9.0 --created 2026-10-09T17:03:42
-        --bundle-summary FILE --readme-summary FILE --runtime N --patch N
+        --bundle-summary FILE --readme-summary FILE --runtime N --patch N [--device-line TEXT] [--bundle FILE]
 
 Each command checks its inputs and writes nothing when a check fails. scripts/release/release.ps1
-runs them in order, and each one can also run alone.
+runs them in order, and each one can also run alone. The shared Hush release driver
+(~/.claude/scripts/hush/release.ps1, with profiles/Hushfacebook.ps1) runs cut, guide, github-notes and
+index, and moves the version in gradle.properties and the badge itself.
 
 cut          Renames "## Unreleased" to "## X.Y.Z (date)" and puts the summary first as a
              plain bullet (no label, which is how a Facebook change is written), which Morphe
              Manager shows and the GitHub notes open with. A leftover "**Facebook:** " label on any
              Unreleased bullet is dropped by the cut.
 bump         The version in gradle.properties and the README's version badge.
+guide        The cut's upkeep beyond the CHANGELOG, from the version gradle.properties already
+             holds: the badge's alt text, the adopted sources' fixture evidence in
+             sources/facebook-sources.json moved to this release's receipt and the declared
+             builds, and the translation check.
 check-translations
              Every table in extensions/shared/library/src/main/l10n translates the same strings,
              and L10nTranslations.java is what scripts/gen-l10n.py makes of them.
 github-notes The notes for a GitHub release, from the CHANGELOG section: every Facebook bullet kept,
              any leftover Facebook label taken off, bold turned into backticks, Tooling bullets left
-             in the CHANGELOG only. The in-app update check (ReleaseCheck.java) reads the Facebook
+             in the CHANGELOG only. --intro opens them with that text in place of the section's
+             summary bullet. The in-app update check (ReleaseCheck.java) reads the Facebook
              build a release targets from the notes, so How to update opens with "This release
              targets Facebook <newest declared build>." and no earlier sentence may name another.
 index        patches-bundle.json, the README's latest-release sentence and the bug form's version
              placeholder, for the release that was just published. The bundle description is
              the release facts, then the section's ### groups, which Morphe Manager shows for the
-             release an app was patched with.
+             release an app was patched with. --device-line ends the validation paragraph with the
+             whole-app walk the bundle passed. --bundle names the shipped bundle the signer is read
+             from, build/release-assets/<version>/patches-<version>.mpp unless given.
 """
 
 import argparse
@@ -183,6 +193,66 @@ def bump(root: Path, version: str) -> str:
     return f"gradle.properties and the README badge say {version}, up from {current.group(1)}"
 
 
+# An adopted source's fixture evidence: the receipt of the release that patched every declared build,
+# and those builds. The release that's being cut publishes the next receipt, so the cut moves it there.
+LEDGER_EVIDENCE = re.compile(
+    r'(?P<head>"receipt": "https://github\.com/' + re.escape(REPOSITORY) + r'/releases/download/)'
+    r'v\d+\.\d+\.\d+/release-receipt-\d+\.\d+\.\d+\.json(?P<mid>",\s*"builds": \[)(?P<builds>[^\]]*)(?P<end>\])',
+    re.IGNORECASE)
+
+
+def declared_builds(root: Path) -> list[str]:
+    """Each declared Facebook build as the source ledger names it, "591.1.0.61.56 (708120120)", newest first."""
+    _, targets = catalog_targets(root)
+    builds = []
+    for version, codes in targets:
+        if codes:
+            builds.extend(f"{version} ({code})" for code in codes.values())
+        else:
+            builds.append(version)
+    return builds
+
+
+def guide(root: Path) -> str:
+    """What the shared driver's cut leaves to the repository, run after it moved gradle.properties."""
+    properties = read(root / "gradle.properties")
+    current = re.search(r"(?m)^version\s*=\s*(\d+\.\d+\.\d+)\s*$", properties)
+    if not current:
+        fail("gradle.properties has no version = X.Y.Z line")
+    version = current.group(1)
+    readme_path = root / "README.md"
+    readme = swap(read(readme_path), r'\balt="Version \d+(?:\.\d+)+"', f'alt="Version {version}"', "README.md badge text")
+    ledger_path = root / "sources" / "facebook-sources.json"
+    ledger = read(ledger_path) if ledger_path.is_file() else None
+    moved = 0
+    if ledger is not None:
+        builds = declared_builds(root)
+
+        def evidence(match: re.Match) -> str:
+            nonlocal moved
+            moved += 1
+            indent = re.search(r"\n([ \t]*)\S", match.group("builds"))
+            closing = re.search(r"\n([ \t]*)$", match.group("builds"))
+            if not indent or not closing:
+                fail("sources/facebook-sources.json lists an adopted source's builds on one line; the cut writes one per line")
+            items = ",".join(f"\n{indent.group(1)}{json.dumps(build)}" for build in builds)
+            return (f"{match.group('head')}v{version}/release-receipt-{version}.json{match.group('mid')}"
+                    f"{items}\n{closing.group(1)}{match.group('end')}")
+
+        ledger = LEDGER_EVIDENCE.sub(evidence, ledger)
+        try:
+            json.loads(ledger)
+        except ValueError as error:
+            fail(f"sources/facebook-sources.json wouldn't read as JSON after the move: {error}")
+    # Read before anything is written, so a table out of step leaves the README and the ledger as they were.
+    translations = check_translations(root)
+    write(readme_path, readme)
+    if ledger is not None:
+        write(ledger_path, ledger)
+    return (f"the README badge reads {version}; {moved} adopted source{'s' if moved != 1 else ''} name "
+            f"release-receipt-{version}.json; {translations}")
+
+
 def load_generator(root: Path):
     path = root / "scripts" / "gen-l10n.py"
     if not path.is_file():
@@ -317,7 +387,7 @@ def update_steps(root: Path) -> str:
     ])
 
 
-def github_notes(root: Path, version: str) -> tuple[str, str]:
+def github_notes(root: Path, version: str, intro: str | None = None) -> tuple[str, str]:
     text = read(root / "CHANGELOG.md")
     match = re.search(rf"^## {re.escape(version)} \(\d{{4}}-\d{{2}}-\d{{2}}\)$", text, re.MULTILINE)
     if not match:
@@ -327,7 +397,9 @@ def github_notes(root: Path, version: str) -> tuple[str, str]:
     if len(loose) != 1 or BULLET.match(loose[0]).group("scope") == "Tooling":
         fail(f"the {version} section opens with {len(loose)} bullets before its first ### heading, and the notes "
              "open with one, the Facebook summary cut writes")
-    intro = plain(BULLET.match(loose[0]).group("text"))
+    # The shared driver hands over the release summary's intro, which may run to more than the one
+    # paragraph the cut put in the CHANGELOG. Its words open the notes; the section still needs the bullet.
+    intro = intro.strip() if intro and intro.strip() else plain(BULLET.match(loose[0]).group("text"))
     blocks = {name: [] for name in GROUPS.values()}
     shown = 0
     for heading, scope, bullet in grouped:
@@ -436,7 +508,7 @@ def bundle_signer(path: Path) -> str | None:
 
 
 def index(root: Path, version: str, created: str, bundle_summary: str, readme_summary: str,
-          runtime: int, patch: int) -> str:
+          runtime: int, patch: int, device_line: str = "", bundle_file: Path | None = None) -> str:
     if not VERSION.match(version):
         fail(f"{version} isn't X.Y.Z")
     try:
@@ -473,7 +545,11 @@ def index(root: Path, version: str, created: str, bundle_summary: str, readme_su
             fail("morphe-signing.pub isn't the key patches-bundle.json publishes. Every Manager that installed a signed "
                  "bundle pinned the published key and refuses one signed by another, so sign with that key.")
         # The index points download_url at this release's bundle, so it names the key only when that bundle carries it.
-        shipped = root / "build" / "release-assets" / version / f"patches-{version}.mpp"
+        shipped = bundle_file or root / "build" / "release-assets" / version / f"patches-{version}.mpp"
+        if bundle_file and bundle_file.name != f"patches-{version}.mpp":
+            fail(f"--bundle names {bundle_file.name}, and the index points Manager at patches-{version}.mpp")
+        if not shipped.is_file() and bundle_file:
+            fail(f"there's no bundle at {bundle_file} to read the signer from")
         if not shipped.is_file():
             fail(f"there's no {shipped.name} in build/release-assets/{version} to read the signer from. Run -Stage bundle first.")
         signer = bundle_signer(shipped)
@@ -503,12 +579,15 @@ def index(root: Path, version: str, created: str, bundle_summary: str, readme_su
     if older:
         older_builds = [f"{v} ({next(iter(c.values()))})" if c else v for v, c in targets[1:]]
         patch_line += f" Build{'s' if len(older) > 1 else ''} {spoken(older_builds)} still work{'' if len(older) > 1 else 's'}."
+    walked = f" {device_line.strip()}" if device_line.strip() else ""
+    if "\n" in walked:
+        fail("the device line is one sentence on one line")
     description = "\n\n".join([
         first,
         bundle_summary,
         f"Validation: {runtime} runtime tests passed locally. All {patch} patch tests passed too, along with both "
         f"Android lints. All {count} patches applied to Facebook {spoken([newest] + older)}, and the resource and "
-        "injected-code checks passed.",
+        f"injected-code checks passed.{walked}",
         "Review diagnostic reports for private data before sharing them.",
         f"Needs Morphe Manager {floor} or newer. {patch_line} The .mpp is a patch bundle, not a Facebook APK. Keep "
         "the manager's existing signing key when updating.",
@@ -561,29 +640,39 @@ def main() -> None:
     p.add_argument("--summary", required=True)
     p.add_argument("--date")
     sub.add_parser("bump").add_argument("--version", required=True)
+    sub.add_parser("guide")
     sub.add_parser("check-translations")
     p = sub.add_parser("github-notes")
     p.add_argument("--version", required=True)
     p.add_argument("--out", required=True)
+    p.add_argument("--intro")
     p = sub.add_parser("index")
     for name in ("--version", "--created", "--bundle-summary", "--readme-summary"):
         p.add_argument(name, required=True)
     p.add_argument("--runtime", type=int, required=True)
     p.add_argument("--patch", type=int, required=True)
+    p.add_argument("--device-line", default="")
+    p.add_argument("--bundle")
     args = parser.parse_args()
     root = Path(args.root)
     if args.command == "cut":
         said = cut(root, args.version, read_paragraph(args.summary, "The summary"), args.date)
     elif args.command == "bump":
         said = bump(root, args.version)
+    elif args.command == "guide":
+        said = guide(root)
     elif args.command == "check-translations":
         said = check_translations(root)
     elif args.command == "github-notes":
-        notes, said = github_notes(root, args.version)
+        intro = read(Path(args.intro)) if args.intro else None
+        if intro is not None and any(d in intro for d in DASHES):
+            fail(f"the intro has an em or en dash: {args.intro}")
+        notes, said = github_notes(root, args.version, intro)
         write(Path(args.out), notes)
     else:
         said = index(root, args.version, args.created, read_paragraph(args.bundle_summary, "The bundle summary"),
-                     read_paragraph(args.readme_summary, "The README summary"), args.runtime, args.patch)
+                     read_paragraph(args.readme_summary, "The README summary"), args.runtime, args.patch,
+                     args.device_line, Path(args.bundle) if args.bundle else None)
     print(f"[release] {said}")
 
 
