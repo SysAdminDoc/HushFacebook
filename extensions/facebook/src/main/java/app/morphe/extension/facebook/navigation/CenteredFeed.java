@@ -82,7 +82,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * lays nothing else out, so the screen's layout never comes again. A profile opened once the
  * screen had settled, after a tablet turned and back, kept the whole width that way, or was
  * narrowed only when something else laid the screen out, after Facebook had sized its rows for
- * the whole width, and they ran past the column (#531). Off or paused, each frame gets Facebook's
+ * the whole width, and they ran past the column (#531). Facebook can put a whole list in the same
+ * way, so a frame drawn a moment after the last check looks through the screen again too, and a
+ * screen that stands still draws nothing and costs nothing. Off or paused, each frame gets Facebook's
  * padding back. Any failure gives the padding back and stops the checks of that screen.
  */
 public final class CenteredFeed {
@@ -110,6 +112,11 @@ public final class CenteredFeed {
     static final int MAX_PUT_BACKS = 3;
     /** How long a list left as Facebook has it waits before it's centered again. */
     static final long LEFT_ALONE_MS = 10_000;
+    /**
+     * How long after the last check a frame being drawn checks the screen again, for a list Facebook
+     * put in without laying the screen out (#531). Nothing is drawn on a screen that stands still.
+     */
+    static final long RECHECK_MS = 200;
 
     /** Counted each time a list's padding is set to center it. */
     static final String CENTERED = "List centered on a big screen";
@@ -563,6 +570,8 @@ public final class CenteredFeed {
         final Map<View, WeakReference<View>> hosts = new WeakHashMap<>();
         /** The lists the last check found with no rows running down them yet, asked again before each frame. */
         final List<WeakReference<View>> waiting = new ArrayList<>();
+        /** When the last check ran, on the uptime clock or the time a test hands {@link #check(long)}. */
+        long checkedAt;
         boolean stopped;
 
         Columns(View window) {
@@ -584,15 +593,19 @@ public final class CenteredFeed {
          * Before each frame is drawn: a list the last check found waiting for its rows that has them
          * now gets the check it would have had from a layout of the screen (#531). Facebook's lists
          * keep their size and lay their new rows out themselves, so nothing else is laid out and no
-         * layout of the screen follows, but every frame that shows the rows is drawn. Only the
-         * waiting lists are asked, so a frame with nothing waiting costs nothing. Never holds up the
-         * frame: the padding set here lays the screen out again for the next one.
+         * layout of the screen follows, but every frame that shows the rows is drawn. And a frame
+         * drawn {@link #RECHECK_MS} or more after the last check checks the whole screen again:
+         * Facebook can also put a whole list in, rows and all, straight from its own layout of a page
+         * that keeps its size, as a profile opened on a tablet turned on its side and back did (S22,
+         * 1600 x 2400). No check had found that list, so it wasn't waiting, and it kept the whole width.
+         * Never holds up the frame: the padding set here lays the screen out again for the next one.
          */
         @Override
         public boolean onPreDraw() {
-            if (stopped || waiting.isEmpty()) return true;
+            if (stopped) return true;
             try {
-                if (rowsCame()) check();
+                long now = SystemClock.uptimeMillis();
+                if (now - checkedAt >= RECHECK_MS || (!waiting.isEmpty() && rowsCame())) check(now);
             } catch (Throwable failure) {
                 fail(failure);
             }
@@ -617,6 +630,7 @@ public final class CenteredFeed {
         /** Centers each wide list while on, or gives every frame its padding back once when off. */
         void check(long now) {
             if (stopped) return;
+            checkedAt = now;
             try {
                 waiting.clear();
                 if (!on()) {
