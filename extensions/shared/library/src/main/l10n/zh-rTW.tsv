@@ -2808,6 +2808,8 @@ Block	封鎖
 Couldn't open Block for this comment.	無法為這則留言開啟封鎖。
 Block button on reaction lists	心情列表上的封鎖按鈕
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	在對貼文表達心情的人員清單中，每一列的按鈕（例如加朋友或傳送訊息）會變成封鎖。點一下就會開啟 Facebook 自己的封鎖畫面。
+Hold a profile picture to see it bigger	長按大頭貼查看大圖
+In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	在對貼文表達心情的人員清單中，長按某人的大頭貼即可查看大圖。點一下或按返回即可關閉，一般點按仍會開啟對方的個人檔案。開啟後，清單會載入更大的大頭貼。
 Couldn't open Block for this person.	無法為這個人開啟封鎖。
 this person	這個人
 Most viewed on profile Reels	個人檔案 Reels 依觀看次數排序

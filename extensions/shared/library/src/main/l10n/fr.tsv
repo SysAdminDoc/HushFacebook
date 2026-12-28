@@ -2804,6 +2804,8 @@ Block	Bloquer
 Couldn't open Block for this comment.	Impossible d'ouvrir Bloquer pour ce commentaire.
 Block button on reaction lists	Bouton Bloquer dans les listes de réactions
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Dans la liste des personnes qui ont réagi à une publication, le bouton de chaque ligne, comme Ajouter en ami(e) ou Envoyer un message, devient Bloquer. Un toucher ouvre l'écran de blocage de Facebook.
+Hold a profile picture to see it bigger	Maintenir une photo de profil pour l'agrandir
+In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Dans la liste des personnes qui ont réagi à une publication, maintenez la photo d'une personne pour la voir en grand. Un appui ou Retour la ferme, et un appui simple ouvre toujours son profil. Tant que c'est activé, la liste charge des photos plus grandes.
 Couldn't open Block for this person.	Impossible d'ouvrir Bloquer pour cette personne.
 this person	cette personne
 Most viewed on profile Reels	Les plus vus sur les Reels du profil

@@ -85,6 +85,7 @@ import app.morphe.extension.facebook.download.PhotoMenuItemForTests;
 import app.morphe.extension.facebook.download.PhotoSave;
 import app.morphe.extension.facebook.download.PlayerSourcesForTests;
 import app.morphe.extension.facebook.download.PostActionButtonsForTests;
+import app.morphe.extension.facebook.download.ReactorPictures;
 import app.morphe.extension.facebook.download.ReelCaptionForTests;
 import app.morphe.extension.facebook.download.ReelDownload;
 import app.morphe.extension.facebook.download.SaveRulesForTests;
@@ -1365,6 +1366,8 @@ public class PausedHooksTest {
                 CommentBlock::blockIcon,
                 // A reaction list row drops Facebook's shared friending button for its own (#271).
                 () -> ReactorBlock.sharedButton(new Object()) == null,
+                // A reaction list asks for its pictures at a bigger size (#796).
+                () -> !Integer.valueOf(112).equals(ReactorPictures.imageSize(112)),
                 // A post's 3-dot menu gets Block for the one person who posted it (#714).
                 PostBlockForTests::addsARow,
                 () -> CommentSheetOptions.hidesComment(new GraphQLComment("https://s.shopee.vn/9zKs")),

@@ -2510,6 +2510,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_reactor_block_button", FALSE);
 
     /**
+     * In the list of people who reacted to a post, holding a person's picture shows it big, and a
+     * tap or Back closes it; the list asks for its pictures at a bigger size while it's on
+     * ({@link app.morphe.extension.facebook.download.ReactorPictures}, #796). Off by default. A
+     * change shows on lists opened after it.
+     */
+    public static final BooleanSetting HOLD_REACTOR_PICTURE =
+            new BooleanSetting("hushfacebook_hold_reactor_picture", FALSE);
+
+    /**
      * A post's three-dot menu gets a Block row with the name of the one person who posted it,
      * which opens Facebook's own block sheet for that person, as the comment Block button does
      * ({@link app.morphe.extension.facebook.comments.PostBlock}, #714). Pages, posts by more than

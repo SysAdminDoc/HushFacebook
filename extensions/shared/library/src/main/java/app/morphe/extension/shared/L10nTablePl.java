@@ -18,7 +18,7 @@ final class L10nTablePl {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(5616);
+        Map<String, String> table = new HashMap<>(5620);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -2487,6 +2487,8 @@ final class L10nTablePl {
                 "Przytrzymaj film w kanale dla 2x");
         table.put("Hold a feed video to react",
                 "Przytrzymaj film w kanale, aby zareagowa\u0107");
+        table.put("Hold a profile picture to see it bigger",
+                "Przytrzymaj zdj\u0119cie profilowe, aby je powi\u0119kszy\u0107");
         table.put("Hold a reel for 2x",
                 "Przytrzymaj rolk\u0119 dla 2x");
         table.put("Hold a video story for 2x",
@@ -2525,11 +2527,11 @@ final class L10nTablePl {
                 "Przytrzymanie posta, aby zareagowa\u0107, otworzy reakcje do wyboru.");
         table.put("Holding a post to react will open the reactions to slide to one.",
                 "Przytrzymanie posta, aby zareagowa\u0107, otworzy reakcje do wyboru przesuni\u0119ciem.");
-        table.put("Holding a post's photo opens its reactions, as holding Like does. It comes before Long press opens comments.",
-                "Przytrzymanie zdj\u0119cia posta otwiera jego reakcje, tak jak przytrzymanie \u201eLubi\u0119 to!\u201d. Ma pierwsze\u0144stwo przed \u201ePrzytrzymanie otwiera komentarze\u201d.");
     }
 
     private static void fill20(Map<String, String> table) {
+        table.put("Holding a post's photo opens its reactions, as holding Like does. It comes before Long press opens comments.",
+                "Przytrzymanie zdj\u0119cia posta otwiera jego reakcje, tak jak przytrzymanie \u201eLubi\u0119 to!\u201d. Ma pierwsze\u0144stwo przed \u201ePrzytrzymanie otwiera komentarze\u201d.");
         table.put("Holding a post's text opens it in a box where you can select just the part you want and copy that, or copy all of it. The hold itself copies nothing.",
                 "Przytrzymanie tekstu posta otwiera go w okienku, w kt\u00f3rym mo\u017cesz zaznaczy\u0107 i skopiowa\u0107 tylko potrzebn\u0105 cz\u0119\u015b\u0107 albo skopiowa\u0107 ca\u0142o\u015b\u0107. Samo przytrzymanie niczego nie kopiuje.");
         table.put("Holding a post's video opens its reactions too. It comes before Long press opens comments. With Hold a feed video for 2x on, that one wins and the video plays fast.",
@@ -2648,11 +2650,11 @@ final class L10nTablePl {
                 "Je\u015bli tw\u00f3j za\u0142atany Facebook ma \u201eKolor akcentu\u201d, niebieski Facebooka zmieni si\u0119 na %1$s.");
         table.put("If your patched Facebook includes Accent color, the Custom choice will be %1$s.",
                 "Je\u015bli tw\u00f3j za\u0142atany Facebook ma \u201eKolor akcentu\u201d, opcja \u201eW\u0142asny kolor\u201d b\u0119dzie mia\u0142a warto\u015b\u0107 %1$s.");
-        table.put("If your patched Facebook includes Accent color, the Custom choice will keep Facebook's blue.",
-                "Je\u015bli tw\u00f3j za\u0142atany Facebook ma \u201eKolor akcentu\u201d, opcja \u201eW\u0142asny kolor\u201d zachowa niebieski Facebooka.");
     }
 
     private static void fill21(Map<String, String> table) {
+        table.put("If your patched Facebook includes Accent color, the Custom choice will keep Facebook's blue.",
+                "Je\u015bli tw\u00f3j za\u0142atany Facebook ma \u201eKolor akcentu\u201d, opcja \u201eW\u0142asny kolor\u201d zachowa niebieski Facebooka.");
         table.put("If your patched Facebook includes Badge and logo colors, badges will be %1$s.",
                 "Je\u015bli tw\u00f3j za\u0142atany Facebook ma \u201eKolory plakietek i logo\u201d, plakietki b\u0119d\u0105 mia\u0142y kolor %1$s.");
         table.put("If your patched Facebook includes Badge and logo colors, badges will be Facebook's red.",
@@ -2715,6 +2717,8 @@ final class L10nTablePl {
                 "W trybie ciemnym pasek kart zachowuje wygl\u0105d z trybu jasnego, z ciemnymi ikonami. Gdy \u201ePrzezroczyste paski\u201d jest w\u0142\u0105czone, zmienia si\u0119 w jasne matowe szk\u0142o. Karta Reels zachowuje ciemny pasek kart.");
         table.put("In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.",
                 "W trybie jasnym karta Reels zachowuje ten sam jasny pasek stanu, g\u00f3rny pasek i pasek kart co inne karty, zamiast je przyciemnia\u0107.");
+        table.put("In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.",
+                "Na li\u015bcie os\u00f3b, kt\u00f3re zareagowa\u0142y na post, przytrzymaj czyje\u015b zdj\u0119cie, aby zobaczy\u0107 je w du\u017cym rozmiarze. Dotkni\u0119cie lub Wstecz je zamyka, a zwyk\u0142e dotkni\u0119cie nadal otwiera profil. Gdy to jest w\u0142\u0105czone, lista wczytuje wi\u0119ksze zdj\u0119cia.");
         table.put("In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.",
                 "Na li\u015bcie os\u00f3b, kt\u00f3re zareagowa\u0142y na post, przycisk w ka\u017cdym wierszu, np. Dodaj do znajomych lub Wy\u015blij wiadomo\u015b\u0107, zmienia si\u0119 w Zablokuj. Jedno dotkni\u0119cie otwiera ekran blokowania Facebooka.");
         table.put("In this order: %1$s. Facebook opens on the first one. Restart Facebook after you change this.",
@@ -2769,13 +2773,13 @@ final class L10nTablePl {
                 "Odtwarzaj w tle");
         table.put("Keep post dates",
                 "Zachowaj daty post\u00f3w");
+    }
+
+    private static void fill22(Map<String, String> table) {
         table.put("Keep reels below the camera",
                 "Trzymaj rolki poni\u017cej aparatu");
         table.put("Keep reels playing under their menu",
                 "Rolki graj\u0105 pod swoim menu");
-    }
-
-    private static void fill22(Map<String, String> table) {
         table.put("Keep seen posts hidden for",
                 "Ukrywaj widziane posty przez");
         table.put("Keep story order",
@@ -2892,13 +2896,13 @@ final class L10nTablePl {
                 "Wiersz %1$d nie jest wzorcem, kt\u00f3ry Hushfacebook potrafi odczyta\u0107. Popraw go lub usu\u0144 i zapisz ponownie.");
         table.put("Lines between posts",
                 "Linie mi\u0119dzy postami");
+    }
+
+    private static void fill23(Map<String, String> table) {
         table.put("Link copied",
                 "Skopiowano link");
         table.put("Link expired. Reopen the item and try again.",
                 "Link wygas\u0142. Otw\u00f3rz element ponownie i spr\u00f3buj znowu.");
-    }
-
-    private static void fill23(Map<String, String> table) {
         table.put("Link posts in groups",
                 "Posty z linkami w grupach");
         table.put("Link posts in search results",
@@ -3015,13 +3019,13 @@ final class L10nTablePl {
                 "Material You u\u017cywa akcentu z tapety. Wybierz kolor, aby u\u017cywa\u0107 go zamiast niego.");
         table.put("Maximum",
                 "Maksymalny");
+    }
+
+    private static void fill24(Map<String, String> table) {
         table.put("Media and storage",
                 "Multimedia i pami\u0119\u0107");
         table.put("Medium",
                 "\u015aredni");
-    }
-
-    private static void fill24(Map<String, String> table) {
         table.put("Memories",
                 "Wspomnienia");
         table.put("Memories and other cards",
@@ -3138,13 +3142,13 @@ final class L10nTablePl {
                 "Bez pytania \u201eCzy ta rolka ci\u0119 interesuje?\u201d na rolkach i bez karty ankiety mi\u0119dzy nimi, kt\u00f3ra pyta, jak bardzo film pasuje do twoich zainteresowa\u0144.");
         table.put("No Facebook ads in other apps",
                 "Brak reklam Facebooka w innych aplikacjach");
+    }
+
+    private static void fill25(Map<String, String> table) {
         table.put("No Meta Verified offer after you post, and no Meta Verified label under the names on posts. Posting works as usual.",
                 "Bez oferty Meta Verified po opublikowaniu i bez etykiety Meta Verified pod nazwami w postach. Publikowanie dzia\u0142a normalnie.");
         table.put("No account signed in. Sign in and try again.",
                 "Brak zalogowanego konta. Zaloguj si\u0119 i spr\u00f3buj znowu.");
-    }
-
-    private static void fill25(Map<String, String> table) {
         table.put("No ad tracking",
                 "Brak \u015bledzenia reklamowego");
         table.put("No ads downloaded in advance",
@@ -3261,13 +3265,13 @@ final class L10nTablePl {
                 "Nie zapisano: plik ma ponad 512 MB");
         table.put("Nothing here yet. With Remember what you watch on, the reels, videos and stories you watch show up here.",
                 "Nic tu jeszcze nie ma. Gdy \u201eZapami\u0119tuj, co ogl\u0105dasz\u201d jest w\u0142\u0105czone, ogl\u0105dane rolki, filmy i relacje pojawiaj\u0105 si\u0119 tutaj.");
+    }
+
+    private static void fill26(Map<String, String> table) {
         table.put("Nothing hidden yet. Scroll Home and come back.",
                 "Nic jeszcze nie ukryto. Przewi\u0144 Stron\u0119 g\u0142\u00f3wn\u0105 i wr\u00f3\u0107 tutaj.");
         table.put("Nothing in it to send.",
                 "Nie ma tu nic do wys\u0142ania.");
-    }
-
-    private static void fill26(Map<String, String> table) {
         table.put("Nothing marked. Visit Notifications and try again.",
                 "Nic nie oznaczono. Otw\u00f3rz Powiadomienia i pon\u00f3w.");
         table.put("Nothing of this kind yet.",
@@ -3384,13 +3388,13 @@ final class L10nTablePl {
                 "Otw\u00f3rz czat, a potem wr\u00f3\u0107 tutaj, aby nada\u0107 mu w\u0142asny kolor.");
         table.put("Open a listing in Marketplace first.",
                 "Najpierw otw\u00f3rz og\u0142oszenie w Marketplace.");
+    }
+
+    private static void fill27(Map<String, String> table) {
         table.put("Open chats in Messenger",
                 "Otwieraj czaty w Messengerze");
         table.put("Open comments at",
                 "Otwieraj komentarze na");
-    }
-
-    private static void fill27(Map<String, String> table) {
         table.put("Open each archived story's menu to add it here. Confirm each deletion in Facebook.",
                 "Otw\u00f3rz menu ka\u017cdej zarchiwizowanej relacji, aby doda\u0107 j\u0105 tutaj. Potwierd\u017a ka\u017cde usuni\u0119cie w Facebooku.");
         table.put("Open every reply thread",
@@ -3507,13 +3511,13 @@ final class L10nTablePl {
                 "Osoby, kt\u00f3re by\u0142y na twojej li\u015bcie znajomych, gdy raz przewini\u0119to j\u0105 do ko\u0144ca, a nast\u0119pnym razem ju\u017c nie. Dotknij osoby, aby otworzy\u0107 jej profil.");
         table.put("People you chat with in Facebook's own chats can't see that you've read their messages. The chat can stay unread on this phone.",
                 "Osoby, z kt\u00f3rymi czatujesz w czatach Facebooka, nie widz\u0105, \u017ce ich wiadomo\u015bci zosta\u0142y przeczytane. Czat mo\u017ce pozosta\u0107 nieprzeczytany na tym telefonie.");
+    }
+
+    private static void fill28(Map<String, String> table) {
         table.put("People you chat with in Facebook's own chats can't see when you're typing. Messages send as usual.",
                 "Osoby, z kt\u00f3rymi czatujesz w czatach Facebooka, nie widz\u0105, kiedy piszesz. Wiadomo\u015bci wysy\u0142aj\u0105 si\u0119 normalnie.");
         table.put("People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.",
                 "Zablokowane osoby wy\u015bwietlaj\u0105 si\u0119 bez zdj\u0119\u0107 profilowych na stronie Blokowanie w ustawieniach Facebooka. Otw\u00f3rz stron\u0119 ponownie, je\u015bli jest ju\u017c otwarta.");
-    }
-
-    private static void fill28(Map<String, String> table) {
         table.put("People, Pages and sites in groups",
                 "Osoby, Strony i witryny w grupach");
         table.put("People, Pages and sites to hide",
@@ -3630,13 +3634,13 @@ final class L10nTablePl {
                 "Pr\u0119dko\u015b\u0107 odtwarzania");
         table.put("Playback speed in the post menu",
                 "Pr\u0119dko\u015b\u0107 odtwarzania w menu posta");
+    }
+
+    private static void fill29(Map<String, String> table) {
         table.put("Playback speed on the menu's first page",
                 "Pr\u0119dko\u015b\u0107 odtwarzania na pierwszej stronie menu");
         table.put("Plays the sound of videos and reels later or earlier than the picture, by the delay below, for a video whose sound doesn't match what you see. A change shows on the video that's playing. Off by default.",
                 "Odtwarza d\u017awi\u0119k film\u00f3w i rolek p\u00f3\u017aniej lub wcze\u015bniej ni\u017c obraz, o op\u00f3\u017anienie ustawione poni\u017cej, dla filmu, w kt\u00f3rym d\u017awi\u0119k nie pasuje do obrazu. Zmiana dzia\u0142a na odtwarzanym filmie. Domy\u015blnie wy\u0142\u0105czony.");
-    }
-
-    private static void fill29(Map<String, String> table) {
         table.put("Politics",
                 "Polityka");
         table.put("Post",
@@ -3753,13 +3757,13 @@ final class L10nTablePl {
                 "W kolejce: %1$d. Przytrzymaj Pobierz, aby przerwa\u0107.");
         table.put("Quiet hours",
                 "Godziny ciszy");
+    }
+
+    private static void fill30(Map<String, String> table) {
         table.put("Quiet hours end",
                 "Koniec godzin ciszy");
         table.put("Quiet hours start",
                 "Pocz\u0105tek godzin ciszy");
-    }
-
-    private static void fill30(Map<String, String> table) {
         table.put("Quiet hours will end at %1$s.",
                 "Godziny ciszy sko\u0144cz\u0105 si\u0119 o %1$s.");
         table.put("Quiet hours will start at %1$s.",
@@ -3876,13 +3880,13 @@ final class L10nTablePl {
                 "Rolki, kt\u00f3re maj\u0105 mniej polubie\u0144 ni\u017c %1$s, znikaj\u0105 z karty Reels.");
         table.put("Reels you've already seen may come back.",
                 "Obejrzane ju\u017c rolki mog\u0105 wraca\u0107.");
+    }
+
+    private static void fill31(Map<String, String> table) {
         table.put("Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.",
                 "Rolki odtwarzane przez kilka sekund nie wracaj\u0105 w\u015br\u00f3d rolek wczytywanych p\u00f3\u017aniej, na karcie Reels i po rolce otwartej ze Strony g\u0142\u00f3wnej. Otwarta rolka i ta, kt\u00f3ra w\u0142a\u015bnie gra, zostaj\u0105.");
         table.put("Reels, videos and stories leave the list %1$s after you watch them.",
                 "Rolki, filmy i relacje znikaj\u0105 z listy %1$s po obejrzeniu.");
-    }
-
-    private static void fill31(Map<String, String> table) {
         table.put("Reels, videos and stories save to this phone.",
                 "Rolki, filmy i relacje zapisuj\u0105 si\u0119 na tym telefonie.");
         table.put("Reels, videos and stories stay on the list until you clear it.",
@@ -3999,13 +4003,13 @@ final class L10nTablePl {
                 "Reels pod paskiem kart");
         table.put("SD card that isn't in the phone",
                 "Karta SD, kt\u00f3rej nie ma w telefonie");
+    }
+
+    private static void fill32(Map<String, String> table) {
         table.put("Sad",
                 "Przykro mi");
         table.put("Same as Facebook",
                 "Jak w Facebooku");
-    }
-
-    private static void fill32(Map<String, String> table) {
         table.put("Same as Text size",
                 "Jak \u201eRozmiar tekstu\u201d");
         table.put("Same as default",
@@ -4122,13 +4126,13 @@ final class L10nTablePl {
                 "Zapisywanie rolek z kolejki");
         table.put("Saving reels",
                 "Zapisywanie rolek");
+    }
+
+    private static void fill33(Map<String, String> table) {
         table.put("Saving the %1$d photos Facebook sent with the post.",
                 "Zapis zdj\u0119\u0107 przys\u0142anych z postem: %1$d.");
         table.put("Saving the settings file",
                 "Zapisywanie pliku ustawie\u0144");
-    }
-
-    private static void fill33(Map<String, String> table) {
         table.put("Saving, playback and anonymous viewing",
                 "Zapisywanie, odtwarzanie i anonimowe ogl\u0105danie");
         table.put("Saving...",
@@ -4245,13 +4249,13 @@ final class L10nTablePl {
                 "Ustawione przy \u0142ataniu, wi\u0119c \u201eWstrzymaj\u201d ich nie wy\u0142\u0105czy:\n%1$s\nAby wykluczy\u0107 jedno z nich, za\u0142ataj ponownie bez jego \u0142atki.");
         table.put("Setting name copied",
                 "Skopiowano nazw\u0119 ustawienia");
+    }
+
+    private static void fill34(Map<String, String> table) {
         table.put("Settings an update adds get no dot.",
                 "Ustawienia dodane w aktualizacji nie dostaj\u0105 kropki.");
         table.put("Settings an update adds will get a dot for %1$s from the first time you open their page.",
                 "Ustawienia dodane w aktualizacji dostan\u0105 kropk\u0119 na %1$s od pierwszego otwarcia ich strony.");
-    }
-
-    private static void fill34(Map<String, String> table) {
         table.put("Settings an update adds will get a dot until you leave their page.",
                 "Ustawienia dodane w aktualizacji dostan\u0105 kropk\u0119, dop\u00f3ki nie opu\u015bcisz ich strony.");
         table.put("Settings an update adds won't get a dot.",
@@ -4368,13 +4372,13 @@ final class L10nTablePl {
                 "Pokazuj ca\u0142e opisy rolek");
         table.put("Show full reel names",
                 "Pokazuj pe\u0142ne nazwy w rolkach");
+    }
+
+    private static void fill35(Map<String, String> table) {
         table.put("Show hidden comments",
                 "Pokazuj ukryte komentarze");
         table.put("Show only comments that match",
                 "Pokazuj tylko pasuj\u0105ce komentarze");
-    }
-
-    private static void fill35(Map<String, String> table) {
         table.put("Show only watched stories",
                 "Pokazuj tylko obejrzane relacje");
         table.put("Show original",
@@ -4491,13 +4495,13 @@ final class L10nTablePl {
                 "P\u0142ynne wygaszanie");
         table.put("Snooze",
                 "Od\u0142\u00f3\u017c na 30 dni");
+    }
+
+    private static void fill36(Map<String, String> table) {
         table.put("So does the screen a feed video opens in when you tap it.",
                 "Tak samo ekran, w kt\u00f3rym film z kana\u0142u otwiera si\u0119 po dotkni\u0119ciu.");
         table.put("Soft box edges",
                 "Mi\u0119kkie kraw\u0119dzie t\u0142a");
-    }
-
-    private static void fill36(Map<String, String> table) {
         table.put("Someone without a name",
                 "Kto\u015b bez nazwy");
         table.put("Something went wrong",
@@ -4614,13 +4618,13 @@ final class L10nTablePl {
                 "Pozycja w relacji");
         table.put("Story priorities",
                 "Priorytety relacji");
+    }
+
+    private static void fill37(Map<String, String> table) {
         table.put("Subscriptions: %s",
                 "Subskrypcje: %s");
         table.put("Support Hushfacebook",
                 "Wesprzyj Hushfacebooka");
-    }
-
-    private static void fill37(Map<String, String> table) {
         table.put("Supported links",
                 "Obs\u0142ugiwane linki");
         table.put("Swiping to the next or previous person's stories slides them across instead of turning them like a cube. Applies from your next swipe.",
@@ -4737,13 +4741,13 @@ final class L10nTablePl {
                 "Usuwa szare k\u00f3\u0142ko spod przycisk\u00f3w odtwarzania, przewijania i g\u0142o\u015bnika na wstrzymanej rolce lub filmie. Zmiana dzia\u0142a od nast\u0119pnego filmu.");
         table.put("Takes the hashtags off reel captions, like the block of tags at the end. A hashtag that's part of a sentence stays. A change shows from the next reel.",
                 "Usuwa hashtagi z opis\u00f3w rolek, np. blok tag\u00f3w na ko\u0144cu. Hashtag, kt\u00f3ry jest cz\u0119\u015bci\u0105 zdania, zostaje. Zmiana dzia\u0142a od nast\u0119pnej rolki.");
+    }
+
+    private static void fill38(Map<String, String> table) {
         table.put("Takes the line with the reel's sound, \"Original audio\" or a song, off the bottom of reels. Other info stays. A change shows from the next reel.",
                 "Usuwa z do\u0142u rolek wiersz z d\u017awi\u0119kiem rolki, \u201eOryginalny d\u017awi\u0119k\u201d lub utworem. Inne informacje zostaj\u0105. Zmiana dzia\u0142a od nast\u0119pnej rolki.");
         table.put("Takes the numbers away from under a reel's Like, Comment and Share icons. The icons stay where they are. A change shows from the next reel.",
                 "Usuwa liczby spod ikon Lubi\u0119 to!, Komentarz i Udost\u0119pnij w rolce. Ikony zostaj\u0105 na miejscu. Zmiana dzia\u0142a od nast\u0119pnej rolki.");
-    }
-
-    private static void fill38(Map<String, String> table) {
         table.put("Takes the numbers off the Like, Comment and Share buttons under posts, so each shows just its word. The buttons stay where they are. A change shows on the posts drawn after it.",
                 "Usuwa liczby z przycisk\u00f3w Lubi\u0119 to!, Komentarz i Udost\u0119pnij pod postami, wi\u0119c ka\u017cdy pokazuje samo s\u0142owo. Przyciski zostaj\u0105 na miejscu. Zmiana dotyczy post\u00f3w wy\u015bwietlonych po niej.");
         table.put("Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.",
@@ -4860,13 +4864,13 @@ final class L10nTablePl {
                 "Plik nie jest czytelnym tekstem. Nic nie zmieniono.");
         table.put("That file lists a setting twice. Nothing was changed.",
                 "Plik zawiera ustawienie dwa razy. Nic nie zmieniono.");
+    }
+
+    private static void fill39(Map<String, String> table) {
         table.put("That folder can't be kept. Pick another one.",
                 "Nie mo\u017cna zachowa\u0107 tego folderu. Wybierz inny.");
         table.put("That font has no emoji. Nothing was changed.",
                 "Ta czcionka nie ma emoji. Nic nie zmieniono.");
-    }
-
-    private static void fill39(Map<String, String> table) {
         table.put("That font is over %1$d MB. Nothing was changed.",
                 "Czcionka ma ponad %1$d MB. Nic nie zmieniono.");
         table.put("That isn't a .ttf or .otf font. Nothing was changed.",
@@ -4983,13 +4987,13 @@ final class L10nTablePl {
                 "Ciemne t\u0142a maj\u0105 %1$s procent czerni.");
         table.put("The dark boxes are %1$s percent black. Type a number to change it.",
                 "Ciemne t\u0142a maj\u0105 %1$s procent czerni. Wpisz liczb\u0119, aby to zmieni\u0107.");
+    }
+
+    private static void fill40(Map<String, String> table) {
         table.put("The dark boxes fade out at their edges instead of ending sharp. A change shows from the next reel or story.",
                 "Ciemne t\u0142a \u0142agodnie zanikaj\u0105 przy kraw\u0119dziach, zamiast ko\u0144czy\u0107 si\u0119 ostro. Zmiana dzia\u0142a od nast\u0119pnej rolki lub relacji.");
         table.put("The date",
                 "Dat\u0119");
-    }
-
-    private static void fill40(Map<String, String> table) {
         table.put("The download was cut short. Try again.",
                 "Pobieranie przerwane. Spr\u00f3buj ponownie.");
         table.put("The feed will hide posts older than %1$s.",
@@ -5106,13 +5110,13 @@ final class L10nTablePl {
                 "Pr\u0119dko\u015b\u0107 wybrana w menu filmu w kanale lub Watch przechodzi na kolejne filmy. Rolki maj\u0105 w\u0142asn\u0105 pr\u0119dko\u015b\u0107. Domy\u015blnie wy\u0142\u0105czony, bo nie by\u0142 jeszcze sprawdzony na prawdziwym koncie.");
         table.put("The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.",
                 "Przycisk naklejek w polu komentarza otwiera zwyk\u0142e emoji zamiast naklejek Facebooka. Dotkni\u0119cie wpisuje emoji do komentarza, a nic nie zostanie wys\u0142ane, dop\u00f3ki nie dotkniesz Wy\u015blij.");
+    }
+
+    private static void fill41(Map<String, String> table) {
         table.put("The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.",
                 "Rz\u0105d relacji na Stronie g\u0142\u00f3wnej zostaje tam, gdzie go zostawiono, gdy zamkniesz relacj\u0119. Dotkni\u0119cie Strony g\u0142\u00f3wnej lub od\u015bwie\u017cenie przeci\u0105gni\u0119ciem w d\u00f3\u0142 nadal przenosi na pocz\u0105tek.");
         table.put("The switches above block their kinds only between the two times below. The rest of the day those kinds come through.",
                 "Prze\u0142\u0105czniki powy\u017cej blokuj\u0105 swoje rodzaje powiadomie\u0144 tylko mi\u0119dzy dwiema godzinami poni\u017cej. Przez reszt\u0119 dnia te powiadomienia docieraj\u0105.");
-    }
-
-    private static void fill41(Map<String, String> table) {
         table.put("The tab bar goes away while the Reels tab is open, and the reel gets the whole screen. The other tabs keep the bar. Restart Facebook to see the change.",
                 "Pasek kart znika, gdy karta Reels jest otwarta, a rolka dostaje ca\u0142y ekran. Inne karty zachowuj\u0105 pasek. Uruchom ponownie Facebooka, aby zobaczy\u0107 zmian\u0119.");
         table.put("The tab bar stays put while you scroll, on accounts where Facebook slides it away. With the tabs at the top, the top bar stays with them. Restart Facebook to see the change.",
@@ -5229,13 +5233,13 @@ final class L10nTablePl {
                 "T\u0142umaczenie...");
         table.put("Translation",
                 "T\u0142umaczenie");
+    }
+
+    private static void fill42(Map<String, String> table) {
         table.put("Trending videos and the reels Facebook picked for you stop showing up in your notifications.",
                 "Popularne filmy i rolki wybrane dla ciebie przez Facebooka przestaj\u0105 pojawia\u0107 si\u0119 w powiadomieniach.");
         table.put("Troubleshooting",
                 "Rozwi\u0105zywanie problem\u00f3w");
-    }
-
-    private static void fill42(Map<String, String> table) {
         table.put("Try Facebook without Hushfacebook. From the next start, switches act as if off, except Debug logging and Lock Facebook. Your choices stay saved.",
                 "Wypr\u00f3buj Facebooka bez Hushfacebooka. Od nast\u0119pnego uruchomienia prze\u0142\u0105czniki dzia\u0142aj\u0105 jak wy\u0142\u0105czone, opr\u00f3cz \u201eRejestrowanie debugowania\u201d i \u201eZablokuj Facebooka\u201d. Twoje wybory zostaj\u0105 zapisane.");
         table.put("Try a different word or clear the search.",
@@ -5352,13 +5356,13 @@ final class L10nTablePl {
                 "Bufor wideo");
         table.put("Video buffer will be set to %1$s.",
                 "Bufor wideo zostanie ustawiony na %1$s.");
+    }
+
+    private static void fill43(Map<String, String> table) {
         table.put("Video controls",
                 "Sterowanie filmami");
         table.put("Video file name",
                 "Nazwa pliku filmu");
-    }
-
-    private static void fill43(Map<String, String> table) {
         table.put("Video link",
                 "Link do filmu");
         table.put("Video quality",
@@ -5475,13 +5479,13 @@ final class L10nTablePl {
                 "WhatsApp i niekt\u00f3re edytory mog\u0105 nie przyj\u0105\u0107 tego filmu");
         table.put("When Facebook also sends an HDR video in SDR at the same size, play that version instead. The screen doesn't brighten and the picture stays as sharp. Works with the switch above on or off.",
                 "Gdy Facebook wysy\u0142a film HDR tak\u017ce w SDR w tym samym rozmiarze, odtwarzana jest ta wersja. Ekran si\u0119 nie rozja\u015bnia, a obraz zostaje r\u00f3wnie ostry. Dzia\u0142a przy w\u0142\u0105czonym i wy\u0142\u0105czonym prze\u0142\u0105czniku powy\u017cej.");
+    }
+
+    private static void fill44(Map<String, String> table) {
         table.put("When Facebook crashes, the error goes in a text file in Download/Hushfacebook, so you can send it with a bug report even if Facebook won't open. Links and IDs are left out. The newest five are kept.",
                 "Gdy Facebook ulegnie awarii, b\u0142\u0105d trafia do pliku tekstowego w Download/Hushfacebook, wi\u0119c mo\u017cesz wys\u0142a\u0107 go ze zg\u0142oszeniem b\u0142\u0119du, nawet je\u015bli Facebook si\u0119 nie otwiera. Linki i identyfikatory s\u0105 pomijane. Zachowywanych jest pi\u0119\u0107 najnowszych.");
         table.put("When Facebook opens on Feeds, the Feeds tab opens on %1$s. If your Feeds tab doesn't have it, it opens as usual.",
                 "Gdy Facebook otwiera si\u0119 na Kana\u0142ach, karta Kana\u0142y otwiera si\u0119 na filtrze %1$s. Je\u015bli karta Kana\u0142y go nie ma, otwiera si\u0119 jak zwykle.");
-    }
-
-    private static void fill44(Map<String, String> table) {
         table.put("When Facebook opens on Feeds, the Feeds tab opens on the filter Facebook picks.",
                 "Gdy Facebook otwiera si\u0119 na Kana\u0142ach, karta Kana\u0142y otwiera si\u0119 na filtrze wybranym przez Facebooka.");
         table.put("When a reel in the picture-in-picture window ends, the next reel from Reels plays in the window instead of the same one again. Works with Picture-in-picture on.",
@@ -5598,13 +5602,13 @@ final class L10nTablePl {
                 "Gdy Kr\u00f3tkie liczby w postach s\u0105 w\u0142\u0105czone, pomija cz\u0119\u015b\u0107 dziesi\u0119tn\u0105: 43K zamiast 43 878. Zmiana dotyczy post\u00f3w wy\u015bwietlonych po niej.");
         table.put("With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.",
                 "Gdy Kr\u00f3tkie liczby w rolkach s\u0105 w\u0142\u0105czone, pomija cz\u0119\u015b\u0107 dziesi\u0119tn\u0105: 43K zamiast 43 878, a tak\u017ce zamiast 43,8K od Facebooka. Zmiana dzia\u0142a od nast\u0119pnej rolki.");
+    }
+
+    private static void fill45(Map<String, String> table) {
         table.put("With Show a reel's time on, the time sits at the end of the bar, on the same line, instead of above it, so it can't land on the caption.",
                 "Gdy \u201ePokazuj czas rolki\u201d jest w\u0142\u0105czone, czas stoi na ko\u0144cu paska, w tej samej linii, a nie nad nim, wi\u0119c nie zas\u0142oni opisu.");
         table.put("With Show reactions on the Like button on, a post nobody reacted to, or one whose count is hidden, gets the blue Like face on its button like the posts with a count, instead of Facebook's plain thumb. Your own reaction shows there once you react. A change shows on the posts drawn after it.",
                 "Gdy \u201ePokazuj reakcje na przycisku Lubi\u0119 to!\u201d jest w\u0142\u0105czone, post bez reakcji albo z ukryt\u0105 liczb\u0105 dostaje na przycisku niebiesk\u0105 ikon\u0119 Lubi\u0119 to!, jak posty z liczb\u0105, zamiast zwyk\u0142ego kciuka Facebooka. Twoja reakcja pojawia si\u0119 tam, gdy zareagujesz. Zmiana dotyczy post\u00f3w wy\u015bwietlonych po niej.");
-    }
-
-    private static void fill45(Map<String, String> table) {
         table.put("With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.",
                 "Gdy opcja \u201ePokazuj zapisane posty w kolejce\u201d jest w\u0142\u0105czona, przesuni\u0119cie w g\u00f3r\u0119 lub w d\u00f3\u0142 na zapisanym po\u015bcie od razu przechodzi do nast\u0119pnego zapisanego elementu albo do poprzedniego, nawet na d\u0142ugim po\u015bcie, kt\u00f3ry mo\u017cna jeszcze przewija\u0107.");
         table.put("With Show the post date on reels on, puts the date at the end of the caption instead of under the name, where the song and other labels crowd it. A change shows from the next reel.",
@@ -5721,13 +5725,13 @@ final class L10nTablePl {
                 "Twoja lista typ\u00f3w kana\u0142u do ukrycia b\u0119dzie zawiera\u0107 %1$d typy.");
         table.put("Your list of feed types to hide will hold %1$d types.|many",
                 "Twoja lista typ\u00f3w kana\u0142u do ukrycia b\u0119dzie zawiera\u0107 %1$d typ\u00f3w.");
+    }
+
+    private static void fill46(Map<String, String> table) {
         table.put("Your list of people, Pages and sites to hide will be empty.",
                 "Twoja lista os\u00f3b, Stron i witryn do ukrycia b\u0119dzie pusta.");
         table.put("Your list of people, Pages and sites to hide will hold %1$d entries.",
                 "Twoja lista os\u00f3b, Stron i witryn do ukrycia b\u0119dzie zawiera\u0107 %1$d pozycji.");
-    }
-
-    private static void fill46(Map<String, String> table) {
         table.put("Your list of people, Pages and sites to hide will hold %1$d entries.|few",
                 "Twoja lista os\u00f3b, Stron i witryn do ukrycia b\u0119dzie zawiera\u0107 %1$d pozycje.");
         table.put("Your list of people, Pages and sites to hide will hold %1$d entries.|many",

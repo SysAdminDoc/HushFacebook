@@ -422,7 +422,8 @@ internal const val GRAPHQL_COMMENT = "Lcom/facebook/graphql/model/GraphQLComment
  * Hide who is typing in comments (#170), Hide the new comments pop-up (#185) and Show every reaction
  * on comments (#241) are nameless patches this one carries, [incomingCommentTypingPatch],
  * [newCommentsPillPatch] and [commentReactionRowPatch]. Block in a post's menu (#714) is another,
- * [postBlockPatch].
+ * [postBlockPatch], and so is Hold a profile picture to see it bigger on reaction lists (#796),
+ * [reactorPicturePatch].
  *
  * In the default selection with every switch off, so nothing changes until one is turned on.
  */
@@ -437,7 +438,7 @@ val commentSheetOptionsPatch = patch(
         "Hushfacebook settings > Comments and writing.",
 ) {
     category("Comments")
-    dependsOn(settingsPatch, facebookExtensionPatch, incomingCommentTypingPatch, newCommentsPillPatch, commentBlockPatch, reactorBlockPatch, postBlockPatch, commentReactionRowPatch)
+    dependsOn(settingsPatch, facebookExtensionPatch, incomingCommentTypingPatch, newCommentsPillPatch, commentBlockPatch, reactorBlockPatch, reactorPicturePatch, postBlockPatch, commentReactionRowPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     execute {

@@ -48,6 +48,7 @@ class PatchWarningsTest {
         "facebook/comments/options/MissingReplies.kt" to 2,
         "facebook/comments/options/PostBlockPatch.kt" to 2,
         "facebook/comments/options/ReactorBlockPatch.kt" to 1,
+        "facebook/comments/options/ReactorPicturePatch.kt" to 1,
         "facebook/comments/options/ReplyThreadParts.kt" to 2,
         "facebook/comments/summaries/FeedPreviewReplies.kt" to 1,
         "facebook/downloads/photo/AlbumPagesAnchors.kt" to 2,
@@ -162,6 +163,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(367, listed.values.sum())
+        assertEquals(368, listed.values.sum())
     }
 }
