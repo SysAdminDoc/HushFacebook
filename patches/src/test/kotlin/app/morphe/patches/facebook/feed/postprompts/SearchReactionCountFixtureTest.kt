@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -185,5 +186,64 @@ class SearchReactionCountFixtureTest {
             val post = matching(mutableClassDefBy(builder.definingClass), builder).implementation!!.instructions
             assertEquals("$name: the post builders are left to their own hook", 0, post.count { called(it) == SEARCH_REACTION_COUNT })
         }
+    }
+
+    /**
+     * The video tiles in "You may also like" kept their thumbs-up count on the S22 (#778, the second
+     * pass): a lambda holding the result builds each tile's overlay from the result's reaction count,
+     * an int, so there's no text for the hooks above. The count is the int field the fixed-icon builder
+     * boxes for its formatter; the overlay built from it goes to the extension right after it's built.
+     */
+    @Test
+    fun `the overlay a video tile builds from a result's reaction count asks the extension, on each declared build`() = forEachDeclaredBundle { name, bundle ->
+        val posts = searchPool(bundle)
+        val builders = with(PatchContexts.of(posts.values)) { searchPostBuilders() }
+        val card = builders.map { it.returnType }.distinct().single()
+        val withCard = (posts.values + FixtureDex.classesNaming(bundle, card)).distinctBy { it.type }
+        val slots = with(PatchContexts.of(withCard)) { searchSlotsOf(builders) }
+        assertNotNull("$name: the post builders don't agree on their card's slots", slots)
+        val postKeys = builders.map { it.toString() }.toSet()
+        val counts = withCard.flatMap { classDef ->
+            classDef.methods.filter { it.toString() !in postKeys }.mapNotNull { searchReactionField(it, slots!!) }
+        }.distinctBy { "${it.definingClass}->${it.name}:${it.type}" }
+        assertEquals("$name: one reaction count field ($counts)", 1, counts.size)
+        val count = counts.single()
+        assertEquals("$name: the count is an int", "I", count.type)
+
+        val pool = (withCard + FixtureDex.classesNaming(bundle, count.definingClass)).distinctBy { it.type }.associateBy { it.type }
+        val sites = pool.values.flatMap { owner ->
+            owner.methods.mapNotNull { method -> searchTileOverlays(owner, method, count).takeIf { it.isNotEmpty() }?.let { method to it } }
+        }
+        assertEquals("$name: one method builds a tile overlay from the count (${sites.map { it.first }})", 1, sites.size)
+        val (tile, overlays) = sites.single()
+        assertEquals("$name: one overlay", 1, overlays.size)
+        val (made, overlayType) = overlays.single()
+        val overlayClass = FixtureDex.classes(bundle, setOf(overlayType))[overlayType]
+        assertNotNull("$name: the overlay class is in the bundle", overlayClass)
+        assertTrue("$name: the overlay holds an icon of the card's icon type", overlayClass!!.fields.any { it.type == slots!!.iconType })
+        val code = tile.implementation!!.instructions.toList()
+        assertEquals("$name: the overlay is built by its constructor", "<init>",
+            ((code[made] as ReferenceInstruction).reference as MethodReference).name)
+        val overlay = code[made].namedRegisters().first()
+        val landedOn = landings(code)
+
+        val context = PatchContexts.of(pool.values)
+        with(context) { hideSearchTileCount(builders) }
+        val after = matching(mutableClassDefBy(tile.definingClass), tile).implementation!!.instructions.toList()
+        assertEquals("$name: instructions added", code.size + 3, after.size)
+        assertEquals("$name: the hook, right after the overlay is built", SEARCH_TILE_COUNT, called(after[made + 1]))
+        assertEquals("$name: the hook reads the overlay", listOf(overlay), after[made + 1].namedRegisters())
+        assertEquals("$name: its answer goes back", Opcode.MOVE_RESULT_OBJECT, after[made + 2].opcode)
+        assertEquals("$name: into the same register", overlay, (after[made + 2] as OneRegisterInstruction).registerA)
+        assertEquals("$name: cast back", Opcode.CHECK_CAST, after[made + 3].opcode)
+        assertEquals("$name: to the overlay", overlayType, ((after[made + 3] as ReferenceInstruction).reference as TypeReference).type)
+        assertEquals("$name: in the same register", overlay, (after[made + 3] as OneRegisterInstruction).registerA)
+        assertEquals("$name: one hook in the tile", 1, after.count { called(it) == SEARCH_TILE_COUNT })
+        val landings = after.filterIsInstance<BuilderOffsetInstruction>()
+            .filter { it.opcode != Opcode.PACKED_SWITCH && it.opcode != Opcode.SPARSE_SWITCH }
+            .map { it.target.location.index }
+        assertEquals("$name: a branch that landed after the overlay lands on the hook",
+            landedOn.count { it == made + 1 }, landings.count { it == made + 1 })
+        assertEquals("$name: no branch skips the hook", 0, landings.count { it == made + 4 })
     }
 }

@@ -36,6 +36,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -549,12 +550,7 @@ internal fun searchCardCountResults(method: Method, slots: SearchCardSlots): Lis
  */
 internal fun hideSearchCardCount(posts: List<MethodReference> = searchPostBuilders()) {
     if (posts.isEmpty()) throw PatchException("$PATCH: no search results card hands its post to a builder")
-    val slots = posts.mapNotNull { post ->
-        val method = classDefByOrNull(post.definingClass)?.methods?.singleOrNull {
-            searchMethodKey(it) == searchMethodKey(post)
-        } ?: return@mapNotNull null
-        searchCountTextResult(method)?.let { searchCardSlots(method, it) }
-    }.distinctBy { "${it.card} ${it.text} ${it.icon}" }.singleOrNull()
+    val slots = searchSlotsOf(posts)
         ?: throw PatchException("$PATCH: the search post builders don't agree on where their card takes the item under a post")
     val postKeys = posts.map(::searchMethodKey).toSet()
     val found = mutableListOf<Pair<Method, List<Int>>>()
@@ -575,6 +571,164 @@ internal fun hideSearchCardCount(posts: List<MethodReference> = searchPostBuilde
                 """
                     invoke-static/range { v$text .. v$text }, $SEARCH_REACTION_COUNT
                     move-result-object v$text
+                """,
+            )
+        }
+    }
+}
+
+/*
+ * The thumbs-up count over the video tiles in "You may also like" in All (#778, the second S22 pass,
+ * 2026-12-28). Read from 591 and 589 arm64. Those tiles aren't the search card above: each is drawn
+ * by a lambda of the result list that holds the parsed result (591 LX/0WOV, 589 LX/0g1c) and builds
+ * the tile's overlay (591 LX/0Ea8, 589 LX/0D2d) from the result's reaction count as a plain int
+ * beside a thumbs-up drawable, so there's no text for the hooks above to clear. The count is the int
+ * field of the result the fixed-icon builder above shortens beside LIKE (591 LX/0YNI;->A01). The
+ * tile (591 LX/0Ea0, 589 LX/0D21) leaves the overlay out when it's null, as its other builders hand
+ * it for a post nobody reacted to, so the overlay goes to the extension right after it's built and
+ * the answer is cast back into the same register.
+ */
+internal const val SEARCH_TILE_COUNT = "$POST_PROMPTS->searchTileCount(Ljava/lang/Object;)Ljava/lang/Object;"
+
+/** Where the search post builders' card takes the item under a post, or null unless they agree. */
+internal fun searchSlotsOf(posts: List<MethodReference>): SearchCardSlots? = posts.mapNotNull { post ->
+    val method = classDefByOrNull(post.definingClass)?.methods?.singleOrNull {
+        searchMethodKey(it) == searchMethodKey(post)
+    } ?: return@mapNotNull null
+    searchCountTextResult(method)?.let { searchCardSlots(method, it) }
+}.distinctBy { "${it.card} ${it.text} ${it.icon}" }.singleOrNull()
+
+/** Whether [instruction] calls Integer.valueOf(int). */
+private fun boxesInt(instruction: Instruction?): Boolean {
+    val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return instruction.opcode == Opcode.INVOKE_STATIC && call.definingClass == "Ljava/lang/Integer;" &&
+        call.name == "valueOf" && call.parameterTypes.map(CharSequence::toString) == listOf("I")
+}
+
+private fun sameField(one: FieldReference, other: FieldReference) =
+    one.definingClass == other.definingClass && one.name == other.name && one.type == other.type
+
+private val REGISTER_COPIES = setOf(
+    Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16,
+)
+
+/**
+ * The instructions whose value reaches [register] at [at] in [code], following plain copies between
+ * registers. The method's start (a parameter, or nothing written) is left out.
+ */
+private fun Method.valueWriters(code: List<Instruction>, at: Int, register: Int, depth: Int = 0): List<Int> =
+    writersReaching(at, register).filter { it >= 0 }.flatMap { writer ->
+        val copy = code[writer]
+        if (depth < 4 && copy.opcode in REGISTER_COPIES) {
+            valueWriters(code, writer, (copy as TwoRegisterInstruction).registerB, depth + 1)
+        } else {
+            listOf(writer)
+        }
+    }
+
+/**
+ * The result's reaction count: the int field the fixed-icon builder [builder] of the card [slots]
+ * describes reads, boxes and hands to the formatter whose answer becomes the card's text. Null
+ * unless it's one field.
+ */
+internal fun searchReactionField(builder: Method, slots: SearchCardSlots): FieldReference? {
+    val results = searchCardCountResults(builder, slots) ?: return null
+    val view = builder.readOnly()
+    val code = view.implementation?.instructions?.toList() ?: return null
+    val fields = results.flatMap { result ->
+        val formatter = code[result - 1]
+        formatter.namedRegisters().flatMap { view.valueWriters(code, result - 1, it) }.filter { writer ->
+            code[writer].opcode == Opcode.MOVE_RESULT_OBJECT && boxesInt(code.getOrNull(writer - 1))
+        }.flatMap { boxed ->
+            view.valueWriters(code, boxed - 1, code[boxed - 1].namedRegisters().single())
+        }.mapNotNull { writer ->
+            ((code[writer] as? ReferenceInstruction)?.reference as? FieldReference)
+                ?.takeIf { code[writer].opcode == Opcode.IGET && it.type == "I" }
+        }
+    }
+    return fields.distinctBy { "${it.definingClass}->${it.name}:${it.type}" }.singleOrNull()
+}
+
+/**
+ * Where [method] builds a tile's overlay from the result's reaction count [count]: each constructor
+ * call taking an int read from that field, of a type other than the result's, whose object is then
+ * handed to another constructor, the tile's. Each as the call's index and the type it builds. Only a
+ * method of a class holding the result in a field of its own is read, the way the tile lambda does.
+ */
+internal fun searchTileOverlays(owner: ClassDef, method: Method, count: FieldReference): List<Pair<Int, String>> {
+    if (owner.fields.none { it.type == count.definingClass && !AccessFlags.STATIC.isSet(it.accessFlags) }) return emptyList()
+    val view = method.readOnly()
+    val code = view.implementation?.instructions?.toList() ?: return emptyList()
+    fun constructed(at: Int): MethodReference? {
+        val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+        val direct = code[at].opcode == Opcode.INVOKE_DIRECT || code[at].opcode == Opcode.INVOKE_DIRECT_RANGE
+        return call.takeIf { direct && it.name == "<init>" }
+    }
+    return code.indices.mapNotNull { at ->
+        val call = constructed(at) ?: return@mapNotNull null
+        if (call.definingClass == count.definingClass) return@mapNotNull null
+        val types = call.parameterTypes.map(CharSequence::toString)
+        val fromCount = types.indices.any { index ->
+            types[index] == "I" && argumentRegister(code[at], index)?.let { register ->
+                view.valueWriters(code, at, register).any { writer ->
+                    val field = (code[writer] as? ReferenceInstruction)?.reference as? FieldReference
+                    code[writer].opcode == Opcode.IGET && field != null && sameField(field, count)
+                }
+            } == true
+        }
+        if (!fromCount) return@mapNotNull null
+        // The new-instance the constructor fills, then a later constructor of another type taking it.
+        val made = view.writersReaching(at, code[at].namedRegisters().first()).filter { it >= 0 }.toSet()
+        val handedOn = made.isNotEmpty() && (at + 1 until code.size).any { later ->
+            val tile = constructed(later) ?: return@any false
+            val tileTypes = tile.parameterTypes.map(CharSequence::toString)
+            tile.definingClass != call.definingClass && tileTypes.indices.any { index ->
+                tileTypes[index] == call.definingClass &&
+                    argumentRegister(code[later], index)?.let { register -> view.valueWriters(code, later, register).any { it in made } } == true
+            }
+        }
+        if (handedOn) at to call.definingClass else null
+    }
+}
+
+/**
+ * Has each tile overlay built from a search result's reaction count asked about right after it's
+ * built (#778). Run before [hideSearchCardCount], which moves the fixed-icon builder's text past a
+ * call this reads past. Refuses unless the count field and at least one overlay are found.
+ */
+internal fun hideSearchTileCount(posts: List<MethodReference> = searchPostBuilders()) {
+    if (posts.isEmpty()) throw PatchException("$PATCH: no search results card hands its post to a builder")
+    val slots = searchSlotsOf(posts)
+        ?: throw PatchException("$PATCH: the search post builders don't agree on where their card takes the item under a post")
+    val postKeys = posts.map(::searchMethodKey).toSet()
+    val counts = mutableListOf<FieldReference>()
+    classDefForEachReferencing(types = listOf(slots.card)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
+        for (method in classDef.methods) {
+            if (searchMethodKey(method) in postKeys) continue
+            searchReactionField(method, slots)?.let { counts += it }
+        }
+    }
+    val count = counts.distinctBy { "${it.definingClass}->${it.name}:${it.type}" }.singleOrNull()
+        ?: throw PatchException("$PATCH: no one reaction count field of a search result found beside a fixed icon")
+    val found = mutableListOf<Pair<Method, List<Pair<Int, String>>>>()
+    classDefForEachReferencing(types = listOf(count.definingClass)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
+        for (method in classDef.methods) {
+            searchTileOverlays(classDef, method, count).takeIf { it.isNotEmpty() }?.let { found += method to it }
+        }
+    }
+    if (found.isEmpty()) throw PatchException("$PATCH: nothing builds a tile's overlay from a search result's reaction count")
+    for ((method, overlays) in found) {
+        val mutable = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
+        overlays.sortedByDescending { it.first }.forEach { (at, type) ->
+            val overlay = mutable.getInstruction(at).namedRegisters().first()
+            mutable.addInstructionsAtControlFlowLabel(
+                at + 1,
+                """
+                    invoke-static/range { v$overlay .. v$overlay }, $SEARCH_TILE_COUNT
+                    move-result-object v$overlay
+                    check-cast v$overlay, $type
                 """,
             )
         }

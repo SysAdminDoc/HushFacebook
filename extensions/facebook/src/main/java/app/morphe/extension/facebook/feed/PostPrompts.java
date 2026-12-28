@@ -771,6 +771,34 @@ public final class PostPrompts {
         }
     }
 
+    private static volatile boolean searchTileLogged;
+
+    /**
+     * The hook, right after the video tiles in search results ("You may also like" in All) build the
+     * overlay a tile draws over its picture: a thumbs-up and the result's reaction count ("4.5K"),
+     * built from the count itself, with no text to clear (#778). With the post switch on it answers
+     * null, the overlay a tile gets for a post nobody reacted to, so the tile draws neither. With
+     * Keep the reaction count on, paused, before the settings are ready, or when anything here fails,
+     * Facebook's overlay comes back.
+     */
+    public static Object searchTileCount(Object overlay) {
+        try {
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, "search result tile count");
+            if (overlay == null) return null;
+            if (!Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get() || keepsReactionCount()) return overlay;
+            HookStatus.counted(FAMILY, SEARCH_COUNT_HIDDEN);
+            if (!searchTileLogged) {
+                searchTileLogged = true;
+                Logger.printDebug(() -> "Post prompts: a search result video tile's reaction count was left out");
+            }
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "search result tile count", failure);
+            return overlay;
+        }
+    }
+
     /** Counted under the patch's name each time a comment's reaction count is left out. */
     static final String COMMENT_COUNT_HIDDEN = "Comment reaction count kept out";
 

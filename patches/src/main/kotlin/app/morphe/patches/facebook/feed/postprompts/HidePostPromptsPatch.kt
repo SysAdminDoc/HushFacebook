@@ -119,6 +119,14 @@ val hidePostPromptsPatch = patch(
         } catch (missing: PatchException) {
             patchLog.warning("${missing.message}, so the newer reaction bar keeps its count beside the hidden faces")
         }
+        // #778: the thumbs-up count over the video tiles in "You may also like", built from a
+        // result's reaction count with no text. First, since it reads the fixed-icon builder below
+        // before that builder's hook moves its text. A moved tile costs only that count.
+        try {
+            hideSearchTileCount()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so the video tiles in search results keep their reaction count")
+        }
         // #778: the thumbs-up count on video and reel cards in search results, built from a result's
         // own numbers. Before the post builders' hook, since that moves their text past a call and
         // this reads where they put it. A moved builder costs only that count.

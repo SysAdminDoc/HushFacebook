@@ -811,6 +811,33 @@ public class PostPromptsTest {
         assertNull("resumed, the count didn't go again", PostPrompts.searchReactionCount("13"));
     }
 
+    /**
+     * The thumbs-up count over a video tile in search results (#778): with the post reactions switch
+     * on the tile's overlay is null and counted with the search cards, Keep the reaction count keeps
+     * it, and off, paused or before the settings are ready it's Facebook's own overlay.
+     */
+    @Test
+    public void theSearchTileOverlayGoesWithThePostReactionsSwitch() {
+        Object overlay = new Object();
+        assertSame("an overlay went with the switch off", overlay, PostPrompts.searchTileCount(overlay));
+
+        Settings.HIDE_POST_REACTIONS.save(true);
+        assertNull("an overlay stayed with the switch on", PostPrompts.searchTileCount(overlay));
+        assertNull("no overlay at all was changed", PostPrompts.searchTileCount(null));
+        assertTrue(String.valueOf(statusLine()), statusLine().contains(PostPrompts.SEARCH_COUNT_HIDDEN + " 1"));
+
+        Settings.KEEP_REACTION_COUNT.save(true);
+        assertSame("Keep the reaction count lost the overlay", overlay, PostPrompts.searchTileCount(overlay));
+        Settings.KEEP_REACTION_COUNT.save(false);
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame("a paused Hushfacebook hid the overlay", overlay, PostPrompts.searchTileCount(overlay));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() ->
+                assertSame("before the settings were ready, the overlay went", overlay, PostPrompts.searchTileCount(overlay)));
+        assertNull("resumed, the overlay didn't go again", PostPrompts.searchTileCount(overlay));
+    }
+
     @Test
     public void pausedOrBeforeTheSettingsAreReadyTheReactionCountIsShown() {
         Settings.HIDE_POST_REACTIONS.save(true);
