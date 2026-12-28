@@ -115,7 +115,7 @@ class PatchWarningsTest {
         "facebook/navigation/bottomtabbar/LithoPositions.kt" to 1,
         "facebook/navigation/bottomtabbar/ReelsTabBarHidden.kt" to 2,
         "facebook/navigation/bottomtabbar/StatusBarStrip.kt" to 2,
-        "facebook/navigation/bottomtabbar/TabBarScrollAwayPatch.kt" to 7,
+        "facebook/navigation/bottomtabbar/TabBarScrollAwayPatch.kt" to 8,
         "facebook/navigation/tabbadges/HideTabBadgesPatch.kt" to 1,
         "facebook/notifications/PushDiagnosticsPatch.kt" to 1,
         "facebook/profile/BloksNodeFactsPatch.kt" to 1,
@@ -162,6 +162,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(361, listed.values.sum())
+        assertEquals(362, listed.values.sum())
     }
 }

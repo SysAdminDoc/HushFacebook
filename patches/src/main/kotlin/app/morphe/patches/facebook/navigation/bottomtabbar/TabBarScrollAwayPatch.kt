@@ -200,6 +200,12 @@ internal val tabBarScrollAwayPatch = patch {
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so a cold start can still open Home scrolled with the tab bar set to slide away")
         }
+        try {
+            val list = classDefByOrNull(REEL_LIST_CLASS) ?: throw PatchException("no $REEL_LIST_CLASS")
+            mutableClassDefBy(list.type).findMutableMethodOf(recyclerIntercept(list)).asksNextRowTaps()
+        } catch (exception: PatchException) {
+            patchLog.warning("$PATCH: ${exception.message}, so a tap under a reel can still start the next reel out of sight")
+        }
     }
 }
 

@@ -358,7 +358,7 @@ public final class CommentSheetOptions {
      * caption at 1663 to 1764 with the bar or without), so a drop alone doesn't say the caption came
      * down (#552).
      */
-    static final Set<String> SHORTS_SCREENS = Set.of(
+    public static final Set<String> SHORTS_SCREENS = Set.of(
             "com.facebook.katana.immersiveactivity.ImmersiveActivity",
             "com.facebook.katana.immersiveactivity.ImmersivePortraitActivity");
 

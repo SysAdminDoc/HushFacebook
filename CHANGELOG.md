@@ -4,6 +4,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+* A tap just under a reel's progress bar in the full-screen viewer no longer starts the next reel out of sight. That strip is the top of the next reel, so the reel on screen paused and the next one played behind it with its sound. A tap there now does nothing, a swipe from there still moves to the next reel, and an UP NEXT button there still opens. It comes with the `Tab bar at the bottom` patch and has no switch. Checked in tests, not yet on a phone. (#795)
 * You need Morphe Manager 2.13.0 or newer now. The patches are built on Morphe patcher 2.9.2, and older Managers turn the bundle down, so update Manager before you repatch. Desktop patching needs morphe-desktop 2.9.0.
 * `Choose which links open here` on the Links and sharing page now opens Android's page for picking the addresses, the same one `Supported links` opens. Before, a tap on it did nothing, though its title read like a button.
 * New `Fade before a break` switch under Take breaks, after `Allow 5 more minutes`. Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step a minute and a drag moves the page less, so the break doesn't come all at once. The break still comes on time, and the gray and the slowdown go the moment the cover comes, a snooze starts or the switch goes off. Off by default. Checked in tests, not yet on a phone.
