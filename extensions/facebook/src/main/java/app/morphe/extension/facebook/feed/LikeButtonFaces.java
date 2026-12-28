@@ -31,6 +31,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -108,6 +109,8 @@ public final class LikeButtonFaces {
     static final int REACTION_COUNT_KEY = "reaction_count".hashCode();
     /** The GraphQL field of a top reaction edge that marks it for the facepile, over any share. */
     static final int BLING_BAR_KEY = "visible_in_bling_bar".hashCode();
+    /** The GraphQL field of a top reaction edge's reaction that holds its id, as 591 `LX/03tO` reads it. */
+    static final int ID_KEY = "id".hashCode();
     /** The share of a post's reactors a top reaction needs before the facepile shows it, when none is marked. */
     static final double FACEPILE_SHARE = 0.05;
     /** How many of the latest Like icons keep their post's count of faces. */
@@ -173,24 +176,37 @@ public final class LikeButtonFaces {
         return null;
     }
 
-    /** The four reads a post's faces are counted through: the patch's accessors, or a test's. */
+    /**
+     * The five reads a post's faces are counted through: the patch's accessors, or a test's. The
+     * fifth, a top reaction edge's reaction, is only read while a reaction is left out of previews.
+     */
     static final class Readers {
         final StoryFlag.Accessor feedback;
         final StoryFlag.Accessor topReactions;
         final StoryFlag.Accessor edges;
         final StoryFlag.Accessor reactors;
+        final StoryFlag.Accessor node;
 
         Readers(StoryFlag.Accessor feedback, StoryFlag.Accessor topReactions, StoryFlag.Accessor edges,
                 StoryFlag.Accessor reactors) {
+            this(feedback, topReactions, edges, reactors, edge -> StoryFlag.NOT_PATCHED);
+        }
+
+        Readers(StoryFlag.Accessor feedback, StoryFlag.Accessor topReactions, StoryFlag.Accessor edges,
+                StoryFlag.Accessor reactors, StoryFlag.Accessor node) {
             this.feedback = feedback;
             this.topReactions = topReactions;
             this.edges = edges;
             this.reactors = reactors;
+            this.node = node;
         }
     }
 
     private static final Readers PATCHED = new Readers(LikeButtonFaces::feedback, LikeButtonFaces::topReactions,
-            LikeButtonFaces::reactionEdges, LikeButtonFaces::reactors);
+            LikeButtonFaces::reactionEdges, LikeButtonFaces::reactors, LikeButtonFaces::reactionNode);
+
+    /** getCachedString(int) of the tree model class it was looked up on. */
+    private static volatile Method stringReader;
 
     /** Injection point, filled in by the patch: a GraphQLStory's {@code feedback}, or null. */
     public static Object feedback(Object story) {
@@ -209,6 +225,11 @@ public final class LikeButtonFaces {
 
     /** Injection point, filled in by the patch: a GraphQLFeedback's {@code reactors}, or null. */
     public static Object reactors(Object feedback) {
+        return StoryFlag.NOT_PATCHED;
+    }
+
+    /** Injection point, filled in by the patch: a top reaction edge's {@code node}, its reaction, or null. */
+    public static Object reactionNode(Object edge) {
         return StoryFlag.NOT_PATCHED;
     }
 
@@ -242,6 +263,8 @@ public final class LikeButtonFaces {
      * of the post's reactors, rounded up, in their order, only those somebody used, three at most.
      * {@link #UNKNOWN} when they can't be read. The viewer's own reaction, which Facebook shows under
      * that share too, isn't read, so a post the viewer reacted to that rarely counts one face short.
+     * A reaction left out of previews (#721) gets no face and the ones after it close up, as they do in
+     * the facepile; when every face is left out, the facepile keeps one blank face, so one is counted.
      */
     static int facesOf(Object story, Readers readers) throws Exception {
         PostText.Members found = PostText.members();
@@ -257,8 +280,11 @@ public final class LikeButtonFaces {
         if (!(edges instanceof List)) return UNKNOWN;
         List<?> all = (List<?>) edges;
         Method markedReader = StoryFlag.members().cachedBoolean;
+        Set<String> leftOutIds = ReactionsLeftOut.leftOutIds();
+        Method idReader = leftOutIds.isEmpty() ? null : stringReader(treeModel);
         int[] used = new int[all.size()];
         boolean[] marked = new boolean[all.size()];
+        boolean[] leftOut = new boolean[all.size()];
         boolean anyMarked = false;
         long sum = 0;
         for (int i = 0; i < all.size(); i++) {
@@ -269,13 +295,46 @@ public final class LikeButtonFaces {
             if (used[i] > 0) sum += used[i];
             marked[i] = markedReader != null && Boolean.TRUE.equals(markedReader.invoke(edge, BLING_BAR_KEY));
             anyMarked |= marked[i];
+            leftOut[i] = idReader != null && used[i] > 0 && isLeftOut(edge, readers, treeModel, idReader, leftOutIds);
         }
         long least = anyMarked ? 1 : (long) Math.ceil(reactorsOf(feedback, readers, treeModel, cachedInt, sum) * FACEPILE_SHARE);
         int faces = 0;
+        boolean anyLeftOut = false;
         for (int i = 0; i < all.size() && faces < MAX_FACES; i++) {
-            if (used[i] > 0 && (anyMarked ? marked[i] : used[i] >= least)) faces++;
+            if (used[i] > 0 && (anyMarked ? marked[i] : used[i] >= least)) {
+                if (leftOut[i]) anyLeftOut = true;
+                else faces++;
+            }
         }
-        return faces;
+        return faces == 0 && anyLeftOut ? 1 : faces;
+    }
+
+    /** Whether [edge]'s reaction is one [ids] leaves out. False when its reaction or id can't be read. */
+    private static boolean isLeftOut(Object edge, Readers readers, Class<?> treeModel, Method idReader, Set<String> ids)
+            throws Exception {
+        Object node = readers.node.model(edge);
+        if (node == StoryFlag.NOT_PATCHED) {
+            HookStatus.missingMember(FAMILY, "method", "a top reaction", "the reaction accessor");
+            return false;
+        }
+        if (!treeModel.isInstance(node) || FeedFilter.released(node)) return false;
+        Object id = idReader.invoke(node, ID_KEY);
+        return id instanceof String && ids.contains(id);
+    }
+
+    /** The public getCachedString(int) of [treeModel], or null when it has none. */
+    @Nullable
+    private static Method stringReader(Class<?> treeModel) {
+        Method known = stringReader;
+        if (known != null && known.getDeclaringClass().isAssignableFrom(treeModel)) return known;
+        try {
+            known = treeModel.getMethod("getCachedString", int.class);
+        } catch (NoSuchMethodException missing) {
+            HookStatus.missingMember(FAMILY, "method", StoryFlag.TREE_MODEL_CLASS, "getCachedString(int)");
+            return null;
+        }
+        stringReader = known;
+        return known;
     }
 
     /**

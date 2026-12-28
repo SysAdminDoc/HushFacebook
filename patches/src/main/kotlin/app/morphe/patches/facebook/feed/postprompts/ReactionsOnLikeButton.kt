@@ -18,6 +18,7 @@ import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.aidetected.isModelListAccessor
 import app.morphe.patches.facebook.feed.fillStoryModelStub
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.feed.loadedClass
 import app.morphe.patches.facebook.feed.modelAccessors
 import app.morphe.patches.facebook.feed.words.GRAPHQL_FEEDBACK
 import app.morphe.patches.facebook.feed.words.REACTORS_FIELD
@@ -126,12 +127,17 @@ internal const val FACES_FEEDBACK_STUB = "feedback"
 internal const val FACES_TOP_STUB = "topReactions"
 internal const val FACES_EDGES_STUB = "reactionEdges"
 internal const val FACES_REACTORS_STUB = "reactors"
+/** The extension's stub that reads a top reaction edge's reaction, whose id Reactions to leave out of previews checks. */
+internal const val FACES_NODE_STUB = "reactionNode"
+internal const val REACTION_NODE_FIELD = "node"
+internal const val REACTION_NODE_TYPE = "FeedbackReactionInfo"
 internal const val TOP_REACTIONS_FIELD = "top_reactions"
 internal const val TOP_REACTIONS_TYPE = "TopReactionsConnection"
 internal const val EDGES_FIELD = "edges"
 internal const val TOP_REACTION_EDGE_TYPE = "TopReactionsEdge"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val WIDE_BOX = "Show reactions on the Like button keeps a box for two faces"
+private const val NO_NODE = "a reaction left out by Reactions to leave out of previews keeps its slot on the Like button"
 private val RETURNS = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT)
 internal const val FACES_GLYPH = "$LIKE_BUTTON_FACES->glyph(Landroid/content/Context;Ljava/lang/Object;)$DRAWABLE"
 /** The plugin's helper that draws a thumb glyph for the extension. */
@@ -592,8 +598,17 @@ internal fun storySource(found: LikeLook, method: Method): StorySource? {
     return StorySource(method, parameterRegister(method, params.indexOf(story.definingClass)), story)
 }
 
-/** The four accessors a post's faces are counted through. */
-internal class FaceAccessors(val feedback: Method, val topReactions: Method, val edges: Method, val reactors: Method)
+/**
+ * The four accessors a post's faces are counted through, and a top reaction edge's reaction (591
+ * `LX/04LU;->A0O`, the one 591 `LX/03tO;->A03` reads each id from), or null when the edge has no one.
+ */
+internal class FaceAccessors(
+    val feedback: Method,
+    val topReactions: Method,
+    val edges: Method,
+    val reactors: Method,
+    val node: Method?,
+)
 
 /**
  * GraphQLStory's feedback, the feedback's top_reactions and their edges, each the one accessor of
@@ -615,7 +630,8 @@ internal fun faceAccessors(classOf: (String) -> ClassDef?, why: (String) -> Unit
         ?: return null.also { why("expected one $REACTORS_FIELD accessor on GraphQLFeedback, found ${reactorLists.size}") }
     val treeModel = classOf(BASE_MODEL_WITH_TREE) ?: return null.also { why("BaseModelWithTree isn't in this build") }
     if (!hasPublicIntReader(treeModel)) return null.also { why("BaseModelWithTree has no public getCachedInt(int)") }
-    return FaceAccessors(feedback, top, edges, reactors)
+    val node = edges.loadedClass()?.let(classOf)?.let { modelAccessors(it, REACTION_NODE_FIELD, REACTION_NODE_TYPE).singleOrNull() }
+    return FaceAccessors(feedback, top, edges, reactors, node)
 }
 
 /**
@@ -654,6 +670,12 @@ private fun facesCounted(found: LikeLook) {
     fillStoryModelStub(LIKE_BUTTON_FACES, FACES_TOP_STUB, accessors.topReactions)
     fillStoryModelStub(LIKE_BUTTON_FACES, FACES_EDGES_STUB, accessors.edges)
     fillStoryModelStub(LIKE_BUTTON_FACES, FACES_REACTORS_STUB, accessors.reactors)
+    val node = accessors.node
+    if (node != null) {
+        fillStoryModelStub(LIKE_BUTTON_FACES, FACES_NODE_STUB, node)
+    } else {
+        patchLog.warning("$PATCH: a top reaction edge has no one $REACTION_NODE_FIELD accessor, so $NO_NODE")
+    }
     for (source in sources.distinctBy { it.builder.smali() }) storyFirst(source)
 }
 

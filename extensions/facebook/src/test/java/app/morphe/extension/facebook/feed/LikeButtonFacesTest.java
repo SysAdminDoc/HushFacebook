@@ -328,6 +328,44 @@ public class LikeButtonFacesTest {
         assertNotEquals("liking the post kept the plain thumb's icon", faces, LikeButtonFaces.facesFor(liked, "13"));
     }
 
+    /**
+     * #721 follow-up: with a reaction left out of previews, the facepile closes up over it, so the
+     * Like button's box counts the faces left, reading each top reaction's id (591 `LX/03tO;->A03`
+     * reads `node`, then `id`). Ids from ReactionsLeftOut's own table.
+     */
+    @Test
+    public void aReactionLeftOutOfPreviewsTakesNoSlotOnTheLikeButton() throws Exception {
+        Settings.REACTIONS_ON_LIKE_BUTTON.save(true);
+        String like = "1635855486666999";
+        String haha = "115940658764963";
+        String love = "1678524932434102";
+        LikeButtonFaces.Readers post = postWithIds(new String[]{like, haha, love}, 9, 5, 3);
+        assertEquals("nothing left out", 3, faces(post));
+
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("haha");
+        assertEquals("Haha left out still took a slot", 2, faces(post));
+        assertEquals("the box isn't two faces wide", 16f * 1.6f,
+                width(build(new GraphQLStory(), post, new Glyph("thumb"))), 0.001f);
+
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("like,haha,love");
+        assertEquals("every face left out: the facepile keeps one blank face", 1, faces(post));
+
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("haha");
+        LikeButtonFaces.Readers unpatched = new LikeButtonFaces.Readers(post.feedback, post.topReactions,
+                post.edges, post.reactors, edge -> StoryFlag.NOT_PATCHED);
+        assertEquals("a build without the reaction accessor lost a face", 3, faces(unpatched));
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.resetToDefault();
+    }
+
+    /** A post whose top reactions have the reaction ids [ids], each used by [used] people. */
+    private static LikeButtonFaces.Readers postWithIds(String[] ids, int... used) {
+        LikeButtonFaces.Readers plain = post(new int[1], used);
+        List<?> edges = (List<?>) plain.edges.model(plain.topReactions.model(plain.feedback.model(new GraphQLStory())));
+        java.util.Map<Object, Object> nodes = new java.util.IdentityHashMap<>();
+        for (int i = 0; i < ids.length; i++) nodes.put(edges.get(i), new BaseModelWithTree(0).with("id", ids[i]));
+        return new LikeButtonFaces.Readers(plain.feedback, plain.topReactions, plain.edges, plain.reactors, nodes::get);
+    }
+
     /** A post's reads, its top reactions each used by [used] people, all of whom it counts as reactors. */
     private static LikeButtonFaces.Readers post(int[] reads, int... used) {
         int reactors = 0;

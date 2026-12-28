@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.BASE_MODEL_WITH_TREE
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
+import app.morphe.patches.facebook.feed.loadedClass
 import app.morphe.patches.facebook.feed.words.GRAPHQL_FEEDBACK
 import app.morphe.patches.facebook.reels.watchhistory.callRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -120,7 +121,13 @@ class ReactionsOnLikeButtonFixtureTest {
                 val sourceClass = classOf(source.builder.definingClass)!!
                 val accessors = faceAccessors(classOf) { fail("$name: $it") }!!
                 assertEquals("$name: the edges accessor's list", "Lcom/google/common/collect/ImmutableList;", accessors.edges.returnType)
-                val counted = listOf(GRAPHQL_STORY, GRAPHQL_FEEDBACK, accessors.topReactions.returnType, BASE_MODEL_WITH_TREE)
+                // A top reaction edge's reaction, which 591's top reactions loop reads each id from.
+                val edgeType = accessors.edges.loadedClass()
+                assertNotNull("$name: the edges accessor names no edge class", edgeType)
+                val node = accessors.node
+                assertNotNull("$name: a top reaction edge has no one node accessor of FeedbackReactionInfo", node)
+                assertEquals("$name: the node accessor isn't the edge's own", edgeType, node!!.definingClass)
+                val counted = listOf(GRAPHQL_STORY, GRAPHQL_FEEDBACK, accessors.topReactions.returnType, BASE_MODEL_WITH_TREE, edgeType!!)
                     .map { classOf(it)!! } + sourceClass + ExtensionDex.classDef(LIKE_BUTTON_FACES)
 
                 // The thumb glyph the button shows until a row has faces, and what draws it. Facebook has
@@ -297,11 +304,11 @@ class ReactionsOnLikeButtonFixtureTest {
                 assertEquals("$name: the rest of the Like item builder is Facebook's", stockBuilder.map { it.opcode },
                     patchedBuilder.drop(4).filter { it.methodRef()?.toString() != FACES_CLEAR }.map { it.opcode })
 
-                // The extension's four stubs call the accessors the post's faces are counted through.
+                // The extension's five stubs call the accessors the post's faces are counted through.
                 val faces = context.mutableClassDefBy(LIKE_BUTTON_FACES)
                 for ((stub, accessor) in listOf(FACES_FEEDBACK_STUB to accessors.feedback,
                     FACES_TOP_STUB to accessors.topReactions, FACES_EDGES_STUB to accessors.edges,
-                    FACES_REACTORS_STUB to accessors.reactors)) {
+                    FACES_REACTORS_STUB to accessors.reactors, FACES_NODE_STUB to node)) {
                     val code = faces.methods.single { it.name == stub }.implementation!!.instructions.toList()
                     assertEquals("$name: $stub doesn't call its accessor", accessor.smali(), code[1].methodRef()?.toString())
                 }
