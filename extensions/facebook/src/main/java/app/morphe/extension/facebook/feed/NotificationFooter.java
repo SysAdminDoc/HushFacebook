@@ -29,7 +29,12 @@ public final class NotificationFooter {
 
     private static final String FAMILY = FamilyNames.SUGGESTED_POSTS;
 
+    /** Counted under the patch's name each time the comments under a post from a notification are drawn without the list. */
+    static final String UNDRAWN = "Notification post drawn without its list of more posts";
+
     private static final String HOOK = "notification post footer";
+
+    private static final String DRAWN_HOOK = "notification post footer under the comments";
 
     private NotificationFooter() {
     }
@@ -55,6 +60,32 @@ public final class NotificationFooter {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
             Logger.printException(() -> "Notification post footer: could not read its switch", failure);
+            return facebooks;
+        }
+    }
+
+    /**
+     * Injection point, where the comments' plugin for the list answers whether to draw it under a
+     * post opened from a notification. The comments query can bring the list on its own, so this is
+     * the switch's second half. Never throws.
+     *
+     * @param facebooks whether Facebook would draw the list.
+     * @return whether to draw it.
+     */
+    public static boolean drawn(boolean facebooks) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (!facebooks || !Utils.settingsReady() || !Settings.HIDE_NOTIFICATION_POST_FOOTER.get()) {
+                Logger.printDebug(() -> "Notification post footer under the comments: kept Facebook's " + facebooks);
+                return facebooks;
+            }
+            HookStatus.bound(FAMILY, DRAWN_HOOK);
+            HookStatus.counted(FAMILY, UNDRAWN);
+            Logger.printDebug(() -> "Notification post footer under the comments: not drawn");
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, DRAWN_HOOK, failure);
+            Logger.printException(() -> "Notification post footer under the comments: could not read its switch", failure);
             return facebooks;
         }
     }

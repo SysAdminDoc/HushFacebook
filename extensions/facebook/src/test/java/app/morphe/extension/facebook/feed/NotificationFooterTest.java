@@ -80,6 +80,21 @@ public class NotificationFooterTest {
     }
 
     @Test
+    public void onTheCommentsDrawNoListAndOffTheyDrawFacebooks() {
+        assertTrue(NotificationFooter.drawn(true));
+        assertFalse(NotificationFooter.drawn(false));
+        assertFalse(statusLine().contains(NotificationFooter.UNDRAWN));
+        Settings.HIDE_NOTIFICATION_POST_FOOTER.save(true);
+        assertFalse(NotificationFooter.drawn(false));
+        assertFalse(statusLine().contains(NotificationFooter.UNDRAWN));
+        assertFalse(NotificationFooter.drawn(true));
+        String line = statusLine();
+        assertTrue(line, line.contains(NotificationFooter.UNDRAWN + " 1"));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertTrue(NotificationFooter.drawn(true));
+    }
+
+    @Test
     public void beforeTheSettingsAreReadyKeepsFacebooksAnswer() {
         Settings.HIDE_NOTIFICATION_POST_FOOTER.save(true);
         SettingsContextRule.withoutContext(() -> assertTrue(NotificationFooter.show(true)));

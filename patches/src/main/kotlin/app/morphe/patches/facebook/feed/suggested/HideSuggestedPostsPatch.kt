@@ -212,6 +212,12 @@ val hideSuggestedPostsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so posts opened from a notification keep their list of more posts.")
         }
+        // The same list comes with the comments too and is drawn under them by its own plugin (#163).
+        try {
+            hookNotificationFooterPlugin()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a post opened from a notification can still show its list of more posts under the comments.")
+        }
         // The Find friends card where friends' posts run out is part of the end of the feed, not a feed unit (#187).
         try {
             hookFindFriendsCard()

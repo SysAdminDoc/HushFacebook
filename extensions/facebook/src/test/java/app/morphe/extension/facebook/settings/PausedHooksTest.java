@@ -550,6 +550,8 @@ public class PausedHooksTest {
                 FriendsTabSuggestionsForTests::dropsTheSuggestions,
                 // A post opened from a notification is asked for without its list of more posts.
                 () -> !NotificationFooter.show(true),
+                // And its comments are drawn without that list when the comments bring it.
+                () -> !NotificationFooter.drawn(true),
                 // The end of the feed is built without its Find friends card.
                 () -> FindFriendsCard.unit("card") == null,
                 // The bottom of Home says Hush hid the suggestions after it.

@@ -11,14 +11,17 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -105,6 +108,56 @@ class NotificationFooterFixtureTest {
     }
 
     @Test
+    fun `each declared build's comments draw the footer only through the extension`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val plugin = FixtureDex.classes(bundle, setOf(NOTIFICATION_FOOTER_PLUGIN)).values.single()
+                val check = footerPluginCheck(plugin)
+                val stock = check.code()
+                // Positive control: the check reads the story's list of more posts, the field its
+                // drawing reads too, and answers once at the end.
+                assertTrue("$name: ${check.name} doesn't read the list's field", stock.any {
+                    (it as? NarrowLiteralInstruction)?.narrowLiteral == FOOTER_FIELD
+                })
+                val returns = footerPluginReturns(check)
+                assertEquals("$name: returns in the check", 1, returns.size)
+                val at = returns.single()
+                val register = (stock[at] as OneRegisterInstruction).registerA
+
+                val context = PatchContexts.of(listOf(plugin))
+                hookNotificationFooterPlugin()
+                val patched = context.mutableClassDefBy(NOTIFICATION_FOOTER_PLUGIN).methods.single {
+                    it.name == check.name &&
+                        it.parameterTypes.map(CharSequence::toString) == check.parameterTypes.map(CharSequence::toString)
+                }.code()
+                assertEquals("$name: two instructions more", stock.size + 2, patched.size)
+                val ask = patched[at]
+                assertEquals("$name: the extension asked", NOTIFICATION_FOOTER_DRAWN, ask.called()?.toString())
+                assertEquals("$name: handed the answer",
+                    listOf(Opcode.INVOKE_STATIC_RANGE, register, 1),
+                    listOf(ask.opcode, (ask as RegisterRangeInstruction).startRegister, ask.registerCount))
+                assertEquals("$name: its answer back in the same register",
+                    listOf(Opcode.MOVE_RESULT, register),
+                    listOf(patched[at + 1].opcode, (patched[at + 1] as OneRegisterInstruction).registerA))
+                assertEquals("$name: then returned",
+                    listOf(Opcode.RETURN, register),
+                    listOf(patched[at + 2].opcode, (patched[at + 2] as OneRegisterInstruction).registerA))
+                val landings = patched.mapNotNull { (it as? BuilderOffsetInstruction)?.target?.location?.index }
+                assertTrue("$name: the early answers land on the hook", landings.count { it == at } >= 1)
+                assertFalse("$name: none skips it", (at + 1) in landings || (at + 2) in landings)
+                assertEquals("$name: the rest is Facebook's", stock.map { kind(it.opcode) },
+                    (patched.take(at) + patched.drop(at + 2)).map { kind(it.opcode) })
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
     fun `the extension has the hook`() {
         val type = NOTIFICATION_FOOTER.substringBefore("->")
         val hook = ExtensionDex.classDef(type).methods.singleOrNull { it.name == "show" }
@@ -112,5 +165,15 @@ class NotificationFooterFixtureTest {
         assertEquals("show's shape", NOTIFICATION_FOOTER,
             "${hook!!.definingClass}->${hook.name}(${hook.parameterTypes.joinToString("")})${hook.returnType}")
         assertTrue("show isn't static", AccessFlags.STATIC.isSet(hook.accessFlags))
+        val drawn = ExtensionDex.classDef(type).methods.singleOrNull { it.name == "drawn" }
+        assertNotNull("the extension has no NotificationFooter.drawn", drawn)
+        assertEquals("drawn's shape", NOTIFICATION_FOOTER_DRAWN,
+            "${drawn!!.definingClass}->${drawn.name}(${drawn.parameterTypes.joinToString("")})${drawn.returnType}")
+        assertTrue("drawn isn't static", AccessFlags.STATIC.isSet(drawn.accessFlags))
+    }
+
+    private companion object {
+        /** The story's list of more posts, the GraphQL field the plugin's check and its drawing both read. */
+        val FOOTER_FIELD: Int = 0xe17bb11b.toInt()
     }
 }

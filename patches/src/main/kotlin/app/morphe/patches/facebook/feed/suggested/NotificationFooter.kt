@@ -7,13 +7,17 @@ package app.morphe.patches.facebook.feed.suggested
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.findMutableMethodOf
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -92,6 +96,64 @@ internal fun hookNotificationFooter() {
             answer + 1,
             """
                 invoke-static/range { v$register .. v$register }, $NOTIFICATION_FOOTER
+                move-result v$register
+            """,
+        )
+    }
+}
+
+/*
+ * The same list drawn under the comments (#163, read from 591 and 589, 2026-12-28). There the
+ * post's comments draw it as a bottom-content plugin, the kept class below, and the comments query
+ * has a feature plugin of the same name that asks for it on its own
+ * (commentqueryparams.notificationpermalinkfooter), so the list can come with the comments when the
+ * single-post query asked for none. The plugin's one method (591 A00(LX/03VE;)Z, 589
+ * A00(LX/03YB;)Z) answers whether to draw it: yes on a post opened from a notification whose story
+ * holds the list. Its answer goes to the extension on the way out, and while the switch is on it's no.
+ */
+
+/** The comments' bottom-content plugin that draws the list of more posts under a post from a notification. */
+internal const val NOTIFICATION_FOOTER_PLUGIN =
+    "Lcom/facebook/feedback/comments/plugins/bottomcontent/impl/notificationpermalinkfooter/NotificationPermalinkFooterPlugin;"
+
+internal const val NOTIFICATION_FOOTER_DRAWN =
+    "$EXTENSION_PACKAGE/feed/NotificationFooter;->drawn(Z)Z"
+
+/** The check in [plugin], [NOTIFICATION_FOOTER_PLUGIN]: its one instance method answering a boolean for one argument. */
+internal fun footerPluginCheck(plugin: ClassDef): Method {
+    val checks = plugin.methods.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && !AccessFlags.CONSTRUCTOR.isSet(it.accessFlags) &&
+            it.returnType == "Z" && it.parameterTypes.size == 1 && it.implementation != null
+    }
+    return checks.singleOrNull()
+        ?: throw PatchException("expected one check in $NOTIFICATION_FOOTER_PLUGIN, found ${checks.size}")
+}
+
+/** The indexes of the returns in [method]. */
+internal fun footerPluginReturns(method: Method): List<Int> =
+    method.implementation?.instructions?.withIndex()?.filter { it.value.opcode == Opcode.RETURN }?.map { it.index }
+        ?: emptyList()
+
+/**
+ * Hands each answer of the plugin's check to the extension right before it returns, in the register
+ * it returns, with every branch that landed on the return landing on the hook. Refuses without the
+ * plugin, its one check, or a return.
+ */
+internal fun hookNotificationFooterPlugin() {
+    val plugin = classDefByOrNull(NOTIFICATION_FOOTER_PLUGIN)
+        ?: throw PatchException("no $NOTIFICATION_FOOTER_PLUGIN")
+    val check = footerPluginCheck(plugin)
+    val returns = footerPluginReturns(check)
+    if (returns.isEmpty()) throw PatchException("$NOTIFICATION_FOOTER_PLUGIN->${check.name} never returns its answer")
+    val code = check.implementation!!.instructions.toList()
+    val mutable = mutableClassDefBy(NOTIFICATION_FOOTER_PLUGIN).findMutableMethodOf(check)
+    // From the last one back, so the earlier indexes still hold.
+    for (at in returns.reversed()) {
+        val register = (code[at] as OneRegisterInstruction).registerA
+        mutable.addInstructionsAtControlFlowLabel(
+            at,
+            """
+                invoke-static/range { v$register .. v$register }, $NOTIFICATION_FOOTER_DRAWN
                 move-result v$register
             """,
         )
