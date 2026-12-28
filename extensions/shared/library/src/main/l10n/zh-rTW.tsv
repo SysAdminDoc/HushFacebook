@@ -4124,3 +4124,5 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 # context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
 %1$s save	%1$s 次儲存
 %1$s saves	%1$s 次儲存
+Run Reels behind the tab bar	Reels 延伸到分頁列後方
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	開啟透明列或圓角分頁列且分頁列在底部時，Reels 會貼齊螢幕底邊，延伸到分頁列後方，Facebook 留下的黑邊會移到上方，而不是在說明文字下面。

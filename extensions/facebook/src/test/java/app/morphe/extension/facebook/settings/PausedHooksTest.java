@@ -1027,7 +1027,16 @@ public class PausedHooksTest {
                 // A reel Facebook would fit between black bars fills the screen (#453).
                 ReelFillForTests::fillsAFullScreenReel,
                 // A reel filled taller than its player sits in the middle instead of Facebook's place (#654).
-                ReelFillForTests::centersATallFilledReel));
+                ReelFillForTests::centersATallFilledReel,
+                // With Fill off, a fitted reel under the see-through tab bar goes on the bottom edge (#793).
+                () -> {
+                    Settings.FILL_REELS.save(false);
+                    try {
+                        return ReelFillForTests.setsAFittedReelOnTheBottomEdge();
+                    } finally {
+                        Settings.FILL_REELS.save(true);
+                    }
+                }));
         // A reel that would get the interest prompt is answered as one that doesn't.
         probes.put(PatchFamily.REEL_PROMPTS, Collections.singletonList(() -> !ReelPrompts.keep(true)));
         // The Reels batcher's send of the reels you watched never reaches its executor.

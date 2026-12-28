@@ -14,6 +14,8 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 
+import app.morphe.extension.facebook.navigation.TabBarScrollAway;
+import app.morphe.extension.facebook.navigation.TranslucentBars;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -93,6 +95,15 @@ public final class ReelFill {
     /** Counted each time a reel filled taller than its container is put in the middle (#654). */
     static final String CENTERED = "Filled reel put in the middle";
 
+    /**
+     * Facebook's placement that sets a sized video on its container's bottom edge, in the middle
+     * across: case 5 of its placer's switch, read from 591 and 589 (arm64), 2026-12-28.
+     */
+    static final int BOTTOM = 5;
+
+    /** Counted each time a fitted reel is set on the bottom edge to run behind the tab bar (#793). */
+    static final String ON_BOTTOM = "Reel set on the bottom edge behind the tab bar";
+
     /** The placement hook's name in the diagnostics report. */
     static final String PLACEMENT_HOOK = "Fill the screen with reels placement";
 
@@ -143,6 +154,7 @@ public final class ReelFill {
     static boolean fills(double aspect, int width, int height, int mode, int flag) {
         try {
             FILLED_TALL.remove();
+            FITTED_SHORT.remove();
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
             HookStatus.bound(FamilyNames.REEL_DECLUTTER, HOOK);
             if (mode != FIT) return false;
@@ -152,7 +164,11 @@ public final class ReelFill {
                 tellFit(aspect, width, height, screen);
                 return false;
             }
-            if (!Utils.settingsReady() || !Settings.FILL_REELS.get()) return false;
+            if (!Utils.settingsReady()) return false;
+            if (!Settings.FILL_REELS.get()) {
+                if (behindTabBar(aspect, width, height, cut)) FITTED_SHORT.set(Boolean.TRUE);
+                return false;
+            }
             if (storyInFront) {
                 HookStatus.counted(FamilyNames.REEL_DECLUTTER, STORY_KEPT);
                 tellStory(aspect, width, height);
@@ -178,13 +194,24 @@ public final class ReelFill {
      * placement it's about to use, one of its own numbers. Facebook only ever asks right after its size
      * helper, on the same thread, and a reel {@link #fills} made taller than its container there comes
      * back as {@link #CENTER} (#654). Facebook's placements were made for cutting the sides off, and
-     * on a nearly square screen some of them leave the reel against the top or the bottom. Anything
-     * else keeps Facebook's placement. Never throws.
+     * on a nearly square screen some of them leave the reel against the top or the bottom. A reel
+     * {@link #fills} left fitted with room above and below, where {@link #behindTabBar} says so,
+     * comes back as {@link #BOTTOM} (#793). Anything else keeps Facebook's placement. Never throws.
      */
     public static int places(int placement) {
         try {
             boolean tall = Boolean.TRUE.equals(FILLED_TALL.get());
+            boolean fittedShort = Boolean.TRUE.equals(FITTED_SHORT.get());
             FILLED_TALL.remove();
+            FITTED_SHORT.remove();
+            if (fittedShort) {
+                HookStatus.bound(FamilyNames.REEL_DECLUTTER, PLACEMENT_HOOK);
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, ON_BOTTOM);
+                if (placement != BOTTOM) {
+                    Logger.printDebug(() -> "Reel fill: placement " + placement + " set on the bottom edge behind the tab bar");
+                }
+                return BOTTOM;
+            }
             if (!tall) return placement;
             HookStatus.bound(FamilyNames.REEL_DECLUTTER, PLACEMENT_HOOK);
             HookStatus.counted(FamilyNames.REEL_DECLUTTER, CENTERED);
@@ -269,6 +296,28 @@ public final class ReelFill {
 
     /** Whether this thread's last {@link #fills} made a reel taller than its container, until {@link #places} reads it. */
     private static final ThreadLocal<Boolean> FILLED_TALL = new ThreadLocal<>();
+
+    /**
+     * Whether this thread's last {@link #fills} left a reel fitted, shorter than its container, for
+     * {@link #places} to set on the bottom edge (#793), until it reads it.
+     */
+    private static final ThreadLocal<Boolean> FITTED_SHORT = new ThreadLocal<>();
+
+    /**
+     * Whether a reel of {@code aspect} that Facebook fits in a {@code width} by {@code height}
+     * container, cutting off {@code cut} if it filled, goes on the container's bottom edge (#793):
+     * Run Reels behind the tab bar on, the tabs at the bottom, and pages running under the tab bar,
+     * which See-through bars and Rounded tab bar both have them do. Only an upright video wider for
+     * its height than the container, with a band above or below, that filling would cut no more than
+     * {@link #MOST_CUT} off, so a 4:5 or square post keeps Facebook's placement. Not in the story
+     * viewer. Decided from settings, never from the tab showing now, since Facebook builds the Reels
+     * list ahead while another tab shows.
+     */
+    static boolean behindTabBar(double aspect, int width, int height, double cut) {
+        return aspect < 1 && aspect * height > width && cut <= MOST_CUT && !storyInFront
+                && Settings.REELS_BEHIND_TAB_BAR.get() && TranslucentBars.stretchesPages()
+                && TabBarScrollAway.tabsAlongBottom();
+    }
 
     /** How many different videos and players {@link #tellFit} logs, so a long session can't fill the log. */
     static final int MOST_TOLD = 32;

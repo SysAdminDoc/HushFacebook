@@ -4562,6 +4562,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_glass_tab_bar", FALSE);
 
     /**
+     * Run Reels behind the tab bar (#793): with {@link #TRANSLUCENT_BARS} or {@link #ROUNDED_TAB_BAR}
+     * on and the tabs at the bottom, a reel's row runs under the tab bar, and a reel Facebook fits
+     * inside it is set on the row's bottom edge, so it runs on behind the bar and Facebook's black band
+     * goes above it ({@link app.morphe.extension.facebook.reels.ReelFill#behindTabBar}). Off by
+     * default. Asked each time a player view is sized, so a change shows on the next reel.
+     */
+    public static final BooleanSetting REELS_BEHIND_TAB_BAR =
+            new BooleanSetting("hushfacebook_reels_behind_tab_bar", FALSE);
+
+    /**
      * Slide along the tab bar (#744): a finger that goes down on a tab and slides sideways opens each
      * tab it gets to, and the one under it when it lets go stays open
      * ({@link app.morphe.extension.facebook.navigation.TabSlide}). Read on every touch; the screen in

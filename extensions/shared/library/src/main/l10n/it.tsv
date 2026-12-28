@@ -4120,3 +4120,5 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 # context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
 %1$s save	%1$s salvataggio
 %1$s saves	%1$s salvataggi
+Run Reels behind the tab bar	Reels dietro la barra delle schede
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	Con Barre trasparenti o Barra delle schede arrotondata attiva e le schede in basso, un reel poggia sul bordo inferiore dello schermo, dietro la barra delle schede, e la fascia nera di Facebook passa sopra invece di stare sotto la didascalia.

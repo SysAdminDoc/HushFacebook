@@ -35,6 +35,19 @@ public final class ReelFillForTests {
         return ReelFill.places(TOP) != TOP;
     }
 
+    /**
+     * Hands the hook a container the size of the screen in fit mode, holding a video a tenth wider
+     * than the screen's shape, then asks where Facebook's top placement puts it (#793). True when
+     * the answer moved it, which is Run Reels behind the tab bar changing what Facebook would have
+     * done. Only a reel left fitted moves, so the caller turns Fill the screen with reels off first.
+     */
+    public static boolean setsAFittedReelOnTheBottomEdge() {
+        DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
+        double box = (double) screen.widthPixels / screen.heightPixels;
+        ReelFill.sizeMode(box * 1.1, screen.widthPixels, screen.heightPixels, ReelFill.FIT, 0);
+        return ReelFill.places(TOP) != TOP;
+    }
+
     /** Facebook's placement that keeps a video against the top of its container. */
     private static final int TOP = 7;
 }

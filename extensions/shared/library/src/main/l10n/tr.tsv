@@ -4120,3 +4120,5 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 # context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
 %1$s save	%1$s kaydetme
 %1$s saves	%1$s kaydetme
+Run Reels behind the tab bar	Reels sekme çubuğunun arkasında
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	Saydam çubuklar veya Yuvarlak sekme çubuğu açıkken ve sekmeler alttayken reel ekranın alt kenarına oturur, sekme çubuğunun arkasında kalır ve Facebook'un siyah şeridi açıklamanın altı yerine üstüne geçer.

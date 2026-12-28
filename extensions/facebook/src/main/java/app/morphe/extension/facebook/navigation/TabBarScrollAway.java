@@ -1201,6 +1201,11 @@ public final class TabBarScrollAway {
         return tabsInTopEntry || (Settings.TOP_TAB_BAR.get() && !Settings.BOTTOM_TAB_BAR.get());
     }
 
+    /** Whether the main screen's tabs sit along the bottom, as {@link #tabsOnTop} reads it, for Run Reels behind the tab bar (#793). */
+    public static boolean tabsAlongBottom() {
+        return !tabsOnTop();
+    }
+
     /** The main screen's tab bar, weakly, once found. */
     private static volatile WeakReference<View> tabBar = new WeakReference<>(null);
     /** Where that bar was last seen laid out: true in the top half of its window, null before it was. */

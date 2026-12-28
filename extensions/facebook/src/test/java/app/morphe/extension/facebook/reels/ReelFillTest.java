@@ -26,6 +26,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLog;
 
+import app.morphe.extension.facebook.navigation.TabBarScrollAway;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -211,6 +212,73 @@ public class ReelFillTest {
             if (line.startsWith(FamilyNames.REEL_DECLUTTER + ":") && line.contains(ReelFill.CENTERED + " 1")) centered = line;
         }
         assertNotNull("the centered reel wasn't counted once: " + HookStatus.report(), centered);
+    }
+
+    /**
+     * Run Reels behind the tab bar (#793): with See-through bars or Rounded tab bar on and the tabs
+     * at the bottom, a reel's row runs under the tab bar, and Facebook fits a 9:16 reel into that
+     * taller row with a black band under it. The placement Facebook asks for right after that fit
+     * comes back as the bottom edge, once, so the reel runs on behind the bar. A solid bar, tabs on
+     * top, a 4:5 post, a feed-sized player and a reel that fills keep Facebook's placement.
+     */
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-port-xxhdpi")
+    public void aFittedReelUnderASeeThroughTabBarSitsOnTheBottomEdge() {
+        DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
+        int width = screen.widthPixels;
+        // The S22's Reels row with the pages running under the tab bar (ReelDetailsLift, 588).
+        int height = screen.heightPixels - 99;
+        TabBarScrollAway.forgetBuilt();
+        try {
+            assertFalse("the switch starts on", Settings.REELS_BEHIND_TAB_BAR.defaultValue);
+            Settings.TRANSLUCENT_BARS.save(true);
+            assertFalse(ReelFill.fills(REEL, width, height, ReelFill.FIT, 0));
+            assertEquals("a reel moved with the switch off", TOP, ReelFill.places(TOP));
+
+            Settings.REELS_BEHIND_TAB_BAR.save(true);
+            assertFalse("a reel filled with only Run Reels behind the tab bar on",
+                    ReelFill.fills(REEL, width, height, ReelFill.FIT, 0));
+            assertEquals("a fitted reel under the see-through tab bar kept Facebook's top",
+                    ReelFill.BOTTOM, ReelFill.places(TOP));
+            assertEquals("the bottom edge outlived the fit it was for", TOP, ReelFill.places(TOP));
+
+            Settings.TRANSLUCENT_BARS.save(false);
+            Settings.ROUNDED_TAB_BAR.save(true);
+            assertFalse(ReelFill.fills(REEL, width, height, ReelFill.FIT, 0));
+            assertEquals("a fitted reel under the rounded tab bar kept Facebook's top",
+                    ReelFill.BOTTOM, ReelFill.places(TOP));
+
+            Settings.ROUNDED_TAB_BAR.save(false);
+            assertFalse(ReelFill.fills(REEL, width, height, ReelFill.FIT, 0));
+            assertEquals("a reel above a solid tab bar moved", TOP, ReelFill.places(TOP));
+
+            Settings.TRANSLUCENT_BARS.save(true);
+            Settings.TOP_TAB_BAR.save(true);
+            assertFalse(ReelFill.fills(REEL, width, height, ReelFill.FIT, 0));
+            assertEquals("a reel moved with the tabs on top", TOP, ReelFill.places(TOP));
+            Settings.TOP_TAB_BAR.resetToDefault();
+
+            assertFalse(ReelFill.fills(0.8, width, height, ReelFill.FIT, 0));
+            assertEquals("a 4:5 post moved to the bottom edge", TOP, ReelFill.places(TOP));
+            assertFalse(ReelFill.fills(REEL, width, height / 2, ReelFill.FIT, 0));
+            assertEquals("a feed-sized player moved to the bottom edge", TOP, ReelFill.places(TOP));
+
+            Settings.FILL_REELS.save(true);
+            assertTrue(ReelFill.fills(REEL, width, height, ReelFill.FIT, 0));
+            assertEquals("a reel that fills moved to the bottom edge", TOP, ReelFill.places(TOP));
+        } finally {
+            Settings.REELS_BEHIND_TAB_BAR.resetToDefault();
+            Settings.TRANSLUCENT_BARS.resetToDefault();
+            Settings.ROUNDED_TAB_BAR.resetToDefault();
+            Settings.TOP_TAB_BAR.resetToDefault();
+            TabBarScrollAway.forgetBuilt();
+        }
+
+        String onBottom = null;
+        for (String line : HookStatus.report()) {
+            if (line.startsWith(FamilyNames.REEL_DECLUTTER + ":") && line.contains(ReelFill.ON_BOTTOM + " 2")) onBottom = line;
+        }
+        assertNotNull("the reels set on the bottom edge weren't counted: " + HookStatus.report(), onBottom);
     }
 
     /** What isn't a full-screen portrait reel keeps its whole picture. */

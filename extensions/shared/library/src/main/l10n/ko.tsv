@@ -4120,3 +4120,5 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 # context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
 %1$s save	저장 %1$s회
 %1$s saves	저장 %1$s회
+Run Reels behind the tab bar	탭 바 뒤까지 릴스 표시
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption.	반투명 바나 둥근 탭 바가 켜져 있고 탭이 하단에 있으면 릴스가 화면 아래쪽 가장자리에 붙어 탭 바 뒤까지 이어지고, Facebook의 검은 띠는 설명 아래가 아니라 릴스 위로 옮겨집니다.
