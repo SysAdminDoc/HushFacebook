@@ -21,6 +21,7 @@ import android.widget.LinearLayout;
 import com.facebook.bookmark.tab.BookmarkTab;
 import com.facebook.feed.tab.FeedTab;
 import com.facebook.katana.activity.FbMainTabActivity;
+import com.facebook.litho.LithoView;
 import com.facebook.navigation.tabbar.ui.TabBarContainerLayout;
 
 import org.junit.After;
@@ -78,10 +79,10 @@ public class TopBarButtonsTest {
 
     /**
      * A top bar with Create, Search and Messenger beside the logo, the tabs under it in the same entry
-     * when [tabsOnTop], and a Menu button first in the row when [menu]. Laid out 124 tall, the tabs
-     * another 126, and not in a window yet, as Facebook builds it.
+     * when [tabsOnTop], and a button the hooks don't know first in the row when [other]. Laid out
+     * 124 tall, the tabs another 126, and not in a window yet, as Facebook builds it.
      */
-    private static Bar bar(boolean tabsOnTop, boolean menu) {
+    private static Bar bar(boolean tabsOnTop, boolean other) {
         Context context = RuntimeEnvironment.getApplication();
         Bar bar = new Bar();
         bar.frame = new FrameLayout(context);
@@ -101,7 +102,7 @@ public class TopBarButtonsTest {
         bar.title.addView(holder);
         LinearLayout row = new LinearLayout(context);
         holder.addView(row);
-        if (menu) row.addView(clickable(button()));
+        if (other) row.addView(clickable(button()));
         FrameLayout logoFrame = new FrameLayout(context);
         row.addView(logoFrame);
         bar.logo = logo();
@@ -186,8 +187,8 @@ public class TopBarButtonsTest {
     }
 
     @Test
-    public void aMenuButtonInTheTopBarKeepsTheBar() {
-        // Menu would be out of reach with the bar gone.
+    public void anotherButtonInTheTopBarKeepsTheBar() {
+        // A button of Facebook's the hooks don't know would be out of reach with the bar gone.
         Settings.HIDE_TOP_BAR.save(true);
         Bar bar = bar(false, true);
         TopBarButtons.facebookLogo(bar.logo);
@@ -198,6 +199,23 @@ public class TopBarButtonsTest {
         assertTrue("the status line doesn't say why", reported(TopBarButtons.TOP_BAR_KEPT + " 1"));
         onTab(new FeedTab());
         assertEquals(124, TabBarScrollAway.pagesTop(124));
+    }
+
+    @Test
+    public void menuGoesWithTheBarSinceEveryOtherTabsHeaderHasIt() {
+        // #781 on the S22 (591, tabs at the bottom): Home's row starts with Menu, a LithoView, and
+        // Notifications, Profile and Reels each show Menu in their own header, so it stays in reach.
+        // Litho sets Menu's tap as the bar is first laid out; clickable here, as it is from then on.
+        Settings.HIDE_TOP_BAR.save(true);
+        Bar bar = bar(false, false);
+        LinearLayout row = (LinearLayout) bar.logo.getParent().getParent();
+        row.addView(clickable(new LithoView(RuntimeEnvironment.getApplication())), 0);
+        TopBarButtons.facebookLogo(bar.logo);
+        attach(bar);
+
+        assertEquals("the bar stayed for Menu", View.GONE, bar.entry.getVisibility());
+        assertTrue(reported(TopBarButtons.TOP_BAR_HIDDEN + " 1"));
+        assertFalse(reported(TopBarButtons.TOP_BAR_KEPT));
     }
 
     @Test

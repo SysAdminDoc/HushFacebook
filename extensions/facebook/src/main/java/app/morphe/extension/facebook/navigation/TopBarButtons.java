@@ -75,8 +75,10 @@ public final class TopBarButtons {
     static final String SEARCH_HIDDEN = "Search button hidden";
     /** Counted each time Hide the top bar takes Home's top bar away (#781). */
     static final String TOP_BAR_HIDDEN = "Top bar hidden";
-    /** Counted each time Hide the top bar leaves the bar because Menu, or another button of Facebook's, is in it. */
-    static final String TOP_BAR_KEPT = "Top bar kept, Menu or another button is in it";
+    /** Counted each time Hide the top bar leaves the bar because a button of Facebook's other than Menu is in it. */
+    static final String TOP_BAR_KEPT = "Top bar kept, another button is in it";
+    /** Menu's button in Home's row on 591, by its class name, which Litho keeps. */
+    private static final String MENU_BUTTON = "com.facebook.litho.LithoView";
 
     /** The newer bar's spec name for the Messenger button. */
     static final String MESSENGER_SPEC = "messenger";
@@ -389,8 +391,9 @@ public final class TopBarButtons {
     /**
      * Hide the top bar (#781): with Messenger, search and the logo hidden, a blank strip stayed where
      * they were. From the logo, the bar's row is the nearest parent that also holds a Messenger,
-     * Create or search button the hooks saw. Menu, or any other button of Facebook's in that row,
-     * leaves the bar where it is, since Menu would be out of reach. Otherwise the part that goes is
+     * Create or search button the hooks saw. Any other button of Facebook's in that row leaves the
+     * bar where it is, since it would be out of reach, but Menu goes with the bar ({@link #isMenu}):
+     * every other tab has it at the top. Otherwise the part that goes is
      * the row and each parent above it that holds nothing else, stopping below one holding the tab
      * bar: the whole entry over the pages with the tabs elsewhere (S22, 591), only the bar above them
      * with the tabs at the top. GONE takes it out of the layout, and {@link #pagesTopWithoutBar} takes
@@ -408,7 +411,7 @@ public final class TopBarButtons {
             if (row == null || foreignButtonIn(row, logo, items)) {
                 HookStatus.counted(FAMILY, TOP_BAR_KEPT);
                 boolean found = row != null;
-                Logger.printDebug(() -> "Top bar: kept, " + (found ? "Menu or another button is in it" : "its buttons weren't found"));
+                Logger.printDebug(() -> "Top bar: kept, " + (found ? "another button is in it" : "its buttons weren't found"));
                 return;
             }
             View part = row;
@@ -444,18 +447,29 @@ public final class TopBarButtons {
         return null;
     }
 
-    /** Whether a shown child of [row] that holds neither [logo] nor one of [items] has something to tap. */
+    /** Whether a shown child of [row] that holds neither [logo], one of [items] nor Menu has something to tap. */
     private static boolean foreignButtonIn(ViewGroup row, View logo, List<View> items) {
         children:
         for (int index = 0; index < row.getChildCount(); index++) {
             View child = row.getChildAt(index);
-            if (child.getVisibility() == View.GONE || holds(child, logo)) continue;
+            if (child.getVisibility() == View.GONE || holds(child, logo) || isMenu(child)) continue;
             for (View item : items) {
                 if (item != null && holds(child, item)) continue children;
             }
             if (tappable(child)) return true;
         }
         return false;
+    }
+
+    /**
+     * Whether [view], a child of Home's row, is Menu's button: on 591 the row's one LithoView, first
+     * in it. Notifications, Profile and Reels each have Menu at the top of their page (S22, tabs at
+     * the bottom), so it stays in reach with the bar gone, which is what #781 asked for. Litho sets
+     * Menu's tap only as the bar is first laid out, after this runs, so a test of its tap missed it
+     * and the bar went anyway; now that holds however late the bar's logo comes.
+     */
+    private static boolean isMenu(View view) {
+        return MENU_BUTTON.equals(view.getClass().getName());
     }
 
     /** Whether [view] is [inner] or one of its parents. */
