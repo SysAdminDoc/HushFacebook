@@ -264,6 +264,11 @@ final class SettingsRows {
             return ReelQueue.counts(status);
         }
 
+        @Override
+        protected View onCreateView(android.view.ViewGroup parent) {
+            return withStackingParts(super.onCreateView(parent));
+        }
+
         void show(ReelQueue.Status now) {
             status = now;
             setTitle(ReelQueue.title(now));
@@ -323,6 +328,11 @@ final class SettingsRows {
         @Override
         public CharSequence getSummary() {
             return ReelQueue.state(item);
+        }
+
+        @Override
+        protected View onCreateView(android.view.ViewGroup parent) {
+            return withStackingParts(super.onCreateView(parent));
         }
 
         /** [now] is this reel as the queue has it, [place] its place in line, the one saving first. */
@@ -385,6 +395,11 @@ final class SettingsRows {
         }
 
         @Override
+        protected View onCreateView(android.view.ViewGroup parent) {
+            return withStackingParts(super.onCreateView(parent));
+        }
+
+        @Override
         protected void onBindView(View view) {
             super.onBindView(view);
             showAllText(view);
@@ -440,6 +455,132 @@ final class SettingsRows {
         frame.addView(first, wrap);
         frame.addView(second, new android.widget.LinearLayout.LayoutParams(wrap));
         frame.setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * [row], a row Android built for a preference whose widget frame gets two buttons, with its
+     * parts moved into a {@link StackingParts}, so the buttons go under the text when it would be
+     * squeezed beside them (#775). The row keeps its padding and card as every other row does.
+     */
+    static View withStackingParts(View row) {
+        if (!(row instanceof android.view.ViewGroup)) return row;
+        android.view.ViewGroup outer = (android.view.ViewGroup) row;
+        if (outer.getChildCount() == 0 || outer.getChildAt(0) instanceof StackingParts) return row;
+        StackingParts parts = new StackingParts(row.getContext());
+        while (outer.getChildCount() > 0) {
+            View part = outer.getChildAt(0);
+            android.view.ViewGroup.LayoutParams place = part.getLayoutParams();
+            outer.removeViewAt(0);
+            parts.addView(part, place);
+        }
+        outer.addView(parts, new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        return row;
+    }
+
+    /**
+     * A row's parts side by side, its text and then its buttons, as Android lays a preference out,
+     * or the buttons under the text when the text would have under {@link #TEXT_ROOM_EMS} letters'
+     * room beside them (#775). In Polish at the largest font, the links card's Open and Hide left
+     * its text a column so narrow that "przeglądarce" broke in the middle. It's decided each time
+     * the row is measured, from the width it gets and what the buttons and the text's letters
+     * measure, so it follows the language, the font size and the screen alike.
+     */
+    static final class StackingParts extends android.widget.LinearLayout {
+        /** The fewest letters' widths a row's text keeps beside its buttons: about two long words. */
+        static final int TEXT_ROOM_EMS = 10;
+
+        private boolean stacked;
+        private int textWidth;
+        private float textWeight;
+        private int frameGravity;
+
+        StackingParts(Context context) {
+            super(context);
+            setGravity(android.view.Gravity.CENTER_VERTICAL);
+            setBaselineAligned(false);
+        }
+
+        /** Whether the buttons are under the text, as the last measure had them. */
+        boolean stacked() {
+            return stacked;
+        }
+
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
+            arrange(stacks(widthSpec));
+            super.onMeasure(widthSpec, heightSpec);
+        }
+
+        /** Whether the text would get under {@link #TEXT_ROOM_EMS} letters' room beside the buttons in [widthSpec]. */
+        private boolean stacks(int widthSpec) {
+            if (MeasureSpec.getMode(widthSpec) == MeasureSpec.UNSPECIFIED) return false;
+            View frame = frame();
+            View text = text();
+            if (frame == null || text == null || frame.getVisibility() == View.GONE) return false;
+            TextView letters = text.findViewById(android.R.id.summary);
+            if (letters == null || letters.getVisibility() == View.GONE) letters = text.findViewById(android.R.id.title);
+            if (letters == null) return false;
+            int room = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
+            for (int i = 0; i < getChildCount(); i++) {
+                View part = getChildAt(i);
+                if (part == text || part.getVisibility() == View.GONE) continue;
+                part.measure(MeasureSpec.makeMeasureSpec(Math.max(0, room), MeasureSpec.AT_MOST),
+                        MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                room -= part.getMeasuredWidth() + sideMargins(part);
+            }
+            room -= sideMargins(text) + text.getPaddingLeft() + text.getPaddingRight();
+            return room < TEXT_ROOM_EMS * letters.getTextSize();
+        }
+
+        /** The buttons under the text, at its end, or beside it as Android had them. */
+        private void arrange(boolean under) {
+            View frame = frame();
+            View text = text();
+            if (under == stacked || frame == null || text == null) return;
+            if (!(frame.getLayoutParams() instanceof LayoutParams) || !(text.getLayoutParams() instanceof LayoutParams)) return;
+            LayoutParams framePlace = (LayoutParams) frame.getLayoutParams();
+            LayoutParams textPlace = (LayoutParams) text.getLayoutParams();
+            if (under) {
+                textWidth = textPlace.width;
+                textWeight = textPlace.weight;
+                frameGravity = framePlace.gravity;
+                textPlace.width = LayoutParams.MATCH_PARENT;
+                textPlace.weight = 0;
+                framePlace.gravity = android.view.Gravity.END;
+                setOrientation(VERTICAL);
+            } else {
+                textPlace.width = textWidth;
+                textPlace.weight = textWeight;
+                framePlace.gravity = frameGravity;
+                setOrientation(HORIZONTAL);
+            }
+            stacked = under;
+        }
+
+        @Nullable
+        private View frame() {
+            for (int i = 0; i < getChildCount(); i++) {
+                if (getChildAt(i).getId() == android.R.id.widget_frame) return getChildAt(i);
+            }
+            return null;
+        }
+
+        /** The part holding the row's title and summary. */
+        @Nullable
+        private View text() {
+            for (int i = 0; i < getChildCount(); i++) {
+                View part = getChildAt(i);
+                if (part.getId() != android.R.id.widget_frame && part.findViewById(android.R.id.title) != null) return part;
+            }
+            return null;
+        }
+
+        private static int sideMargins(View part) {
+            if (!(part.getLayoutParams() instanceof MarginLayoutParams)) return 0;
+            MarginLayoutParams place = (MarginLayoutParams) part.getLayoutParams();
+            return place.leftMargin + place.rightMargin;
+        }
     }
 
     /** The first of [parents] that's off, which a greyed-out row names; the last when all are on. */
