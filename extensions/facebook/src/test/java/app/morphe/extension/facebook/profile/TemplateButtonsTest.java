@@ -5,8 +5,10 @@
 package app.morphe.extension.facebook.profile;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 import android.util.SparseArray;
 
@@ -174,5 +176,33 @@ public class TemplateButtonsTest {
         }
         assertEquals(ProfileButtons.ROUTE + ": 0 lists, 0 items, 1 removed. Last reason: Add friend button. Removed: "
                 + "Add friend button 1", line);
+    }
+
+    /**
+     * A button drawn without coming out of a child list (#778, the second S22 pass on 591): the one
+     * method turning a template node into a component asks {@link TemplateButtons#leftOut} right
+     * before drawing it. True for a button whose tap sends a friend request, three actions deep too;
+     * false for the row around it, Requested, Follow with only Add friend on, and anything while the
+     * switch is off.
+     */
+    @Test
+    public void theComponentBuilderLeavesOutAButtonNoListHandedOut() {
+        assertFalse("a button went with the switch off", TemplateButtons.leftOut(button(SEND_REQUEST)));
+
+        Settings.HIDE_PROFILE_ADD_FRIEND.save(true);
+        TemplateStandIn addFriend = button(SEND_REQUEST);
+        assertTrue("Add friend stayed", TemplateButtons.leftOut(addFriend));
+        TemplateStandIn deep = new TemplateStandIn(BUTTON).with(ON_TAP, new TemplateStandIn(RUN_ALL).with(ACTIONS,
+                Arrays.asList(new TemplateStandIn(RUN_ALL).with(ACTIONS, Arrays.asList(new TemplateStandIn(OPEN_PROFILE),
+                        new TemplateStandIn(RUN_ALL).with(ACTIONS, Arrays.asList(new TemplateStandIn(SEND_REQUEST))))))));
+        assertTrue("a friend request three actions deep stayed", TemplateButtons.leftOut(deep));
+
+        TemplateStandIn row = new TemplateStandIn(ROW).with(CHILDREN, Arrays.asList(new TemplateStandIn(TEXT), addFriend))
+                .with(ON_TAP, new TemplateStandIn(OPEN_PROFILE));
+        assertFalse("the row went", TemplateButtons.leftOut(row));
+        assertFalse("Requested went", TemplateButtons.leftOut(button(CANCEL_REQUEST)));
+        assertFalse("Follow went with only Add friend on", TemplateButtons.leftOut(button(FOLLOW)));
+        assertFalse("nothing went", TemplateButtons.leftOut(null));
+        assertFalse("a node that isn't a template went", TemplateButtons.leftOut(new Object()));
     }
 }

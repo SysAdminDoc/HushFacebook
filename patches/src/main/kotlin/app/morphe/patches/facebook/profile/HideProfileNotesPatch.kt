@@ -113,6 +113,14 @@ val hideProfileNotesPatch = patch(
                 "${exception.message}, so people in search results drawn as native templates keep Add friend and Follow.",
             )
         }
+        // #778: every native template node as it's drawn, for a button no child list hands out.
+        try {
+            hideTemplateComponents()
+        } catch (exception: PatchException) {
+            patchLog.warning(
+                "${exception.message}, so the People tab in search results can keep Add friend and Follow.",
+            )
+        }
         enableStatus("profileNotes")
     }
 }

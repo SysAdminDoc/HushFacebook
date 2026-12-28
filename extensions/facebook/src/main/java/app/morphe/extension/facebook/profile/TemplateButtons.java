@@ -8,12 +8,21 @@ import android.util.SparseArray;
 
 import androidx.annotation.Nullable;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 
 /**
  * Add friend and Follow on people in search results drawn as native templates (#778).
@@ -27,6 +36,11 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * node whose tap sends a friend request, or follows or unfollows, is left out of its list while its
  * switch is on. The row around it keeps its own tap, which opens the person.
  *
+ * <p>Not every node comes out of a child list: the second S22 pass on 591 still showed Add friend on
+ * the People tab with no line logged from here. So the one method that turns any template node into
+ * a component asks {@link #leftOut} too, right before it draws the node, and draws nothing for such a
+ * button. With Debug logging on, the first template nodes holding an action are named once each.
+ *
  * <p>Only the send action counts as Add friend, so Friends, Requested and Respond, which run other
  * actions, stay. Follow and Following both go with the Follow switch.
  */
@@ -37,17 +51,52 @@ public final class TemplateButtons {
     static final int FOLLOW = 2;
 
     /** How far into actions inside actions a button's tap is read. */
-    static final int ACTION_DEPTH = 2;
+    static final int ACTION_DEPTH = 4;
 
     /** How many entries of one list attribute are read. */
     static final int LIST_ENTRIES = 32;
+
+    /** How many kinds of template button the Debug log names, each once. */
+    static final int NOTED_LIMIT = 24;
 
     @Nullable
     private static volatile Types types;
     private static volatile boolean logged;
 
+    /** Each kind of template button the Debug log named: its type and the action types its tap runs. */
+    private static final Set<String> NOTED = Collections.synchronizedSet(new HashSet<>());
+
     private TemplateButtons() {
     }
+
+    /**
+     * Injection point, in the one method that turns a native template node into a component, right
+     * before it asks the component registry (#778): true when [node] is a button whose tap sends a
+     * friend request while Add friend on profiles is on, or follows or unfollows while Follow on
+     * profiles and Pages is on. The method then draws the empty component it draws for a node marked
+     * gone, so the button takes no room, wherever its node came from. Never throws.
+     */
+    public static boolean leftOut(@Nullable Object node) {
+        try {
+            if (node == null || !ProfileNotes.SWITCHES.on()) return false;
+            int buttons = ProfileButtons.switches() & (ProfileButtons.ADD_FRIEND | ProfileButtons.FOLLOW);
+            if (buttons == 0) return false;
+            HookStatus.invoked(FamilyNames.PROFILE_NOTES);
+            String reason = hiddenAs(node, buttons);
+            if (reason == null) return false;
+            if (BloksFacts.firstLeftOut(node, BloksFacts.PROFILE_COUNTED, COUNTED)) {
+                FeedFilterCounters.removed(ProfileButtons.ROUTE, 1, reason);
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_NOTES, "native template component", failure);
+            Logger.printException(() -> "Profile buttons: could not read a native template node", failure);
+            return false;
+        }
+    }
+
+    /** The nodes counted as left out at the component builder, for a node the patch didn't give BloksNode. */
+    private static final Map<Object, Boolean> COUNTED = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** The template types of the friend request action, comma separated. Filled in by the patch. */
     static String addFriendTypes() {
@@ -106,7 +155,50 @@ public final class TemplateButtons {
      */
     private static int read(Object node, Types known) throws IllegalAccessException {
         if (known.action(((TemplateNode) node).hushfacebookTemplateType())) return NONE;
-        return actionIn(BloksFacts.attributesOf(node), known, 0);
+        SparseArray<?> attributes = BloksFacts.attributesOf(node);
+        int kind = actionIn(attributes, known, 0);
+        note(node, attributes, known, kind);
+        return kind;
+    }
+
+    /**
+     * Names in the Debug log, once each and only the first {@link #NOTED_LIMIT}, a template node
+     * holding an action among its attributes: its type, the action types its tap runs and whether
+     * it's left out, so a device run shows which buttons a screen draws and what their taps do.
+     */
+    private static void note(Object node, @Nullable SparseArray<?> attributes, Types known, int kind)
+            throws IllegalAccessException {
+        if (attributes == null || NOTED.size() >= NOTED_LIMIT || !Utils.settingsReady() || !BaseSettings.DEBUG.get()) return;
+        List<Integer> taps = new ArrayList<>();
+        tapsIn(attributes, known, 0, taps);
+        if (taps.isEmpty()) return;
+        String seen = ((TemplateNode) node).hushfacebookTemplateType() + " taps " + taps
+                + (kind == NONE ? "" : " (left out while its switch is on)");
+        if (NOTED.add(seen)) Logger.printDebug(() -> "Profile buttons: a native template node of type " + seen);
+    }
+
+    private static void tapsIn(@Nullable SparseArray<?> attributes, Types known, int depth, List<Integer> taps)
+            throws IllegalAccessException {
+        if (attributes == null) return;
+        for (int index = 0, size = attributes.size(); index < size && taps.size() < LIST_ENTRIES; index++) {
+            Object value = attributes.valueAt(index);
+            if (value instanceof List) {
+                List<?> entries = (List<?>) value;
+                for (int entry = 0, count = Math.min(entries.size(), LIST_ENTRIES); entry < count; entry++) {
+                    tapOf(entries.get(entry), known, depth, taps);
+                }
+            } else {
+                tapOf(value, known, depth, taps);
+            }
+        }
+    }
+
+    private static void tapOf(@Nullable Object value, Types known, int depth, List<Integer> taps) throws IllegalAccessException {
+        if (!(value instanceof TemplateNode)) return;
+        int type = ((TemplateNode) value).hushfacebookTemplateType();
+        if (!known.action(type)) return;
+        taps.add(type);
+        if (depth < ACTION_DEPTH) tapsIn(BloksFacts.attributesOf(value), known, depth + 1, taps);
     }
 
     private static int actionIn(@Nullable SparseArray<?> attributes, Types known, int depth) throws IllegalAccessException {
@@ -155,6 +247,8 @@ public final class TemplateButtons {
     static void forgetForTests() {
         types = null;
         logged = false;
+        NOTED.clear();
+        COUNTED.clear();
     }
 
     /** The template types the patch filled in, each list sorted. */

@@ -5,14 +5,18 @@
 package app.morphe.patches.facebook.profile
 
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.findMutableMethodOf
 import app.morphe.util.readOnly
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -529,4 +533,84 @@ internal fun hideSearchTemplateButtons() {
     val actions = resolveTemplateActions(PatcherTemplateDex)
     fillTemplateTypes(actions)
     giveTemplateNodes(actions.typeGetter)
+}
+
+/*
+ * The second way in (#778, the second S22 pass, 2026-12-28). The People tab of 591 still showed Add
+ * friend on every person, and the run logged no "Profile buttons" or "Profile notes" line at all, so
+ * no button there reached the child lists above as one. Every native template node Facebook draws is
+ * turned into a component by one method, the only caller of the component registry, which throws
+ * "Style %s is either unknown or not a component" for a type nobody draws (591 LX/05Nq;->A00, 589
+ * LX/05Pd;->A00). It unwraps wrapper nodes first, hands back an empty component for a node marked
+ * gone (its visibility string, "GONE"), and only then asks the registry. The hook asks
+ * TemplateButtons about the node right before the registry call, and for a button whose tap sends a
+ * friend request, follows or unfollows it jumps to that same empty component, so the button draws
+ * nothing whichever way its node was reached. The row around it is drawn by its own call and stays.
+ */
+
+internal const val NOT_A_COMPONENT = "Style %s is either unknown or not a component. Either implement the undefined " +
+    "style or check that your tree has a component where the client expects it"
+internal const val TEMPLATE_LEFT_OUT = "$TEMPLATE_BUTTONS->leftOut(Ljava/lang/Object;)Z"
+
+/**
+ * Where the component builder asks its registry: [load] loads the registry, [ask] is the call,
+ * [node] the register holding the node it asks about, [scratch] the register the load writes (free
+ * right before it), and [empty] makes the empty component a gone node gets.
+ */
+internal class ComponentSite(val load: Int, val ask: Int, val node: Int, val scratch: Int, val empty: Int)
+
+/** [holder]'s registry call and the empty component it jumps to for a gone node, or null unless each is one. */
+internal fun componentSite(holder: Method): ComponentSite? {
+    val code = holder.templateCode()
+    val asks = code.indices.filter { at ->
+        interfaceCall(code[at])?.let {
+            it.returnType == holder.returnType && it.parameterTypes.map(Any::toString) == holder.templateParameters()
+        } == true
+    }
+    val ask = asks.singleOrNull() ?: return null
+    val call = code[ask] as? FiveRegisterInstruction ?: return null
+    if (call.registerCount != 4) return null
+    val load = ask - 1
+    val loaded = code.getOrNull(load)?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? TwoRegisterInstruction ?: return null
+    val context = firstParameterRegister(holder)
+    if (loaded.registerA != call.registerC || call.registerD != context) return null
+    // The empty component: one static method taking only the context, called where the unwrapping
+    // finds no node and again where a gone node jumps.
+    val contextType = holder.templateParameters().first()
+    val empties = code.indices.filter { at ->
+        val made = code[at]
+        made.opcode == Opcode.INVOKE_STATIC && (made as FiveRegisterInstruction).registerCount == 1 &&
+            made.registerC == context && code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+            ((made as ReferenceInstruction).reference as MethodReference).parameterTypes.map(Any::toString) == listOf(contextType)
+    }
+    if (empties.map { ((code[it] as ReferenceInstruction).reference as MethodReference).toString() }.distinct().size != 1) return null
+    val address = templateAddresses(code)
+    val indexOf = code.indices.associateBy { address[it] }
+    val gone = code.indices.firstOrNull { code[it].opcode == Opcode.IF_EQ }
+        ?.let { indexOf[address[it] + (code[it] as OffsetInstruction).codeOffset] } ?: return null
+    if (gone !in empties || gone < ask) return null
+    return ComponentSite(load, ask, call.registerE, loaded.registerA, gone)
+}
+
+/**
+ * Has the component builder ask TemplateButtons about each node right before its registry call and
+ * draw the empty component for a button whose tap sends a friend request, follows or unfollows
+ * (#778). Refuses unless the builder, its registry call and its empty component are each found once.
+ */
+internal fun hideTemplateComponents(dex: TemplateDex = PatcherTemplateDex) {
+    val holders = dex.classesLoading(NOT_A_COMPONENT).flatMap { owner -> owner.methods.filter { holdsString(it, NOT_A_COMPONENT) } }
+    val holder = holders.singleOrNull()
+        ?: refuseTemplates("expected one method throwing for an unknown native template component, found ${holders.size}")
+    val site = componentSite(holder)
+        ?: refuseTemplates("${holder.definingClass}->${holder.name} has no one registry call after an empty component")
+    val method = mutableClassDefBy(holder.definingClass).findMutableMethodOf(holder)
+    method.addInstructionsAtControlFlowLabel(
+        site.load,
+        """
+            invoke-static { v${site.node} }, $TEMPLATE_LEFT_OUT
+            move-result v${site.scratch}
+            if-nez v${site.scratch}, :gone
+        """,
+        ExternalLabel("gone", method.getInstruction(site.empty)),
+    )
 }
