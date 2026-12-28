@@ -102,6 +102,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Take breaks` has two new switches, both off to start. `Daily total` covers Home, Feeds, Video and Reels for the rest of the day once you've browsed them for the time you pick (30 minutes to 4 hours). The day's count stays on the phone through restarts and starts over at midnight. `Night hours` covers them between two hours you pick, 11 PM to 6 AM unless you pick others. It's the same plain break screen, and `Allow 5 more minutes` works once on it. Checked in tests, not yet on a phone.
 * **Tooling:** The phone walk tries again when the computer can't reach the phone's connection service for a moment. One such miss used to fail the whole walk.
 * **Tooling:** The text Morphe Manager shows for a release says one older Facebook version "still works".
+* **Tooling:** Releases can now run through the shared Hush release driver. `tools/release_text.py` gained a `guide` step that points the README badge and the adopted sources at the new version, the release notes take an intro file, the index text can name the phone walk, and the new `tools/gen-release-notes.py` drafts the notes at cut so a bad section stops there. `scripts/patch-target.ps1` and `scripts/common.ps1` answer the driver's questions about declared builds and the bundle's signature, and `scripts/patch-for-device.ps1` signs with a phone key whose store and key passwords differ. `scripts/release/release.ps1` stays until the first release through the driver.
 
 ## 0.29.0 (2026-12-22)
 

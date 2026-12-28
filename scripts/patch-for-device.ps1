@@ -10,7 +10,9 @@
     that phone.
 
     The signing password comes from HUSHFACEBOOK_SIDELOAD_KEYSTORE_PASSWORD. When it is unset, the
-    local test keystore's documented password, sideload, is used. The Morphe arguments travel
+    local test keystore's documented password, sideload, is used. -KeystorePassword and
+    -KeyPassword give a key whose store and entry passwords differ, such as a phone's Morphe key
+    the release walk installs over. The Morphe arguments travel
     through a temporary Java argument file so the password value is not in the child process
     command line. The file is deleted when patching exits.
 
@@ -52,6 +54,11 @@ param(
     [string]$Aapt2,
     [string]$Keystore = "$HOME\.android\sideload-release.jks",
     [string]$KeyAlias = 'sideload',
+    # The keystore's and the key's own passwords, for a key whose two differ: the phones' Morphe
+    # keys are BKS stores with an empty store password. Either one left out falls back to
+    # HUSHFACEBOOK_SIDELOAD_KEYSTORE_PASSWORD as before. An empty -KeystorePassword is a password.
+    [AllowEmptyString()][string]$KeystorePassword,
+    [AllowEmptyString()][string]$KeyPassword,
     [string]$OutDir = (Join-Path $env:TEMP 'hushfacebook-device'),
     # The checkout whose catalog and release bundle are used, the one holding this script unless
     # given. The contract tests point it at a fixture.
@@ -126,12 +133,15 @@ if (-not (Test-DeclaredBuild -Target $target -VersionName ([string]$stock.versio
         'Build for a phone from a declared build; scripts/verify-all-patches.ps1 -Force shows what still applies on another one.')
 }
 $passwordVariable = 'HUSHFACEBOOK_SIDELOAD_KEYSTORE_PASSWORD'
-$keystorePassword = [Environment]::GetEnvironmentVariable(
+$sharedPassword = [Environment]::GetEnvironmentVariable(
     $passwordVariable, [EnvironmentVariableTarget]::Process)
-if ([string]::IsNullOrEmpty($keystorePassword)) {
-    $keystorePassword = 'sideload'
+$givenBoth = $PSBoundParameters.ContainsKey('KeystorePassword') -and $PSBoundParameters.ContainsKey('KeyPassword')
+if ([string]::IsNullOrEmpty($sharedPassword) -and -not $givenBoth) {
+    $sharedPassword = 'sideload'
     Write-Host "[device] $passwordVariable is unset; using the documented local test-key fallback"
 }
+$storePassword = if ($PSBoundParameters.ContainsKey('KeystorePassword')) { $KeystorePassword } else { $sharedPassword }
+$entryPassword = if ($PSBoundParameters.ContainsKey('KeyPassword')) { $KeyPassword } else { $sharedPassword }
 $version = Get-BundleVersion -Root $root
 $bundle = Get-ReleaseBundlePath -Root $root -Version $version
 if (-not (Test-Path $bundle)) { throw "No bundle at $bundle. Build it first: :patches:generatePatchesList then :patches:buildAndroid, through the governor." }
@@ -171,8 +181,8 @@ foreach ($name in $names) {
     }
 }
 $arguments = @('patch', '--exclusive', '-p', $bundle, '-o', $out, '-t', $temp, '-r', $result,
-    '--keystore', $Keystore, '--keystore-password', $keystorePassword,
-    '--keystore-entry-alias', $KeyAlias, '--keystore-entry-password', $keystorePassword) + $enable + @($Apk)
+    '--keystore', $Keystore, '--keystore-password', $storePassword,
+    '--keystore-entry-alias', $KeyAlias, '--keystore-entry-password', $entryPassword) + $enable + @($Apk)
 $argumentFile = Join-Path $OutDir 'morphe-patch.args'
 $argumentFileLines = @($arguments | ForEach-Object {
     $value = [string]$_
