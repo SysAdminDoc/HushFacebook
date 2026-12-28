@@ -16,9 +16,15 @@ function Get-PatchTarget {
         # The app to read. Left out, a catalog naming one app is read as that app, and one naming
         # Facebook beside other apps (Lite's patches share it since #92) is read as Facebook, which
         # every caller patches, verifies and releases unless it names another.
-        [string]$PackageName = ''
+        [string]$PackageName = '',
+        # Facebook Lite, the way the shared Hush release driver asks for a repo's side app.
+        [switch]$Lite
     )
 
+    if ($Lite) {
+        if ($PackageName -and $PackageName -cne 'com.facebook.lite') { throw "-Lite reads com.facebook.lite, not $PackageName." }
+        $PackageName = 'com.facebook.lite'
+    }
     $patches = @($PatchList.patches)
     if ($patches.Count -eq 0) { throw 'patches-list.json contains no patches.' }
 
@@ -146,6 +152,28 @@ function Get-AppPatchNames {
         $null -ne $_ -and $null -ne $_.compatiblePackages -and
             @($_.compatiblePackages.PSObject.Properties.Name) -ccontains $PackageName
     } | ForEach-Object { [string]$_.name })
+}
+
+function Get-DeclaredPatchTargets {
+    <#
+    .SYNOPSIS
+        Facebook's declared builds with the patches that declare it, the shape the shared Hush
+        release driver (~/.claude/scripts/hush/release.ps1) reads.
+    .DESCRIPTION
+        One answer, for Facebook: Get-PatchTarget's target with PatchNames added. Facebook Lite is
+        the side app the driver asks Get-PatchTarget -Lite for on its own.
+    #>
+    param([Parameter(Mandatory = $true)][object]$PatchList)
+
+    $target = Get-PatchTarget -PatchList $PatchList
+    return [pscustomobject]@{
+        PackageName = $target.PackageName
+        PackageVersion = $target.PackageVersion
+        PackageVersions = [string[]]@($target.PackageVersions)
+        PackageVersionCodes = $target.PackageVersionCodes
+        PatchCount = $target.PatchCount
+        PatchNames = [string[]]@(Get-AppPatchNames -PatchList $PatchList -PackageName $target.PackageName)
+    }
 }
 
 function Test-DeclaredBuild {

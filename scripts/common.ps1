@@ -243,6 +243,52 @@ function Get-ReleaseBundlePath {
     return Join-Path $Root "patches/build/release/patches-$Version.mpp"
 }
 
+function Get-BundlePublicKey {
+    <#
+    .SYNOPSIS
+        The Base64 Ed25519 public key morphe-signing.pub publishes for the bundle signature.
+    .DESCRIPTION
+        The shared Hush release driver holds a fresh bundle's MorpheSig1 comment to this key
+        before anything else runs: Manager pins the first key a source signs with.
+    #>
+    param([Parameter(Mandatory = $true)][string]$Root)
+
+    $path = Join-Path $Root 'morphe-signing.pub'
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "There is no morphe-signing.pub at $path." }
+    $key = (Get-Content -LiteralPath $path -Raw).Trim()
+    if ($key -cnotmatch '^[A-Za-z0-9+/]{43}=$') { throw "morphe-signing.pub is not a Base64 Ed25519 public key: $key" }
+    return $key
+}
+
+function Get-BundleSignature {
+    <#
+    .SYNOPSIS
+        The MorpheSig1 signature in a bundle's zip comment, or $null when it has none.
+    .DESCRIPTION
+        The comment is "MorpheSig1 <public key> <signature>", both Base64, as signBundle in
+        patches/build.gradle.kts writes it after verifying its own signature. This reads the shape
+        only; Morphe's patcher verifies the signature again when a Manager loads the bundle.
+        tools/release_text.py's bundle_signer reads the same comment for the index.
+    #>
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    $bytes = [IO.File]::ReadAllBytes($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path))
+    $last = $bytes.Length - 22
+    for ($at = $last; $at -ge [Math]::Max(0, $last - 0xFFFF); $at--) {
+        if ($bytes[$at] -eq 0x50 -and $bytes[$at + 1] -eq 0x4b -and $bytes[$at + 2] -eq 5 -and $bytes[$at + 3] -eq 6 -and
+            ($bytes[$at + 20] + 256 * $bytes[$at + 21]) -eq $bytes.Length - $at - 22) {
+            $size = $bytes.Length - $at - 22
+            if ($size -eq 0) { return $null }
+            $comment = [Text.Encoding]::ASCII.GetString($bytes, $at + 22, $size)
+            if ($comment -cnotmatch '^MorpheSig1 ([A-Za-z0-9+/]{43}=) ([A-Za-z0-9+/]{86}==)$') {
+                throw "$Path has a zip comment that is not a MorpheSig1 signature."
+            }
+            return [pscustomobject]@{ PublicKey = $Matches[1]; Signature = $Matches[2] }
+        }
+    }
+    throw "$Path is not a zip archive."
+}
+
 function Get-SourcesNewerThanBundle {
     <#
     .SYNOPSIS
