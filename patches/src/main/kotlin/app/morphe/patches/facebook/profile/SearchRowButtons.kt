@@ -42,6 +42,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  *
  * 589 has no such row: its People results come as native templates (LX/0Cz8, which names
  * SearchResultsNativeTemplateBackgroundParser), so none of this is in it and the patch says so.
+ * 591 draws some people that way too; SearchTemplateButtons reaches those.
  */
 
 internal const val SEARCH_ADD_FRIEND_TAG = "add_button"

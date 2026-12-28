@@ -1,0 +1,178 @@
+/*
+ * Copyright 2026 Hushfacebook contributors
+ * https://github.com/SysAdminDoc/Hushfacebook
+ */
+package app.morphe.extension.facebook.profile;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+
+import android.util.SparseArray;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.util.Arrays;
+import java.util.List;
+
+import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
+import app.morphe.extension.shared.diagnostics.HookStatus;
+
+/**
+ * Add friend and Follow on people in search results drawn as native templates (#778). A button
+ * there is a template node whose tap is an action node among its attributes; the child lists
+ * {@link ProfileNotes#children} reads leave out a button whose tap sends a friend request while the
+ * Add friend switch is on, and one whose tap follows or unfollows while the Follow switch is on. The
+ * row around the button, the person's own tap, other buttons and the actions themselves stay.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 30)
+public class TemplateButtonsTest {
+    @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+
+    /** Template types as the patch would fill them in (591 and 589 read these three; the rest are made up). */
+    private static final int SEND_REQUEST = 49792;
+    private static final int CANCEL_REQUEST = 49790;
+    private static final int FOLLOW = 122;
+    private static final int UNFOLLOW = 123;
+    private static final int OPEN_PROFILE = 40001;
+    private static final int RUN_ALL = 40002;
+    private static final int BUTTON = 100;
+    private static final int TEXT = 101;
+    private static final int ROW = 102;
+
+    /** Attribute keys, made up the same way. */
+    private static final int ON_TAP = 0x2a;
+    private static final int CHILDREN = 0x20;
+    private static final int ACTIONS = 0x24;
+
+    /** Stands in for a node class the patch reached: attributes, facts and a template type. */
+    static final class TemplateStandIn implements BloksNode, TemplateNode {
+        private final SparseArray<Object> attributes = new SparseArray<>();
+        private final int type;
+        private int facts;
+
+        TemplateStandIn(int type) {
+            this.type = type;
+        }
+
+        TemplateStandIn with(int key, Object value) {
+            attributes.put(key, value);
+            return this;
+        }
+
+        @Override
+        public SparseArray<?> hushfacebookAttributes() {
+            return attributes;
+        }
+
+        @Override
+        public int hushfacebookFacts() {
+            return facts;
+        }
+
+        @Override
+        public void hushfacebookSetFacts(int facts) {
+            this.facts = facts;
+        }
+
+        @Override
+        public int hushfacebookTemplateType() {
+            return type;
+        }
+    }
+
+    private static TemplateStandIn button(int action) {
+        return new TemplateStandIn(BUTTON).with(CHILDREN, new TemplateStandIn(TEXT)).with(ON_TAP, new TemplateStandIn(action));
+    }
+
+    @Before
+    public void startClean() {
+        ProfileNotes.forgetForTests();
+        ProfileButtons.forgetForTests();
+        FeedFilterCounters.clear();
+        HookStatus.clear();
+        TemplateButtons.useTypesForTests(String.valueOf(SEND_REQUEST), FOLLOW + "," + UNFOLLOW,
+                SEND_REQUEST + "," + CANCEL_REQUEST + "," + FOLLOW + "," + UNFOLLOW + "," + OPEN_PROFILE + "," + RUN_ALL);
+    }
+
+    @After
+    public void restore() {
+        Settings.HIDE_PROFILE_ADD_FRIEND.resetToDefault();
+        Settings.HIDE_PROFILE_FOLLOW.resetToDefault();
+        ProfileNotes.forgetForTests();
+        ProfileButtons.forgetForTests();
+        FeedFilterCounters.clear();
+        HookStatus.clear();
+    }
+
+    @Test
+    public void addFriendLeavesTheSendButtonOutAndTheRowAndOtherButtonsStay() {
+        Settings.HIDE_PROFILE_ADD_FRIEND.save(true);
+        TemplateStandIn addFriend = button(SEND_REQUEST);
+        TemplateStandIn requested = button(CANCEL_REQUEST);
+        TemplateStandIn follow = button(FOLLOW);
+        TemplateStandIn name = new TemplateStandIn(TEXT);
+        assertEquals(Arrays.asList(name, requested, follow),
+                ProfileNotes.children(Arrays.asList(name, addFriend, requested, follow)));
+
+        // The row holds the button among its children and opens the person on a tap: it stays.
+        TemplateStandIn row = new TemplateStandIn(ROW).with(CHILDREN, Arrays.asList(name, addFriend))
+                .with(ON_TAP, new TemplateStandIn(OPEN_PROFILE));
+        List<?> rows = Arrays.asList(row, new TemplateStandIn(ROW));
+        assertSame(rows, ProfileNotes.children(rows));
+    }
+
+    @Test
+    public void followLeavesFollowAndFollowingOutEvenInsideAnotherAction() throws Exception {
+        Settings.HIDE_PROFILE_FOLLOW.save(true);
+        TemplateStandIn follow = button(FOLLOW);
+        TemplateStandIn following = new TemplateStandIn(BUTTON).with(ON_TAP,
+                new TemplateStandIn(RUN_ALL).with(ACTIONS, Arrays.asList(new TemplateStandIn(OPEN_PROFILE), new TemplateStandIn(UNFOLLOW))));
+        TemplateStandIn addFriend = button(SEND_REQUEST);
+        assertEquals(Arrays.asList(addFriend), ProfileNotes.children(Arrays.asList(follow, addFriend, following)));
+        assertEquals(ProfileButtons.FOLLOW_REASON, TemplateButtons.hiddenAs(follow, ProfileButtons.FOLLOW));
+        assertNull(TemplateButtons.hiddenAs(follow, ProfileButtons.ADD_FRIEND));
+    }
+
+    @Test
+    public void anActionInAListOfActionsIsNeverLeftOut() {
+        Settings.HIDE_PROFILE_ADD_FRIEND.save(true);
+        Settings.HIDE_PROFILE_FOLLOW.save(true);
+        List<?> actions = Arrays.asList(new TemplateStandIn(OPEN_PROFILE), new TemplateStandIn(SEND_REQUEST), new TemplateStandIn(FOLLOW));
+        assertSame(actions, ProfileNotes.children(actions));
+    }
+
+    @Test
+    public void withTheSwitchesOffOrNoTypesNothingIsLeftOut() {
+        List<?> buttons = Arrays.asList(button(SEND_REQUEST), button(FOLLOW));
+        assertSame(buttons, ProfileNotes.children(buttons));
+
+        // A build the patch filled nothing in for: the switches on, every button stays.
+        TemplateButtons.useTypesForTests("", "", "");
+        Settings.HIDE_PROFILE_ADD_FRIEND.save(true);
+        Settings.HIDE_PROFILE_FOLLOW.save(true);
+        List<?> fresh = Arrays.asList(button(SEND_REQUEST), button(FOLLOW));
+        assertSame(fresh, ProfileNotes.children(fresh));
+    }
+
+    @Test
+    public void aLeftOutButtonCountsUnderItsSwitch() {
+        Settings.HIDE_PROFILE_ADD_FRIEND.save(true);
+        ProfileNotes.children(Arrays.asList(new TemplateStandIn(TEXT), button(SEND_REQUEST)));
+        String line = null;
+        for (String report : FeedFilterCounters.report()) {
+            if (report.startsWith(ProfileButtons.ROUTE + ":")) line = report;
+        }
+        assertEquals(ProfileButtons.ROUTE + ": 0 lists, 0 items, 1 removed. Last reason: Add friend button. Removed: "
+                + "Add friend button 1", line);
+    }
+}

@@ -74,24 +74,24 @@ internal fun MutableClass.giveFacts() {
         ImmutableField(type, NODE_FACTS_FIELD, "I", AccessFlags.PUBLIC.value or AccessFlags.VOLATILE.value, null, null, null)
             .toMutable(),
     )
-    addMethod(NODE_ATTRIBUTES, emptyList(), SPARSE_ARRAY, 2,
+    addNodeMethod(NODE_ATTRIBUTES, emptyList(), SPARSE_ARRAY, 2,
         """
             iget-object v0, p0, $type->${field.name}:$SPARSE_ARRAY
             return-object v0
         """)
-    addMethod(NODE_FACTS, emptyList(), "I", 2,
+    addNodeMethod(NODE_FACTS, emptyList(), "I", 2,
         """
             iget v0, p0, $type->$NODE_FACTS_FIELD:I
             return v0
         """)
-    addMethod(NODE_SET_FACTS, listOf("I"), "V", 2,
+    addNodeMethod(NODE_SET_FACTS, listOf("I"), "V", 2,
         """
             iput p1, p0, $type->$NODE_FACTS_FIELD:I
             return-void
         """)
 }
 
-private fun MutableClass.addMethod(name: String, parameters: List<String>, returns: String, registers: Int, smali: String) {
+internal fun MutableClass.addNodeMethod(name: String, parameters: List<String>, returns: String, registers: Int, smali: String) {
     ImmutableMethod(
         type,
         name,

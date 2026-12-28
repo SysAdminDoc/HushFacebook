@@ -55,6 +55,11 @@ public final class BloksFacts {
     /** {@code MenuBloks} counted the node as left out, the same way. */
     public static final int MENU_COUNTED = 1 << 11;
 
+    /** {@link TemplateButtons} knows which button the node is, in the two bits from {@link #TEMPLATE_SHIFT}. */
+    public static final int TEMPLATE_KNOWN = 1 << 12;
+    public static final int TEMPLATE_SHIFT = 13;
+    public static final int TEMPLATE_MASK = 3;
+
     /**
      * {@link ProfileButtons} found neither an action nor an impression event in the node, while its
      * list of known actions was at the generation one below the number in the bits from here up.

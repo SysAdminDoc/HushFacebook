@@ -296,6 +296,9 @@ public final class ProfileButtons {
     @Nullable
     static String hiddenAs(@Nullable Object node, int switches) throws IllegalAccessException {
         if (node == null || switches == 0) return null;
+        // #778: a native template's button, by the action its tap runs.
+        String template = TemplateButtons.hiddenAs(node, switches);
+        if (template != null) return template;
         int generation = GENERATION.get();
         // A node the patch reached keeps that it names nothing, until more action names are known.
         if (BloksFacts.plainAt(BloksFacts.of(node), generation)) return null;
@@ -534,5 +537,6 @@ public final class ProfileButtons {
         ITEMS_SEEN.set(0);
         GENERATION.set(0);
         searchLogged = false;
+        TemplateButtons.forgetForTests();
     }
 }

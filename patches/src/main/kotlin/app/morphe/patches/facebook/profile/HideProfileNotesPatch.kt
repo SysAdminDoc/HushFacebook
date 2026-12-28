@@ -105,6 +105,14 @@ val hideProfileNotesPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so people in search results keep Add friend and Follow.")
         }
+        // #778: people in search results drawn as native templates, and any other template button.
+        try {
+            hideSearchTemplateButtons()
+        } catch (exception: PatchException) {
+            patchLog.warning(
+                "${exception.message}, so people in search results drawn as native templates keep Add friend and Follow.",
+            )
+        }
         enableStatus("profileNotes")
     }
 }

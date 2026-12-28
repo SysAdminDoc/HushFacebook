@@ -11,7 +11,9 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.io.File
@@ -125,6 +127,34 @@ internal object FixtureDex {
         }
         return found
     }
+
+    /**
+     * Every class naming [type]: as its superclass or an interface, or in its code as a type or a
+     * member's owner. The fixture side of the patches' classDefForEachReferencing on one type; only
+     * the dex files whose type section holds it are walked.
+     */
+    fun classesNaming(bundle: File, type: String): List<ClassDef> {
+        val found = mutableListOf<ClassDef>()
+        forEachIndexed(bundle) { indexed ->
+            if (!indexed.hasType(type)) return@forEachIndexed
+            for (classDef in indexed.dex.classes) {
+                if (names(classDef, type)) found += ImmutableClassDef.of(classDef)
+            }
+        }
+        return found
+    }
+
+    private fun names(classDef: ClassDef, type: String): Boolean =
+        classDef.superclass == type || type in classDef.interfaces || classDef.methods.any { method ->
+            method.implementation?.instructions?.any { instruction ->
+                when (val reference = (instruction as? ReferenceInstruction)?.reference) {
+                    is TypeReference -> reference.type == type
+                    is MethodReference -> reference.definingClass == type
+                    is FieldReference -> reference.definingClass == type
+                    else -> false
+                }
+            } == true
+        }
 
     private fun indexedOf(bundle: File, dex: DexBackedDexFile): IndexedDex = parsed.get(bundle).first { it.dex === dex }
 }
