@@ -86,7 +86,9 @@ val hideSponsoredPostsInLitePatch = patch(
     compatibleWith(*AppCompatibilities.facebookLite())
 
     execute {
-        hideLiteSponsoredUnits()
+        val sites = hideLiteSponsoredUnits()
+        // Ads Lite's feed labels "Sponsored" or "Ad" (#791), found as the feed list lays out its rows.
+        fillLiteFeedStubs(hookLiteFeedLayout(sites.unitClass))
         markLitePatched("hideSponsoredPatched")
     }
 }
@@ -159,7 +161,7 @@ private fun Method.loadsString(string: String) =
     code().any { (it as? ReferenceInstruction)?.reference.let { ref -> ref is StringReference && ref.string == string } }
 
 /** The field as smali names it, `Lowner;->name:Ltype;`. */
-private fun FieldReference.smali() = "$definingClass->$name:$type"
+internal fun FieldReference.smali() = "$definingClass->$name:$type"
 
 /** The first register a call passes, in either invoke form. */
 private fun Instruction.firstArgument(): Int = when (this) {
@@ -168,14 +170,14 @@ private fun Instruction.firstArgument(): Int = when (this) {
     else -> throw PatchException("$opcode is not a call")
 }
 
-private fun Instruction.methodCall(): MethodReference? =
+internal fun Instruction.methodCall(): MethodReference? =
     if (opcode.referenceType == ReferenceType.METHOD) {
         (this as ReferenceInstruction).reference as MethodReference
     } else {
         null
     }
 
-private fun MethodReference.descriptor() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+internal fun MethodReference.descriptor() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
 private fun findFeedUnitClass(): String {
     val takers = mutableListOf<Method>()

@@ -45,6 +45,12 @@ Hide sponsored posts in Lite gives a Facebook Lite ad no height, so it leaves
 no gap, which is how the README of BlazeFTL's FaceBook-Lite-Morphe
 (https://github.com/BlazeFTL/FaceBook-Lite-Morphe, GPL-3.0) says it hides
 them. No code was taken from it: the anchors and the hook are Hushfacebook's.
+Hide sponsored posts in Lite also hides an ad by its "Sponsored" or "Ad"
+label, with every feed row of the ad's group, by Lite's hidden flag and no
+height, as ngkbthg's facebook-lite-morphe does
+(https://github.com/ngkbthg/facebook-lite-morphe, GPL-3.0, in BlazeFTL's
+lineage). That project names one build's fields. The anchors that find them,
+the hook on the feed list's layout and the code are Hushfacebook's.
 The notices below are reproduced from those projects. Morphe requires its text to be
 carried in derivative works and shown to the person using the software, so it
 is also reachable in the app itself: long-press Facebook's launcher icon, open

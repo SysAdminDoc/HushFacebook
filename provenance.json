@@ -2781,6 +2781,16 @@
     },
     {
       "paths": [
+        "extensions/facebooklite/src/main/java/app/morphe/extension/facebooklite/ads/SponsoredLabels.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebooklite/ads/SponsoredLabels.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook Lite 544 (#791): Hide sponsored posts in Lite also hides a post labelled Sponsored or Ad. The patch finds Lite's component tree from what it does (the feed list's layout compares a component's id with 30001, the node's getHeight(), its one boolean method, the SparseArray Lite keys by a post's group, the text interface), puts a call at the top of that layout and fills the extension's stubs with those reads; the extension hides every feed row of a labelled post's group with Lite's hidden flag and no height. The rule (feed list 30001, a post as a run of rows sharing a group, the label, hidden flag plus height 0) follows ngkbthg/facebook-lite-morphe (GPL-3.0, BlazeFTL's lineage), whose code names one build's fields; none of it was taken."
+    },
+    {
+      "paths": [
         "extensions/facebooklite/src/main/java/app/morphe/extension/facebooklite/video/LiteVideo.java",
         "patches/src/main/kotlin/app/morphe/patches/facebooklite/LiteExtensionPatch.kt",
         "patches/src/main/kotlin/app/morphe/patches/facebooklite/video/LiteVideoPatch.kt"
