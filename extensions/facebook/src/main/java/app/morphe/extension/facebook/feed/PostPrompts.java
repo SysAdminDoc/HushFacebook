@@ -746,6 +746,8 @@ public final class PostPrompts {
     /**
      * The hook, in the builder of what a post card in search results draws, right after it reads the
      * text of the one item under the post: the count ("13") Facebook shows beside a thumbs-up (#778).
+     * The builder of the video and reel cards in the same results calls it too, right after it
+     * shortens the result's reaction count ("56K") for the thumbs-up it always puts there.
      * With the post switch on it answers null, the text the card is built with when a post has no
      * such item, so the card leaves out the icon and the count together. With Keep the reaction count
      * on both stay (#721). Otherwise, and for a text Facebook already left empty, Facebook's own text

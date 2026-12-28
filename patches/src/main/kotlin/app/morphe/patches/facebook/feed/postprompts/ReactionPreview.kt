@@ -22,6 +22,8 @@ import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.reels.watchhistory.callRegisters
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
+import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.namedRegisters
 import app.morphe.util.readOnly
@@ -34,6 +36,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -459,5 +462,121 @@ internal fun hideSearchReactionCount() {
             "$PATCH: ${builder.definingClass}->${builder.name} reads no one text beside an icon's name for the item under a search post",
         )
         mutableClassDefBy(builder.definingClass).findMutableMethodOf(method).askAboutSearchCountAt(result)
+    }
+}
+
+/*
+ * The reaction count on the video and reel tiles in search results (#778), the row of them in All
+ * among them. Read from 591 and 589 arm64, 2026-12-28. Those tiles are the same card the post
+ * builders above build, from a second static builder handed a parsed result instead of a post (591
+ * LX/0XhS;->A00, 589 LX/10df;->A00). While the result's reaction count is above zero it puts the
+ * icon enum's LIKE, read straight from its field, where the post builder puts the icon it looked up,
+ * and the count shortened by the short count formatter ("56K") where the post builder puts the
+ * item's text: the same argument of the card's constructor. The card leaves both out when that text
+ * is null, as for a result nobody reacted to.
+ */
+
+/** Where the search card's arguments go: its type, and which constructor argument takes the item's text and which its icon. */
+internal class SearchCardSlots(val card: String, val text: Int, val icon: Int, val iconType: String)
+
+private fun searchMethodKey(method: MethodReference) =
+    "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+
+/** The index of the one call in [code] to [card]'s constructor, or null. */
+private fun cardConstructorAt(code: List<Instruction>, card: String): Int? = code.indices.filter { at ->
+    val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+    (code[at].opcode == Opcode.INVOKE_DIRECT || code[at].opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+        call?.definingClass == card && call.name == "<init>"
+}.singleOrNull()
+
+/** The register [call] hands its argument [argument] in, counting from the first after the receiver. */
+private fun argumentRegister(call: Instruction, argument: Int): Int? {
+    val types = ((call as ReferenceInstruction).reference as MethodReference).parameterTypes.map(CharSequence::toString)
+    if (argument !in types.indices) return null
+    val word = 1 + types.take(argument).sumOf { if (it == "J" || it == "D") 2 else 1 }
+    return call.namedRegisters().getOrNull(word)
+}
+
+/**
+ * Where the post builder [builder] puts the item it read at [result]: the one String argument of its
+ * card's constructor that text reaches, and the one argument of the type its icon name becomes.
+ * Null unless each is found once.
+ */
+internal fun searchCardSlots(builder: Method, result: Int): SearchCardSlots? {
+    val view = builder.readOnly()
+    val code = view.implementation?.instructions?.toList() ?: return null
+    val card = builder.returnType
+    val at = cardConstructorAt(code, card) ?: return null
+    val types = ((code[at] as ReferenceInstruction).reference as MethodReference).parameterTypes.map(CharSequence::toString)
+    val text = types.indices.filter { index ->
+        types[index] == STRING && argumentRegister(code[at], index)?.let { result in view.writersReaching(at, it) } == true
+    }.singleOrNull() ?: return null
+    val iconTypes = code.mapNotNull { instruction ->
+        ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf(::isEnumValueOf)?.returnType
+    }.filter { it in types }.distinct()
+    val iconType = iconTypes.singleOrNull() ?: return null
+    val icon = types.indices.singleOrNull { types[it] == iconType } ?: return null
+    return SearchCardSlots(card, text, icon, iconType)
+}
+
+/**
+ * When [method] is another static builder of the card [slots] describes, one that puts an icon read
+ * from a field of the icon's enum: the indices of the move-result-objects taking a String answer that
+ * reach the text argument. Null for any other method.
+ */
+internal fun searchCardCountResults(method: Method, slots: SearchCardSlots): List<Int>? {
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != slots.card) return null
+    val view = method.readOnly()
+    val code = view.implementation?.instructions?.toList() ?: return null
+    val at = cardConstructorAt(code, slots.card) ?: return null
+    val icon = argumentRegister(code[at], slots.icon) ?: return null
+    val fixedIcon = view.writersReaching(at, icon).any { writer ->
+        val field = (code[writer] as? ReferenceInstruction)?.reference as? FieldReference
+        code[writer].opcode == Opcode.SGET_OBJECT && field?.definingClass == slots.iconType && field.type == slots.iconType
+    }
+    if (!fixedIcon) return null
+    val text = argumentRegister(code[at], slots.text) ?: return null
+    return view.writersReaching(at, text).filter { writer ->
+        val call = ((code.getOrNull(writer - 1) as? ReferenceInstruction)?.reference as? MethodReference)
+        code[writer].opcode == Opcode.MOVE_RESULT_OBJECT && call?.returnType == STRING
+    }.ifEmpty { null }
+}
+
+/**
+ * Has the count each other builder of the search card puts beside a fixed icon asked about, at the
+ * label of the instruction after it so a branch landing there passes the hook too. Refuses unless
+ * the post builders agree on where the card takes its item and at least one other builder is found.
+ */
+internal fun hideSearchCardCount(posts: List<MethodReference> = searchPostBuilders()) {
+    if (posts.isEmpty()) throw PatchException("$PATCH: no search results card hands its post to a builder")
+    val slots = posts.mapNotNull { post ->
+        val method = classDefByOrNull(post.definingClass)?.methods?.singleOrNull {
+            searchMethodKey(it) == searchMethodKey(post)
+        } ?: return@mapNotNull null
+        searchCountTextResult(method)?.let { searchCardSlots(method, it) }
+    }.distinctBy { "${it.card} ${it.text} ${it.icon}" }.singleOrNull()
+        ?: throw PatchException("$PATCH: the search post builders don't agree on where their card takes the item under a post")
+    val postKeys = posts.map(::searchMethodKey).toSet()
+    val found = mutableListOf<Pair<Method, List<Int>>>()
+    classDefForEachReferencing(types = listOf(slots.card)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
+        for (method in classDef.methods) {
+            if (searchMethodKey(method) in postKeys) continue
+            searchCardCountResults(method, slots)?.let { found += method to it }
+        }
+    }
+    if (found.isEmpty()) throw PatchException("$PATCH: no other builder makes ${slots.card} with a fixed icon beside a count")
+    for ((method, results) in found) {
+        val mutable = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
+        results.sortedDescending().forEach { result ->
+            val text = mutable.getInstruction<OneRegisterInstruction>(result).registerA
+            mutable.addInstructionsAtControlFlowLabel(
+                result + 1,
+                """
+                    invoke-static/range { v$text .. v$text }, $SEARCH_REACTION_COUNT
+                    move-result-object v$text
+                """,
+            )
+        }
     }
 }
