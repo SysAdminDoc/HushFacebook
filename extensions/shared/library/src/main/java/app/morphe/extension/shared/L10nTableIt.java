@@ -18,7 +18,7 @@ final class L10nTableIt {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(5500);
+        Map<String, String> table = new HashMap<>(5498);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -5261,8 +5261,6 @@ final class L10nTableIt {
                 "Versione");
         table.put("Version %1$s",
                 "Versione %1$s");
-        table.put("Version %1$s for Facebook %2$s",
-                "Versione %1$s per Facebook %2$s");
         table.put("Version number Google Play sees",
                 "Numero di versione visto da Google Play");
         table.put("Version number and licenses",
@@ -5355,11 +5353,11 @@ final class L10nTableIt {
                 "I video verranno salvati alla qualit\u00e0 pi\u00f9 bassa, per avere file pi\u00f9 piccoli.");
         table.put("Videos you open full screen, from a comment or a link, start with their details and comments folded away, so the video sits in the middle of the screen. The arrow under it still brings them back.",
                 "I video che apri a schermo intero, da un commento o da un link, partono con dettagli e commenti chiusi, cos\u00ec il video sta al centro dello schermo. La freccia sotto li riporta comunque.");
+        table.put("Videos you post to your Story ask Facebook for its high upload quality instead of standard. Applies to the next Story you post.",
+                "I video che pubblichi nella tua storia chiedono a Facebook la qualit\u00e0 di caricamento alta invece di quella standard. Si applica alla prossima storia che pubblichi.");
     }
 
     private static void fill43(Map<String, String> table) {
-        table.put("Videos you post to your Story ask Facebook for its high upload quality instead of standard. Applies to the next Story you post.",
-                "I video che pubblichi nella tua storia chiedono a Facebook la qualit\u00e0 di caricamento alta invece di quella standard. Si applica alla prossima storia che pubblichi.");
         table.put("Videos, reels and music wait for your tap instead of playing by themselves. Facebook's own Autoplay setting shows Off while this is on.",
                 "Video, reel e musica aspettano il tuo tocco invece di partire da soli. L'impostazione Riproduzione automatica di Facebook mostra Disattivata mentre questo \u00e8 attivo.");
         table.put("Videos, reels and stories jump past the quiet stretches in their sound, so talks and how-tos get to the point sooner.",
@@ -5478,11 +5476,11 @@ final class L10nTableIt {
                 "Con Blocca Facebook attivo, si bloccher\u00e0 appena esci.");
         table.put("With Lock Facebook on, it will lock once you've been away for %1$s.",
                 "Con Blocca Facebook attivo, si bloccher\u00e0 dopo che sei stato via per %1$s.");
+        table.put("With Opening pause on, Facebook will wait %1$s before it opens.",
+                "Con Pausa all'apertura attivo, Facebook aspetter\u00e0 %1$s prima di aprirsi.");
     }
 
     private static void fill44(Map<String, String> table) {
-        table.put("With Opening pause on, Facebook will wait %1$s before it opens.",
-                "Con Pausa all'apertura attivo, Facebook aspetter\u00e0 %1$s prima di aprirsi.");
         table.put("With Pinch to zoom on, a video you zoom keeps playing, stories included. To zoom a story on a still frame, hold it first and then pinch. With Stay zoomed on too, press and hold the zoom to pause the video, and again to play it.",
                 "Con Pizzica per ingrandire attivo, un video che ingrandisci continua a essere riprodotto, storie comprese. Per ingrandire una storia su un fotogramma fermo, prima tienila premuta e poi pizzica. Con anche Resta ingrandito attivo, tieni premuto l'ingrandimento per mettere in pausa il video, e di nuovo per riprodurlo.");
         table.put("With Pinch to zoom on, double tap a photo on a profile to zoom in where you tapped, and double tap again to put it back. A single tap still opens the photo, a moment later.",
@@ -5601,11 +5599,11 @@ final class L10nTableIt {
                 "Il tuo elenco di voci del menu con i tre puntini da nascondere conterr\u00e0 %1$d voci.");
         table.put("Your list of Marketplace sellers to hide will be empty.",
                 "Il tuo elenco di venditori di Marketplace da nascondere sar\u00e0 vuoto.");
+        table.put("Your list of Marketplace sellers to hide will hold %1$d seller.",
+                "Il tuo elenco di venditori di Marketplace da nascondere conterr\u00e0 %1$d venditore.");
     }
 
     private static void fill45(Map<String, String> table) {
-        table.put("Your list of Marketplace sellers to hide will hold %1$d seller.",
-                "Il tuo elenco di venditori di Marketplace da nascondere conterr\u00e0 %1$d venditore.");
         table.put("Your list of Marketplace sellers to hide will hold %1$d sellers.",
                 "Il tuo elenco di venditori di Marketplace da nascondere conterr\u00e0 %1$d venditori.");
         table.put("Your list of Menu tiles to hide will be empty.",

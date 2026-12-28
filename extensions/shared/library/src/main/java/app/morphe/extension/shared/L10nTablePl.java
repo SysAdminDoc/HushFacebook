@@ -18,7 +18,7 @@ final class L10nTablePl {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(5620);
+        Map<String, String> table = new HashMap<>(5618);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -5342,8 +5342,6 @@ final class L10nTablePl {
                 "Wersja");
         table.put("Version %1$s",
                 "Wersja %1$s");
-        table.put("Version %1$s for Facebook %2$s",
-                "Wersja %1$s dla Facebooka %2$s");
         table.put("Version number Google Play sees",
                 "Numer wersji widoczny dla Google Play");
         table.put("Version number and licenses",
@@ -5356,11 +5354,11 @@ final class L10nTablePl {
                 "Bufor wideo");
         table.put("Video buffer will be set to %1$s.",
                 "Bufor wideo zostanie ustawiony na %1$s.");
+        table.put("Video controls",
+                "Sterowanie filmami");
     }
 
     private static void fill43(Map<String, String> table) {
-        table.put("Video controls",
-                "Sterowanie filmami");
         table.put("Video file name",
                 "Nazwa pliku filmu");
         table.put("Video link",
@@ -5479,11 +5477,11 @@ final class L10nTablePl {
                 "WhatsApp i niekt\u00f3re edytory mog\u0105 nie przyj\u0105\u0107 tego filmu");
         table.put("When Facebook also sends an HDR video in SDR at the same size, play that version instead. The screen doesn't brighten and the picture stays as sharp. Works with the switch above on or off.",
                 "Gdy Facebook wysy\u0142a film HDR tak\u017ce w SDR w tym samym rozmiarze, odtwarzana jest ta wersja. Ekran si\u0119 nie rozja\u015bnia, a obraz zostaje r\u00f3wnie ostry. Dzia\u0142a przy w\u0142\u0105czonym i wy\u0142\u0105czonym prze\u0142\u0105czniku powy\u017cej.");
+        table.put("When Facebook crashes, the error goes in a text file in Download/Hushfacebook, so you can send it with a bug report even if Facebook won't open. Links and IDs are left out. The newest five are kept.",
+                "Gdy Facebook ulegnie awarii, b\u0142\u0105d trafia do pliku tekstowego w Download/Hushfacebook, wi\u0119c mo\u017cesz wys\u0142a\u0107 go ze zg\u0142oszeniem b\u0142\u0119du, nawet je\u015bli Facebook si\u0119 nie otwiera. Linki i identyfikatory s\u0105 pomijane. Zachowywanych jest pi\u0119\u0107 najnowszych.");
     }
 
     private static void fill44(Map<String, String> table) {
-        table.put("When Facebook crashes, the error goes in a text file in Download/Hushfacebook, so you can send it with a bug report even if Facebook won't open. Links and IDs are left out. The newest five are kept.",
-                "Gdy Facebook ulegnie awarii, b\u0142\u0105d trafia do pliku tekstowego w Download/Hushfacebook, wi\u0119c mo\u017cesz wys\u0142a\u0107 go ze zg\u0142oszeniem b\u0142\u0119du, nawet je\u015bli Facebook si\u0119 nie otwiera. Linki i identyfikatory s\u0105 pomijane. Zachowywanych jest pi\u0119\u0107 najnowszych.");
         table.put("When Facebook opens on Feeds, the Feeds tab opens on %1$s. If your Feeds tab doesn't have it, it opens as usual.",
                 "Gdy Facebook otwiera si\u0119 na Kana\u0142ach, karta Kana\u0142y otwiera si\u0119 na filtrze %1$s. Je\u015bli karta Kana\u0142y go nie ma, otwiera si\u0119 jak zwykle.");
         table.put("When Facebook opens on Feeds, the Feeds tab opens on the filter Facebook picks.",
@@ -5602,11 +5600,11 @@ final class L10nTablePl {
                 "Gdy Kr\u00f3tkie liczby w postach s\u0105 w\u0142\u0105czone, pomija cz\u0119\u015b\u0107 dziesi\u0119tn\u0105: 43K zamiast 43 878. Zmiana dotyczy post\u00f3w wy\u015bwietlonych po niej.");
         table.put("With Short counts on reels on, leaves out the decimal: 43K for 43,878, and for Facebook's own 43.8K too. A change shows from the next reel.",
                 "Gdy Kr\u00f3tkie liczby w rolkach s\u0105 w\u0142\u0105czone, pomija cz\u0119\u015b\u0107 dziesi\u0119tn\u0105: 43K zamiast 43 878, a tak\u017ce zamiast 43,8K od Facebooka. Zmiana dzia\u0142a od nast\u0119pnej rolki.");
+        table.put("With Show a reel's time on, the time sits at the end of the bar, on the same line, instead of above it, so it can't land on the caption.",
+                "Gdy \u201ePokazuj czas rolki\u201d jest w\u0142\u0105czone, czas stoi na ko\u0144cu paska, w tej samej linii, a nie nad nim, wi\u0119c nie zas\u0142oni opisu.");
     }
 
     private static void fill45(Map<String, String> table) {
-        table.put("With Show a reel's time on, the time sits at the end of the bar, on the same line, instead of above it, so it can't land on the caption.",
-                "Gdy \u201ePokazuj czas rolki\u201d jest w\u0142\u0105czone, czas stoi na ko\u0144cu paska, w tej samej linii, a nie nad nim, wi\u0119c nie zas\u0142oni opisu.");
         table.put("With Show reactions on the Like button on, a post nobody reacted to, or one whose count is hidden, gets the blue Like face on its button like the posts with a count, instead of Facebook's plain thumb. Your own reaction shows there once you react. A change shows on the posts drawn after it.",
                 "Gdy \u201ePokazuj reakcje na przycisku Lubi\u0119 to!\u201d jest w\u0142\u0105czone, post bez reakcji albo z ukryt\u0105 liczb\u0105 dostaje na przycisku niebiesk\u0105 ikon\u0119 Lubi\u0119 to!, jak posty z liczb\u0105, zamiast zwyk\u0142ego kciuka Facebooka. Twoja reakcja pojawia si\u0119 tam, gdy zareagujesz. Zmiana dotyczy post\u00f3w wy\u015bwietlonych po niej.");
         table.put("With Show saved posts in the row on, a swipe up or down on a saved post goes straight to the next saved item or the one before, even on a long post you could still scroll.",
@@ -5725,11 +5723,11 @@ final class L10nTablePl {
                 "Twoja lista typ\u00f3w kana\u0142u do ukrycia b\u0119dzie zawiera\u0107 %1$d typy.");
         table.put("Your list of feed types to hide will hold %1$d types.|many",
                 "Twoja lista typ\u00f3w kana\u0142u do ukrycia b\u0119dzie zawiera\u0107 %1$d typ\u00f3w.");
+        table.put("Your list of people, Pages and sites to hide will be empty.",
+                "Twoja lista os\u00f3b, Stron i witryn do ukrycia b\u0119dzie pusta.");
     }
 
     private static void fill46(Map<String, String> table) {
-        table.put("Your list of people, Pages and sites to hide will be empty.",
-                "Twoja lista os\u00f3b, Stron i witryn do ukrycia b\u0119dzie pusta.");
         table.put("Your list of people, Pages and sites to hide will hold %1$d entries.",
                 "Twoja lista os\u00f3b, Stron i witryn do ukrycia b\u0119dzie zawiera\u0107 %1$d pozycji.");
         table.put("Your list of people, Pages and sites to hide will hold %1$d entries.|few",
