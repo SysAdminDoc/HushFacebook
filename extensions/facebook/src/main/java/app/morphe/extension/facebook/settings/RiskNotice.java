@@ -134,10 +134,10 @@ final class RiskNotice {
 
         // Act on the red ! switches from here, so nobody has to scroll to the end of the page first.
         LinearLayout actions = new Links(context);
-        TextView showThem = PageHero.link(context, L10n.t("Show them"), SHOW_THEM);
-        TextView turnThemOff = PageHero.link(context, L10n.t("Turn them all off"), TURN_OFF);
+        TextView showThem = TextLink.create(context, L10n.t("Show them"), SHOW_THEM);
+        TextView turnThemOff = TextLink.create(context, L10n.t("Turn them all off"), TURN_OFF);
         for (TextView action : new TextView[] {showThem, turnThemOff}) {
-            PageHero.paintLink(action, colors);
+            TextLink.paint(action, colors);
             // Lined up with the words above: the first one's text starts where the summary does.
             action.setPaddingRelative(action == showThem ? 0 : dp(context, Links.GAP_DP), 0, dp(context, 12), 0);
             actions.addView(action, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -148,8 +148,8 @@ final class RiskNotice {
         words.addView(actions, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView gotIt = PageHero.link(context, L10n.t("Got it"), GOT_IT);
-        PageHero.paintLink(gotIt, colors);
+        TextView gotIt = TextLink.create(context, L10n.t("Got it"), GOT_IT);
+        TextLink.paint(gotIt, colors);
         LinearLayout.LayoutParams gotItSpace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         gotItSpace.gravity = Gravity.END;
@@ -170,7 +170,7 @@ final class RiskNotice {
         return card;
     }
 
-    /** Where the card sits: on the cards' 18 dp line, under the header and over Search. */
+    /** Where the card sits: on the cards' line, under Search and over the list. */
     static LinearLayout.LayoutParams space(Context context) {
         LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);

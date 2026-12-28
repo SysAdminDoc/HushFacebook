@@ -19,7 +19,6 @@ import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.HorizontalScrollView;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -124,18 +123,26 @@ final class CategoryStrip extends Preference {
             pinned.setTag(PINNED_TAG);
             // The page's background, ending in a half-dp hairline in the divider's color, so rows
             // scrolling under the copy have an edge (HushGram's pinnedSurface()).
-            ScreenColors colors = ScreenColors.current();
-            android.graphics.drawable.LayerDrawable surface = new android.graphics.drawable.LayerDrawable(
-                    new android.graphics.drawable.Drawable[]{
-                            new android.graphics.drawable.ColorDrawable(colors.background),
-                            new android.graphics.drawable.ColorDrawable(colors.outline)});
-            surface.setLayerGravity(1, android.view.Gravity.BOTTOM | android.view.Gravity.FILL_HORIZONTAL);
-            surface.setLayerHeight(1, Math.max(1, Math.round(context.getResources().getDisplayMetrics().density / 2)));
-            pinned.setBackground(surface);
+            pinned.setBackground(surface(context));
             pinned.setVisibility(View.INVISIBLE);
             center(pinned, fill(pinned));
         }
         return pinned;
+    }
+
+    /**
+     * The page's background ending in a half-dp hairline in the divider's color: the line the tabs
+     * sit on, and the edge rows scrolling under the pinned copy stop at (HushGram's pinnedSurface()).
+     */
+    private static android.graphics.drawable.Drawable surface(Context context) {
+        ScreenColors colors = ScreenColors.current();
+        android.graphics.drawable.LayerDrawable surface = new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{
+                        new android.graphics.drawable.ColorDrawable(colors.background),
+                        new android.graphics.drawable.ColorDrawable(colors.outline)});
+        surface.setLayerGravity(1, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL);
+        surface.setLayerHeight(1, Math.max(1, Math.round(context.getResources().getDisplayMetrics().density / 2)));
+        return surface;
     }
 
     @Nullable View pinnedIfMade() {
@@ -178,11 +185,10 @@ final class CategoryStrip extends Preference {
         row.removeAllViews();
         Context context = row.getContext();
         float density = context.getResources().getDisplayMetrics().density;
-        int gap = Math.round(6 * density);
-        row.setPaddingRelative(Math.round(16 * density), gap, Math.round(16 * density), gap);
+        row.setPaddingRelative(Math.round(8 * density), 0, Math.round(8 * density), 0);
         // The page's colour behind the strip. The copy keeps its own, the same colour ending in the
         // hairline, which covers the rows scrolling under it.
-        if (!PINNED_TAG.equals(scroll.getTag())) scroll.setBackgroundColor(ScreenColors.current().background);
+        if (!PINNED_TAG.equals(scroll.getTag())) scroll.setBackground(surface(context));
         View current = null;
         if (groups.isEmpty()) {
             for (Chip section : chips) {
@@ -208,7 +214,6 @@ final class CategoryStrip extends Preference {
     private static void add(LinearLayout row, View chip, float density) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMarginEnd(Math.round(8 * density));
         row.addView(chip, params);
     }
 
@@ -220,6 +225,11 @@ final class CategoryStrip extends Preference {
         });
     }
 
+    /**
+     * A tab: the name alone, no box and no icon. The one showing is medium weight in the title colour
+     * over a 2 dp accent bar on the strip's hairline; the rest are regular weight in the summary grey.
+     * The icon code is kept for the section's glyph elsewhere and not drawn here.
+     */
     private static View chip(Context context, CharSequence name, @Nullable String iconCode, boolean fresh,
                              boolean open, Runnable action) {
         ScreenColors colors = ScreenColors.current();
@@ -228,37 +238,35 @@ final class CategoryStrip extends Preference {
         chip.setTag(CHIP_TAG);
         chip.setOrientation(LinearLayout.HORIZONTAL);
         chip.setGravity(Gravity.CENTER_VERTICAL);
-        int side = Math.round(14 * density);
-        chip.setPaddingRelative(iconCode == null ? side : Math.round(12 * density), 0, side, 0);
-        chip.setMinimumHeight(Math.round(40 * density));
+        int side = Math.round(12 * density);
+        chip.setPaddingRelative(side, 0, side, 0);
+        chip.setMinimumHeight(Math.round(48 * density));
         chip.setClickable(true);
         chip.setFocusable(true);
         chip.setSelected(open);
-        GradientDrawable surface = new GradientDrawable();
-        surface.setColor(open ? blend(colors.card, colors.accent) : colors.card);
-        surface.setCornerRadius(Math.round(20 * density));
-        surface.setStroke(Math.round((open ? 2 : 1) * density), open ? colors.accent : colors.outline);
-        chip.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading), surface, null));
-
-        if (iconCode != null) {
-            ImageView icon = new ImageView(context);
-            icon.setImageDrawable(SettingsIcons.icon(context, iconCode, open ? colors.accent : colors.heading));
-            icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            int size = Math.round(18 * density);
-            chip.addView(icon, new LinearLayout.LayoutParams(size, size));
-        }
+        GradientDrawable bar = new GradientDrawable();
+        bar.setColor(open ? colors.accent : Color.TRANSPARENT);
+        bar.setCornerRadius(Math.round(2 * density));
+        android.graphics.drawable.LayerDrawable underline = new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{bar});
+        underline.setLayerGravity(0, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL);
+        underline.setLayerHeight(0, Math.round(2 * density));
+        underline.setLayerInsetRelative(0, side, 0, side, 0);
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(Math.round(ScreenColors.ELEMENT_RADIUS * density));
+        chip.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading), underline, mask));
 
         TextView title = new TextView(context);
         title.setId(NAME_ID);
         title.setText(name);
         title.setSingleLine(true);
-        title.setTextColor(colors.title);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        if (iconCode != null) titleParams.setMarginStart(Math.round(8 * density));
-        chip.addView(title, titleParams);
+        title.setTextColor(open ? colors.title : colors.summary);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        title.setTypeface(android.graphics.Typeface.create(open ? "sans-serif-medium" : "sans-serif",
+                android.graphics.Typeface.NORMAL));
+        chip.addView(title, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         NewRowDots.paintTitle(title, fresh, colors.accent);
         // A chip can still receive focus when the label has scrolled beyond the edge.
         CharSequence announcement = title.getContentDescription();
@@ -268,13 +276,6 @@ final class CategoryStrip extends Preference {
         });
         chip.setAccessibilityDelegate(new ChipSemantics(action, open, announcement == null ? name : announcement));
         return chip;
-    }
-
-    private static int blend(int base, int accent) {
-        return Color.argb(255,
-                (Color.red(base) * 85 + Color.red(accent) * 15) / 100,
-                (Color.green(base) * 85 + Color.green(accent) * 15) / 100,
-                (Color.blue(base) * 85 + Color.blue(accent) * 15) / 100);
     }
 
     /** A chip is a button named by what it shows, and the one showing says it's selected. */

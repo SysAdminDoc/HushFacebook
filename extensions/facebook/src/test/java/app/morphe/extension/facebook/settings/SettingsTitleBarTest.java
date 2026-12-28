@@ -26,7 +26,6 @@ import android.widget.TextView;
 import java.util.EnumSet;
 
 import app.morphe.extension.shared.SettingsContextRule;
-import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.PauseForTests;
 
 import org.junit.After;
@@ -61,7 +60,7 @@ public class SettingsTitleBarTest {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
         PauseForTests.resume();
-        // The test host has no version name of its own, so the header's line would have none to show.
+        // The test host has no version name of its own, so the page's version row would have none to show.
         android.content.Context app = org.robolectric.RuntimeEnvironment.getApplication();
         org.robolectric.Shadows.shadowOf(app.getPackageManager())
                 .getInternalMutablePackageInfo(app.getPackageName()).versionName = "584.0.0.51.56";
@@ -79,23 +78,17 @@ public class SettingsTitleBarTest {
 
     /** On a dark phone, whose page is the black one; a light phone gets the light page (#559). */
     @Test @Config(qualifiers = "night")
-    public void theMainPageOpensOnOneRowOfTheLogoTheNameAndTheVersionLine() {
+    public void theMainPageOpensWithTheLogoAndTheNameInTheBarAndSearchUnderIt() {
         HeaderColumn root = root();
-        View row = root.findViewWithTag(SettingsHeader.ROW);
         ImageView icon = root.findViewWithTag(SettingsHeader.ICON);
         TextView name = root.findViewWithTag(SettingsHeader.NAME);
-        TextView version = root.findViewWithTag(SettingsHeader.VERSION);
-        assertNotNull("no header row", row);
-        assertNotNull("no header icon", icon);
-        assertNotNull("no header name", name);
-        assertNotNull("no version line", version);
+        assertNotNull("no logo", icon);
+        assertSame("the bar's title is the name", barTitle(), name);
+        assertSame("the logo is in the bar", bar(), icon.getParent());
+        assertTrue("the logo isn't between Back and the name",
+                bar().indexOfChild(icon) == 1 && bar().indexOfChild(name) > 1);
         View searchBox = (View) search().getParent();
-        assertEquals("the header sits right under the bar", root.pinnedBottom(), row.getTop());
-        assertTrue("the header comes before the search", root.indexOfChild(row) < root.indexOfChild(searchBox));
-        View words = (View) name.getParent();
-        assertSame("the logo is on the row", row, icon.getParent());
-        assertSame("the name is on the row", row, words.getParent());
-        assertSame("the version line sits under the name", words, version.getParent());
+        assertEquals("the search sits right under the bar", root.pinnedBottom() + dp(4), searchBox.getTop());
 
         assertEquals(dp(SettingsHeader.LOGO_DP), icon.getWidth());
         assertEquals(dp(SettingsHeader.LOGO_DP), icon.getHeight());
@@ -103,46 +96,31 @@ public class SettingsTitleBarTest {
         assertNotNull("the icon draws nothing", icon.getDrawable());
         assertEquals("a screen reader skips the icon",
                 View.IMPORTANT_FOR_ACCESSIBILITY_NO, icon.getImportantForAccessibility());
-        assertEquals("the logo lines up with the cards' text", dp(SettingsHeader.sideDp()), icon.getLeft());
-        assertEquals("the name sits beside the logo", dp(SettingsHeader.LOGO_GAP_DP), words.getLeft() - icon.getRight());
-        assertEquals("the logo and the words share a middle",
-                (icon.getTop() + icon.getBottom()) / 2f, (words.getTop() + words.getBottom()) / 2f, 1);
+        assertEquals("the logo and the name share a middle",
+                (icon.getTop() + icon.getBottom()) / 2f, (name.getTop() + name.getBottom()) / 2f, 1);
 
         assertEquals("Hushfacebook", name.getText().toString());
-        assertEquals(sp(22), name.getTextSize(), 0.01f);
+        assertEquals(View.VISIBLE, name.getVisibility());
+        assertEquals(sp(SettingsDialog.TITLE_SP), name.getTextSize(), 0.01f);
         assertTrue("the name is a heading", name.isAccessibilityHeading());
-        assertTrue("the name wears the gradient", ShimmerTitle.wears(name));
+        assertFalse("the name wears the gradient", ShimmerTitle.wears(name));
+        assertEquals(ScreenColors.black().title, name.getCurrentTextColor());
         assertEquals(View.TEXT_ALIGNMENT_VIEW_START, name.getTextAlignment());
         assertEquals("the name stays on one line", 1, name.getMaxLines());
 
-        String text = version.getText().toString();
-        assertTrue(text, text.startsWith("Version ") && text.contains(" for Facebook ")
-                && text.contains(Utils.getAppVersionName()));
-        assertEquals(sp(13), version.getTextSize(), 0.01f);
-        assertEquals(ScreenColors.black().summary, version.getCurrentTextColor());
-        assertEquals(dp(2), version.getTop() - name.getBottom());
-
-        for (View part : new View[]{row, icon, name, version}) {
-            assertFalse("nothing on the header can be tapped", part.isClickable() || part.isLongClickable());
-            assertFalse("nothing on the header takes the focus", part.isFocusable());
+        for (View part : new View[]{icon, name}) {
+            assertFalse("the logo and the name can be tapped", part.isClickable() || part.isLongClickable());
+            assertFalse("the logo and the name take the focus", part.isFocusable());
         }
     }
 
-    @Test public void theBarLeavesTheNameOffUntilTheHeadersNameHasGone() {
+    @Test public void theBarKeepsTheNameWhileTheTopSlidesAway() {
         HeaderColumn root = root();
         TextView title = barTitle();
-        TextView name = root.findViewWithTag(SettingsHeader.NAME);
         int barHeight = bar().getHeight();
         assertEquals("Hushfacebook", title.getText().toString());
-        assertEquals("the bar repeats the name the header shows", View.INVISIBLE, title.getVisibility());
+        assertEquals(View.VISIBLE, title.getVisibility());
         assertTrue(title.isAccessibilityHeading());
-
-        int nameBottom = bottomInColumn(name);
-        root.setOffset(nameBottom - root.pinnedBottom() - 1);
-        assertEquals("a sliver of the name still shows", View.INVISIBLE, title.getVisibility());
-        root.setOffset(nameBottom - root.pinnedBottom());
-        assertEquals("the name has gone under the bar", View.VISIBLE, title.getVisibility());
-        assertEquals("Hushfacebook", title.getText().toString());
 
         root.collapse();
         layout();
@@ -155,51 +133,63 @@ public class SettingsTitleBarTest {
 
         root.expand();
         assertEquals(0, root.getScrollY());
-        assertEquals(View.INVISIBLE, title.getVisibility());
+        assertEquals(View.VISIBLE, title.getVisibility());
     }
 
     @Test public void aTypedSearchIsWhatTheBarSays() {
         TextView title = barTitle();
-        TextView name = root().findViewWithTag(SettingsHeader.NAME);
         search().setText("other apps");
         ShadowLooper.idleMainLooper();
         assertEquals("Search settings", title.getText().toString());
         assertEquals(View.VISIBLE, title.getVisibility());
         assertFalse("the search isn't the page's heading", title.isAccessibilityHeading());
-        assertEquals("the header stays while searching", View.VISIBLE,
-                root().findViewWithTag(SettingsHeader.ROW).getVisibility());
-        assertTrue(name.isAccessibilityHeading());
+        assertEquals("the logo stays while searching", View.VISIBLE,
+                root().findViewWithTag(SettingsHeader.ICON).getVisibility());
 
         search().setText("");
         ShadowLooper.idleMainLooper();
         layout();
         assertEquals("Hushfacebook", title.getText().toString());
-        assertEquals(View.INVISIBLE, title.getVisibility());
+        assertEquals(View.VISIBLE, title.getVisibility());
         assertTrue(title.isAccessibilityHeading());
     }
 
-    /** A section's own page names itself under the chips, so the bar over it shows only Back. */
-    @Test public void aPageOtherThanTheMainOneHasNoHeaderAndOnlyBackInTheBar() {
+    /** A section's own page: the bar names it, with no logo, and its search waits behind a button. */
+    @Test public void aSectionsPageIsNamedInTheBarWithItsSearchBehindAButton() {
         dialog.showPage("Downloads", false, "");
         layout();
-        assertEquals("the header row", View.GONE, root().findViewWithTag(SettingsHeader.ROW).getVisibility());
-        for (String part : new String[]{SettingsHeader.ICON, SettingsHeader.NAME, SettingsHeader.VERSION}) {
-            assertFalse(part, root().findViewWithTag(part).isShown());
-        }
-        assertEquals("the bar names the page", View.INVISIBLE, barTitle().getVisibility());
+        View searchBox = (View) search().getParent();
+        View button = searchButton();
+        assertEquals(View.GONE, root().findViewWithTag(SettingsHeader.ICON).getVisibility());
+        assertEquals("Downloads", barTitle().getText().toString());
+        assertEquals(View.VISIBLE, barTitle().getVisibility());
+        assertTrue(barTitle().isAccessibilityHeading());
         assertTrue("Back left the bar", bar().getChildAt(0).isShown());
+        assertEquals("the search box takes room on the page", View.GONE, searchBox.getVisibility());
+        assertEquals(View.VISIBLE, button.getVisibility());
+        assertTrue(button.getWidth() >= dp(48) && button.getHeight() >= dp(48));
+
+        assertTrue(button.performClick());
+        ShadowLooper.idleMainLooper();
+        assertEquals(View.VISIBLE, searchBox.getVisibility());
+        assertEquals(View.GONE, button.getVisibility());
+        assertTrue("the box didn't take the cursor", search().hasFocus());
         search().setText("other apps");
         ShadowLooper.idleMainLooper();
-        assertEquals("a typed search still says so", View.VISIBLE, barTitle().getVisibility());
         assertEquals("Search settings", barTitle().getText().toString());
         search().setText("");
         ShadowLooper.idleMainLooper();
 
         dialog.showPage("Hushfacebook", true, "");
         layout();
-        assertEquals(View.VISIBLE, root().findViewWithTag(SettingsHeader.ROW).getVisibility());
-        assertTrue(root().findViewWithTag(SettingsHeader.NAME).isShown());
-        assertEquals(View.INVISIBLE, barTitle().getVisibility());
+        assertEquals(View.VISIBLE, root().findViewWithTag(SettingsHeader.ICON).getVisibility());
+        assertEquals("Hushfacebook", barTitle().getText().toString());
+        assertEquals(View.VISIBLE, searchBox.getVisibility());
+        assertEquals(View.GONE, button.getVisibility());
+
+        dialog.showPage("Downloads", false, "");
+        layout();
+        assertEquals("a page opened again starts with its search put away", View.GONE, searchBox.getVisibility());
     }
 
     @Test public void rowsMovingUpTakeTheTopWithThemFirstAndAPullAtTheFirstRowBringsItBack() {
@@ -263,6 +253,8 @@ public class SettingsTitleBarTest {
         up.recycle();
         ShadowLooper.idleMainLooper();
         assertFalse("a tap on the bar reached the search under it", search().hasFocus());
+        View notice = root.findViewWithTag(RiskNotice.TAG);
+        assertTrue("a tap on the bar reached the notice under it", notice == null || notice.getVisibility() == View.VISIBLE);
         assertEquals("a tap on the bar reached " + under + " under it",
                 listMode, SettingsL10nTest.pageOf(dialog).navigation.listMode());
         assertEquals(root.range(), root.getScrollY());
@@ -277,28 +269,21 @@ public class SettingsTitleBarTest {
         return Math.min(title.getRight(), searchBox.getRight()) - dp(4);
     }
 
-    /** Where [view]'s bottom sits in the column, through the header row it's inside. */
-    private int bottomInColumn(View view) {
-        android.graphics.Rect drawn = new android.graphics.Rect();
-        view.getDrawingRect(drawn);
-        root().offsetDescendantRectToMyCoords(view, drawn);
-        return drawn.bottom;
-    }
-
     /**
-     * The search or the view toggle, whichever the collapsed header leaves under the bar at
-     * [x], [y]. Neither under it would prove nothing.
+     * The search, the view toggle or the risk notice, whichever the collapsed top leaves under the
+     * bar at [x], [y]. None under it would prove nothing.
      */
     private View underTheBar(int x, int y) {
         HeaderColumn root = root();
         View searchBox = (View) search().getParent();
         View toggle = root.findViewWithTag(SettingsDialog.VIEW_TOGGLE);
-        for (View candidate : new View[]{searchBox, toggle}) {
+        View notice = root.findViewWithTag(RiskNotice.TAG);
+        for (View candidate : new View[]{searchBox, toggle, notice}) {
             if (candidate != null && candidate.getVisibility() == View.VISIBLE
                     && candidate.getTop() <= y + root.getScrollY() && y + root.getScrollY() < candidate.getBottom()
                     && candidate.getLeft() <= x && x < candidate.getRight()) return candidate;
         }
-        throw new AssertionError("neither the search nor the view toggle is under the bar here, so this proves nothing");
+        throw new AssertionError("nothing that slides is under the bar here, so this proves nothing");
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "night")
@@ -337,6 +322,15 @@ public class SettingsTitleBarTest {
             if (child instanceof TextView && !(child instanceof android.widget.Button)) return (TextView) child;
         }
         throw new AssertionError("the bar has no title");
+    }
+
+    private View searchButton() {
+        ViewGroup bar = bar();
+        for (int index = 0; index < bar.getChildCount(); index++) {
+            View child = bar.getChildAt(index);
+            if ("Search settings".contentEquals(String.valueOf(child.getContentDescription()))) return child;
+        }
+        throw new AssertionError("the bar has no search button");
     }
 
     private EditText search() {

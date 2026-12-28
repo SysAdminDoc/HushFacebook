@@ -75,7 +75,7 @@ final class HelpSheet {
         heading.setText(title);
         heading.setTextColor(colors.title);
         heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        heading.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         heading.setAccessibilityHeading(true);
         column.addView(heading, wide());
 
@@ -102,18 +102,21 @@ final class HelpSheet {
         TextView gotIt = new TextView(themed);
         gotIt.setTag(GOT_IT);
         gotIt.setText(L10n.t("Got it"));
-        gotIt.setTextColor(colors.onAccent);
+        gotIt.setTextColor(colors.title);
         gotIt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         gotIt.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         gotIt.setGravity(Gravity.CENTER);
         gotIt.setMinHeight(dp(themed, 48));
         gotIt.setMinimumHeight(dp(themed, 48));
         gotIt.setPaddingRelative(dp(themed, 16), dp(themed, 12), dp(themed, 16), dp(themed, 12));
-        GradientDrawable pill = new GradientDrawable();
-        pill.setColor(colors.accent);
-        pill.setCornerRadius(dp(themed, 24));
-        pill.setStroke(dp(themed, 2), colors.interactionOutline(colors.accent));
-        gotIt.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.onAccent), pill, null).mutate());
+        // A plain filled button, the title's colour faintly over the sheet: closing the sheet is
+        // the only thing to do here, so it needs no accent to stand out.
+        int fill = tint(colors.card, colors.title, 0.12f);
+        GradientDrawable button = new GradientDrawable();
+        button.setColor(fill);
+        button.setCornerRadius(dp(themed, 10));
+        button.setStroke(dp(themed, 2), colors.interactionOutline(fill));
+        gotIt.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.title), button, null).mutate());
         gotIt.setFocusable(true);
         gotIt.setClickable(true);
         gotIt.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -139,7 +142,7 @@ final class HelpSheet {
         if (window != null) {
             GradientDrawable sheet = new GradientDrawable();
             sheet.setColor(colors.card);
-            float round = dp(themed, 20);
+            float round = dp(themed, ScreenColors.CONTAINER_RADIUS);
             sheet.setCornerRadii(new float[]{round, round, round, round, 0, 0, 0, 0});
             window.setBackgroundDrawable(sheet);
             window.setGravity(Gravity.BOTTOM);
@@ -166,6 +169,14 @@ final class HelpSheet {
     @Nullable
     static TextView text(Dialog dialog) {
         return part(dialog, TEXT);
+    }
+
+    /** [top] at [amount] over the opaque [base]. */
+    private static int tint(int base, int top, float amount) {
+        int red = Math.round(android.graphics.Color.red(base) * (1 - amount) + android.graphics.Color.red(top) * amount);
+        int green = Math.round(android.graphics.Color.green(base) * (1 - amount) + android.graphics.Color.green(top) * amount);
+        int blue = Math.round(android.graphics.Color.blue(base) * (1 - amount) + android.graphics.Color.blue(top) * amount);
+        return android.graphics.Color.rgb(red, green, blue);
     }
 
     /** Got it, for the tests. */

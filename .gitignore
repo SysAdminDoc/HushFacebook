@@ -79,3 +79,6 @@ Roadmap_Blocked.md
 !CONTRIBUTING.md
 !SECURITY.md
 !docs/**/*.md
+
+# Design mockups and before/after captures, never committed.
+.mockups/

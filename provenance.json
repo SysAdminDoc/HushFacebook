@@ -205,6 +205,18 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/TextLink.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "via": [
+        "https://github.com/SysAdminDoc/HushGram"
+      ],
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook's 2026-12-28 settings redesign from the link helpers of the page header it replaced, which followed HushGram's settings template: a text button in the heading colour with a rounded focus ring, used by the risk notice's buttons and Undo."
+    },
+    {
+      "paths": [
         "extensions/shared/library/src/main/java/app/morphe/extension/shared/L10nLanguages.java"
       ],
       "origin": "original",
@@ -709,7 +721,7 @@
       "commit": "bb6775bf5f81ea821a078632305ece87bb328f30",
       "via": [],
       "license": "GPL-3.0-only",
-      "changes": "Ported from HushGram's settings header: the centred launcher icon, the name in the gradient title and the version line, at HushGram's sizes. HushGram's is a row of its list; here the three parts go straight into the settings screen's collapsing column over the list, the gradient is Facebook's blues lifted to 7:1 on the page, the icon is Hushfacebook's logo from the drawable SettingsLogo.kt adds (then the launcher icon, then the patched mark in the heading colour), and the version line names Facebook."
+      "changes": "Ported from HushGram's settings header, now only its logo: since the 2026-12-28 redesign the logo sits at 26 dp beside the name in the pinned bar, with no centred header row, gradient title or version line. The icon is Hushfacebook's logo from the drawable SettingsLogo.kt adds (then the launcher icon, then the patched mark in the heading colour)."
     },
     {
       "paths": [

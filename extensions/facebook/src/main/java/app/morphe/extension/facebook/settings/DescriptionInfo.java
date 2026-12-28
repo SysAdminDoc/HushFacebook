@@ -20,6 +20,7 @@ import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.TextView;
 
@@ -77,8 +78,15 @@ final class DescriptionInfo {
         // A switch Meta can see keeps its red line in view, so only the description goes behind the "?".
         if (behind && !MetaSees.keepOnlyLine(summary)) summary.setVisibility(View.GONE);
         // As tall as the title's letters, so a larger font size grows it along with them.
-        int size = Math.max(dp(title, 16), Math.round(title.getTextSize()));
-        Mark mark = new Mark(ScreenColors.current().heading, ScreenColors.current().card, size);
+        int size = Math.max(dp(title, 18), Math.round(title.getTextSize() * 1.1f));
+        Mark mark = new Mark(ScreenColors.current().summary, ScreenColors.current().card, size);
+        // The "?" goes to the title's far end, in a column of its own just before the switch, so the
+        // marks of a card line up instead of trailing each name.
+        ViewGroup.LayoutParams place = title.getLayoutParams();
+        if (place != null && place.width != ViewGroup.LayoutParams.MATCH_PARENT) {
+            place.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            title.setLayoutParams(place);
+        }
         mark.setBounds(0, 0, size, size);
         Drawable dot = title.getCompoundDrawablesRelative()[2];
         if (dot != null && NewRowDots.TAG.equals(title.getTag())) {
@@ -232,8 +240,9 @@ final class DescriptionInfo {
     }
 
     /**
-     * A small badge with a "?" in it (HushGram's DescriptionInfo.java): a disc of [color] at a fifth
-     * over [surface], and the "?" in bold [color].
+     * A small neutral badge with a "?" in it (HushGram's DescriptionInfo.java): a disc of [color]
+     * (the summary grey) at a fifth over [surface], the card, and the "?" in [color], so it reads as
+     * help to open and not as a button that competes with the switch.
      */
     static final class Mark extends Drawable {
         private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -244,8 +253,8 @@ final class DescriptionInfo {
             ring.setColor(over(surface, color, 0.2f));
             letter.setColor(color);
             letter.setTextAlign(Paint.Align.CENTER);
-            letter.setTextSize(size * 0.66f);
-            letter.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            letter.setTextSize(size * 0.62f);
+            letter.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         }
 
         /** [top] at [amount] over the opaque [base]. */

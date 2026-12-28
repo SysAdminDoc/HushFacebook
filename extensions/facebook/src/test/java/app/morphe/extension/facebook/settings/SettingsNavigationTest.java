@@ -1265,12 +1265,12 @@ public class SettingsNavigationTest {
             assertTrue("The search must sit below the page title", search.getTop() + ((View) search.getParent()).getTop()
                     >= bar.getBottom());
             if (scale == 1f) {
-                assertEquals(22 * density, title.getTextSize(), 0.1f);
+                assertEquals(SettingsDialog.TITLE_SP * density, title.getTextSize(), 0.1f);
                 assertEquals(View.INVISIBLE, clear.getVisibility());
                 assertEquals(4 * density, bar.getPaddingStart(), 0.1f);
-                assertEquals(12 * density, bar.getPaddingEnd(), 0.1f);
+                assertEquals(4 * density, bar.getPaddingEnd(), 0.1f);
                 assertEquals(4 * density, heading.getPaddingStart(), 0.1f);
-                assertEquals(12 * density, heading.getPaddingEnd(), 0.1f);
+                assertEquals(4 * density, heading.getPaddingEnd(), 0.1f);
             }
             search.setText("video");
             assertEquals(View.VISIBLE, clear.getVisibility());

@@ -105,9 +105,9 @@ final class ScreenColors {
     static final int INNER_RADIUS = 4;
     static final int ELEMENT_RADIUS = 8;
     static final int CONTAINER_RADIUS = 12;
-    /** The cards' corners and their inset from the page's sides, as HushGram's settings have them. */
-    static final int CARD_RADIUS_DP = 14;
-    static final int CARD_SIDE_DP = 18;
+    /** The cards' corners, on the container step of the radius scale, and their inset from the page's sides. */
+    static final int CARD_RADIUS_DP = CONTAINER_RADIUS;
+    static final int CARD_SIDE_DP = 16;
     /** A pill switch's track and knob (Material 3's sizes). */
     static final int TRACK_WIDTH_DP = 52;
     static final int TRACK_HEIGHT_DP = 32;
@@ -367,7 +367,8 @@ final class ScreenColors {
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
             title.setTextColor(dimmedWhenDisabled(this.title));
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            // Regular weight: the size carries the hierarchy, and a page of medium titles reads as noise.
+            title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             if (title.getParent() instanceof View) {
                 View text = (View) title.getParent();
                 text.setPadding(0, 0, 0, 0);
@@ -463,26 +464,30 @@ final class ScreenColors {
      * Puts [row]'s icon on a 30 dp tile of [color] with the glyph in white, inset 6 dp: a category's
      * row on the main page and the rows that end it (HushGram's ScreenColors and CategoryTiles).
      */
-    void paintTile(View row, int color, boolean enabled) {
+    void paintGlyph(View row, int color, boolean enabled) {
         ImageView icon = row.findViewById(android.R.id.icon);
         if (icon == null || icon.getDrawable() == null) return;
         ViewGroup.LayoutParams size = icon.getLayoutParams();
-        size.width = dp(row, CategoryTiles.TILE_DP);
-        size.height = dp(row, CategoryTiles.TILE_DP);
+        size.width = dp(row, GLYPH_DP);
+        size.height = dp(row, GLYPH_DP);
         icon.setLayoutParams(size);
-        int glyph = dp(row, CategoryTiles.GLYPH_INSET_DP);
-        icon.setPadding(glyph, glyph, glyph, glyph);
+        icon.setPadding(0, 0, 0, 0);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        icon.setImageTintList(ColorStateList.valueOf(Color.WHITE));
-        icon.setBackground(CategoryTiles.tile(row.getContext(), color));
+        // A filter rather than a tint, so a drawn mark (the red !) takes the colour as a bitmap does.
+        icon.setImageTintList(null);
+        icon.setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN);
+        icon.setBackground(null);
         icon.setImageAlpha(enabled ? 0xFF : 0x80);
         if (icon.getParent() instanceof ViewGroup) {
             ViewGroup frame = (ViewGroup) icon.getParent();
             ViewGroup.LayoutParams frameSize = frame.getLayoutParams();
-            frameSize.width = dp(row, CategoryTiles.TILE_DP + 14);
+            frameSize.width = dp(row, GLYPH_DP + 16);
             frame.setLayoutParams(frameSize);
         }
     }
+
+    /** A main-page row's line glyph: no tile behind it, in the summary grey or a warning's red. */
+    static final int GLYPH_DP = 22;
 
     /** {@link #paintSurface(View, Preference, boolean, boolean, boolean)} for a row a section doesn't hold, on the page itself. */
     void paintSurface(View row, Preference preference, boolean first, boolean last) {
@@ -518,7 +523,8 @@ final class ScreenColors {
         // Explicit padding after the inset background prevents its padding from moving the text.
         // Astryx spaces in 4 dp steps, so 8 above and below; a section's row puts its 2 dp more,
         // and the card's 4 dp of room, on its parts, which stay centred on the card.
-        int horizontal = overview ? 20 : 30;
+        // A card's text starts 16 dp in from its edge.
+        int horizontal = overview ? 20 : CARD_SIDE_DP + 16;
         row.setPaddingRelative(dp(row, horizontal), dp(row, 8), dp(row, horizontal), dp(row, 8));
         int above = overview ? 0 : 2 + (first ? 4 : 0);
         int below = overview ? 0 : 2 + (last ? 4 : 0);
@@ -532,43 +538,51 @@ final class ScreenColors {
                 parts.getChildAt(index).setLayoutParams(place);
             }
         }
-        row.setMinimumHeight(dp(row, overview ? 52 : 64));
+        // A one-line row is a touch target plus the card's room; a row with a summary grows to fit.
+        // A section's button on the main page sets its own 52 after this.
+        row.setMinimumHeight(dp(row, overview ? 48 : ROW_DP));
         TextView title = row.findViewById(android.R.id.title);
-        if (title != null) title.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 15 : 16);
+        if (title != null) title.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 16 : TITLE_SP);
         TextView summary = row.findViewById(android.R.id.summary);
-        if (summary != null) summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 12 : 13);
+        if (summary != null) summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 13 : SUMMARY_SP);
     }
 
-    /** A section title, in the heading colour, over the cards it names. */
-    void paintHeading(View row) {
-        TextView title = row.findViewById(android.R.id.title);
-        if (title != null) {
-            title.setTextColor(heading);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            title.setLetterSpacing(0.055f);
-            title.setAllCaps(true);
-        }
-        row.setPaddingRelative(dp(row, 22), dp(row, 20), dp(row, 22), dp(row, 8));
-    }
+    /** A card row's least height on a section's page; the main page's section buttons are 52. */
+    static final int ROW_DP = 56;
+    static final int LINK_ROW_DP = 52;
+
+    /** A row's title and summary sizes: one step apart, so the title leads without a heavier weight. */
+    static final int TITLE_SP = 17;
+    static final int SUMMARY_SP = 14;
+    /** Section and group labels: sentence case in the summary grey, a weight above the rows. */
+    static final int LABEL_SP = 14;
 
     /**
-     * A group's name over its first section on the home page, on the page itself: HushGram's quiet
-     * small capitals, lined up with the cards' text (the header's logo edge).
+     * A section title over the cards it names: sentence case in the summary grey, so the rows and
+     * their switches are the brightest things on the page and the labels only sort them.
      */
+    void paintHeading(View row) {
+        paintLabel(row.findViewById(android.R.id.title));
+        int side = CARD_SIDE_DP + 4;
+        row.setPaddingRelative(dp(row, side), dp(row, 20), dp(row, side), dp(row, 8));
+    }
+
+    /** A group's name over its first section on the home page, in the same look as a section title. */
     void paintGroupLabel(View row) {
-        TextView title = row.findViewById(android.R.id.title);
-        if (title != null) {
-            title.setTextColor(summary);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-            title.setLetterSpacing(0.06f);
-            title.setAllCaps(true);
-        }
+        paintLabel(row.findViewById(android.R.id.title));
         row.setBackground(null);
-        int side = CARD_SIDE_DP + 14;
-        row.setPaddingRelative(dp(row, side), dp(row, 22), dp(row, side), dp(row, 8));
+        int side = CARD_SIDE_DP + 4;
+        row.setPaddingRelative(dp(row, side), dp(row, 20), dp(row, side), dp(row, 8));
         row.setMinimumHeight(0);
+    }
+
+    private void paintLabel(@Nullable TextView title) {
+        if (title == null) return;
+        title.setTextColor(summary);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, LABEL_SP);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setLetterSpacing(0);
+        title.setAllCaps(false);
     }
 
     /** Marks the chevron a row was given, so a recycled row's can be found and taken off. */

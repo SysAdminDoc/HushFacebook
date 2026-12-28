@@ -123,8 +123,7 @@ final class SettingsNavigation extends BaseAdapter {
     private final SettingsRows.Row suspended;
     private final List<Preference> suspendedRows = new ArrayList<>();
     private boolean suspendedOpen;
-    /** A section's own page starts with its icon and name, and ends with Reset to defaults. */
-    private final PageHero hero;
+    /** A section's own page ends with Reset to defaults. */
     private final SettingsRows.Row reset;
     /** The section whose Reset to defaults the Undo under the page puts back, or null. */
     @Nullable private String undoPage;
@@ -245,11 +244,6 @@ final class SettingsNavigation extends BaseAdapter {
         List<PreferenceCategory> pages = new ArrayList<>();
         for (Section section : sections) pages.add(section.category);
         dots = NewRowDots.create(context, pages);
-        guideIcon(Settings.HIDE_FEED_REELS, SettingsIcons.FEED);
-        guideIcon(Settings.TAP_TO_PLAY, SettingsIcons.PLAYBACK);
-        guideIcon(Settings.HIDE_REELS_TAB, SettingsIcons.REELS);
-        guideIcon(Settings.MARKETPLACE_ONLY, SettingsIcons.MARKETPLACE);
-        giveIcons();
         supportProject = link(context, L10n.t("Support Hushfacebook"), null, SettingsIcons.OPENING);
         supportProject.setKey(HushfacebookPages.SUPPORT);
         supportProject.setOnPreferenceClickListener(row -> { HushfacebookPages.openSupport(row.getContext()); return true; });
@@ -307,7 +301,6 @@ final class SettingsNavigation extends BaseAdapter {
         help.setKey(SUSPENDED_HELP);
         help.setOnPreferenceClickListener(row -> { openSuspendedHelp(row.getContext()); return true; });
         suspendedRows.add(help);
-        hero = new PageHero(context);
         reset = new SettingsRows.Row(context);
         reset.setKey(RESET);
         reset.setPersistent(false);
@@ -497,12 +490,12 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     /**
-     * The row a jump to section [id] scrolls to: its own page's icon and name, its button, or its
-     * heading in the list view and under the tiles, where the sections have no button.
+     * The row a jump to section [id] scrolls to: its own page's tabs, its button, or its heading in
+     * the list view and under the tiles, where the sections have no button.
      */
     @Nullable
     private Preference anchorOf(String id) {
-        if (pageOpen() && expanded.contains(id)) return hero;
+        if (pageOpen() && expanded.contains(id)) return strip;
         if (!listMode && !tiles()) return header(id);
         for (Section section : sections) if (section.id.equals(id)) return section.category;
         return null;
@@ -671,11 +664,6 @@ final class SettingsNavigation extends BaseAdapter {
         showAt(visible.indexOf(gridToggle), top);
     }
 
-    private void guideIcon(Setting<?> setting, String icon) {
-        Preference row = screen.findPreference("action_show_" + setting.key);
-        if (row != null) row.setIcon(SettingsIcons.icon(screen.getContext(), icon, palette().heading));
-    }
-
     private Section selected() {
         for (Section section : sections) if (section.id.equals(route)) return section;
         return null;
@@ -687,10 +675,10 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     private void showPage() {
-        // A section's own page names itself in its hero, so the bar over it shows only Back, and
-        // the header and the notice belong to the main page, a search typed there included.
+        // The bar names a section's own page, and the logo and the notice belong to the main page,
+        // a search typed there included.
         pageShown = onPage();
-        host.showPage("Hushfacebook", !pageShown, query);
+        host.showPage(pageShown ? title() : "Hushfacebook", !pageShown, query);
         host.showViewToggle(listMode);
         String shownRoute = route;
         int generation = ++auditGeneration;
@@ -983,7 +971,6 @@ final class SettingsNavigation extends BaseAdapter {
         String id = headerId(item);
         if (id != null) return "section:" + id;
         for (Section section : sections) if (item == section.category) return "heading:" + section.id;
-        if (item == hero) return "hero";
         if (item == buildDetails) return "build";
         if (item == screen.getPreference(0)) return "status";
         // An inline heading has no key, so its section and title find it again.
@@ -1099,7 +1086,6 @@ final class SettingsNavigation extends BaseAdapter {
                 ? (Preference) first.getTag() : pendingAnchor;
         int position = visible.indexOf(anchor);
         int offset = first == null ? pendingOffset : first.getTop();
-        giveIcons();
         visible.clear();
         List<String> terms = SettingsSearch.terms(query);
         boolean waiting = ReopenSettingsAfterRestart.changesWaiting(screen.getContext()) > 0;
@@ -1261,7 +1247,7 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     /**
-     * A section's own page: the chips for every section, its icon and name, its rows, and Reset to
+     * A section's own page: the tabs for every section, which the bar names, its rows, and Reset to
      * defaults while it has something to put back.
      */
     private void showOwnPage() {
@@ -1269,8 +1255,6 @@ final class SettingsNavigation extends BaseAdapter {
         if (open == null) return;
         visible.add(strip);
         showChips(false);
-        hero.show(open.category.getTitle(), open.icon);
-        visible.add(hero);
         addRows(open);
         if (!resettable(open).isEmpty()) visible.add(reset);
     }
@@ -1596,17 +1580,28 @@ final class SettingsNavigation extends BaseAdapter {
             row.post(() -> row.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
         }
         // A subheading is drawn on the page like a section title, over the cards it names. A group's
-        // name, the chips, a page's icon and name and the tiles draw themselves, and each tile
-        // paints its own new-row dot.
-        if (item == grid || item == hero) return row;
+        // name, the tabs and the tiles draw themselves, and each tile paints its own new-row dot.
+        if (item == grid) return row;
         if (!(item instanceof SettingsRows.Subheading) && !(item instanceof PreferenceCategory)
                 && item != strip && !(item instanceof CategoryGroups.Label)) {
             Object group = group(item);
             boolean first = position == 0 || group(getItem(position - 1)) != group;
             boolean last = position + 1 == getCount() || group(getItem(position + 1)) != group;
             palette().paintSurface(row, item, first, last, overview(item));
+            // The main page's rows lead with a grey line glyph; the ones about the account and what
+            // Meta sees keep their warning red. The grid alone still draws colored tiles.
             int tile = tileColor(item);
-            if (tile != 0) palette().paintTile(row, tile, item.isEnabled());
+            if (tile != 0) {
+                palette().paintGlyph(row, tile == CategoryTiles.RED ? MetaSees.red(palette()) : palette().summary,
+                        item.isEnabled());
+            }
+            // A section's button is its glyph and name; the purpose line stays for search to find
+            // and shows with the rows a search lists.
+            if (headerId(item) != null) {
+                row.setMinimumHeight(dp(ScreenColors.LINK_ROW_DP));
+                TextView purpose = row.findViewById(android.R.id.summary);
+                if (purpose != null && query.isEmpty()) purpose.setVisibility(View.GONE);
+            }
         }
         String sectionId = headerId(item);
         // With own pages a section's row opens its page, so it isn't a heading that folds.
@@ -1794,7 +1789,7 @@ final class SettingsNavigation extends BaseAdapter {
     private int dp(int value) { return Math.round(value * screen.getContext().getResources().getDisplayMetrics().density); }
 
     Object group(Preference item) {
-        if (item == screen.getPreference(0) || item == buildDetails || item == hero) return item;
+        if (item == screen.getPreference(0) || item == buildDetails) return item;
         if (item == strip || item == grid || item instanceof CategoryGroups.Label) return item;
         if (item instanceof SettingsRows.Subheading) return item;
         // A group's sections share one card. Open in place, a section's rows end it and start their own.
@@ -1803,6 +1798,8 @@ final class SettingsNavigation extends BaseAdapter {
         // The bottom of the main page: a card each for help, the views, the backup and Switches
         // Meta can see.
         if (item == report) return report;
+        if (item == accountCard) return accountCard;
+        if (HushfacebookPreferenceFragment.LINKS_CARD.equals(item.getKey())) return HushfacebookPreferenceFragment.LINKS_CARD;
         if (item == listToggle || item == gridToggle) return listToggle;
         if (MetaSeesScreen.ROW.equals(item.getKey())) return MetaSeesScreen.ROW;
         if (backupRow(item)) return backupCard;
@@ -1825,15 +1822,16 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     /**
-     * Whether [item] is drawn edge to edge as a row of the page itself (the status card, a notice)
-     * rather than in an inset card. The sections' rows on the main page, the rows that end it, the
-     * two that lead Pause, backup and diagnostics and Reset to defaults belong to no section and
-     * still sit on cards.
+     * Whether [item] is drawn edge to edge as a row of the page itself (the status card) rather
+     * than in an inset card. The sections' rows on the main page, the rows that end it, the links
+     * notice, the two that lead Pause, backup and diagnostics and Reset to defaults belong to no
+     * section and still sit on cards.
      */
     private boolean overview(Preference item) {
-        if (headerId(item) != null || item == reset || item == report || item == restartNow || item == listToggle
+        if (headerId(item) != null || item == reset || item == report || item == accountCard || item == restartNow || item == listToggle
                 || item == gridToggle || item == suspended || item == supportProject || suspendedRows.contains(item)
                 || FavoriteSwitchesScreen.ROW.equals(item.getKey()) || MetaSeesScreen.ROW.equals(item.getKey())
+                || HushfacebookPreferenceFragment.LINKS_CARD.equals(item.getKey())
                 || backupRow(item)) return false;
         return !(item.getParent() instanceof PreferenceCategory);
     }
@@ -1853,21 +1851,6 @@ final class SettingsNavigation extends BaseAdapter {
         if (item == suspended) return CategoryTiles.RED;
         if (item == supportProject) return CategoryTiles.PINK;
         return 0;
-    }
-
-    /**
-     * Gives every row of every section the icon it leads with: its own, one its key's words call
-     * for, or its section's. Rows a page adds later get theirs at the next rebuild.
-     */
-    private void giveIcons() {
-        Context context = screen.getContext();
-        for (Section section : sections) {
-            for (int i = 0; i < section.category.getPreferenceCount(); i++) {
-                Preference row = section.category.getPreference(i);
-                if (row instanceof SettingsRows.Subheading || row instanceof PreferenceCategory || row.getIcon() != null) continue;
-                row.setIcon(SettingsIcons.icon(context, SettingsIcons.forKey(row.getKey(), section.icon), palette().heading));
-            }
-        }
     }
 
     private static ScreenColors palette() { return ScreenColors.current(); }

@@ -78,15 +78,18 @@ public final class SettingsDialog extends DialogFragment {
     static java.util.function.Predicate<View> keyboardUp = SettingsDialog::keyboardShowing;
 
     private TextView pageTitle;
-    /** What the bar calls the page once the header's name has scrolled away. */
+    /** What the bar calls the page: Hushfacebook on the main page, a section's name on its own. */
     private CharSequence pageName = "Hushfacebook";
-    /** A section's own page shows, which names itself, so the bar over it shows only Back. */
+    /** A section's own page shows, which the bar names in place of Hushfacebook. */
     private boolean onPage;
     private HeaderColumn column;
-    /** The header over the search: Facebook's icon beside the name and the version line. */
-    private View headerRow;
-    private TextView headerName;
-    /** The risk notice under the header, on the main page until Got it. */
+    /** Hushfacebook's logo before its name in the bar, on the main page. */
+    private ImageView barLogo;
+    /** On a section's own page, the search hides behind this button at the bar's end until tapped. */
+    private View searchButton;
+    /** The search was opened from the bar's button on the page that shows. */
+    private boolean searchOpened;
+    /** The risk notice under the bar, on the main page until Got it. */
     private View notice;
     private LinearLayout searchBox;
     /** Under the search: shows the settings as one list or a button per section. */
@@ -205,7 +208,7 @@ public final class SettingsDialog extends DialogFragment {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         // Start and end, not left and right: in a right-to-left language the bar is mirrored.
-        bar.setPaddingRelative(dp(4), dp(4), dp(12), dp(4));
+        bar.setPaddingRelative(dp(4), dp(4), dp(4), dp(4));
 
         android.widget.ImageButton back = new android.widget.ImageButton(getContext());
         android.graphics.drawable.Drawable arrow = SettingsIcons.icon(getContext(), SettingsIcons.BACK, foreground());
@@ -232,6 +235,10 @@ public final class SettingsDialog extends DialogFragment {
             dismissAllowingStateLoss();
         });
         bar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        barLogo = SettingsHeader.logo(getContext(), palette);
+        LinearLayout.LayoutParams logoSpace = new LinearLayout.LayoutParams(dp(SettingsHeader.LOGO_DP), dp(SettingsHeader.LOGO_DP));
+        logoSpace.setMarginStart(dp(4));
+        bar.addView(barLogo, logoSpace);
         boolean largeText = getResources().getConfiguration().fontScale >= 1.5f;
         LinearLayout labels = bar;
         if (largeText) {
@@ -242,28 +249,34 @@ public final class SettingsDialog extends DialogFragment {
 
         TextView title = new TextView(getContext());
         pageTitle = title;
+        title.setTag(SettingsHeader.NAME);
         title.setText("Hushfacebook");
         title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        // The bar, every page opened from it and search all show their name here, in Facebook's blues.
-        ShimmerTitle.wear(title, background());
+        // The bar, every page opened from it and search all show their name here, plainly: the
+        // rows and their switches carry the page, not the title.
+        title.setTextColor(palette.title);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setIncludeFontPadding(false);
-        title.setPaddingRelative(dp(8), dp(8), dp(8), dp(8));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        title.setAutoSizeTextTypeUniformWithConfiguration(12, 22, 1, TypedValue.COMPLEX_UNIT_SP);
+        title.setPaddingRelative(dp(10), dp(8), dp(8), dp(8));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SP);
+        title.setAutoSizeTextTypeUniformWithConfiguration(12, TITLE_SP, 1, TypedValue.COMPLEX_UNIT_SP);
         title.setMaxLines(1);
+        title.setEllipsize(TextUtils.TruncateAt.END);
         title.setAccessibilityHeading(true);
         labels.addView(title, new LinearLayout.LayoutParams(largeText ? ViewGroup.LayoutParams.MATCH_PARENT : 0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, largeText ? 0 : 1));
+        searchButton = buildSearchButton(palette);
+        bar.addView(searchButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
         // Back alone (HushGram's SettingsDialog.java): Pause stays on the status card and its page.
         root.addView(bar);
-        // The bar stays put while the header, the search and the list scroll under it. Like
-        // HushGram's, it has no line under it: the page's color runs on to the rows.
+        // The bar stays put while the search and the list scroll under it. Like HushGram's, it has
+        // no line under it: the page's color runs on to the rows.
         root.pin(1);
 
-        headerName = SettingsHeader.addTo(root, palette);
-        headerRow = root.findViewWithTag(SettingsHeader.ROW);
-        // Facebook doesn't allow changed versions of its app: said once, under the header, until Got it.
+        // Search first, right under the bar, so the one control every visit uses sits highest.
+        buildSearch(root);
+
+        // Facebook doesn't allow changed versions of its app: said once, under the search, until Got it.
         notice = RiskNotice.create(getContext(), palette, () -> {
             showBarTitle();
             // The row that brings the card back joins the end of the main page (#691).
@@ -278,17 +291,12 @@ public final class SettingsDialog extends DialogFragment {
         });
         root.addView(notice, RiskNotice.space(getContext()));
 
-        buildSearch(root);
-
         FrameLayout container = new FrameLayout(getContext());
         container.setId(CONTAINER_ID);
         // The column gives it the height below the bar.
         root.addView(container, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
         buildBottomBars(container, palette);
 
-        root.setOnScrollChangeListener((view, x, y, oldX, oldY) -> showBarTitle());
-        root.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom)
-                -> showBarTitle());
         // Facebook targets a recent API, so its windows are edge to edge: keep the bars and the
         // keyboard off the content.
         root.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -315,34 +323,55 @@ public final class SettingsDialog extends DialogFragment {
         if (column != null) column.follow(list);
     }
 
+    /** The bar title's size: one step over a row's, which is all the weight the page's name needs. */
+    static final int TITLE_SP = 20;
+
     /**
-     * The bar leaves the name off while the header under it shows it, and names the page again
-     * once the header has scrolled away. While a search is typed it says so. A section's own page
-     * names itself under the chips, so over it the bar shows only Back. Invisible rather than gone,
-     * so the bar keeps its height and Back stays where it was.
+     * The bar names the page: Hushfacebook beside its logo on the main page, a section's name on
+     * its own page, and "Search settings" while a search is typed.
      */
     private void showBarTitle() {
-        if (pageTitle == null || column == null || headerRow == null || search == null) return;
+        if (pageTitle == null || search == null) return;
         boolean searching = searchBox.getVisibility() == View.VISIBLE && search.length() > 0;
         CharSequence text = searching ? L10n.t("Search settings") : pageName;
         if (!TextUtils.equals(text, pageTitle.getText())) pageTitle.setText(text);
-        // "Search settings" names what the screen is doing, not the page; the header's name, which
-        // stays during a search, is the page's heading then.
+        // "Search settings" names what the screen is doing, not the page.
         if (pageTitle.isAccessibilityHeading() == searching) pageTitle.setAccessibilityHeading(!searching);
-        boolean nameShows = !searching && (onPage || headerRow.getVisibility() == View.VISIBLE
-                && (!column.isLaidOut() || bottomInColumn(headerName) > column.getScrollY() + column.pinnedBottom()));
-        int shown = nameShows ? View.INVISIBLE : View.VISIBLE;
-        if (pageTitle.getVisibility() != shown) pageTitle.setVisibility(shown);
+        if (pageTitle.getVisibility() != View.VISIBLE) pageTitle.setVisibility(View.VISIBLE);
+        int logo = onPage ? View.GONE : View.VISIBLE;
+        if (barLogo != null && barLogo.getVisibility() != logo) barLogo.setVisibility(logo);
     }
 
-    /** Where [view]'s bottom sits in the column, through the header row it's inside. */
-    private int bottomInColumn(View view) {
-        int bottom = view.getBottom();
-        for (android.view.ViewParent parent = view.getParent(); parent instanceof View && parent != column;
-             parent = parent.getParent()) {
-            bottom += ((View) parent).getTop();
+    /** The search button at the bar's end, which a section's own page shows in place of the box. */
+    private View buildSearchButton(ScreenColors palette) {
+        android.widget.ImageButton button = new android.widget.ImageButton(getContext());
+        button.setImageDrawable(SettingsIcons.icon(getContext(), SettingsIcons.SEARCH, foreground()));
+        button.setPadding(dp(12), dp(12), dp(12), dp(12));
+        ScreenColors.pressFeedback(button, foreground(), true);
+        button.setContentDescription(L10n.t("Search settings"));
+        button.setVisibility(View.GONE);
+        button.setOnClickListener(tapped -> {
+            searchOpened = true;
+            searchBox.setVisibility(View.VISIBLE);
+            button.setVisibility(View.GONE);
+            if (column != null) column.expand();
+            showKeyboard();
+        });
+        return button;
+    }
+
+    /** Puts the cursor in the search box and raises the keyboard for it. */
+    private void showKeyboard() {
+        search.requestFocus();
+        search.setSelection(search.length());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController keyboard = search.getWindowInsetsController();
+            if (keyboard != null) keyboard.show(WindowInsets.Type.ime());
+        } else {
+            android.view.inputmethod.InputMethodManager keyboard =
+                    getContext().getSystemService(android.view.inputmethod.InputMethodManager.class);
+            if (keyboard != null) keyboard.showSoftInput(search, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
         }
-        return bottom;
     }
 
     private void buildSearch(LinearLayout root) {
@@ -351,7 +380,7 @@ public final class SettingsDialog extends DialogFragment {
         searchBox.setGravity(Gravity.CENTER_VERTICAL);
         android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
         surface.setColor(palette.card);
-        surface.setCornerRadius(dp(10));
+        surface.setCornerRadius(dp(ScreenColors.CONTAINER_RADIUS));
         // Filled like the cards with no edge of its own, and the heading's 2 dp ring while it has
         // focus, as HushGram's search is.
         surface.setStroke(dp(2), ScreenColors.focusStroke(palette.heading, palette.card));
@@ -409,8 +438,8 @@ public final class SettingsDialog extends DialogFragment {
         });
         LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        // On the 18 dp line the section cards and the restart bar stand on.
-        layout.setMargins(dp(18), dp(4), dp(18), dp(12));
+        // On the line the section cards and the restart bar stand on.
+        layout.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(4), dp(ScreenColors.CARD_SIDE_DP), dp(8));
         root.addView(searchBox, layout);
         buildViewToggle(root, palette);
         // Typed letters alone tell a screen reader nothing about the list below, so the count is
@@ -496,23 +525,19 @@ public final class SettingsDialog extends DialogFragment {
     }
 
     /**
-     * The main page ([home]) or a section's own page. The header and the notice belong to the main
-     * page, and stay there while a search is typed. Search shows on both.
+     * The main page ([home]) or a section's own page, which the bar names [title]. The logo and
+     * the notice belong to the main page, and stay there while a search is typed. The main page
+     * shows the search box; a section's own page keeps it behind the bar's button, so its rows
+     * start right under the tabs, until the button or a search typed before opens it.
      */
     void showPage(CharSequence title, boolean home, String query) {
+        if (onPage == home || !TextUtils.equals(pageName, title)) searchOpened = false;
         pageName = title;
         onPage = !home;
-        headerRow.setVisibility(home ? View.VISIBLE : View.GONE);
         notice.setVisibility(home && !RiskNotice.dismissed(getContext()) ? View.VISIBLE : View.GONE);
-        int headingSize = 22;
-        if (home) {
-            pageTitle.setAutoSizeTextTypeUniformWithConfiguration(12, headingSize, 1, TypedValue.COMPLEX_UNIT_SP);
-        } else {
-            pageTitle.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);
-            pageTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, headingSize);
-        }
-        pageTitle.setMaxLines(home ? 1 : Integer.MAX_VALUE);
-        searchBox.setVisibility(View.VISIBLE);
+        boolean searchShows = home || !query.isEmpty() || searchOpened || typingAgain;
+        searchBox.setVisibility(searchShows ? View.VISIBLE : View.GONE);
+        searchButton.setVisibility(searchShows ? View.GONE : View.VISIBLE);
         settingSearch = true;
         if (!search.getText().toString().equals(query)) search.setText(query);
         settingSearch = false;
@@ -524,16 +549,7 @@ public final class SettingsDialog extends DialogFragment {
             search.post(() -> {
                 // A requested setting may have moved the page on since, and the box with it.
                 if (searchBox.getVisibility() != View.VISIBLE) return;
-                search.requestFocus();
-                search.setSelection(search.length());
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    WindowInsetsController keyboard = search.getWindowInsetsController();
-                    if (keyboard != null) keyboard.show(WindowInsets.Type.ime());
-                } else {
-                    android.view.inputmethod.InputMethodManager keyboard =
-                            getContext().getSystemService(android.view.inputmethod.InputMethodManager.class);
-                    if (keyboard != null) keyboard.showSoftInput(search, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
-                }
+                showKeyboard();
             });
         } else if (query.isEmpty()) {
             search.clearFocus();
@@ -541,7 +557,7 @@ public final class SettingsDialog extends DialogFragment {
         }
     }
 
-    /** The About your account card back under the header, once its row forgot Got it (#691). */
+    /** The About your account card back under the bar, once its row forgot Got it (#691). */
     void showNotice() {
         if (notice != null) notice.setVisibility(onPage ? View.GONE : View.VISIBLE);
         if (!onPage && column != null) column.expand();
@@ -572,7 +588,7 @@ public final class SettingsDialog extends DialogFragment {
     private LinearLayout.LayoutParams barSpace() {
         LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        space.setMargins(dp(18), dp(8), dp(18), dp(8));
+        space.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(8), dp(ScreenColors.CARD_SIDE_DP), dp(8));
         return space;
     }
 
@@ -666,10 +682,10 @@ public final class SettingsDialog extends DialogFragment {
         // Said when it comes in, as a snackbar is.
         message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         bar.addView(message, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView undo = PageHero.link(getContext(), L10n.t("Undo"), null);
+        TextView undo = TextLink.create(getContext(), L10n.t("Undo"), null);
         undo.setMinWidth(dp(64));
         undo.setMinimumWidth(dp(64));
-        PageHero.paintLink(undo, palette);
+        TextLink.paint(undo, palette);
         bar.addView(undo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();

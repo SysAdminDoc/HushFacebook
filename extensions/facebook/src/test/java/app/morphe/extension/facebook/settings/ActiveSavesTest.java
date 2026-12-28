@@ -157,10 +157,10 @@ public class ActiveSavesTest {
                 Shadows.shadowOf(notifications()).getAllNotifications().size());
         View row = row(id);
         assertNotNull("the running save isn't on the Downloads page", row);
-        // Downloads opens on a page of its own, named by its icon and name over its rows.
+        // Downloads opens on a page of its own, its rows under the tabs.
         int downloads = -1;
         for (int i = 0; i < list().getCount(); i++) {
-            if (list().getItemAtPosition(i) instanceof PageHero) downloads = i;
+            if (list().getItemAtPosition(i) instanceof CategoryStrip) downloads = i;
         }
         assertTrue("Downloads didn't open on its own page", downloads >= 0);
         assertEquals("the save isn't the first control under Downloads", "running_save_" + id,

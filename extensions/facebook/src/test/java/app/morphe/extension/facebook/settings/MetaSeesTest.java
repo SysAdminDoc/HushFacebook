@@ -7,12 +7,11 @@ package app.morphe.extension.facebook.settings;
 import static org.junit.Assert.*;
 
 import android.app.Activity;
-import android.graphics.drawable.Drawable;
 import android.preference.Preference;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.ImageSpan;
 import android.view.View;
-import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -81,16 +80,14 @@ public class MetaSeesTest {
         View row = rowView(key);
         int red = ScreenColors.current().light ? ScreenColors.current().error : DARK_RED;
 
-        ImageView icon = row.findViewById(android.R.id.icon);
-        Drawable mark = icon.getDrawable();
-        assertNotNull(mark);
-        assertEquals("the red ! in the icon's place", "Bang", mark.getClass().getSimpleName());
-        assertNull("no tint over it", icon.getImageTintList());
-
         TextView summary = row.findViewById(android.R.id.summary);
         assertEquals(View.VISIBLE, summary.getVisibility());
-        assertEquals(own + "\n" + LINE, summary.getText().toString());
+        assertEquals(own + "\n" + MetaSees.MARK + " " + LINE, summary.getText().toString());
         Spanned text = (Spanned) summary.getText();
+        ImageSpan[] marks = text.getSpans(0, text.length(), ImageSpan.class);
+        assertEquals("the red ! leads the line", 1, marks.length);
+        assertEquals(own.length() + 1, text.getSpanStart(marks[0]));
+        assertEquals("Bang", marks[0].getDrawable().getClass().getSimpleName());
         ForegroundColorSpan[] spans = text.getSpans(0, text.length(), ForegroundColorSpan.class);
         assertEquals(1, spans.length);
         assertEquals("only the last line is red", own.length() + 1, text.getSpanStart(spans[0]));
@@ -104,8 +101,6 @@ public class MetaSeesTest {
         page.navigation.navigate("News feed");
         String key = Settings.HIDE_FEED_REELS.key;
         View row = rowView(key);
-        ImageView icon = row.findViewById(android.R.id.icon);
-        assertNotEquals("Bang", icon.getDrawable().getClass().getSimpleName());
         TextView summary = row.findViewById(android.R.id.summary);
         assertEquals(String.valueOf(page.findPreference(key).getSummary()), summary.getText().toString());
         assertFalse(summary.getText().toString().contains(LINE));
@@ -119,7 +114,7 @@ public class MetaSeesTest {
             View row = rowView(Settings.VIEW_STORIES_ANONYMOUSLY.key);
             TextView summary = row.findViewById(android.R.id.summary);
             assertEquals("the red line went behind the i too", View.VISIBLE, summary.getVisibility());
-            assertEquals(LINE, summary.getText().toString());
+            assertEquals(MetaSees.MARK + " " + LINE, summary.getText().toString());
             TextView title = row.findViewById(android.R.id.title);
             assertNotNull("no info mark after the name", title.getCompoundDrawablesRelative()[2]);
         } finally {

@@ -17,9 +17,8 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
-import android.util.TypedValue;
+import android.text.style.ImageSpan;
 import android.view.View;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -40,7 +39,7 @@ import app.morphe.extension.shared.settings.BooleanSetting;
  * as when that part never comes on screen. Advanced Marketplace search sends the words that are
  * left, a search anyone could type, so it isn't marked either.
  *
- * <p>Painted as the row binds, in the leading icon's place, so the row's own summary and the words
+ * <p>Painted as the row binds, as a red "!" leading the red line, so the row's own summary and the words
  * a search looks through stay as they were: a search for "suspended" doesn't list every marked
  * switch. The title's end is left to the new-row dot and the "i".
  */
@@ -137,20 +136,16 @@ final class MetaSees {
         if (!marked(preference)) return;
         int red = red(colors);
         int shown = preference.isEnabled() ? red : ScreenColors.half(red);
-        ImageView icon = row.findViewById(android.R.id.icon);
-        if (icon != null) {
-            icon.setImageTintList(null);
-            icon.setImageDrawable(new Bang(shown, dp(row, 24)));
-            icon.setVisibility(View.VISIBLE);
-            if (icon.getParent() instanceof View) ((View) icon.getParent()).setVisibility(View.VISIBLE);
-        }
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary == null) return;
         // Android hides an empty summary without clearing it, so a hidden one's text is another row's.
         CharSequence own = summary.getVisibility() == View.VISIBLE ? summary.getText() : null;
-        summary.setText(withLine(own, shown));
+        summary.setText(withLine(own, shown, Math.round(summary.getTextSize() * 1.15f)));
         summary.setVisibility(View.VISIBLE);
     }
+
+    /** What stands for the "!" in the line's text: the object character, which a screen reader skips. */
+    static final char MARK = (char) 0xFFFC;
 
     /**
      * Leaves only the red line in [summary] when the row's description goes behind its "i".
@@ -168,8 +163,11 @@ final class MetaSees {
         return true;
     }
 
-    /** [own] with the red line after it, on a line of its own. A line already there isn't doubled. */
-    static CharSequence withLine(@Nullable CharSequence own, int color) {
+    /**
+     * [own] with the red line after it, on a line of its own, led by the red "!" drawn [size] px
+     * across. A line already there isn't doubled.
+     */
+    static CharSequence withLine(@Nullable CharSequence own, int color, int size) {
         CharSequence base = own;
         if (own instanceof Spanned) {
             Spanned spanned = (Spanned) own;
@@ -182,14 +180,12 @@ final class MetaSees {
         SpannableStringBuilder text = new SpannableStringBuilder();
         if (!TextUtils.isEmpty(base)) text.append(base).append('\n');
         int start = text.length();
-        text.append(line());
+        text.append(MARK).append(' ').append(line());
+        Bang bang = new Bang(color, size);
+        bang.setBounds(0, 0, size, size);
+        text.setSpan(new ImageSpan(bang, ImageSpan.ALIGN_BOTTOM), start, start + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         text.setSpan(new Line(color), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return text;
-    }
-
-    private static int dp(View view, int value) {
-        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
-                view.getResources().getDisplayMetrics()));
     }
 
     /** The red line's color, a type of its own so the line can be found again. */
