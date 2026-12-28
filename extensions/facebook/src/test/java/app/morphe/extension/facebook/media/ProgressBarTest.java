@@ -262,22 +262,22 @@ public class ProgressBarTest {
     }
 
     /**
-     * #729: with the time beside the bar there's no time row to keep above the bar, so a playing
-     * reel's caption sits down by the bar and gets the bar's room, as with the time off.
+     * #729: with the time beside the bar a playing reel's caption sits down by the bar, as with the
+     * time off, once a time sits beside its bar (SeekPreviewRoomTest). With no time moved there yet
+     * the time is still above the bar, where Facebook put it, so the caption keeps the time's row.
      */
     @Test
-    public void withTheTimeBesideTheBarAPlayingReelsCaptionSitsDownByTheBar() {
+    public void withTheTimeBesideTheBarACaptionKeepsTheTimesRowUntilTheTimeMoves() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.save(true);
         try {
             assertTrue(ProgressBar.timeBeside());
-            assertFalse("the time beside the bar kept a row for it", ProgressBar.liftsFooter());
+            assertTrue("the time still above the bar lost its row", ProgressBar.liftsFooter());
             ProgressBar.footerStatus(FooterStatus.HIDDEN);
-            assertEquals("a playing reel's caption was left on the bar", 24f, ProgressBar.playingRoom(45f), 0f);
-            String line = statusLine();
-            assertTrue(line, line.contains(ProgressBar.FOOTER_LEFT_DOWN + " 1") && line.contains(ProgressBar.FOOTER_BAR_ROOM + " 1"));
+            assertEquals("the caption sat under the time still above the bar", 45f, ProgressBar.playingRoom(45f), 0f);
             Settings.KEEP_PROGRESS_BAR_TIME.save(false);
             assertFalse("with the time off the time sat beside the bar", ProgressBar.timeBeside());
+            assertFalse("with the time off the caption kept a row for it", ProgressBar.liftsFooter());
             Settings.KEEP_PROGRESS_BAR_TIME.save(true);
             Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.save(false);
             assertFalse(ProgressBar.timeBeside());

@@ -247,6 +247,34 @@ public class SeekPreviewRoomTest {
         assertEquals(823 - 24 - 18, 1080 - bar.getPaddingRight());
     }
 
+    /**
+     * #729: a reel loaded paused, as with Tap to play, gets the scrubber's light mount but no progress
+     * update until it plays. On the S22 its time stayed above the bar at 34,1954 to 257,2015, over the
+     * caption's last row from 1990, while the caption had only the 24 dp meant for a time beside the
+     * bar. The mount now puts the time beside the bar, and until a time sits there the caption keeps
+     * the time's row.
+     */
+    @Test
+    @Config(qualifiers = "w360dp-h772dp-xxhdpi")
+    public void aReelLoadedPausedHasItsTimeBesideTheBarFromTheMount() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.save(true);
+        build591();
+        // Facebook lays the footer out before the scrubber's light mount (S22 log, 2026-12-28).
+        assertTrue("the caption lost the time's row while the time sat above the bar", ProgressBar.liftsFooter());
+        ProgressBar.footerStatus(FooterStatus.HIDDEN);
+        assertEquals("the caption got only the bar's room under the time above it", 45f, ProgressBar.playingRoom(45f), 0f);
+
+        assertEquals("the S22's time above the bar", 1954, onScreen(label)[1]);
+        SeekPreviewRoom.updated(label);
+        frame();
+        assertEquals("the time stayed above the bar until the reel played", 2032, onScreen(label)[1]);
+        assertEquals(921 - 257, label.getTranslationX(), 0f);
+        assertFalse("the time beside the bar kept a row for it", ProgressBar.liftsFooter());
+        ProgressBar.footerStatus(FooterStatus.HIDDEN);
+        assertEquals("a playing reel's caption was left on the bar", 24f, ProgressBar.playingRoom(45f), 0f);
+    }
+
     @Test
     public void movingBelowOneBlockCannotPutTheTimeInsideTheNextOne() {
         Settings.KEEP_PROGRESS_BAR.save(true);
@@ -412,6 +440,9 @@ public class SeekPreviewRoomTest {
 
         assertEquals(0f, preview.getTranslationY(), 0f);
     }
+
+    /** Stands in for Facebook's footer status enum: the hook goes by the value's name. */
+    private enum FooterStatus { HIDDEN }
 
     /**
      * The S22's Reels tab on 591 (dumpsys, 2026-12-28), at its 1080 by 2316: the reel's details 200 px

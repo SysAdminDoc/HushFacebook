@@ -2840,16 +2840,22 @@ public final class ProgressBar {
     }
 
     /**
-     * Whether the kept time stays up at the end of the bar, on its line (#729). The footer then needs
-     * no row for it, as with the time off ({@link #liftsFooter}, {@link #playingRoom}).
+     * Whether the kept time stays up at the end of the bar, on its line (#729). Once it sits there the
+     * footer needs no row for it, as with the time off ({@link #timeRow}).
      */
     public static boolean timeBeside() {
         return showsTime() && Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.get();
     }
 
-    /** With the settings ready: whether the time switch asks for a row above the bar. */
+    /**
+     * With the settings ready: whether the time needs a row above the bar ({@link #liftsFooter},
+     * {@link #playingRoom}). With Put the time beside the bar on, that's until a time sits beside its
+     * bar ({@link SeekPreviewRoom#timeSitsBeside}): a reel loaded paused kept its time above the bar
+     * until it played, and its caption, laid out from the switch alone, ended under the time (#729).
+     */
     private static boolean timeRow() {
-        return Settings.KEEP_PROGRESS_BAR_TIME.get() && !Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.get();
+        return Settings.KEEP_PROGRESS_BAR_TIME.get()
+                && (!Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.get() || !SeekPreviewRoom.timeSitsBeside());
     }
 
     private static boolean keeps(String hook, String counted) {

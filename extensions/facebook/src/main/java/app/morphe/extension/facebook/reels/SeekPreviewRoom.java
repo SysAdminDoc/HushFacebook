@@ -17,6 +17,7 @@ import androidx.annotation.Nullable;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -64,6 +65,8 @@ public final class SeekPreviewRoom {
 
     /** The label's parents being watched. */
     private static final Map<View, Room> rooms = new WeakHashMap<>();
+    /** The labels whose time sits beside their bar, for {@link #timeSitsBeside}. */
+    private static final Map<View, Boolean> besideLabels = Collections.synchronizedMap(new WeakHashMap<>());
     /** View's onSizeChanged, once looked up, or null. */
     @Nullable private static Method sizeChanged;
     /** When a press of the bar last left the footer up, or 0. */
@@ -77,9 +80,20 @@ public final class SeekPreviewRoom {
         pressedAt = Math.max(1, SystemClock.uptimeMillis());
     }
 
-    /** From the scrubber's light mount and its progress update, with its time label. */
+    /**
+     * From the scrubber's light mount, with its time label. With the time beside the bar, the bar is
+     * looked for beside the label, so the time moves there from the mount on (#729). A reel loaded
+     * paused, as with Tap to play, gets no progress update until it plays, and on the S22 its time
+     * stayed above the bar over the caption's last row until then.
+     */
     public static void updated(@Nullable View label) {
-        updated(label, null);
+        View bar = null;
+        try {
+            if (label != null && Utils.settingsReady() && ProgressBar.timeBeside()) bar = barBeside(label);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+        }
+        updated(label, bar);
     }
 
     /** The progress update also supplies the bar, so a tall time label can move toward it (#706). */
@@ -105,6 +119,44 @@ public final class SeekPreviewRoom {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
         }
+    }
+
+    /**
+     * The scrubber's bar beside [label]: a SeekBar among the label's siblings or inside one of them,
+     * as 591's bar sits in a row of its own under the label's parent. Null without one.
+     */
+    @Nullable
+    static View barBeside(View label) {
+        ViewParent above = label.getParent();
+        if (!(above instanceof ViewGroup)) return null;
+        ViewGroup frame = (ViewGroup) above;
+        for (int i = 0; i < frame.getChildCount(); i++) {
+            View child = frame.getChildAt(i);
+            if (child == label || child.getVisibility() != View.VISIBLE) continue;
+            if (child instanceof AbsSeekBar) return child;
+            if (!(child instanceof ViewGroup)) continue;
+            ViewGroup row = (ViewGroup) child;
+            for (int j = 0; j < row.getChildCount(); j++) {
+                View inner = row.getChildAt(j);
+                if (inner instanceof AbsSeekBar && inner.getVisibility() == View.VISIBLE) return inner;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * #729: whether a reel's time sits beside its bar now, on a label still in a window. Until one
+     * does, the time is where Facebook put it, above the bar, so {@link ProgressBar#playingRoom} and
+     * {@link ProgressBar#liftsFooter} keep the caption's room for it. Asked from the footer's layout,
+     * on any thread.
+     */
+    public static boolean timeSitsBeside() {
+        synchronized (besideLabels) {
+            for (View label : besideLabels.keySet()) {
+                if (label != null && label.isAttachedToWindow()) return true;
+            }
+        }
+        return false;
     }
 
     /** The shown box of the preview beside [label] in [frame], or null. */
@@ -209,6 +261,7 @@ public final class SeekPreviewRoom {
     /** Forgets every watched label and press, for tests. */
     static void reset() {
         rooms.clear();
+        besideLabels.clear();
         pressedAt = 0;
     }
 
@@ -244,6 +297,8 @@ public final class SeekPreviewRoom {
         /** #729: the buttons down the reel's side that could reach the time beside the bar, found once per layout. */
         private final ArrayList<WeakReference<View>> sideButtons = new ArrayList<>();
         private boolean buttonsScanned;
+        /** Whether this has the time beside the bar, as {@link #timeSitsBeside} reads it. */
+        private boolean placed;
 
         Room(View label, ViewGroup frame, ViewTreeObserver tree) {
             heldLabel = new WeakReference<>(label);
@@ -388,6 +443,10 @@ public final class SeekPreviewRoom {
             besideToY = currentY - ownY + besideY;
             if (currentX != besideToX) label.setTranslationX(besideToX);
             if (currentY != besideToY) label.setTranslationY(besideToY);
+            if (!placed) {
+                placed = true;
+                besideLabels.put(label, Boolean.TRUE);
+            }
         }
 
         /**
@@ -446,6 +505,10 @@ public final class SeekPreviewRoom {
             besideY = 0;
             besideToX = 0;
             besideToY = 0;
+            if (placed) {
+                placed = false;
+                besideLabels.remove(label);
+            }
         }
 
         private void giveBarBack(@Nullable View bar) {
