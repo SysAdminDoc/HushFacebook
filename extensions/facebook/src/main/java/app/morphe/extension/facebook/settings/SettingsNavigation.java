@@ -194,7 +194,7 @@ final class SettingsNavigation extends BaseAdapter {
         // Grouped as every Hush package's settings are (CategoryGroups), Privacy first, so each
         // group's sections sit together under its name.
         section(CategoryGroups.PRIVACY, "Privacy", L10n.t("Privacy"), L10n.t("Read receipts and Facebook's tracking"),
-                SettingsIcons.TELEMETRY);
+                SettingsIcons.SHIELD);
         section(CategoryGroups.CONTENT, "News feed", L10n.t("News feed"), L10n.t("Ads, suggestions and word filters"),
                 SettingsIcons.FEED);
         // Renamed sections keep their first names as route IDs, and as words search still finds them by.
@@ -1587,7 +1587,11 @@ final class SettingsNavigation extends BaseAdapter {
             Object group = group(item);
             boolean first = position == 0 || group(getItem(position - 1)) != group;
             boolean last = position + 1 == getCount() || group(getItem(position + 1)) != group;
-            palette().paintSurface(row, item, first, last, overview(item));
+            if (first && last && note(item)) {
+                palette().paintNote(row);
+            } else {
+                palette().paintSurface(row, item, first, last, overview(item));
+            }
             // The main page's rows lead with a grey line glyph; the ones about the account and what
             // Meta sees keep their warning red. The grid alone still draws colored tiles.
             int tile = tileColor(item);
@@ -1620,6 +1624,10 @@ final class SettingsNavigation extends BaseAdapter {
                     item.getSummary(), pictureKey, page::show);
         } else if (SettingPictures.has(pictureKey)) {
             DescriptionInfo.bind(row, null, null, pictureKey, page::show);
+        } else if (query.isEmpty() && HushfacebookPreferenceFragment.LINKS_CARD.equals(item.getKey())) {
+            // The links card's how-to goes behind its "?" too, so the card is its title and buttons
+            // and the categories start right under it.
+            DescriptionInfo.bind(row, item.getSummary(), page::show);
         }
         if (item == screen.getPreference(0)) {
             TextView title = row.findViewById(android.R.id.title);
@@ -1834,6 +1842,17 @@ final class SettingsNavigation extends BaseAdapter {
                 || HushfacebookPreferenceFragment.LINKS_CARD.equals(item.getKey())
                 || backupRow(item)) return false;
         return !(item.getParent() instanceof PreferenceCategory);
+    }
+
+    /**
+     * Whether [item], alone on its card, is drawn as a note on the page instead: a plain row of
+     * text a tap does nothing on and with no icon, as "Hidden since Facebook started" or "How to
+     * block Reels". A row with an icon, a button or a tap keeps its card.
+     */
+    private boolean note(Preference item) {
+        return item.getClass() == SettingsRows.Row.class && !item.isSelectable() && item.getIcon() == null
+                && !overview(item) && item != accountCard && !suspendedRows.contains(item)
+                && item != pageStatus && (screen.getPreferenceCount() == 0 || item != screen.getPreference(0));
     }
 
     /**

@@ -149,6 +149,12 @@ public class SettingsCardsTest {
                 String name = section.getTitle() + " > " + item.getTitle();
                 boolean opens = !(item(at - 1).getParent() == section && !(item(at - 1) instanceof SettingsRows.Subheading));
                 boolean closes = !(at + 1 < end && !(item(at + 1) instanceof SettingsRows.Subheading));
+                if (opens && closes && item.getClass() == SettingsRows.Row.class && !item.isSelectable()
+                        && item.getIcon() == null) {
+                    // A plain line alone on its card is a note on the page instead.
+                    assertNull(name + " sits on a card of its own", render(at).getBackground());
+                    continue;
+                }
                 View row = render(at);
                 GradientDrawable card = card(row);
                 float[] radii = card.getCornerRadii();
@@ -204,9 +210,47 @@ public class SettingsCardsTest {
             assertEquals(name, dp(20), row.getPaddingTop());
             assertEquals(name, dp(ScreenColors.CARD_SIDE_DP + 4), row.getPaddingEnd());
             assertEquals(name, dp(8), row.getPaddingBottom());
+            assertEquals(name + " keeps a row's height", 0, row.getMinimumHeight());
+            // A category's row is its title alone; a subheading's title sits in a box of its own.
+            View box = (View) title.getParent();
+            if (box != null && box != row) {
+                assertEquals(name + " keeps the room above its text", 0, box.getPaddingTop());
+                assertEquals(name + " keeps the room under its text", 0, box.getPaddingBottom());
+            }
             headings++;
         }
         assertTrue("the search found no section", headings > 0);
+    }
+
+    /** A plain line a card would hold alone, as the feed's tally, is a grey note on the page. */
+    @Test public void theFeedsTallyIsANoteOnThePageNotACard() {
+        tap("section_" + page.navigation.sectionId(sectionHolding(Settings.HIDE_SPONSORED_POSTS.key)));
+        int at = -1;
+        for (int i = 0; i < list().getCount(); i++) {
+            if ("Hidden since Facebook started".contentEquals(String.valueOf(item(i).getTitle()))) at = i;
+        }
+        assertTrue("no tally on the feed's page", at >= 0);
+        View row = render(at);
+        assertNull("the tally sits on a card", row.getBackground());
+        TextView title = row.findViewById(android.R.id.title);
+        assertEquals(ScreenColors.current().summary, title.getCurrentTextColor());
+        assertEquals(dp(ScreenColors.CARD_SIDE_DP + 4), row.getPaddingStart());
+        assertEquals("the tally touches the tabs' hairline", dp(ScreenColors.NOTE_TOP_DP), row.getPaddingTop());
+        View toggle = render(position(Settings.HIDE_SPONSORED_POSTS.key));
+        assertNotNull("the switches lost their card", toggle.getBackground());
+        // The subheading under it sits as close over its card as a group's name on the main page.
+        int label = -1;
+        for (int i = 0; i < list().getCount(); i++) {
+            if (item(i) instanceof SettingsRows.Subheading && label < 0) label = i;
+        }
+        assertTrue("no subheading on the feed's page", label >= 0);
+        View heading = render(label);
+        TextView name = heading.findViewById(android.R.id.title);
+        View box = (View) name.getParent();
+        assertEquals(0, heading.getMinimumHeight());
+        assertTrue("the subheading's title has no box of its own", box != null && box != heading);
+        assertEquals("room above the subheading's text", 0, box.getPaddingTop());
+        assertEquals("room under the subheading's text", 0, box.getPaddingBottom());
     }
 
     @Test public void theSwitchIsAGreenPillWithARoundKnob() {

@@ -867,6 +867,27 @@ public class SupportedLinksTest {
         assertFalse("opening isn't hiding", hiddenForGood());
     }
 
+    /**
+     * The card's how-to waits behind its "?" while descriptions do, so the card is its title and
+     * its two buttons and the categories start right under it.
+     */
+    @Test
+    public void theCardKeepsItsHowToBehindItsQuestionMark() throws Exception {
+        Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
+        try {
+            showDialog(state(true, hosts(NONE, NONE)));
+            View row = list().getAdapter().getView(position(CARD), null, list());
+            android.widget.TextView title = row.findViewById(android.R.id.title);
+            android.widget.TextView summary = row.findViewById(android.R.id.summary);
+            assertEquals("the how-to is under the title", View.GONE, summary.getVisibility());
+            assertEquals("the card's title has no \"?\"", DescriptionInfo.TAG, title.getTag());
+            assertNotNull(title.getCompoundDrawablesRelative()[2]);
+            assertNotNull("Open left the card", cardButton("Open"));
+        } finally {
+            Settings.DESCRIPTIONS_BEHIND_INFO.resetToDefault();
+        }
+    }
+
     /** Link handling off for the app opens none of them, whatever is selected. */
     @Test
     public void linkHandlingOffGetsTheCardToo() throws Exception {

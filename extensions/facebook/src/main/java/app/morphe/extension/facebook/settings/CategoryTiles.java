@@ -36,7 +36,7 @@ final class CategoryTiles {
 
     /** The color of the category drawn with [icon]: privacy and layout indigo, feed cyan, and so on. */
     static int forCategory(String icon) {
-        if (SettingsIcons.TELEMETRY.equals(icon)) return INDIGO;
+        if (SettingsIcons.SHIELD.equals(icon) || SettingsIcons.TELEMETRY.equals(icon)) return INDIGO;
         if (SettingsIcons.FEED.equals(icon) || SettingsIcons.COMMENTS.equals(icon)) return CYAN;
         if (SettingsIcons.SEARCH.equals(icon) || SettingsIcons.MARKETPLACE.equals(icon)
                 || SettingsIcons.LINKS.equals(icon) || SettingsIcons.TOOLS.equals(icon)) return TEAL;

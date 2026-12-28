@@ -551,6 +551,9 @@ final class ScreenColors {
     static final int ROW_DP = 56;
     static final int LINK_ROW_DP = 52;
 
+    /** The room over a note's text, so it clears the tabs' hairline above it. */
+    static final int NOTE_TOP_DP = 14;
+
     /** A row's title and summary sizes: one step apart, so the title leads without a heavier weight. */
     static final int TITLE_SP = 17;
     static final int SUMMARY_SP = 14;
@@ -562,9 +565,53 @@ final class ScreenColors {
      * their switches are the brightest things on the page and the labels only sort them.
      */
     void paintHeading(View row) {
-        paintLabel(row.findViewById(android.R.id.title));
+        TextView title = row.findViewById(android.R.id.title);
+        paintLabel(title);
         int side = CARD_SIDE_DP + 4;
         row.setPaddingRelative(dp(row, side), dp(row, 20), dp(row, side), dp(row, 8));
+        // A label isn't a touch target: without the row height and the 16 dp Android's row puts
+        // around its text, it sits as close over its card as a group's name on the main page does.
+        // Only headings take this row, so a recycled one is always a heading again.
+        row.setMinimumHeight(0);
+        if (title != null && title.getParent() instanceof View && title.getParent() != row) {
+            View box = (View) title.getParent();
+            box.setPaddingRelative(box.getPaddingStart(), 0, box.getPaddingEnd(), 0);
+        }
+    }
+
+    /**
+     * A row of text a card holds alone, as "Hidden since Facebook started" over a page's switches:
+     * no card, both lines in the summary grey, so it reads as a note on the page and the switches
+     * stay the brightest things there. The row's own padding puts its text 14 dp under the tabs'
+     * hairline, since this row's layout pads its title box with nothing.
+     */
+    void paintNote(View row) {
+        row.setBackground(null);
+        row.setForeground(null);
+        int side = CARD_SIDE_DP + 4;
+        row.setPaddingRelative(dp(row, side), dp(row, NOTE_TOP_DP), dp(row, side), dp(row, 2));
+        row.setMinimumHeight(0);
+        if (row instanceof ViewGroup) {
+            ViewGroup parts = (ViewGroup) row;
+            for (int index = 0; index < parts.getChildCount(); index++) {
+                ViewGroup.LayoutParams place = parts.getChildAt(index).getLayoutParams();
+                if (!(place instanceof ViewGroup.MarginLayoutParams)) continue;
+                ((ViewGroup.MarginLayoutParams) place).topMargin = 0;
+                ((ViewGroup.MarginLayoutParams) place).bottomMargin = 0;
+                parts.getChildAt(index).setLayoutParams(place);
+            }
+        }
+        TextView title = row.findViewById(android.R.id.title);
+        if (title != null) {
+            title.setTextColor(summary);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        }
+        TextView line = row.findViewById(android.R.id.summary);
+        if (line != null) {
+            line.setTextColor(summary);
+            line.setTextSize(TypedValue.COMPLEX_UNIT_SP, SUMMARY_SP);
+        }
     }
 
     /** A group's name over its first section on the home page, in the same look as a section title. */
