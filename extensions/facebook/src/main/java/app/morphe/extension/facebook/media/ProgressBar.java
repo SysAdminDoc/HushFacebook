@@ -710,6 +710,9 @@ public final class ProgressBar {
     /** The player origin the registry was last asked with, for the debug lines of a stopped hand-over. */
     @Nullable private static WeakReference<Object> askedOrigin;
 
+    /** The origin of the last player Tap to play held, for the same lines. */
+    @Nullable private static volatile WeakReference<Object> heldOrigin;
+
     /** A load retry clears the bar info for the duration of the call. Keep its ID with its own label. */
     @Nullable private static Pick retryingLoad;
 
@@ -1144,8 +1147,11 @@ public final class ProgressBar {
             Object origin = askedOrigin == null ? null : askedOrigin.get();
             if (noPlayerTries >= NO_PLAYER_TRIES) {
                 noPlayerAsk = null;
+                WeakReference<Object> held = heldOrigin;
+                Object waiting = held == null ? null : held.get();
                 Logger.printDebug(() -> "Reel bar: the reel's player still wasn't made after " + NO_PLAYER_TRIES
-                        + " more hand-overs for origin " + origin + ", so the bar is left as Facebook has it");
+                        + " more hand-overs for origin " + origin + ", so the bar is left as Facebook has it"
+                        + " (the last player Tap to play held has origin " + waiting + ")");
                 return;
             }
             int tries = ++noPlayerTries;
@@ -1185,6 +1191,23 @@ public final class ProgressBar {
             if (player == null || !barKept()) return;
             WeakReference<Object> held = new WeakReference<>(player);
             Utils.runOnMainThreadDelayed(() -> playsWithoutBar(held), PLAY_LOOK_MS);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, PLAY_HOOK, failure);
+        }
+    }
+
+    /**
+     * From Tap to play's hook, for a player it holds, on any thread: while the bar is kept, the
+     * player's origin is kept for the debug line of a hand-over that gave up. With Tap to play on,
+     * the bare reels viewer link's reels after the first never play, so no other line names the
+     * origin their players have (ROADMAP P3). Any held player counts, since a player whose origin
+     * isn't a Reels viewer's one is just what that line looks for. Never throws.
+     */
+    static void reelHeld(@Nullable Object player) {
+        try {
+            if (player == null || !barKept()) return;
+            Object origin = TapToPlay.origins.of(player);
+            heldOrigin = origin == null ? null : new WeakReference<>(origin);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, PLAY_HOOK, failure);
         }
