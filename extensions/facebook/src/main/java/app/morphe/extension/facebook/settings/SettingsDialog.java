@@ -424,6 +424,7 @@ public final class SettingsDialog extends DialogFragment {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
                 clear.setVisibility(text.length() == 0 ? emptyClearVisibility : View.VISIBLE);
+                placeNotice();
                 showBarTitle();
                 HushfacebookPreferenceFragment page = page();
                 if (!settingSearch && page != null && page.navigation != null) page.navigation.search(text.toString());
@@ -525,7 +526,7 @@ public final class SettingsDialog extends DialogFragment {
 
     /**
      * The main page ([home]) or a section's own page, which the bar names [title]. The logo and
-     * the notice belong to the main page, and stay there while a search is typed. Every page keeps
+     * the notice belong to the main page, and the logo stays there while a search is typed. Every page keeps
      * the search box behind the bar's button (HushGram's 2026-12-28 settings), so the rows start
      * right under the bar or the tabs, until the button or a search typed before opens it.
      */
@@ -533,13 +534,13 @@ public final class SettingsDialog extends DialogFragment {
         if (onPage == home || !TextUtils.equals(pageName, title)) searchOpened = false;
         pageName = title;
         onPage = !home;
-        notice.setVisibility(home && !RiskNotice.dismissed(getContext()) ? View.VISIBLE : View.GONE);
         boolean searchShows = !query.isEmpty() || searchOpened || typingAgain;
         searchBox.setVisibility(searchShows ? View.VISIBLE : View.GONE);
         searchButton.setVisibility(searchShows ? View.GONE : View.VISIBLE);
         settingSearch = true;
         if (!search.getText().toString().equals(query)) search.setText(query);
         settingSearch = false;
+        placeNotice();
         showBarTitle();
         boolean typing = typingAgain;
         typingAgain = false;
@@ -575,9 +576,21 @@ public final class SettingsDialog extends DialogFragment {
 
     /** The About your account card back under the bar, once its row forgot Got it (#691). */
     void showNotice() {
-        if (notice != null) notice.setVisibility(onPage ? View.GONE : View.VISIBLE);
+        placeNotice();
         if (!onPage && column != null) column.expand();
         showBarTitle();
+    }
+
+    /**
+     * The notice shows on the main page until Got it, and steps aside while a search is typed
+     * there: it stood between the count and the first result, about a screen's third down. The
+     * box sits above it, so the field stays put as the first letter goes in (HushGram keeps its
+     * notice while searching because its field is a row under the notice, and moved mid-word).
+     */
+    private void placeNotice() {
+        if (notice == null) return;
+        boolean shows = !onPage && search.length() == 0 && !RiskNotice.dismissed(getContext());
+        notice.setVisibility(shows ? View.VISIBLE : View.GONE);
     }
 
     /**

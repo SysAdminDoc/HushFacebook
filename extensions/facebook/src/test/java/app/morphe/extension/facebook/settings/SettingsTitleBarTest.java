@@ -162,6 +162,31 @@ public class SettingsTitleBarTest {
         assertTrue(title.isAccessibilityHeading());
     }
 
+    /**
+     * A search typed on the main page lists its results under the count: the notice sat between
+     * them, a third of the screen down. The box stays where it was as the notice goes.
+     */
+    @Test public void theNoticeStepsAsideWhileASearchIsTyped() {
+        View notice = root().findViewWithTag(RiskNotice.TAG);
+        assertEquals(View.VISIBLE, notice.getVisibility());
+        assertTrue(searchButton().performClick());
+        ShadowLooper.idleMainLooper();
+        layout();
+        assertEquals("an open box with nothing typed keeps the notice", View.VISIBLE, notice.getVisibility());
+        View searchBox = (View) search().getParent();
+        int boxTop = searchBox.getTop();
+
+        search().setText("zoom");
+        ShadowLooper.idleMainLooper();
+        layout();
+        assertEquals("the notice stood between the count and the results", View.GONE, notice.getVisibility());
+        assertEquals("the box moved as the first letter went in", boxTop, searchBox.getTop());
+
+        search().setText("");
+        ShadowLooper.idleMainLooper();
+        assertEquals(View.VISIBLE, notice.getVisibility());
+    }
+
     /** A section's own page: the bar names it, with no logo, and its search waits behind a button. */
     @Test public void aSectionsPageIsNamedInTheBarWithItsSearchBehindAButton() {
         dialog.showPage("Downloads", false, "");

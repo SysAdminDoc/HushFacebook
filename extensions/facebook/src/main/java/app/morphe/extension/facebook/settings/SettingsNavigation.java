@@ -675,8 +675,8 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     private void showPage() {
-        // The bar names a section's own page, and the logo and the notice belong to the main page,
-        // a search typed there included.
+        // The bar names a section's own page, and the logo and the notice belong to the main page.
+        // The logo stays for a search typed there, and the dialog puts the notice away for it.
         pageShown = onPage();
         host.showPage(pageShown ? title() : "Hushfacebook", !pageShown, query);
         host.showViewToggle(listMode);

@@ -27,7 +27,8 @@ import app.morphe.extension.shared.L10n;
  * means for an account (HushGram's RiskNotice and riskNotice()). It claims only what's been seen:
  * no reports of Facebook accounts banned for these patches so far, and the switches with a red !
  * are ones Meta can see. Got it at its end takes it away at once, until Show About your account at
- * the end of the main page brings it back. Only the main page ever shows it.
+ * the end of the main page brings it back. Only the main page ever shows it, and not while a
+ * search is typed there, so the results start under the count.
  */
 final class RiskNotice {
     static final String TAG = "hushfacebook_risk_notice";
