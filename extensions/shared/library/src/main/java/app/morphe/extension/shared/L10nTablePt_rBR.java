@@ -3599,8 +3599,8 @@ final class L10nTablePt_rBR {
                 "As publica\u00e7\u00f5es ficam, n\u00e3o importa quantas rea\u00e7\u00f5es tenham.");
         table.put("Posts stay however old they are.",
                 "As publica\u00e7\u00f5es ficam, n\u00e3o importa qu\u00e3o antigas sejam.");
-        table.put("Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.",
-                "As publica\u00e7\u00f5es pelas quais voc\u00ea j\u00e1 rolou ficam fora do feed quando ele carrega de novo. A lista fica neste celular. Desligar esta op\u00e7\u00e3o esvazia a lista.");
+        table.put("Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.",
+                "As publica\u00e7\u00f5es pelas quais voc\u00ea j\u00e1 rolou ou \u00e0s quais reagiu ficam fora do feed quando ele carrega de novo. A lista fica neste celular. Desligar esta op\u00e7\u00e3o esvazia a lista.");
         table.put("Posts you've seen will stay hidden for %1$s.",
                 "As publica\u00e7\u00f5es que voc\u00ea viu ficar\u00e3o ocultas por %1$s.");
         table.put("Posts, comments and reel captions stay in the language they were written in. Facebook's See translation link stays under them.",

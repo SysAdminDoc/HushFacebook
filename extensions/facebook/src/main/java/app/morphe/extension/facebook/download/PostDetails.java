@@ -304,6 +304,12 @@ public final class PostDetails {
         return kept instanceof Integer && (Integer) kept >= 0 ? (Integer) kept : count(model, field);
     }
 
+    /** The flag in [model]'s [field], read like {@link #cachedTree}, or null as {@link #flag}. */
+    public static Boolean cachedFlag(Object model, int field) {
+        Object kept = fromCache(model, field);
+        return kept instanceof Boolean ? (Boolean) kept : flag(model, field);
+    }
+
     /**
      * What [model]'s field cache holds for [field], read through the private {@code getFromCache}
      * of {@code BaseModelWithTree}, a class Redex keeps, or null when the slot is empty, the model

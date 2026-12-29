@@ -1691,8 +1691,8 @@ The feed won't hide posts for how many reactions they have.	Akış, gönderileri
 The feed will hide posts with more than %1$s reactions.	Akış, %1$s tepkiden fazlası olan gönderileri gizleyecek.
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	Daha önce gördüğün gönderileri gizle
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Üzerinden kaydırdığınız gönderiler akış yeniden yüklendiğinde görünmez. Liste bu telefonda kalır. Bunu kapatmak listeyi boşaltır.
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Üzerinden kaydırdığınız veya tepki verdiğiniz gönderiler akış yeniden yüklendiğinde görünmez. Liste bu telefonda kalır. Bunu kapatmak listeyi boşaltır.
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	Görülen gönderilerin gizli kalma süresi
 Turn on %1$s to use this.	Bunu kullanmak için %1$s seçeneğini açın.

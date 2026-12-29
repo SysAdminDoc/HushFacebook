@@ -1691,8 +1691,8 @@ The feed won't hide posts for how many reactions they have.	Feed tidak akan meny
 The feed will hide posts with more than %1$s reactions.	Feed akan menyembunyikan postingan dengan lebih dari %1$s reaksi.
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	Sembunyikan kiriman yang sudah dilihat
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Postingan yang sudah kamu lewati tidak muncul lagi saat feed dimuat ulang. Daftarnya tetap di ponsel ini. Mematikannya akan mengosongkan daftar.
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Postingan yang sudah kamu lewati atau kamu beri reaksi tidak muncul lagi saat feed dimuat ulang. Daftarnya tetap di ponsel ini. Mematikannya akan mengosongkan daftar.
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	Sembunyikan kiriman yang dilihat selama
 Turn on %1$s to use this.	Nyalakan %1$s untuk menggunakannya.

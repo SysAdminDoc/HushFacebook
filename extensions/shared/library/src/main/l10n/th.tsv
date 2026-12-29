@@ -1691,8 +1691,8 @@ The feed won't hide posts for how many reactions they have.	ฟีดจะไ�
 The feed will hide posts with more than %1$s reactions.	ฟีดจะซ่อนโพสต์ที่มีความรู้สึกมากกว่า %1$s รายการ
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	ซ่อนโพสต์ที่คุณดูไปแล้ว
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	โพสต์ที่คุณเลื่อนผ่านไปแล้วจะไม่แสดงในฟีดเมื่อโหลดใหม่อีกครั้ง รายการนี้จะเก็บไว้ในโทรศัพท์เครื่องนี้ และการปิดตัวเลือกนี้จะล้างรายการทั้งหมด
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	โพสต์ที่คุณเลื่อนผ่านไปแล้วหรือแสดงความรู้สึกแล้วจะไม่แสดงในฟีดเมื่อโหลดใหม่อีกครั้ง รายการนี้จะเก็บไว้ในโทรศัพท์เครื่องนี้ และการปิดตัวเลือกนี้จะล้างรายการทั้งหมด
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	ซ่อนโพสต์ที่ดูแล้วต่อไปเป็นเวลา
 Turn on %1$s to use this.	เปิด %1$s เพื่อใช้งานสิ่งนี้

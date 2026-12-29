@@ -3599,8 +3599,8 @@ final class L10nTableFr {
                 "Les publications restent, quel que soit leur nombre de r\u00e9actions.");
         table.put("Posts stay however old they are.",
                 "Les publications restent, quel que soit leur \u00e2ge.");
-        table.put("Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.",
-                "Les publications que vous avez d\u00e9j\u00e0 fait d\u00e9filer restent hors du fil quand il se recharge. La liste reste sur ce t\u00e9l\u00e9phone. D\u00e9sactiver cette option la vide.");
+        table.put("Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.",
+                "Les publications que vous avez d\u00e9j\u00e0 fait d\u00e9filer ou auxquelles vous avez r\u00e9agi restent hors du fil quand il se recharge. La liste reste sur ce t\u00e9l\u00e9phone. D\u00e9sactiver cette option la vide.");
         table.put("Posts you've seen will stay hidden for %1$s.",
                 "Les publications d\u00e9j\u00e0 vues resteront masqu\u00e9es pendant %1$s.");
         table.put("Posts, comments and reel captions stay in the language they were written in. Facebook's See translation link stays under them.",

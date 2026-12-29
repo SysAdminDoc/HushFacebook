@@ -3675,8 +3675,8 @@ final class L10nTablePl {
                 "Posty zostaj\u0105 bez wzgl\u0119du na liczb\u0119 reakcji.");
         table.put("Posts stay however old they are.",
                 "Posty zostaj\u0105 bez wzgl\u0119du na wiek.");
-        table.put("Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.",
-                "Posty, kt\u00f3re przewini\u0119to, nie wracaj\u0105 do kana\u0142u przy kolejnym wczytaniu. Lista zostaje na tym telefonie. Wy\u0142\u0105czenie tego j\u0105 opr\u00f3\u017cnia.");
+        table.put("Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.",
+                "Posty, kt\u00f3re przewini\u0119to lub na kt\u00f3re zareagowano, nie wracaj\u0105 do kana\u0142u przy kolejnym wczytaniu. Lista zostaje na tym telefonie. Wy\u0142\u0105czenie tego j\u0105 opr\u00f3\u017cnia.");
         table.put("Posts you've seen will stay hidden for %1$s.",
                 "Widziane posty pozostan\u0105 ukryte przez %1$s.");
         table.put("Posts, comments and reel captions stay in the language they were written in. Facebook's See translation link stays under them.",

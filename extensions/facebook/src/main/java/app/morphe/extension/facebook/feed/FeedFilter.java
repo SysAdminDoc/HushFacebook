@@ -1568,12 +1568,34 @@ public final class FeedFilter {
      * throws: false leaves the swap to Facebook.
      */
     public static boolean hideSwappedEdge(Object category, Object feedUnit) {
-        return swapped(category, SettingsStatus.sponsoredPosts(), withPatches(category, feedUnit));
+        SWAPPING.set(Boolean.TRUE);
+        try {
+            return swapped(category, SettingsStatus.sponsoredPosts(), withPatches(category, feedUnit));
+        } finally {
+            SWAPPING.remove();
+        }
     }
 
     /** The swap guard with the sponsored and suggested patch-time flags passed in, and no GenAI rule. */
     static boolean hideSwappedEdge(Object category, Object feedUnit, boolean sponsoredPatched, boolean suggestedPatched) {
-        return swapped(category, sponsoredPatched, hideEdge(category, feedUnit, sponsoredPatched, suggestedPatched));
+        SWAPPING.set(Boolean.TRUE);
+        try {
+            return swapped(category, sponsoredPatched, hideEdge(category, feedUnit, sponsoredPatched, suggestedPatched));
+        } finally {
+            SWAPPING.remove();
+        }
+    }
+
+    /** Set on this thread while {@link #hideSwappedEdge} judges an edge. */
+    private static final ThreadLocal<Boolean> SWAPPING = new ThreadLocal<>();
+
+    /**
+     * Whether the edge being judged is swapped in over one already in the feed, which may be the
+     * post on screen. A rule that reads what you did to a post, like a reaction, stands aside then,
+     * so the post you just reacted to is never held back mid-update (#790).
+     */
+    static boolean judgingSwap() {
+        return Boolean.TRUE.equals(SWAPPING.get());
     }
 
     /** Counts a swap the guard judged, on its route and on the sponsored patch's line, and answers [hide]. */

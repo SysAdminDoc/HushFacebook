@@ -1691,8 +1691,8 @@ The feed won't hide posts for how many reactions they have.	Le fil ne masquera p
 The feed will hide posts with more than %1$s reactions.	Le fil masquera les publications de plus de %1$s réactions.
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	Masquer les publications déjà vues
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Les publications que vous avez déjà fait défiler restent hors du fil quand il se recharge. La liste reste sur ce téléphone. Désactiver cette option la vide.
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Les publications que vous avez déjà fait défiler ou auxquelles vous avez réagi restent hors du fil quand il se recharge. La liste reste sur ce téléphone. Désactiver cette option la vide.
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	Garder les publications vues masquées pendant
 Turn on %1$s to use this.	Activez %1$s pour utiliser cette option.

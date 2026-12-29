@@ -1691,8 +1691,8 @@ The feed won't hide posts for how many reactions they have.	В новините 
 The feed will hide posts with more than %1$s reactions.	В новините ще се скриват публикациите с над %1$s реакции.
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	Скриване на вече видените публикации
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Публикациите, които си превъртял, не се показват в новините, когато се заредят отново. Списъкът остава на този телефон. Изключването на това го изпразва.
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Публикациите, които си превъртял или на които си реагирал, не се показват в новините, когато се заредят отново. Списъкът остава на този телефон. Изключването на това го изпразва.
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	Видените публикации остават скрити за
 Turn on %1$s to use this.	Включи „%1$s“, за да използваш това.

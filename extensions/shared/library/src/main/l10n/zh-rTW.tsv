@@ -1693,8 +1693,8 @@ The feed won't hide posts for how many reactions they have.	動態消息不會�
 The feed will hide posts with more than %1$s reactions.	動態消息將隱藏超過 %1$s 個心情的貼文。
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	隱藏已看過的貼文
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	你已捲動瀏覽過的貼文，在動態消息重新載入時不會再次出現。清單只儲存在這支手機上。停用後會清空清單。
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	你已捲動瀏覽過或傳達過心情的貼文，在動態消息重新載入時不會再次出現。清單只儲存在這支手機上。停用後會清空清單。
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	已看過貼文的隱藏期限
 Turn on %1$s to use this.	啟用 %1$s 以使用此功能。

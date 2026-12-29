@@ -1047,7 +1047,7 @@ final class FeedPages {
     /** [reels]: the build has Clean up Reels, whose Reels pages can drop the reels you played (#783). */
     private static void seenPosts(PreferenceCategory feed, Context context, boolean reels) {
         SwitchPreference seen = toggle(context, Settings.HIDE_SEEN_POSTS,
-                L10n.t("Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. "
+                L10n.t("Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. "
                         + "Turning this off empties it."));
         // #186: a post only flicked past isn't lost for good. It shows once more, and the next
         // scroll past it hides it.

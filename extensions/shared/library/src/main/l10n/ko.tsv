@@ -1691,8 +1691,8 @@ The feed won't hide posts for how many reactions they have.	피드에서 감정 
 The feed will hide posts with more than %1$s reactions.	피드에서 감정 표현이 %1$s개를 넘는 게시물을 숨겨요.
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	이미 본 게시물 숨기기
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	스크롤하며 지나간 게시물은 피드를 다시 불러올 때 표시되지 않아요. 목록은 이 휴대폰에만 저장돼요. 이 스위치를 끄면 목록이 비워져요.
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	스크롤하며 지나간 게시물이나 반응을 남긴 게시물은 피드를 다시 불러올 때 표시되지 않아요. 목록은 이 휴대폰에만 저장돼요. 이 스위치를 끄면 목록이 비워져요.
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	본 게시물 숨김 기간
 Turn on %1$s to use this.	사용하려면 "%1$s" 스위치를 켜세요.

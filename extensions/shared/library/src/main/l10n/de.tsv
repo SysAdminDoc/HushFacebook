@@ -1691,8 +1691,8 @@ The feed won't hide posts for how many reactions they have.	Der Feed blendet Bei
 The feed will hide posts with more than %1$s reactions.	Der Feed blendet Beiträge mit mehr als %1$s Reaktionen aus.
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	Bereits gesehene Beiträge ausblenden
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Beiträge, an denen du vorbeigescrollt bist, bleiben beim erneuten Laden aus dem Feed. Die Liste bleibt auf diesem Telefon. Beim Ausschalten wird sie geleert.
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Beiträge, an denen du vorbeigescrollt bist oder auf die du reagiert hast, bleiben beim erneuten Laden aus dem Feed. Die Liste bleibt auf diesem Telefon. Beim Ausschalten wird sie geleert.
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	Gesehene Beiträge ausgeblendet lassen für
 Turn on %1$s to use this.	Schalte %1$s ein, um das zu nutzen.

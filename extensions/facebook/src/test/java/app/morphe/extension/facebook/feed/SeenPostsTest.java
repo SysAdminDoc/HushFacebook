@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.facebook.graphql.model.GraphQLMedia;
 import com.facebook.graphql.model.GraphQLStory;
+import com.facebook.graphservice.tree.TreeJNI;
 
 import org.junit.After;
 import org.junit.Before;
@@ -299,6 +300,39 @@ public class SeenPostsTest {
         Story repeat = new Story("new");
         repeat.with("id", "stable");
         assertEquals(SeenPosts.REASON, SeenPosts.hideReason(repeat));
+    }
+
+    /** #790: a post you reacted to counts as seen when it comes back, though no dwell remembered it. */
+    @Test
+    public void aPostYouReactedToStaysOutWhenItComesBackButNeverOnASwap() {
+        Story liked = new Story("liked");
+        liked.with("id", "liked-post").with("feedback", new TreeJNI().holding("does_viewer_like", true));
+        Story loved = new Story("loved");
+        loved.with("id", "loved-post").with("feedback", new TreeJNI().with("viewer_feedback_reaction_info", new TreeJNI()));
+        Story untouched = new Story("untouched");
+        untouched.with("id", "other-post").with("feedback", new TreeJNI().holding("does_viewer_like", false));
+        Story swapped = new Story("swapped");
+        swapped.with("id", "swapped-post").with("feedback", new TreeJNI().holding("does_viewer_like", true));
+
+        assertFalse("a reaction swapped in over the post on screen goes in",
+                FeedFilter.hideSwappedEdge(Category.ORGANIC, swapped, false, false));
+        assertEquals("and nothing is remembered from it", 0, SeenPosts.size());
+        assertTrue("a liked post coming in", FeedFilter.hideEdge(Category.ORGANIC, liked));
+        assertTrue("any other reaction too", FeedFilter.hideEdge(Category.ORGANIC, loved));
+        assertFalse("a post you didn't react to", FeedFilter.hideEdge(Category.ORGANIC, untouched));
+        assertEquals(2, SeenPosts.size());
+        assertTrue(statusLine(), statusLine().contains(SeenPosts.REACTED));
+
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        Story later = new Story("later");
+        later.with("id", "later-post").with("feedback", new TreeJNI().holding("does_viewer_like", true));
+        assertFalse("Let each post come back once gives it its one return", FeedFilter.hideEdge(Category.ORGANIC, later));
+        assertTrue("then it stays out", FeedFilter.hideEdge(Category.ORGANIC, later));
+
+        Settings.HIDE_SEEN_POSTS.save(false);
+        Story off = new Story("off");
+        off.with("id", "off-post").with("feedback", new TreeJNI().holding("does_viewer_like", true));
+        assertFalse("switched off, a reaction hides nothing", FeedFilter.hideEdge(Category.ORGANIC, off));
     }
 
     @Test

@@ -1723,8 +1723,8 @@ The feed won't hide posts for how many reactions they have.	Kanał nie będzie u
 The feed will hide posts with more than %1$s reactions.	Kanał będzie ukrywać posty, które mają ponad %1$s reakcji.
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	Ukryj już widziane posty
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Posty, które przewinięto, nie wracają do kanału przy kolejnym wczytaniu. Lista zostaje na tym telefonie. Wyłączenie tego ją opróżnia.
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Posty, które przewinięto lub na które zareagowano, nie wracają do kanału przy kolejnym wczytaniu. Lista zostaje na tym telefonie. Wyłączenie tego ją opróżnia.
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	Ukrywaj widziane posty przez
 Turn on %1$s to use this.	Włącz „%1$s”, aby tego użyć.
