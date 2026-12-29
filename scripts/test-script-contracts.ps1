@@ -650,13 +650,14 @@ $unchanged = Get-ManifestDelta -Stock $facts -Patched $facts
 Assert-True (@(ConvertTo-ManifestDeltaEntries -Delta $unchanged).Count -eq 0) `
     'An unchanged manifest produced a delta.'
 
-# The checked-in allowlist approves six reviewed changes and nothing else. Install beside Meta's
+# The checked-in allowlist approves seven reviewed changes and nothing else. Install beside Meta's
 # apps renames the two permissions Facebook shares with Messenger, Lite, Business Suite and
 # Workplace, which the receipt reads as the two new names asked for and the two old ones no longer
 # asked for. Open in Facebook and Share to Facebook chats (#568) each export a share target,
 # GmsCore support swaps Google's push RECEIVE permission for Morphe MicroG's, Clone install (#417)
-# moves Facebook's own five permissions to the copy's package, and Pick the app icon adds an off
-# copy of Facebook's launcher alias per Icon style.
+# moves Facebook's own five permissions to the copy's package, Clone install in Lite moves Lite
+# 545's package-named receiver permission the same way, and Pick the app icon adds an off copy of
+# Facebook's launcher alias per Icon style.
 $checkedInAllowlist = @(Read-ManifestDeltaAllowlist -Path (Join-Path $PSScriptRoot 'manifest-delta-allowlist.txt') |
     Where-Object { $_ })
 $clonePermissionNames = @('DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION', 'permission.CREATE_SHORTCUT',
@@ -673,14 +674,16 @@ $reviewedEntries = @(
     'exported-added activity:app.morphe.extension.facebook.misc.OpenInFacebook',
     'exported-added activity:app.morphe.extension.facebook.chats.ShareToChats',
     'permission-added app.morphe.android.c2dm.permission.RECEIVE',
-    'permission-removed com.google.android.c2dm.permission.RECEIVE') +
+    'permission-removed com.google.android.c2dm.permission.RECEIVE',
+    'permission-added com.facebook.lite.hush.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
+    'permission-removed com.facebook.lite.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION') +
     @($clonePermissionsAdded | ForEach-Object { "permission-added $_" }) +
     @($clonePermissionsRemoved | ForEach-Object { "permission-removed $_" }) +
     @($iconAliases | ForEach-Object { "exported-added $_" })
-Assert-True ($reviewedEntries.Count -eq 24) "The reviewed allowlist entries number $($reviewedEntries.Count), not 24."
+Assert-True ($reviewedEntries.Count -eq 26) "The reviewed allowlist entries number $($reviewedEntries.Count), not 26."
 Assert-True ((@($checkedInAllowlist | Sort-Object -CaseSensitive) -join "`n") -ceq
         (@($reviewedEntries | Sort-Object -CaseSensitive) -join "`n")) `
-    ('The checked-in manifest delta allowlist approves something besides the six reviewed changes, or ' +
+    ('The checked-in manifest delta allowlist approves something besides the seven reviewed changes, or ' +
      "less than all of them: $($checkedInAllowlist -join ', ')")
 
 $allowlistRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("receipt-" + [guid]::NewGuid().ToString('N'))

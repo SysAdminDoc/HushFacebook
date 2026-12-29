@@ -80,3 +80,10 @@ permission-removed com.facebook.katana.permission.CREATE_SHORTCUT
 permission-removed com.facebook.katana.permission.CROSS_PROCESS_BROADCAST_MANAGER
 permission-removed com.facebook.katana.permission.RECEIVE_ADM_MESSAGE
 permission-removed com.facebook.katana.provider.ACCESS
+
+# Clone install in Lite (D#55) does the same for Facebook Lite: the copy goes on under
+# com.facebook.lite.hush by default. Lite 545's armeabi-v7a build declares
+# DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION under its package name, so the copy declares it under its
+# own name instead.
+permission-added com.facebook.lite.hush.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+permission-removed com.facebook.lite.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
