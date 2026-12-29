@@ -108,6 +108,30 @@ public class MarkColorsTest {
         assertEquals("blank gives Facebook's colour back", FACEBOOK_RED, fill.getColor().getDefaultColor());
     }
 
+    /**
+     * #721 on the newer top bar (the S22's, pass 7): no setup hands the badge over, so the glyph made
+     * from the spec named "messenger" is held and its badge is the one painted when the glyph draws it.
+     */
+    @Test
+    public void theNewerBarsMessengerGlyphPaintsTheBadgeItDraws() {
+        Object messengerGlyph = new Object();
+        Object searchGlyph = new Object();
+        Object badge = new Object();
+        Object searchBadge = new Object();
+        GradientDrawable fill = badgeFill();
+        GradientDrawable searchFill = badgeFill();
+        Settings.MESSENGER_BADGE_COLOR.save("#2ECC71");
+        MarkColors.barButton(searchGlyph, "search");
+        MarkColors.barButton(messengerGlyph, "messenger");
+
+        MarkColors.badgeOwner(searchGlyph, searchBadge);
+        MarkColors.badgeFill(searchBadge, searchFill);
+        MarkColors.badgeOwner(messengerGlyph, badge);
+        MarkColors.badgeFill(badge, fill);
+        assertEquals(0xFF2ECC71, fill.getColor().getDefaultColor());
+        assertEquals("another button's badge keeps its colour", FACEBOOK_RED, searchFill.getColor().getDefaultColor());
+    }
+
     @Test
     public void theMessengerBadgeKeepsFacebooksAlphaAndSharesNothing() {
         Object messenger = new Object();

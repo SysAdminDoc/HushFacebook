@@ -80,8 +80,8 @@ public final class TopBarButtons {
     /** Menu's button in Home's row on 591, by its class name, which Litho keeps. */
     private static final String MENU_BUTTON = "com.facebook.litho.LithoView";
 
-    /** The newer bar's spec name for the Messenger button. */
-    static final String MESSENGER_SPEC = "messenger";
+    /** The newer bar's spec name for the Messenger button, which Badge and logo colors goes by too. */
+    public static final String MESSENGER_SPEC = "messenger";
 
     /** The newer bar's spec name for the Create button. */
     static final String CREATE_SPEC = "trep-composer-button";

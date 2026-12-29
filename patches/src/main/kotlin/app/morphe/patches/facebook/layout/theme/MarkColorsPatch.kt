@@ -9,6 +9,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -16,6 +17,9 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.WORDMARK_NAVIGATION_BAR
 import app.morphe.patches.facebook.misc.settings.settingsPatch
+import app.morphe.patches.facebook.navigation.bottomtabbar.NAVIGATION_BAR
+import app.morphe.patches.facebook.navigation.bottomtabbar.markSpecButtonAfter
+import app.morphe.patches.facebook.navigation.bottomtabbar.specButtonSite
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.findMutableMethodOf
@@ -41,6 +45,13 @@ internal const val MESSENGER_BADGE = "Lapp/morphe/extension/facebook/theme/MarkC
 /** Gets a count badge and the fill it's about to draw, for the Messenger badge color (#721). */
 internal const val BADGE_FILL =
     "Lapp/morphe/extension/facebook/theme/MarkColors;->badgeFill(Ljava/lang/Object;Landroid/graphics/drawable/Drawable;)V"
+
+/** Gets each newer top bar button's glyph and its spec's name, for the Messenger badge color (#721). */
+internal const val MESSENGER_BAR_BUTTON =
+    "Lapp/morphe/extension/facebook/theme/MarkColors;->barButton(Ljava/lang/Object;Ljava/lang/String;)V"
+
+/** Gets a badgable glyph view and its badge right before the view draws the badge (#721). */
+internal const val BADGE_OWNER = "Lapp/morphe/extension/facebook/theme/MarkColors;->badgeOwner(Ljava/lang/Object;Ljava/lang/Object;)V"
 
 /** The traces the top bar sets up its Messenger button between (591 `WordmarkNavigationBar;->A0J`). */
 internal const val MESSENGER_GLYPH_VIEW = "WordmarkNavigationBar#setupMessengerGlyphView"
@@ -96,12 +107,40 @@ internal fun messengerBadgeReads(bar: ClassDef, classOf: (String) -> ClassDef?):
     }
 }
 
+/** Where a badgable glyph view's onDraw draws its badge: the call's [index], and the registers holding the [view] (p0) and the [badge]. */
+internal class BadgeOwnerSite(val index: Int, val view: Int, val badge: Int)
+
+/**
+ * Where a badgable glyph view [view] draws its badge through [drawCall] (591 `LX/026j;->onDraw`
+ * calls `LX/026v;->A0B` with the badge it read from `A05`). Null when its onDraw makes no one such
+ * call, a register is past v15, or onDraw writes p0 before the call.
+ */
+internal fun badgeOwnerSite(view: ClassDef, drawCall: MethodReference): BadgeOwnerSite? {
+    val draw = view.methods.firstOrNull {
+        it.name == "onDraw" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(CANVAS)
+    } ?: return null
+    val code = draw.implementation?.instructions?.toList() ?: return null
+    val at = code.indices.singleOrNull {
+        code[it].opcode == Opcode.INVOKE_VIRTUAL && ((code[it] as ReferenceInstruction).reference as MethodReference).toString() == drawCall.toString()
+    } ?: return null
+    val self = draw.implementation!!.registerCount - 2
+    val badge = (code[at] as FiveRegisterInstruction).registerC
+    if (self > 15 || badge > 15 || draw.writersReaching(at, self).any { it >= 0 }) return null
+    return BadgeOwnerSite(at, self, badge)
+}
+
 /**
  * Issue #721: a color for the unread count on the Messenger button at the top of Home of its own.
  * Every count badge, the tabs' and Messenger's, draws through one badge class from the same token,
  * so Badge color can't tell them apart. Right after the top bar reads the Messenger button's badge
  * ([messengerBadgeReads]), [MESSENGER_BADGE] gets it, and right before the badge class's draw puts
  * each fill on the canvas, [BADGE_FILL] gets the badge and the fill, and paints the Messenger one.
+ *
+ * The newer top bar (NavigationBar, the S22's account on 591, pass 7 2026-12-28) never runs that
+ * setup: it makes every button's glyph, the same badgable view class, from a spec ([specButtonSite]).
+ * There [MESSENGER_BAR_BUTTON] gets each glyph with its spec's name, and right before a glyph's
+ * onDraw draws its badge, [BADGE_OWNER] gets the glyph and the badge, so the Messenger glyph's badge
+ * is the one painted. Every site is found before anything goes in.
  */
 internal fun hookMessengerBadge() {
     val bar = classDefByOrNull(WORDMARK_NAVIGATION_BAR) ?: throw PatchException("This build has no $WORDMARK_NAVIGATION_BAR")
@@ -111,6 +150,15 @@ internal fun hookMessengerBadge() {
         ?: throw PatchException("The top bar's Messenger button reads more than one badge")
     val view = classDefByOrNull(field.definingClass) ?: throw PatchException("This build has no ${field.definingClass}")
     val drawCall = badgeDrawCall(view, field) ?: throw PatchException("${field.definingClass} draws no badge")
+    // Read off the class as patched so far, where the hook goes.
+    val glyphClass = mutableClassDefBy(field.definingClass)
+    val owner = badgeOwnerSite(glyphClass, drawCall)
+        ?: throw PatchException("${field.definingClass}'s onDraw has no one badge draw a hook can go before")
+    val newerBar = mutableClassDefByOrNull(NAVIGATION_BAR)
+    val spec = newerBar?.let { specButtonSite(it) }
+    if (spec != null && spec.glyphType != field.definingClass) {
+        throw PatchException("$NAVIGATION_BAR makes ${spec.glyphType} glyphs, not ${field.definingClass}")
+    }
     val draw = mutableClassDefBy(field.type).methods.singleOrNull {
         it.name == drawCall.name && it.parameterTypes.map(CharSequence::toString) == listOf(CANVAS) && it.implementation != null
     } ?: throw PatchException("${field.type} has no $drawCall")
@@ -136,6 +184,13 @@ internal fun hookMessengerBadge() {
         val badge = (setup.getInstruction(read.index) as TwoRegisterInstruction).registerA
         setup.addInstructions(read.index + 1, "invoke-static/range { v$badge .. v$badge }, $MESSENGER_BADGE")
     }
+
+    // At the call's label: a jump to the badge's draw runs the hook too.
+    val onDraw = glyphClass.methods.first {
+        it.name == "onDraw" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(CANVAS)
+    }
+    onDraw.addInstructionsAtControlFlowLabel(owner.index, "invoke-static { v${owner.view}, v${owner.badge} }, $BADGE_OWNER")
+    if (newerBar != null && spec != null) newerBar.findMutableMethodOf(spec.method).markSpecButtonAfter(spec, MESSENGER_BAR_BUTTON)
 }
 
 /** Which of [MARK_TOKENS] the token enum's [constants] lack. */

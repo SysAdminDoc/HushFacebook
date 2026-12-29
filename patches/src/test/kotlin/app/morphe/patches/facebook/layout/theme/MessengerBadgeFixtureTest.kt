@@ -8,6 +8,8 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.settings.WORDMARK_NAVIGATION_BAR
+import app.morphe.patches.facebook.navigation.bottomtabbar.NAVIGATION_BAR
+import app.morphe.patches.facebook.navigation.bottomtabbar.specButtonSite
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -59,8 +61,42 @@ class MessengerBadgeFixtureTest {
                 val fills = drawMethod.body().count { it.calls() == DRAWABLE_DRAW }
                 assertTrue("$name: the badge draws a fill", fills > 0)
 
-                val context = PatchContexts.of(listOf(bar, classes.getValue(field.definingClass), badge))
+                val glyph = classes.getValue(field.definingClass)
+                val newerBar = FixtureDex.classes(bundle, setOf(NAVIGATION_BAR)).getValue(NAVIGATION_BAR)
+                val spec = specButtonSite(newerBar)
+                assertEquals("$name: the newer bar's buttons are the same glyph", glyph.type, spec.glyphType)
+                val glyphDraw = glyph.methods.single { it.name == "onDraw" }
+                val badgeDraws = glyphDraw.body().count { it.calls() == draw.toString() }
+
+                val context = PatchContexts.of(listOf(bar, glyph, badge, newerBar))
                 with(context) { hookMessengerBadge() }
+
+                // The glyph hands itself and its badge over right before it draws the badge.
+                val drawn = context.mutableClassDefBy(glyph.type).methods.single { it.name == "onDraw" }
+                val drawnCode = drawn.body()
+                assertEquals("$name: one badge draw in the glyph's onDraw", 1, badgeDraws)
+                val owners = drawnCode.indices.filter { drawnCode[it].calls() == BADGE_OWNER }
+                assertEquals("$name: one owner hook", 1, owners.size)
+                val owner = drawnCode[owners.single()] as FiveRegisterInstruction
+                val badgeDraw = drawnCode[owners.single() + 1]
+                assertEquals("$name: right before the badge is drawn", draw.toString(), badgeDraw.calls())
+                assertEquals("$name: handed the glyph", drawn.implementation!!.registerCount - 2, owner.registerC)
+                assertEquals("$name: and the badge it draws", (badgeDraw as FiveRegisterInstruction).registerC, owner.registerD)
+
+                // Each newer bar button's glyph goes over with its spec's name right after it's made.
+                val made = context.mutableClassDefBy(NAVIGATION_BAR).methods.single {
+                    it.name == spec.method.name &&
+                        it.parameterTypes.map(CharSequence::toString) == spec.method.parameterTypes.map(CharSequence::toString)
+                }.body()
+                val buttons = made.indices.filter { made[it].calls() == MESSENGER_BAR_BUTTON }
+                assertEquals("$name: one button hook", 1, buttons.size)
+                val button = made[buttons.single()] as FiveRegisterInstruction
+                assertEquals("$name: right after the glyph is made", spec.glyph, button.registerC)
+                assertEquals("$name: the glyph's constructor just before", spec.glyphType,
+                    (made[buttons.single() - 2].calls() ?: "").substringBefore("->"))
+                val nameRead = made[buttons.single() - 1] as TwoRegisterInstruction
+                assertEquals("$name: with the spec's name", spec.nameField.toString(), (nameRead as ReferenceInstruction).reference.toString())
+                assertEquals("$name: handed the name it read", nameRead.registerA, button.registerD)
 
                 val setup = context.mutableClassDefBy(WORDMARK_NAVIGATION_BAR).methods.single {
                     it.name == reads.first().method.name &&

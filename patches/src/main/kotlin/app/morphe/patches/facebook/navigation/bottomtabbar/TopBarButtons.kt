@@ -481,8 +481,8 @@ internal fun glyphCountMethods(glyph: ClassDef, interfaces: List<ClassDef>): Lis
     }
 }
 
-/** Hands the new glyph and its spec's name over right after the glyph is made. */
-internal fun MutableMethod.markSpecButtonAfter(site: SpecButtonSite) {
+/** Hands the new glyph and its spec's name to [hook], a static (View, String)V, right after the glyph is made. */
+internal fun MutableMethod.markSpecButtonAfter(site: SpecButtonSite, hook: String = BAR_BUTTON_HOOK) {
     val at = site.made + 1
     val name = findFreeRegister(at, site.glyph)
     val spec = implementation!!.registerCount - 1
@@ -497,7 +497,7 @@ internal fun MutableMethod.markSpecButtonAfter(site: SpecButtonSite) {
         at,
         """
             iget-object v$name, p1, ${site.nameField.smali()}
-            invoke-static { v${site.glyph}, v$name }, $BAR_BUTTON_HOOK
+            invoke-static { v${site.glyph}, v$name }, $hook
         """,
     )
 }

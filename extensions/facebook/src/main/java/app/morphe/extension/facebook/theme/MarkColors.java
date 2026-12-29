@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.facebook.navigation.TopBarButtons;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.L10n;
@@ -64,6 +65,9 @@ public final class MarkColors {
 
     /** The Messenger button's count badge the top bar set up last, held weakly. */
     private static volatile WeakReference<Object> messenger = new WeakReference<>(null);
+
+    /** The newer top bar's Messenger button glyph, as NavigationBar makes it from its spec, held weakly. */
+    private static volatile WeakReference<Object> messengerGlyph = new WeakReference<>(null);
 
     /** Each fill the Messenger badge color painted, with Facebook's colour for it. */
     private static final Map<GradientDrawable, Painted> PAINTED = Collections.synchronizedMap(new WeakHashMap<>());
@@ -149,6 +153,38 @@ public final class MarkColors {
             HookStatus.invoked(FAMILY);
             messenger = new WeakReference<>(badge);
             if (badge != null) HookStatus.bound(FAMILY, "messenger badge");
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "messenger badge", failure);
+        }
+    }
+
+    /**
+     * A button of the newer top bar right after NavigationBar makes its glyph from a spec, with the
+     * spec's name (#721). That bar, which the S22's account shows, never runs the setup that hands
+     * {@link #messengerBadge} the badge, so the one named Messenger's glyph is held instead, and
+     * {@link #badgeOwner} finds its badge as it draws. Never throws.
+     */
+    public static void barButton(@Nullable Object glyph, @Nullable String name) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (glyph == null || !TopBarButtons.MESSENGER_SPEC.equals(name)) return;
+            messengerGlyph = new WeakReference<>(glyph);
+            HookStatus.bound(FAMILY, "messenger button");
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "messenger button", failure);
+        }
+    }
+
+    /**
+     * A badgable glyph view right before it draws its count badge (#721): the newer bar's Messenger
+     * glyph ({@link #barButton}) makes its badge the one {@link #badgeFill} paints. Runs on every such
+     * draw, so anything else returns at the first check. Never throws.
+     */
+    public static void badgeOwner(@Nullable Object glyph, @Nullable Object badge) {
+        try {
+            if (glyph == null || badge == null || glyph != messengerGlyph.get() || badge == messenger.get()) return;
+            messenger = new WeakReference<>(badge);
+            HookStatus.bound(FAMILY, "messenger badge");
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "messenger badge", failure);
         }
