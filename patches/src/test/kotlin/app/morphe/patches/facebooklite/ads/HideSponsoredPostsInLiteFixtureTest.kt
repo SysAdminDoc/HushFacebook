@@ -87,8 +87,7 @@ class HideSponsoredPostsInLiteFixtureTest {
             assertEquals("$name: the stock branches land where they did",
                 branchTargets(original).map { (at, to) -> at + HOOK to to + HOOK }.toMap(),
                 branchTargets(patched).filterKeys { it >= HOOK })
-            checked += name.removePrefix("facebook-lite-${AppCompatibilities.FACEBOOK_LITE_TARGET_VERSION}-")
-                .removeSuffix("-storeless.apk")
+            checked += name.removePrefix("facebook-lite-").substringAfter('-').removeSuffix("-storeless.apk")
         }
         val declared = AppCompatibilities.facebookLite().single().targets.flatMap { it.versionCodes.orEmpty().keys }
             .map { it.name.lowercase().replace('_', '-') }.toSet()
@@ -157,8 +156,7 @@ class HideSponsoredPostsInLiteFixtureTest {
                 cast(tree.node), read(Opcode.IPUT_BOOLEAN, "p1", "p0", tree.hidden), read(Opcode.IPUT, "p2", "p0", tree.height),
                 Step(Opcode.RETURN_VOID, emptyList(), null),
             ), body("hideComponent"))
-            checked += name.removePrefix("facebook-lite-${AppCompatibilities.FACEBOOK_LITE_TARGET_VERSION}-")
-                .removeSuffix("-storeless.apk")
+            checked += name.removePrefix("facebook-lite-").substringAfter('-').removeSuffix("-storeless.apk")
         }
         val declared = AppCompatibilities.facebookLite().single().targets.flatMap { it.versionCodes.orEmpty().keys }
             .map { it.name.lowercase().replace('_', '-') }.toSet()

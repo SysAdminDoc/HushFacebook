@@ -218,7 +218,7 @@ SHA-256 of the .apkm files the patches are checked against:
 
 On Windows, compare yours with `Get-FileHash -Algorithm SHA256 .\facebook.apkm`, or use `sha256sum facebook.apkm` on Linux and macOS. APKMirror sometimes adds files to a bundle after posting it, which changes the hash but not the build. If the build number matches, yours is fine to patch.
 
-For Facebook Lite (`com.facebook.lite`), use the plain [APKMirror APK](https://www.apkmirror.com/apk/facebook-2/lite/) for `544.0.0.11.106`. Pick build `518002410` for a 64-bit phone or `518002426` for a 32-bit phone. Its other 64-bit builds, `518002418` and `518002427`, take the Lite patches too, though Manager calls them [another build](docs/help.md#unsupported-version). The published v0.29.0 was made for `543.0.0.6.108` (`517902000` on 64-bit, `517902008` on 32-bit), so take 543 with that release until the next one is out. Run it through Hush Unpacker, then patch the APK it saves. Manager says that APK [fails its signature check](docs/help.md#fails-its-signature-check), and **Proceed anyway** is right for it.
+For Facebook Lite (`com.facebook.lite`), use the plain [APKMirror APK](https://www.apkmirror.com/apk/facebook-2/lite/). On a 32-bit phone that's `545.0.0.8.109`, build `518102752`. Meta hasn't put out 545 for 64-bit phones, so a 64-bit phone takes `544.0.0.11.106`, build `518102723`. The other builds of those versions (`518102736` and `518102744` on 32-bit, `518002410`, `518002418` and `518002427` on 64-bit) take the Lite patches too, though Manager calls them [another build](docs/help.md#unsupported-version). The published v0.29.0 was made for `543.0.0.6.108` (`517902000` on 64-bit, `517902008` on 32-bit), so take 543 with that release until the next one is out. Run it through Hush Unpacker, then patch the APK it saves. Manager says that APK [fails its signature check](docs/help.md#fails-its-signature-check), and **Proceed anyway** is right for it.
 
 Along with [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), you can pick any of these.
 
@@ -231,12 +231,12 @@ Lite has its own small Hushfacebook settings page. Hold Lite's icon on the home 
 
 ### Older phones and 32-bit phones
 
-Facebook 591 needs Android 11. On a 64-bit phone with Android 9 or 10, Facebook itself still works: take build `708120118` and run it through Hush Unpacker, as above. On Android 8 and older, and on a 32-bit phone below Android 11, there's no Facebook build Hushfacebook can patch, so use Facebook Lite 544.0.0.11.106:
+Facebook 591 needs Android 11. On a 64-bit phone with Android 9 or 10, Facebook itself still works: take build `708120118` and run it through Hush Unpacker, as above. On Android 8 and older, and on a 32-bit phone below Android 11, there's no Facebook build Hushfacebook can patch, so use Facebook Lite:
 
 | Phone | Lite build |
 |---|---|
-| 64-bit, Android 8.0 or newer | `518002410` (`518002418` and `518002427` work too) |
-| 32-bit, or Android 6.0 and 7 | `518002426` |
+| 64-bit, Android 8.0 or newer | 544.0.0.11.106, `518102723` (`518002410`, `518002418` and `518002427` work too) |
+| 32-bit, or Android 6.0 and 7 | 545.0.0.8.109, `518102752` |
 
 Lite 544 doesn't run on Android 5 or older. Lite gets the five Lite patches above and its own small settings page. The rest of Hushfacebook is for Facebook itself.
 

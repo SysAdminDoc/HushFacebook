@@ -159,7 +159,7 @@ Under Opening Facebook, **Opening pause** makes you wait a few seconds before Fa
 
 ## Facebook Lite
 
-Five patches are for Facebook Lite (`com.facebook.lite`), on Lite 544.0.0.11.106 for arm64-v8a and armeabi-v7a phones. Lite keeps most of its code in a compressed archive the patcher can't read, so take Lite's APK from APKMirror, run it through Hush Unpacker and patch the APK it makes. Manager lists them under Facebook Lite.
+Five patches are for Facebook Lite (`com.facebook.lite`), on Lite 545.0.0.8.109 for armeabi-v7a phones and 544.0.0.11.106 for arm64-v8a ones, since Meta hasn't put out 545 for 64-bit phones. Lite keeps most of its code in a compressed archive the patcher can't read, so take Lite's APK from APKMirror, run it through Hush Unpacker and patch the APK it makes. Manager lists them under Facebook Lite.
 
 Lite has its own Hushfacebook settings page, with a switch for each of these patches you picked except `Download videos in Lite` and `Clone install in Lite`. To open it, hold Lite's icon on the home screen and tap **Hushfacebook**. That needs a launcher that shows app shortcuts. On Android 6.0 and 7.0, which have none, the first start puts a **Hushfacebook** icon on the home screen instead, once. Every switch starts on, and a change works from the next post, video or link without patching again.
 

@@ -118,22 +118,33 @@ internal object AppCompatibilities {
     const val FACEBOOK_LITE_PACKAGE = "com.facebook.lite"
 
     /**
-     * The Facebook Lite build the Lite patches declare: the newest stable release on 2026-12-25.
-     * Lite ships as one APK per ABI and keeps all but its start-up code in a Superpack store that
-     * Hush Unpacker turns into plain dex files before Manager patches it. Each release comes as
-     * several APKs per ABI, each its own build (another store, classes.dex and manifest), and one
-     * code per ABI is declared and tested. 544's other arm64 builds, 518002418 and 518002427, take
-     * the patches too but stay undeclared, so Manager calls them another build of the version.
+     * The newest Facebook Lite build the Lite patches declare: the newest stable release on
+     * 2026-12-29, for armeabi-v7a. Lite ships as one APK per ABI and keeps all but its start-up
+     * code in a Superpack store that Hush Unpacker turns into plain dex files before Manager
+     * patches it. Each release comes as several APKs per ABI, each its own build (another store,
+     * classes.dex and manifest), and one code per ABI is declared and tested. 545's other
+     * armeabi-v7a builds, 518102736 and 518102744, take the patches too but stay undeclared, so
+     * Manager calls them another build of the version. 545 has no arm64-v8a build: the arm64 APK
+     * Meta released beside it, 518102723, is named 544, so arm64 stays on
+     * [FACEBOOK_LITE_ARM64_TARGET_VERSION].
      */
-    const val FACEBOOK_LITE_TARGET_VERSION = "544.0.0.11.106"
+    const val FACEBOOK_LITE_TARGET_VERSION = "545.0.0.8.109"
 
     /**
-     * The arm64-v8a APK of [FACEBOOK_LITE_TARGET_VERSION], for Android 8 and newer. From 543 on it
-     * carries Facebook's APK Signature Scheme v3.1 rotation: the original key for Android 12L and
-     * older, [META_ROTATED_SIGNER_SHA256] for Android 13 and newer. 542's was signed by the
+     * The Facebook Lite build the Lite patches declare for arm64-v8a, the newest Meta has released
+     * for it. Meta's arm64 APK beside 545, 518102723, still carries this version name, so it's the
+     * declared one: the newest arm64 build, and the one APKMirror lists first. 544's other arm64
+     * builds, 518002410, 518002418 and 518002427, take the patches too but stay undeclared.
+     */
+    const val FACEBOOK_LITE_ARM64_TARGET_VERSION = "544.0.0.11.106"
+
+    /**
+     * The arm64-v8a APK of [FACEBOOK_LITE_ARM64_TARGET_VERSION], for Android 8 and newer. From 543
+     * on it carries Facebook's APK Signature Scheme v3.1 rotation: the original key for Android 12L
+     * and older, [META_ROTATED_SIGNER_SHA256] for Android 13 and newer. 542's was signed by the
      * original key alone.
      */
-    const val FACEBOOK_LITE_TARGET_VERSION_CODE = 518002410
+    const val FACEBOOK_LITE_TARGET_VERSION_CODE = 518102723
 
     /**
      * The armeabi-v7a APK of [FACEBOOK_LITE_TARGET_VERSION], for Android 6 and newer. From 544 on it
@@ -141,13 +152,13 @@ internal object AppCompatibilities {
      * Its dex is a separate Redex build: the classes the patch reads have other obfuscated names
      * than arm64's.
      */
-    const val FACEBOOK_LITE_V7A_TARGET_VERSION_CODE = 518002426
+    const val FACEBOOK_LITE_V7A_TARGET_VERSION_CODE = 518102752
 
-    /**
-     * The lower floor of the two declared Lite APKs, the armeabi-v7a one's Android 6. The arm64 APK
-     * asks for Android 8 itself, and one target holds a single floor.
-     */
+    /** The floor of the declared armeabi-v7a APK, Android 6. */
     const val FACEBOOK_LITE_TARGET_MIN_SDK = 23
+
+    /** The floor of the declared arm64-v8a APK, Android 8. */
+    const val FACEBOOK_LITE_ARM64_TARGET_MIN_SDK = 26
 
     fun facebookLite(): Array<Compatibility> = arrayOf(
         Compatibility(
@@ -160,10 +171,16 @@ internal object AppCompatibilities {
                 AppTarget(
                     version = FACEBOOK_LITE_TARGET_VERSION,
                     versionCodes = mapOf(
-                        SupportedAbi.ARM64_V8A to FACEBOOK_LITE_TARGET_VERSION_CODE,
                         SupportedAbi.ARMEABI_V7A to FACEBOOK_LITE_V7A_TARGET_VERSION_CODE,
                     ),
                     minSdk = FACEBOOK_LITE_TARGET_MIN_SDK,
+                ),
+                AppTarget(
+                    version = FACEBOOK_LITE_ARM64_TARGET_VERSION,
+                    versionCodes = mapOf(
+                        SupportedAbi.ARM64_V8A to FACEBOOK_LITE_TARGET_VERSION_CODE,
+                    ),
+                    minSdk = FACEBOOK_LITE_ARM64_TARGET_MIN_SDK,
                 ),
             ),
         ),

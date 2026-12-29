@@ -56,7 +56,8 @@ private const val MAP_GET = "Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/
  * - [parent] is the node's one field of that interface, and [height] is the field its getHeight()
  *   reads;
  * - [hidden] is the flag the node's one boolean method answers, after it looks for an override in
- *   a Map;
+ *   a Map (where the node is abstract, the flag its direct subclass's override of that method
+ *   answers);
  * - [group] is the number Lite keys its per-post SparseArray with as it walks a list's children;
  * - the [text] interface extends one of the node's other interfaces and declares one getter and one
  *   setter of a String, the component's text.
@@ -115,9 +116,20 @@ internal fun findLiteFeedTree(unitClass: String): LiteFeedTree {
     }?.liteCode()?.filter { it.opcode == Opcode.IGET }?.map { it.fieldRead() }?.singleOrNull()
         ?: throw PatchException("$node->getHeight() doesn't read one int field")
 
-    val booleans = nodeDef.methods.filter {
-        !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.parameterTypes.isEmpty() &&
-            it.returnType == "Z"
+    fun Method.answersBoolean() = !AccessFlags.STATIC.isSet(accessFlags) && parameterTypes.isEmpty() && returnType == "Z"
+    val declared = nodeDef.methods.filter { it.answersBoolean() }
+    // A build whose Redex kept the node abstract (545's armeabi-v7a 518102736) declares the getter
+    // there with no body and answers it in the node's one direct subclass.
+    val booleans = declared.filter { it.implementation != null }.ifEmpty {
+        val names = declared.map { it.name }.toSet()
+        val overrides = mutableListOf<Method>()
+        if (names.isNotEmpty()) {
+            classDefForEachReferencing(types = listOf(node)) { classDef ->
+                if (classDef.superclass != node) return@classDefForEachReferencing
+                overrides += classDef.methods.filter { it.name in names && it.implementation != null && it.answersBoolean() }
+            }
+        }
+        overrides
     }
     val hidden = booleans.singleOrNull()?.liteCode()?.let { code ->
         val read = code.getOrNull(code.size - 2)
