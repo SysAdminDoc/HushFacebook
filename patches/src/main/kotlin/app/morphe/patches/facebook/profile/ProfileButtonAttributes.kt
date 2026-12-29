@@ -4,18 +4,27 @@
  */
 package app.morphe.patches.facebook.profile
 
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.confirm.methodsHolding
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.p0Register
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /*
  * The Message, Add friend and Follow buttons at the top of profiles and Pages (#564). Read from 588,
@@ -84,4 +93,74 @@ internal fun hideProfileButtons() {
         it.name == builder.name && it.returnType == builder.returnType &&
             it.parameterTypes.map(CharSequence::toString) == builder.parameterTypes.map(CharSequence::toString)
     }.reportAttributes()
+}
+
+/*
+ * People and Pages in search results drawn as Bloks (#778, the S22 pass 10, 2026-12-29). Read from
+ * 591 arm64 and armv7 and 589 arm64; the obfuscated names here are for reviewers, the code never
+ * writes one down.
+ *
+ * Their Add friend and Follow name no action or event. Every Bloks node keeps its view extensions in
+ * one list attribute, and after layout the node class reads that list through one of its own child
+ * getters (591 LX/01In;->A08 calling F0G, 589 LX/01HJ;->A09 calling Esq, both with 0x85), right
+ * before it throws "Trying to apply View attributes to a Drawable Node is not yet supported" for a
+ * drawable, and binds each extension to the drawn view. The accessibility extension's binder (591
+ * LX/05rf;->A0F) sets the view's content description from the extension's 0x23, which holds "Add
+ * friend" on a person's button and "Name, Follow" on a Page's. Pass 10 showed the child lists leaving
+ * that extension out by its label took only the button's role and tap, so the extension now reads
+ * which key that list sits under, and leaves out the node holding a hidden button's extension.
+ */
+
+/** What the node class throws for a drawable, held only by the step that binds a node's view extensions. */
+internal const val VIEW_ATTRIBUTES_ERROR = "Trying to apply View attributes to a Drawable Node is not yet supported"
+
+/** The extension method the key goes into. */
+internal const val VIEW_EXTENSIONS_KEY = "viewExtensionsKey"
+
+/**
+ * The key [method], a Bloks node class's view attribute step, reads its view extensions under: the
+ * constant handed to the one call, before the drawable error, to a child getter of its own class on
+ * the node itself, set right before that call. Null unless there's exactly one such call.
+ */
+internal fun viewExtensionsKeyIn(method: Method): Int? {
+    val code = method.implementation?.instructions?.toList() ?: return null
+    val error = code.indexOfFirst {
+        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == VIEW_ATTRIBUTES_ERROR
+    }
+    if (error < 0 || AccessFlags.STATIC.isSet(method.accessFlags)) return null
+    val self = method.p0Register
+    val reads = (0 until error).filter { at ->
+        val call = code[at]
+        val getter = (call as? ReferenceInstruction)?.reference as? MethodReference
+        call.opcode == Opcode.INVOKE_VIRTUAL && getter != null && getter.definingClass == method.definingClass &&
+            getter.returnType == LIST && getter.parameterTypes.map(Any::toString) == listOf("I") &&
+            (call as FiveRegisterInstruction).registerCount == 2 && call.registerC == self
+    }
+    val read = reads.singleOrNull() ?: return null
+    val key = (code[read] as FiveRegisterInstruction).registerD
+    val set = code.getOrNull(read - 1) ?: return null
+    if (set.opcode !in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)) return null
+    if ((set as OneRegisterInstruction).registerA != key) return null
+    return (set as NarrowLiteralInstruction).narrowLiteral
+}
+
+/**
+ * Hands ProfileButtons the key every Bloks node keeps its view extensions under (#778). Refuses
+ * unless one method of a Bloks node class holds the drawable error and reads one such key.
+ */
+internal fun fillViewExtensionsKey(): Int {
+    val holders = classDefByStrings(VIEW_ATTRIBUTES_ERROR, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }.filter(::isBloksNode)
+        .flatMap { node -> node.methods.filter { holdsString(it, VIEW_ATTRIBUTES_ERROR) } }
+    val holder = holders.singleOrNull() ?: throw PatchException(
+        "$PROFILE_NOTES_PATCH: expected one Bloks node method holding \"$VIEW_ATTRIBUTES_ERROR\", found ${holders.size}",
+    )
+    val key = viewExtensionsKeyIn(holder) ?: throw PatchException(
+        "$PROFILE_NOTES_PATCH: ${holder.definingClass}->${holder.name} reads no one view extensions list",
+    )
+    val stub = mutableClassDefBy(PROFILE_BUTTONS).methods.singleOrNull {
+        it.name == VIEW_EXTENSIONS_KEY && it.parameterTypes.isEmpty() && it.returnType == "I"
+    } ?: throw PatchException("$PROFILE_NOTES_PATCH: ProfileButtons has no $VIEW_EXTENSIONS_KEY()")
+    stub.returnEarly(key)
+    return key
 }

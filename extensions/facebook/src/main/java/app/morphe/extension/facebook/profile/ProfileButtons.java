@@ -58,6 +58,14 @@ import app.morphe.extension.shared.settings.BooleanSetting;
  * {@code sign_up}. A node with that event is left out while the button's switch is on, whatever
  * language its label is in, and a friend button only while its event says it can send a request.
  *
+ * <p>On 591 the people and Pages in search results are rows drawn as Bloks, and their Add friend and
+ * Follow name no action or event at all (#778). What names them is the accessibility extension each
+ * button's node holds among its view extensions, the list every Bloks node keeps under one key
+ * (read from the app by the patch) and turns into binders after layout: its label is "Add friend",
+ * or "Name, Follow" on a Page, and its role is {@code button}. Leaving that extension out only took
+ * the button's role and tap and left it drawn (S22 pass 10), so the node holding it goes instead,
+ * and with it the one-child wrappers above it, so the row keeps no empty pill.
+ *
  * <p>A node keeps the actions it named when it was first laid out, so going back to a friend's
  * profile after a stranger's whose attribute had the same name reads the friend's. A Page's Like is
  * never hidden, and Friends, Requested and Respond stay.
@@ -298,7 +306,8 @@ public final class ProfileButtons {
      * What [node] is left out as under [switches], or null when it stays: when its own attributes
      * name at least one action and a switch hides every one of them, or, naming none, when it's an
      * action bar button or the node that logs its impression, by {@link #impressionOf}, and a switch
-     * hides the button its event names. Asked by {@link ProfileNotes#children} for each child.
+     * hides the button its event names, or when it holds a hidden button's accessibility extension,
+     * by {@link #heldButton}. Asked by {@link ProfileNotes#children} for each child.
      */
     @Nullable
     static String hiddenAs(@Nullable Object node, int switches) throws IllegalAccessException {
@@ -314,10 +323,12 @@ public final class ProfileButtons {
             String event = impressionOf(node);
             if (event == null) {
                 SparseArray<?> attributes = attributesOf(node);
-                String labelled = reasonForLabel(attributes, switches);
-                if (labelled != null) {
-                    noteLabelled(node, attributes, labelled);
-                    return labelled;
+                int[] level = {0};
+                SparseArray<?> extension = heldButton(attributes, switches, level);
+                String held = extension == null ? null : reasonForLabel(extension, switches);
+                if (held != null) {
+                    noteHolder(node, attributes, extension, level[0], held);
+                    return held;
                 }
                 BloksFacts.plainAt(node, generation);
                 noteUnread(node);
@@ -336,37 +347,150 @@ public final class ProfileButtons {
     /**
      * The labels a person's Add friend and a Page's Follow carry in search results on 591, where
      * each row is drawn as Bloks and the button's node names no action or event a rule here reads
-     * (S22 pass 9, 2026-12-29). Facebook sends the label from its server in the account's language
-     * and keeps no copy in the app, so these match an English Facebook only.
+     * (S22 passes 9 and 10, 2026-12-29). Facebook sends the label from its server in the account's
+     * language and keeps no copy in the app, so these match an English Facebook only.
      */
     static final String ADD_FRIEND_LABEL = "add friend";
     static final String FOLLOW_LABEL = "follow";
 
     /**
-     * The attribute a Bloks button's host names itself with, the label its row reads out: the host
-     * of a profile's Follow holds "Follow" there and its text child holds it in 0x26 (588), and the
-     * hosts of 591's search Add friend hold "Add friend" there. Only the host is read, so the text
-     * goes with it rather than alone.
+     * The attribute the accessibility extensions of 591's search rows hold their label in (S22 pass
+     * 10), where the binder of bk.components.AndroidNativeAccessibilityExtension reads the content
+     * description a screen reader says for the node holding it: "Add friend" on a person's button,
+     * "Name, Follow" on a Page's.
      */
     static final int HOST_LABEL = 0x23;
 
+    /** The longest label read: a Page's name, a comma and the button's. */
+    static final int MAX_LABEL = 200;
+
     /**
-     * What a node whose host label in [attributes] is a button's is left out as under [switches],
-     * or null when it stays: Add friend with the Add friend switch (the label shows only while a
-     * request can go out, so Friends, Requested and Respond stay), Follow with the Follow switch.
-     * The whole label must be the button's, so a host that only mentions one stays.
+     * What a button whose accessibility label in [attributes] is the button's is left out as under
+     * [switches], or null when it stays: Add friend with the Add friend switch (the label shows only
+     * while a request can go out, so Friends, Requested and Respond stay), Follow with the Follow
+     * switch. The label, or its part after the last comma, which on a Page follows the Page's name,
+     * must be the whole button's, so a label that only mentions one stays, and so does Following.
      */
     @Nullable
     static String reasonForLabel(@Nullable SparseArray<?> attributes, int switches) {
         Object value = attributes == null ? null : attributes.get(HOST_LABEL);
-        if (!(value instanceof String) || ((String) value).length() > ADD_FRIEND_LABEL.length() + 2) return null;
-        String label = ((String) value).trim().toLowerCase(Locale.ROOT);
+        if (!(value instanceof String) || ((String) value).length() > MAX_LABEL) return null;
+        String label = ((String) value).toLowerCase(Locale.ROOT);
+        label = label.substring(label.lastIndexOf(',') + 1).trim();
         if (ADD_FRIEND_LABEL.equals(label)) return reasonFor(FRIEND_TYPE, CAN_REQUEST, switches);
         if (FOLLOW_LABEL.equals(label)) return reasonFor(FOLLOW_TYPE, null, switches);
         return null;
     }
 
-    /** How many nodes left out by their label {@link #noteLabelled} logs with every attribute. */
+    /** What {@link #knownExtensionsKey} holds until {@link #viewExtensionsKey} is first asked. */
+    private static final int KEY_UNREAD = Integer.MIN_VALUE;
+
+    private static volatile int knownExtensionsKey = KEY_UNREAD;
+
+    /**
+     * The attribute key every Bloks node keeps its view extensions under: the list the node class
+     * reads right before "Trying to apply View attributes to a Drawable Node is not yet supported"
+     * and binds to the drawn view, an accessibility extension among them (0x85 on 589 and 591).
+     * Filled in by the patch; -1 when it isn't, and then no node is read for one.
+     */
+    static int viewExtensionsKey() {
+        return -1;
+    }
+
+    /** {@link #viewExtensionsKey}, asked once. */
+    private static int extensionsKey() {
+        int key = knownExtensionsKey;
+        if (key == KEY_UNREAD) {
+            key = viewExtensionsKey();
+            knownExtensionsKey = key;
+        }
+        return key;
+    }
+
+    /** Uses [key] as the view extensions key instead of the patch's, until {@link #forgetForTests}. */
+    static void useViewExtensionsKeyForTests(int key) {
+        knownExtensionsKey = key;
+    }
+
+    /** How many levels below a node {@link #heldButton} looks, each through a node holding one other node. */
+    static final int HOLDER_DEPTH = 3;
+
+    /** How many entries of one list {@link #heldButton} reads. */
+    static final int HOLDER_ENTRIES = 64;
+
+    /**
+     * The attributes of the accessibility extension of a button a switch hides, held among the view
+     * extensions of [attributes]' node, or of the one node below it, down to {@link #HOLDER_DEPTH}
+     * levels, each level reached through a node that holds no other node outside its view
+     * extensions (#778). [level] gets how many levels below the extension sat. A person's Add friend
+     * in 591's search results is a node holding that extension under two wrappers of one child
+     * each, so the outermost wrapper goes with everything in it, and the row beside it, which holds
+     * the name column too, stays. The extension needs the {@code button} role and the button's
+     * label, by {@link #reasonForLabel}. Null when there's none, or when the patch didn't read the
+     * key.
+     */
+    @Nullable
+    static SparseArray<?> heldButton(@Nullable SparseArray<?> attributes, int switches, int[] level)
+            throws IllegalAccessException {
+        int key = extensionsKey();
+        if (key < 0) return null;
+        for (int depth = 0; attributes != null; depth++) {
+            SparseArray<?> extension = buttonExtensionIn(attributes.get(key), switches);
+            if (extension != null) {
+                level[0] = depth;
+                return extension;
+            }
+            if (depth == HOLDER_DEPTH) return null;
+            attributes = attributesOf(onlyNodeBelow(attributes, key));
+        }
+        return null;
+    }
+
+    /** The attributes of the first extension in [extensions], a list or one node, that is a hidden button's. */
+    @Nullable
+    private static SparseArray<?> buttonExtensionIn(@Nullable Object extensions, int switches)
+            throws IllegalAccessException {
+        if (extensions instanceof List) {
+            List<?> items = (List<?>) extensions;
+            for (int at = 0, count = Math.min(items.size(), HOLDER_ENTRIES); at < count; at++) {
+                SparseArray<?> extension = buttonExtensionIn(items.get(at), switches);
+                if (extension != null) return extension;
+            }
+            return null;
+        }
+        SparseArray<?> extension = attributesOf(extensions);
+        if (extension == null || !holdsTheButtonRole(extension)) return null;
+        return reasonForLabel(extension, switches) == null ? null : extension;
+    }
+
+    /**
+     * The one node [attributes] hold outside the view extensions under [skip], alone or in a list,
+     * or null when they hold none, more than one, or a list too long to read.
+     */
+    @Nullable
+    private static Object onlyNodeBelow(SparseArray<?> attributes, int skip) {
+        Object only = null;
+        for (int index = 0, size = attributes.size(); index < size; index++) {
+            if (attributes.keyAt(index) == skip) continue;
+            Object value = attributes.valueAt(index);
+            if (value instanceof List) {
+                List<?> items = (List<?>) value;
+                if (items.size() > HOLDER_ENTRIES) return null;
+                for (int at = 0, count = items.size(); at < count; at++) {
+                    Object item = items.get(at);
+                    if (!BloksFacts.isNode(item)) continue;
+                    if (only != null) return null;
+                    only = item;
+                }
+            } else if (BloksFacts.isNode(value)) {
+                if (only != null) return null;
+                only = value;
+            }
+        }
+        return only;
+    }
+
+    /** How many nodes left out for the extension they hold {@link #noteHolder} logs with every attribute. */
     static final int LABELLED_LOGGED = 6;
 
     /** How much of each string attribute {@link #labelledLine} shows. */
@@ -375,17 +499,20 @@ public final class ProfileButtons {
     private static final AtomicInteger LABELLED_SEEN = new AtomicInteger();
 
     /**
-     * With Debug logging on, the first {@link #LABELLED_LOGGED} nodes left out by their label are
-     * logged with each attribute's key and what it holds, so a report can show a key that names the
-     * button in every language (#778).
+     * With Debug logging on, the first {@link #LABELLED_LOGGED} nodes left out for a button's
+     * accessibility extension are logged with each attribute's key and what it holds, theirs and
+     * the extension's, and how far below them it sat, so a report shows which node went and a key
+     * that names the button in every language (#778).
      */
-    private static void noteLabelled(Object node, @Nullable SparseArray<?> attributes, String reason) {
+    private static void noteHolder(Object node, @Nullable SparseArray<?> attributes, SparseArray<?> extension,
+            int level, String reason) {
         if (!BaseSettings.DEBUG.get() || LABELLED_SEEN.getAndIncrement() >= LABELLED_LOGGED) return;
-        String line = labelledLine(node.getClass().getName(), attributes);
+        String line = labelledLine(node.getClass().getName(), attributes) + "; its button's extension "
+                + (level == 0 ? "is its own" : level + " level(s) below") + ", " + labelledLine("extension", extension);
         Logger.printDebug(() -> "Profile buttons: left a button out by its label (" + reason + "), " + line);
     }
 
-    /** What {@link #noteLabelled} logs for a node of class [type] with [attributes]. */
+    /** What {@link #noteHolder} logs for a node of class [type] with [attributes]. */
     static String labelledLine(String type, @Nullable SparseArray<?> attributes) {
         StringBuilder line = new StringBuilder(type).append(':');
         if (attributes == null) return line.append(" no attributes").toString();
@@ -698,6 +825,7 @@ public final class ProfileButtons {
         searchLogged = false;
         UNREAD.clear();
         LABELLED_SEEN.set(0);
+        knownExtensionsKey = KEY_UNREAD;
         TemplateButtons.forgetForTests();
     }
 }

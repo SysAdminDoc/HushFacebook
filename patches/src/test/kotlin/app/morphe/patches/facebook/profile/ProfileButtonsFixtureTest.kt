@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -17,6 +18,7 @@ import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -104,6 +106,69 @@ class ProfileButtonsFixtureTest {
             }
         }
         assertTrue("no fixture bundle for ${versions.joinToString()}", checked.isNotEmpty())
+    }
+
+    /** The view extensions key read by hand, 2026-12-29: 591 arm64 LX/01In;->A08 and 589 arm64 LX/01HJ;->A09. */
+    private val knownExtensionsKey = mapOf(
+        "facebook-591.1.0.61.56-arm64-v8a.apkm" to 0x85,
+        "facebook-589.0.0.103.55-arm64-v8a.apkm" to 0x85,
+    )
+
+    @Test
+    fun `each declared build's view extensions key reaches ProfileButtons, on each ABI`() {
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        val abis = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val nodes = FixtureDex.classesHolding(bundle, VIEW_ATTRIBUTES_ERROR)
+                    .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+                assertEquals("$name: one class holds the drawable error", 1, nodes.size)
+                val node = nodes.single()
+                assertTrue("$name: ${node.type} isn't the Bloks node class", isBloksNode(node))
+                // Positive control: the list read before the error goes through one of the child
+                // getters the patch already hooks, on the node itself.
+                val holder = node.methods.single { holdsString(it, VIEW_ATTRIBUTES_ERROR) }
+                val getters = node.methods.filter(::isChildGetter).map { it.name }.toSet()
+                val code = holder.implementation!!.instructions.toList()
+                val error = code.indexOfFirst {
+                    it.opcode == Opcode.CONST_STRING && it.reference() == VIEW_ATTRIBUTES_ERROR
+                }
+                assertTrue("$name: the error isn't loaded", error > 0)
+                val reads = code.subList(0, error).filter {
+                    it.opcode == Opcode.INVOKE_VIRTUAL && it.reference().startsWith("${node.type}->") &&
+                        it.reference().substringAfter("->").substringBefore('(') in getters
+                }
+                assertEquals("$name: the view extensions aren't read through one hooked child getter", 1, reads.size)
+
+                val context = PatchContexts.of(nodes + ExtensionDex.classDef(PROFILE_BUTTONS))
+                val key = with(context) { fillViewExtensionsKey() }
+                println("$name: ${holder.definingClass}->${holder.name} reads its view extensions under 0x${key.toString(16)}")
+                assertTrue("$name: the key isn't an attribute key", key in 0..0xFFFF)
+                knownExtensionsKey[name]?.let { assertEquals("$name: the key read by hand", it, key) }
+                val stub = context.mutableClassDefBy(PROFILE_BUTTONS).methods.single { it.name == VIEW_EXTENSIONS_KEY }
+                val answer = stub.implementation!!.instructions.toList()
+                assertEquals("$name: ProfileButtons.$VIEW_EXTENSIONS_KEY answers the key",
+                    key, (answer.first() as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals("$name: ProfileButtons.$VIEW_EXTENSIONS_KEY returns it", Opcode.RETURN, answer[1].opcode)
+                checked += version
+                abis += name.substringAfter("-$version-").removeSuffix(".apkm")
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+        assertEquals("a declared ABI has no fixture", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
+
+    @Test
+    fun `a build without the view attribute step keeps its search buttons and stops the patch only there`() {
+        PatchContexts.of(listOf(ExtensionDex.classDef(PROFILE_BUTTONS)))
+        try {
+            fillViewExtensionsKey()
+            fail("a build without the view attribute step got a view extensions key")
+        } catch (expected: PatchException) {
+            assertTrue(expected.message!!, expected.message!!.contains(VIEW_ATTRIBUTES_ERROR))
+        }
     }
 
     @Test

@@ -60,7 +60,10 @@ internal val NODE_ACCESSORS = setOf(
  * friend and Follow buttons at the top of profiles and Pages: the GraphQL attribute map builder
  * hands each map it builds to the extension's ProfileButtons, which reads the type of each profile
  * action in it, and the same child lists then leave out the nodes whose scripts run those actions
- * (#564).
+ * (#564). People and Pages in search results drawn as Bloks name their Add friend and Follow only in
+ * the accessibility extension the button's node holds, so the patch hands ProfileButtons the key
+ * every node keeps its view extensions under, and the same lists leave out the node holding a
+ * hidden button's extension (#778).
  *
  * In the default selection with its switches off, so nothing changes until one is turned on.
  */
@@ -119,6 +122,14 @@ val hideProfileNotesPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning(
                 "${exception.message}, so the People tab in search results can keep Add friend and Follow.",
+            )
+        }
+        // #778: people and Pages in search results drawn as Bloks, by the accessibility extension their button holds.
+        try {
+            fillViewExtensionsKey()
+        } catch (exception: PatchException) {
+            patchLog.warning(
+                "${exception.message}, so people and Pages in search results drawn as Bloks keep Add friend and Follow.",
             )
         }
         // #778: which way each native template container draws, Bloks or template, for the Debug log.
