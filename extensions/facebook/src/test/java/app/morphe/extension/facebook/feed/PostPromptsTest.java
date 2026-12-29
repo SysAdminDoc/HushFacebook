@@ -838,6 +838,32 @@ public class PostPromptsTest {
         assertNull("resumed, the overlay didn't go again", PostPrompts.searchTileCount(overlay));
     }
 
+    /**
+     * The reaction count under the Like icon down the side of a full-screen video (#721): with the
+     * post reactions switch on it's zero and counted with the posts' counts, Keep the reaction count
+     * keeps it, and off, paused or before the settings are ready it's Facebook's own count.
+     */
+    @Test
+    public void theSideColumnReactionCountGoesWithThePostReactionsSwitch() {
+        assertEquals("the count went with the switch off", 5100, PostPrompts.sideColumnReactionCount(5100));
+
+        Settings.HIDE_POST_REACTIONS.save(true);
+        assertEquals("the count stayed with the switch on", 0, PostPrompts.sideColumnReactionCount(5100));
+        assertEquals("no count at all was changed", 0, PostPrompts.sideColumnReactionCount(0));
+        assertTrue(String.valueOf(statusLine()), statusLine().contains(PostPrompts.COUNT_HIDDEN + " 1"));
+
+        Settings.KEEP_REACTION_COUNT.save(true);
+        assertEquals("Keep the reaction count lost the count", 5100, PostPrompts.sideColumnReactionCount(5100));
+        Settings.KEEP_REACTION_COUNT.save(false);
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("a paused Hushfacebook hid the count", 5100, PostPrompts.sideColumnReactionCount(5100));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() ->
+                assertEquals("before the settings were ready, the count went", 5100, PostPrompts.sideColumnReactionCount(5100)));
+        assertEquals("resumed, the count didn't go again", 0, PostPrompts.sideColumnReactionCount(5100));
+    }
+
     @Test
     public void pausedOrBeforeTheSettingsAreReadyTheReactionCountIsShown() {
         Settings.HIDE_POST_REACTIONS.save(true);

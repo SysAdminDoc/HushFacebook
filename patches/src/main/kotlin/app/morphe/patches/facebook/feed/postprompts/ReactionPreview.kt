@@ -17,6 +17,8 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.methodsHolding
+import app.morphe.patches.facebook.feed.treeFieldKey
+import app.morphe.patches.facebook.feed.words.COUNT_FIELD
 import app.morphe.patches.facebook.feed.words.searchPostBuilders
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.layout.theme.INLINE_REACTIONS
@@ -36,6 +38,7 @@ import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
@@ -47,6 +50,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.util.MethodUtil
 
 /*
  * The reaction preview under a post (#158). Read from 583, 2026-10-18, arm64 and armv7; the
@@ -422,6 +426,83 @@ internal fun hideHeaderFaces() {
         """,
         ExternalLabel("facebooks_draw", draw.getInstruction(0)),
     )
+}
+
+/*
+ * The reaction count under the Like icon down the side of a full-screen feed video (#721, pass 11 on
+ * the S22). Read from 591 arm64 and armv7 and 589 arm64, 2026-12-29. The column is built by the
+ * static builders that name [SIDE_COLUMN_LIKE] (591 LX/0A8S;->A07 and LX/0A8M;->A00, 589
+ * LX/095b;->A07 and LX/09NU;->A09), and Reels build theirs with the same ones. Each reads the post's
+ * reaction count from one static method (591 LX/0A8I;->A01, 589 LX/095P;->A01), the last call
+ * answering an int before the literal: it reads the post's `count` and adds the reactions made since.
+ * Above zero the builder hands the Like button the short count ("5.1K") and TalkBack's "5.1K
+ * reactions", which the button draws as a button of its own under the icon. At zero it builds the
+ * Like button with neither, as it does for a post whose author hid the count, and the Like tap stays.
+ * - Each answer of that method goes to [SIDE_COLUMN_REACTION_COUNT], which answers zero with the post
+ *   switch on. Nothing in the column tells a reel from a video, so a reel's Like count goes too.
+ * - The comment count the builders read first comes from another method, reading another field.
+ */
+internal const val SIDE_COLUMN_LIKE = "like_button"
+internal const val SIDE_COLUMN_REACTION_COUNT = "$POST_PROMPTS->sideColumnReactionCount(I)I"
+
+/**
+ * The methods [holder] reads an int from right before it names [SIDE_COLUMN_LIKE]: for each time it
+ * loads the literal, the last static call before it answering an int, when that answer is kept.
+ */
+internal fun sideColumnCountReads(holder: Method): List<MethodReference> {
+    val code = holder.implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.filter { code[it].loadsString(SIDE_COLUMN_LIKE) }.mapNotNull { literal ->
+        val call = (literal - 1 downTo 0).firstOrNull { at ->
+            (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                ((code[at] as ReferenceInstruction).reference as MethodReference).returnType == "I"
+        } ?: return@mapNotNull null
+        if (code.getOrNull(call + 1)?.opcode != Opcode.MOVE_RESULT) return@mapNotNull null
+        (code[call] as ReferenceInstruction).reference as MethodReference
+    }
+}
+
+/**
+ * Whether [method] reads a post's reaction count: static, answering an int, with no switch, and
+ * reading a tree's `count` with getIntValue.
+ */
+internal fun isSideColumnCountReader(method: Method): Boolean {
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "I") return false
+    val body = method.implementation?.instructions?.toList() ?: return false
+    if (body.any { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }) return false
+    return body.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == treeFieldKey(COUNT_FIELD) } &&
+        body.any {
+            val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+            call?.name == "getIntValue" && call.returnType == "I" && call.parameterTypes.map(CharSequence::toString) == listOf("I")
+        }
+}
+
+/**
+ * Has each answer of the method the side column reads its Like count from go through the extension
+ * (#721). Refuses unless the builders naming [SIDE_COLUMN_LIKE] read it from one such method.
+ */
+internal fun hideSideColumnReactionCount() {
+    val holders = classDefByStrings(SIDE_COLUMN_LIKE, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+    val reads = holders.flatMap { methodsHolding(it, SIDE_COLUMN_LIKE) }.flatMap(::sideColumnCountReads)
+    val readers = reads.distinctBy { it.toString() }.filter { read ->
+        classDefByOrNull(read.definingClass)?.methods
+            ?.firstOrNull { MethodUtil.methodSignaturesMatch(it, read) }?.let(::isSideColumnCountReader) == true
+    }
+    val reader = readers.singleOrNull() ?: throw PatchException(
+        "$PATCH: expected the Like builders naming $SIDE_COLUMN_LIKE to read one reaction count, found ${readers.size}",
+    )
+    val method = mutableClassDefBy(reader.definingClass).findMutableMethodOf(reader)
+    val returns = method.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN }.map { it.index }
+    for (index in returns.asReversed()) {
+        val count = method.getInstruction<OneRegisterInstruction>(index).registerA
+        method.addInstructionsAtControlFlowLabel(
+            index,
+            """
+                invoke-static/range { v$count .. v$count }, $SIDE_COLUMN_REACTION_COUNT
+                move-result v$count
+            """,
+        )
+    }
 }
 
 /*

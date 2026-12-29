@@ -396,7 +396,8 @@ final class FeedPages {
                         L10n.t("Hides the stacked reaction icons and the reactions count under posts. The space stays, "
                                 + "so a tap where they were still opens the list of reactions. Posts in search results lose "
                                 + "their reaction count too. To take the number off the Like button too, turn on Hide counts "
-                                + "on posts.")));
+                                + "on posts.") + " "
+                                + L10n.t("Full-screen videos and reels lose the count under their Like icon too.")));
                 feed.addPreference(toggle(context, Settings.KEEP_REACTION_COUNT,
                         L10n.t("With Hide the reaction preview on posts on, the number of reactions stays beside the "
                                 + "Like button, on it and under the post. Only the reaction icons and names are hidden. "

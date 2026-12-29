@@ -4136,3 +4136,4 @@ Turn on %1$s first.	请先开启“%1$s”.
 Reaction face size	回应图标大小
 How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	帖子下方、评论顶部和评论上的回应图标大小，以 Facebook 大小的百分比表示，范围 %1$s 到 %2$s。留空则使用 %3$s。更改会在之后显示的帖子上生效.
 Reaction faces show at %1$s percent of Facebook's size.	回应图标以 Facebook 大小的百分之 %1$s 显示.
+Full-screen videos and reels lose the count under their Like icon too.	全屏视频和 Reels 的“赞”图标下方的数字也会消失。
