@@ -513,8 +513,9 @@ public final class BreakTimer {
                 }
                 breakOver(activity, now);
             }
+            boolean inSettings = browsing(activity) && screenOn(activity) && SettingsEntry.showingOver(activity);
             boolean counts = browsing(activity) && screenOn(activity) && !OpeningPause.covering() && !AppLock.covering()
-                    && !SettingsEntry.showingOver(activity);
+                    && !inSettings;
             if (counts && Settings.BREAK_DAILY.get()) {
                 countDay(activity, now);
             } else {
@@ -527,6 +528,8 @@ public final class BreakTimer {
                 count(activity, now);
             } else {
                 countedAt = NEVER;
+                // The settings pause the count: time in them isn't time away either.
+                if (inSettings && browsedAt != NEVER) browsedAt = now;
             }
             // The day's time can run out on this tick, and its cover then goes up at once.
             limited(activity, now);

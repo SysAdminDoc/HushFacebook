@@ -355,8 +355,9 @@ public class BreakTimerTest {
 
     /**
      * Pass 11b: the Hushfacebook settings are a dialog over the feed, which stays resumed under it,
-     * so their time counted toward the break. Four minutes in them add nothing, and the count goes
-     * on from where it was once they're closed.
+     * so their time counted toward the break. Six minutes in them add nothing, and the count goes
+     * on from where it was once they're closed. Pass 12: that's longer than the five-minute break,
+     * and the time in them started the count over as time away.
      */
     @Test
     public void timeInTheHushfacebookSettingsOverAFeedIsntCounted() {
@@ -364,7 +365,7 @@ public class BreakTimerTest {
         BreakTimer.resumed(feed);
         pass(Duration.ofMinutes(5).toMillis());
         assertTrue(SettingsEntry.open(feed));
-        pass(Duration.ofMinutes(4).toMillis());
+        pass(Duration.ofMinutes(6).toMillis());
         assertTrue("the settings never showed", SettingsEntry.showingOver(feed));
 
         ((DialogFragment) feed.getFragmentManager().findFragmentByTag("hushfacebook_settings")).dismiss();
