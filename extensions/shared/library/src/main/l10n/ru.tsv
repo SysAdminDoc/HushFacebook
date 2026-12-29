@@ -3647,8 +3647,8 @@ Sections as tiles	Разделы плитками
 Descriptions behind an info button	Описания за кнопкой информации
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	О вашем аккаунте
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook не разрешает изменённые версии своего приложения. Пока мы не видели сообщений о блокировке аккаунтов Facebook из-за этих патчей. Переключатели с красным ! меняют то, что приложение сообщает Meta, поэтому Meta видит, когда они включены. Оставьте их выключенными, если хотите сохранить это в тайне.
+# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Пока нет сообщений о блокировках в Facebook, но Meta видит переключатели с красным !, когда они включены.
 # context: button that closes the notice under the settings header for good
 Got it	Понятно
 Show About your account	Показать «О вашем аккаунте»

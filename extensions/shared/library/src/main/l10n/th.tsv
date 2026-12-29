@@ -3593,8 +3593,8 @@ Sections as tiles	แสดงส่วนต่างๆ เป็นไทล�
 Descriptions behind an info button	ซ่อนคำอธิบายไว้หลังปุ่มข้อมูล
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	เกี่ยวกับบัญชีของคุณ
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook ไม่อนุญาตให้ใช้แอปเวอร์ชันที่ดัดแปลง จนถึงตอนนี้เรายังไม่เห็นรายงานว่ามีบัญชี Facebook ถูกแบนเพราะใช้แพตช์เหล่านี้ สวิตช์ที่มีเครื่องหมาย ! สีแดงจะเปลี่ยนสิ่งที่แอปแจ้งให้ Meta ทราบ Meta จึงเห็นได้เมื่อเปิดอยู่ ปิดไว้หากคุณต้องการเก็บเรื่องนี้เป็นส่วนตัว
+# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	จนถึงตอนนี้ยังไม่มีรายงานว่าบัญชี Facebook ถูกแบน แต่ Meta มองเห็นสวิตช์ที่มีเครื่องหมาย ! สีแดงได้เมื่อเปิดอยู่
 # context: button that closes the notice under the settings header for good
 Got it	เข้าใจแล้ว
 Show About your account	แสดง “เกี่ยวกับบัญชีของคุณ”

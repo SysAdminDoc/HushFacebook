@@ -880,8 +880,7 @@ final class SettingsNavigation extends BaseAdapter {
      */
     boolean back() {
         if (!query.isEmpty()) {
-            search("");
-            showPage();
+            endSearch();
             return true;
         }
         if (listMode) return false;
@@ -902,6 +901,15 @@ final class SettingsNavigation extends BaseAdapter {
             setExpanded(id, false);
         }
         return folded;
+    }
+
+    /**
+     * Ends a search and tells the dialog, which folds its box: the list goes back to where it was
+     * only when something was typed, so folding an empty box leaves the rows where they are.
+     */
+    void endSearch() {
+        if (!query.isEmpty()) search("");
+        showPage();
     }
 
     private void showAt(int position, int offset) {
@@ -1358,7 +1366,7 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     /**
-     * Turn them all off, from the account card (#691): every switch Meta can see that's on goes off at
+     * Turn them all off, from the Switches Meta can see list (#691): every switch Meta can see that's on goes off at
      * once and without a question, saved as one batch as Reset to defaults is, and Undo under the page
      * turns each one back on, unless it was changed again since.
      */

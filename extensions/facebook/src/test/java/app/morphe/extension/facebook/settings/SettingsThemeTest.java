@@ -131,15 +131,16 @@ public class SettingsThemeTest {
     }
 
     /**
-     * Its two links share a line while they fit and stack when they don't. On a narrow screen or with
-     * large text Turn them all off used to wrap beside Show them and lose its last line.
+     * Show them and Got it sit side by side at the card's bottom end while they fit, and stack when
+     * they don't, so neither loses a line on a narrow screen or with large text.
      */
     @Test public void theNoticesLinksStackWhenTheyDontFitSideBySide() {
         layout();
         View notice = root().findViewWithTag(NOTICE);
         TextView show = notice.findViewWithTag("hushfacebook_risk_notice_show_them");
-        TextView turnOff = notice.findViewWithTag("hushfacebook_risk_notice_turn_off");
-        for (int width : new int[] {354, 238, 354, 180, 300}) {
+        TextView gotIt = notice.findViewWithTag("hushfacebook_risk_notice_got_it");
+        assertNull("Turn them all off is still on the notice", notice.findViewWithTag("hushfacebook_risk_notice_turn_off"));
+        for (int width : new int[] {354, 120, 354}) {
             // Twice: a second pass has to come to the same answer.
             for (int pass = 0; pass < 2; pass++) {
                 notice.measure(View.MeasureSpec.makeMeasureSpec(dp(width), View.MeasureSpec.EXACTLY),
@@ -148,21 +149,20 @@ public class SettingsThemeTest {
             }
             String at = " at " + width + " dp";
             Rect showAt = inRoot(show);
-            Rect turnOffAt = inRoot(turnOff);
-            for (TextView link : new TextView[] {show, turnOff}) {
+            Rect gotItAt = inRoot(gotIt);
+            for (TextView link : new TextView[] {show, gotIt}) {
                 assertTrue(link.getText() + " loses a line" + at, link.getBottom() <= ((View) link.getParent()).getHeight()
                         && link.getLayout().getHeight() <= link.getHeight());
                 assertTrue(link.getText() + " is under 48 dp" + at, link.getHeight() >= dp(48));
             }
-            if (width >= 300) {
-                assertEquals("they don't share a line" + at, showAt.top, turnOffAt.top);
-                assertTrue(turnOffAt.left >= showAt.right);
+            if (width == 354) {
+                assertEquals("they don't share a line" + at, showAt.top, gotItAt.top);
+                assertTrue("Show them isn't before Got it" + at, gotItAt.left >= showAt.right);
+                assertTrue("Got it isn't at the card's end" + at, inRoot(notice).right - gotItAt.right <= dp(8));
+                assertTrue("the links aren't under the words" + at,
+                        showAt.top >= inRoot(notice.findViewWithTag(RiskNotice.TAG)).top + dp(40));
             } else {
-                assertTrue("they don't stack" + at, turnOffAt.top >= showAt.bottom);
-                assertEquals("their words don't line up" + at, showAt.left + show.getPaddingLeft(),
-                        turnOffAt.left + turnOff.getPaddingLeft());
-                // At 180 dp the words are wider than the card on their own.
-                if (width >= 238) assertEquals("Turn them all off wraps" + at, 1, turnOff.getLineCount());
+                assertTrue("they don't stack" + at, gotItAt.top >= showAt.bottom);
             }
         }
     }
@@ -174,10 +174,8 @@ public class SettingsThemeTest {
         assertEquals(View.VISIBLE, notice.getVisibility());
         List<String> words = texts(notice);
         assertTrue(words.toString(), words.contains("About your account"));
-        assertTrue(words.toString(), words.contains("Facebook doesn't allow changed versions of its app. So far we haven't "
-                + "seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! "
-                + "change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather "
-                + "keep that private."));
+        assertTrue(words.toString(), words.contains(
+                "No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on."));
         for (String word : words) assertFalse("the notice claims a ban: " + word, word.contains("could get banned"));
         View search = (View) findSearch(root()).getParent();
         assertTrue("the notice isn't under Search", inRoot(notice).top >= inRoot(search).bottom);
@@ -378,6 +376,11 @@ public class SettingsThemeTest {
         assertEquals(View.VISIBLE, box.getVisibility());
         assertEquals(View.GONE, searchButton.getVisibility());
 
+        // The first Back folds the search and stays on the page, the next one comes home.
+        assertTrue(SettingsL10nTest.backOf(dialog).performClick());
+        ShadowLooper.idleMainLooper();
+        assertEquals(View.GONE, box.getVisibility());
+        assertEquals("Downloads", name.getText().toString());
         assertTrue(SettingsL10nTest.backOf(dialog).performClick());
         ShadowLooper.idleMainLooper();
         assertTrue("Back didn't come home", position("section_Downloads") >= 0);
@@ -407,7 +410,7 @@ public class SettingsThemeTest {
     }
 
     /**
-     * The account card acts on the red ! switches (#691): Show them opens Switches Meta can see, and
+     * The account card acts on the red ! switches (#691): Show them opens Switches Meta can see, whose
      * Turn them all off turns every one that's on off at once, with no question, leaves the rest alone
      * and puts them back with Undo.
      */
@@ -422,16 +425,11 @@ public class SettingsThemeTest {
             assertNotNull("no Show them on the notice", show);
             assertEquals("Show them", show.getText().toString());
             assertTrue(show.getMinHeight() >= dp(48));
-            assertTrue(show.performClick());
-            ShadowLooper.idleMainLooper();
-            android.app.AlertDialog list = (android.app.AlertDialog) org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-            assertNotNull("Show them opened nothing", list);
+            android.app.AlertDialog list = openMetaList(show);
             assertEquals("Switches Meta can see",
                     String.valueOf(org.robolectric.Shadows.shadowOf(list).getTitle()));
-            list.dismiss();
-
-            TextView turnOff = notice.findViewWithTag("hushfacebook_risk_notice_turn_off");
-            assertNotNull("no Turn them all off on the notice", turnOff);
+            android.widget.Button turnOff = list.getButton(android.app.AlertDialog.BUTTON_NEUTRAL);
+            assertNotNull("no Turn them all off on the list", turnOff);
             assertEquals("Turn them all off", turnOff.getText().toString());
             assertTrue(turnOff.performClick());
             ShadowLooper.idleMainLooper();
@@ -447,13 +445,13 @@ public class SettingsThemeTest {
             assertEquals(View.VISIBLE, undoBar.getVisibility());
             assertNotNull(withText(undoBar, "Switches Meta can see are off."));
 
-            assertTrue(turnOff.performClick());
+            assertTrue(openMetaList(show).getButton(android.app.AlertDialog.BUTTON_NEUTRAL).performClick());
             ShadowLooper.idleMainLooper();
             assertEquals("None of them are on.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
 
             Settings.HIDE_READ_RECEIPTS.save(true);
             Settings.APPEAR_OFFLINE.save(true);
-            assertTrue(turnOff.performClick());
+            assertTrue(openMetaList(show).getButton(android.app.AlertDialog.BUTTON_NEUTRAL).performClick());
             ShadowLooper.idleMainLooper();
             View undo = withText(undoBar, "Undo");
             assertTrue(undo.performClick());
@@ -469,6 +467,15 @@ public class SettingsThemeTest {
             }
             Settings.HIDE_SPONSORED_POSTS.resetToDefault();
         }
+    }
+
+    /** Switches Meta can see, opened from the notice's Show them. */
+    private static android.app.AlertDialog openMetaList(TextView show) {
+        assertTrue(show.performClick());
+        ShadowLooper.idleMainLooper();
+        android.app.AlertDialog list = (android.app.AlertDialog) org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull("Show them opened nothing", list);
+        return list;
     }
 
     @Test public void aWaitingChangeShowsTheGreenButtonUnderThePage() {

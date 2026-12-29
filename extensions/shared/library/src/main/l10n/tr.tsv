@@ -3593,8 +3593,8 @@ Sections as tiles	Bölümler kutucuk olarak
 Descriptions behind an info button	Açıklamalar bilgi düğmesinin arkasında
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	Hesabın hakkında
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook, uygulamasının değiştirilmiş sürümlerine izin vermez. Şimdiye kadar bu yamaları kullandığı için yasaklanan bir Facebook hesabı bildirimi görmedik. Kırmızı ! işaretli anahtarlar uygulamanın Meta'ya söylediklerini değiştirir, bu yüzden Meta açık olduklarını görebilir. Bunu gizli tutmayı tercih ediyorsan kapalı bırak.
+# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Şimdiye kadar Facebook yasağı bildirilmedi, ancak Meta kırmızı ! işaretli anahtarları açık olduklarında görebilir.
 # context: button that closes the notice under the settings header for good
 Got it	Anladım
 Show About your account	“Hesabın hakkında” kartını göster

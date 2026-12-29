@@ -33,7 +33,6 @@ final class RiskNotice {
     static final String TAG = "hushfacebook_risk_notice";
     static final String GOT_IT = "hushfacebook_risk_notice_got_it";
     static final String SHOW_THEM = "hushfacebook_risk_notice_show_them";
-    static final String TURN_OFF = "hushfacebook_risk_notice_turn_off";
     /** Kept with the screen's other looks, so no settings file carries it. */
     static final String DISMISSED = "hushfacebook_risk_notice_dismissed";
 
@@ -71,18 +70,20 @@ final class RiskNotice {
         return L10n.t("About your account");
     }
 
+    /**
+     * One sentence (HushGram's 2026-12-28 settings), claiming only what's been seen: no reports of
+     * Facebook bans for these patches, and Meta can see the switches with the red !.
+     */
     static String text() {
-        return L10n.t("Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of "
-                + "Facebook accounts being banned for using these patches. Switches with a red ! change what the "
-                + "app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.");
+        return L10n.t("No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.");
     }
 
     /**
      * The notice for [column], in [colors]: gone already when Got it was tapped before. A tap on
-     * Got it saves that, hides the card and runs [gone]. Under the words, Show them runs [show], the
-     * list of Switches Meta can see, and Turn them all off runs [turnOff] (#691).
+     * Got it saves that, hides the card and runs [gone]. Show them beside it runs [show], the list
+     * of Switches Meta can see, which holds Turn them all off (#691).
      */
-    static View create(Context context, ScreenColors colors, Runnable gone, Runnable show, Runnable turnOff) {
+    static View create(Context context, ScreenColors colors, Runnable gone, Runnable show) {
         LinearLayout card = new LinearLayout(context);
         card.setTag(TAG);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -132,28 +133,21 @@ final class RiskNotice {
             words.addView(reminder, new LinearLayout.LayoutParams(summarySpace));
         }
 
-        // Act on the red ! switches from here, so nobody has to scroll to the end of the page first.
+        // Show them and Got it at the card's bottom end, where a dialog keeps its buttons.
         LinearLayout actions = new Links(context);
         TextView showThem = TextLink.create(context, L10n.t("Show them"), SHOW_THEM);
-        TextView turnThemOff = TextLink.create(context, L10n.t("Turn them all off"), TURN_OFF);
-        for (TextView action : new TextView[] {showThem, turnThemOff}) {
+        TextView gotIt = TextLink.create(context, L10n.t("Got it"), GOT_IT);
+        for (TextView action : new TextView[] {showThem, gotIt}) {
             TextLink.paint(action, colors);
-            // Lined up with the words above: the first one's text starts where the summary does.
             action.setPaddingRelative(action == showThem ? 0 : dp(context, Links.GAP_DP), 0, dp(context, 12), 0);
             actions.addView(action, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         showThem.setOnClickListener(tapped -> show.run());
-        turnThemOff.setOnClickListener(tapped -> turnOff.run());
-        words.addView(actions, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView gotIt = TextLink.create(context, L10n.t("Got it"), GOT_IT);
-        TextLink.paint(gotIt, colors);
-        LinearLayout.LayoutParams gotItSpace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+        LinearLayout.LayoutParams actionsSpace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        gotItSpace.gravity = Gravity.END;
-        card.addView(gotIt, gotItSpace);
+        actionsSpace.gravity = Gravity.END;
+        card.addView(actions, actionsSpace);
         gotIt.setOnClickListener(tapped -> {
             context.getSharedPreferences(SettingsNavigation.VIEW_STORE, Context.MODE_PRIVATE).edit()
                     .putBoolean(DISMISSED, true).apply();

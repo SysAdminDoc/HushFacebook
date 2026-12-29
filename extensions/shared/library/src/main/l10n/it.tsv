@@ -3593,8 +3593,8 @@ Sections as tiles	Sezioni come riquadri
 Descriptions behind an info button	Descrizioni dietro un pulsante informazioni
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	Sul tuo account
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook non consente versioni modificate della sua app. Finora non abbiamo visto segnalazioni di account Facebook bannati per l'uso di queste patch. Gli interruttori con un ! rosso cambiano ciò che l'app comunica a Meta, quindi Meta può vedere quando sono attivi. Lasciali disattivati se preferisci mantenerlo privato.
+# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Finora non sono stati segnalati ban su Facebook, ma Meta può vedere gli interruttori con un ! rosso quando sono attivi.
 # context: button that closes the notice under the settings header for good
 Got it	Ho capito
 Show About your account	Mostra “Sul tuo account”

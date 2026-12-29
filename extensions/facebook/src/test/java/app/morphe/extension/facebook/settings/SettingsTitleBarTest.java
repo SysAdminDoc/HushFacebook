@@ -88,6 +88,13 @@ public class SettingsTitleBarTest {
         assertTrue("the logo isn't between Back and the name",
                 bar().indexOfChild(icon) == 1 && bar().indexOfChild(name) > 1);
         View searchBox = (View) search().getParent();
+        assertEquals("the search box takes room on the main page", View.GONE, searchBox.getVisibility());
+        assertEquals("the search button isn't at the bar's end",
+                bar().getChildCount() - 1, bar().indexOfChild(searchButton()));
+        assertEquals(View.VISIBLE, searchButton().getVisibility());
+        assertTrue(searchButton().performClick());
+        ShadowLooper.idleMainLooper();
+        layout();
         assertEquals("the search sits right under the bar", root.pinnedBottom() + dp(4), searchBox.getTop());
 
         assertEquals(dp(SettingsHeader.LOGO_DP), icon.getWidth());
@@ -138,6 +145,7 @@ public class SettingsTitleBarTest {
 
     @Test public void aTypedSearchIsWhatTheBarSays() {
         TextView title = barTitle();
+        assertTrue(searchButton().performClick());
         search().setText("other apps");
         ShadowLooper.idleMainLooper();
         assertEquals("Search settings", title.getText().toString());
@@ -184,12 +192,55 @@ public class SettingsTitleBarTest {
         layout();
         assertEquals(View.VISIBLE, root().findViewWithTag(SettingsHeader.ICON).getVisibility());
         assertEquals("Hushfacebook", barTitle().getText().toString());
-        assertEquals(View.VISIBLE, searchBox.getVisibility());
-        assertEquals(View.GONE, button.getVisibility());
+        assertEquals("the main page keeps its search behind the button too", View.GONE, searchBox.getVisibility());
+        assertEquals(View.VISIBLE, button.getVisibility());
 
         dialog.showPage("Downloads", false, "");
         layout();
         assertEquals("a page opened again starts with its search put away", View.GONE, searchBox.getVisibility());
+    }
+
+    /**
+     * One Back ends a search and folds the box, and the next Back leaves (HushGram's 2026-12-28
+     * settings); Back with the box open and nothing typed folds it too. Both Backs, the bar's and the
+     * phone's.
+     */
+    @Test public void backEndsASearchAndFoldsTheBoxThenTheNextBackLeaves() {
+        for (boolean bar : new boolean[]{true, false}) {
+            dialog.showPage("Hushfacebook", true, "");
+            layout();
+            android.app.Dialog shown = dialog.getDialog();
+            View searchBox = (View) search().getParent();
+            assertTrue(searchButton().performClick());
+            ShadowLooper.idleMainLooper();
+            search().setText("other apps");
+            ShadowLooper.idleMainLooper();
+            assertEquals(View.VISIBLE, searchBox.getVisibility());
+
+            if (bar) SettingsL10nTest.backOf(dialog).performClick();
+            else shown.onBackPressed();
+            ShadowLooper.idleMainLooper();
+            assertTrue("one Back left with a search typed", shown.isShowing());
+            assertEquals("", search().getText().toString());
+            assertEquals("Back left the box open", View.GONE, searchBox.getVisibility());
+            assertEquals(View.VISIBLE, searchButton().getVisibility());
+
+            assertTrue(searchButton().performClick());
+            ShadowLooper.idleMainLooper();
+            if (bar) SettingsL10nTest.backOf(dialog).performClick();
+            else shown.onBackPressed();
+            ShadowLooper.idleMainLooper();
+            assertTrue("Back on an empty open box left", shown.isShowing());
+            assertEquals("Back left the empty box open", View.GONE, searchBox.getVisibility());
+
+            if (bar) SettingsL10nTest.backOf(dialog).performClick();
+            else shown.onBackPressed();
+            ShadowLooper.idleMainLooper();
+            assertFalse("the next Back kept the settings open", shown.isShowing());
+            dialog = SettingsL10nTest.show(controller.get());
+            SettingsL10nTest.pageOf(dialog);
+            layout();
+        }
     }
 
     @Test public void rowsMovingUpTakeTheTopWithThemFirstAndAPullAtTheFirstRowBringsItBack() {
@@ -261,12 +312,14 @@ public class SettingsTitleBarTest {
     }
 
     /**
-     * A spot on the bar's [title] past the name's letters, within the search box's sides: the box
-     * stands on the 18 dp line, and the view toggle that ran edge to edge only shows in the list view.
+     * A spot on the bar's [title] past the name's letters, within the sides of what slides under the
+     * bar: the search box while it's open, the notice while the search waits behind the bar's button.
+     * Both stand on the cards' line, and the view toggle that ran edge to edge only shows in the list view.
      */
     private int pastTheName(TextView title) {
         View searchBox = (View) search().getParent();
-        return Math.min(title.getRight(), searchBox.getRight()) - dp(4);
+        View under = searchBox.getVisibility() == View.VISIBLE ? searchBox : root().findViewWithTag(RiskNotice.TAG);
+        return Math.min(title.getRight(), under.getRight()) - dp(4);
     }
 
     /**

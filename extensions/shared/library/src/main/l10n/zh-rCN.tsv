@@ -3588,8 +3588,8 @@ Sections as tiles	以磁贴显示各部分
 Descriptions behind an info button	说明收在信息按钮后
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	关于你的账户
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook 不允许使用修改版应用。到目前为止，我们还没有看到有 Facebook 账户因使用这些补丁而被封禁的报告。带红色 ! 的开关会改变应用告诉 Meta 的内容，所以这些开关开启时 Meta 能看到。如果你想保持私密，就让它们保持关闭.
+# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	到目前为止还没有 Facebook 封号的报告，但带红色 ! 的开关开启时 Meta 能看到.
 # context: button that closes the notice under the settings header for good
 Got it	知道了
 Show About your account	显示“关于你的账户”

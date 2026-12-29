@@ -40,7 +40,7 @@ import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
  * Drawn pixels at the page's edges: the list fills the window on the black page, and a category on
- * the main page and an open section's card both stand on the 18 dp line with the page showing past
+ * the main page and an open section's card both stand on the cards' line with the page showing past
  * them. As in HushGram, a card has no edge of its own, and two of its rows meet at one hairline
  * that starts where the text does and stops at the card's edge. The list keeps room under its
  * last row.
@@ -87,7 +87,7 @@ public class SettingsEdgeInsetsTest {
         assertFalse(list.getClipToPadding());
     }
 
-    @Test public void aMainPageCategoryStandsOnThe18DpLineInItsGroupsCard() {
+    @Test public void aMainPageCategoryStandsOnTheCardsLineInItsGroupsCard() {
         ScreenColors colors = ScreenColors.current();
         // Comments and writing, in the middle of the Content group's card.
         int at = position("section_Comments");
@@ -96,7 +96,7 @@ public class SettingsEdgeInsetsTest {
         assertMiddleRowOfACard(at, colors);
     }
 
-    @Test public void anOpenSectionsCardStandsOnThe18DpLine() {
+    @Test public void anOpenSectionsCardStandsOnTheCardsLine() {
         ScreenColors colors = ScreenColors.current();
         Preference section = page.sections().get(1);
         String key = "section_" + page.navigation.sectionId(section);
@@ -118,9 +118,9 @@ public class SettingsEdgeInsetsTest {
         Bitmap drawn = draw(row, colors.background);
         int w = drawn.getWidth();
         int h = drawn.getHeight();
-        int line = dp(18);
+        int line = dp(ScreenColors.CARD_SIDE_DP);
         int text = leftIn(row, row.findViewById(android.R.id.title));
-        assertTrue("the text starts at the card's edge", text > line + dp(16));
+        assertTrue("the text starts at the card's edge", text >= line + dp(16));
         assertPixel("the page past the card's start", colors.background, drawn.getPixel(line - 1, h / 2));
         assertPixel("the card's start, with no edge of its own", colors.card, drawn.getPixel(line, h / 2));
         assertPixel("the card's end, with no edge of its own", colors.card, drawn.getPixel(w - line - 1, h / 2));
@@ -139,9 +139,10 @@ public class SettingsEdgeInsetsTest {
         return x;
     }
 
-    @Test public void theSearchStandsOnThe18DpLineAndTheToggleRunsEdgeToEdge() {
+    @Test public void theSearchStandsOnTheCardsLineAndTheToggleRunsEdgeToEdge() {
         ScreenColors colors = ScreenColors.current();
         ViewGroup root = (ViewGroup) dialog.getView();
+        openSearch(root);
         root.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(1688, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, 780, 1688);
@@ -150,10 +151,10 @@ public class SettingsEdgeInsetsTest {
         View box = (View) search.getParent();
         int start = root.getPaddingLeft();
         int end = root.getWidth() - root.getPaddingRight();
-        assertEquals("the search's start", start + dp(18), box.getLeft());
-        assertEquals("the search's end", end - dp(18), box.getRight());
+        assertEquals("the search's start", start + dp(ScreenColors.CARD_SIDE_DP), box.getLeft());
+        assertEquals("the search's end", end - dp(ScreenColors.CARD_SIDE_DP), box.getRight());
         assertTrue(box.getBackground() instanceof GradientDrawable);
-        assertEquals(dp(10), ((GradientDrawable) box.getBackground()).getCornerRadius(), 0.01);
+        assertEquals(dp(ScreenColors.CONTAINER_RADIUS), ((GradientDrawable) box.getBackground()).getCornerRadius(), 0.01);
         assertEquals(colors.hint, search.getCurrentHintTextColor());
         assertEquals(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16,
                 controller.get().getResources().getDisplayMetrics()), search.getTextSize(), 0.01f);
@@ -177,6 +178,9 @@ public class SettingsEdgeInsetsTest {
     @Test public void theNoticeAndTheSearchHaveNoEdgeOfTheirOwn() {
         ScreenColors colors = ScreenColors.current();
         ViewGroup root = (ViewGroup) dialog.getView();
+        openSearch(root);
+        // At rest: the box takes the heading's ring only while it has the cursor.
+        findSearch(root).clearFocus();
         root.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(1688, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, 780, 1688);
@@ -216,7 +220,7 @@ public class SettingsEdgeInsetsTest {
     }
 
     private static View notice(Activity activity) {
-        return RiskNotice.create(activity, ScreenColors.current(), () -> {}, () -> {}, () -> {});
+        return RiskNotice.create(activity, ScreenColors.current(), () -> {}, () -> {});
     }
 
     private static EditText findSearch(View view) {
@@ -245,6 +249,24 @@ public class SettingsEdgeInsetsTest {
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         row.layout(0, 0, width, row.getMeasuredHeight());
         return row;
+    }
+
+    /** Opens the search box, which waits behind the bar's button on every page. */
+    private static void openSearch(ViewGroup root) {
+        View button = searchButton(root);
+        assertTrue("no search button in the bar", button != null && button.performClick());
+        ShadowLooper.idleMainLooper();
+    }
+
+    private static View searchButton(View view) {
+        if (view instanceof android.widget.ImageButton
+                && "Search settings".contentEquals(String.valueOf(view.getContentDescription()))) return view;
+        if (!(view instanceof ViewGroup)) return null;
+        for (int at = 0; at < ((ViewGroup) view).getChildCount(); at++) {
+            View found = searchButton(((ViewGroup) view).getChildAt(at));
+            if (found != null) return found;
+        }
+        return null;
     }
 
     /** [row] drawn over [page]. */

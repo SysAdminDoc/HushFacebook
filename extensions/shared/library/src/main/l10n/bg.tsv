@@ -3593,8 +3593,8 @@ Sections as tiles	Разделите като плочки
 Descriptions behind an info button	Описанията зад бутон за информация
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	За твоя акаунт
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook не позволява променени версии на приложението си. Досега не сме виждали сигнали за блокирани акаунти във Facebook заради тези пачове. Превключвателите с червен ! променят какво приложението казва на Meta, така че Meta може да види, когато са включени. Остави ги изключени, ако предпочиташ това да остане лично.
+# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Досега няма сигнали за блокирани акаунти във Facebook, но Meta може да вижда превключвателите с червен !, когато са включени.
 # context: button that closes the notice under the settings header for good
 Got it	Разбрах
 Show About your account	Покажи „За твоя акаунт“

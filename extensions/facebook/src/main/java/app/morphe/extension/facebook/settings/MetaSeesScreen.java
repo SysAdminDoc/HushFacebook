@@ -116,7 +116,7 @@ final class MetaSeesScreen {
 
     /**
      * The switches Meta can see on [screen] that are on now, each once, in the page's order: what
-     * Turn them all off on the account card turns off (#691).
+     * Turn them all off on the Switches Meta can see list turns off (#691).
      */
     static List<BooleanSetting> switchesOn(Context context, PreferenceGroup screen) {
         List<BooleanSetting> on = new ArrayList<>();
@@ -156,9 +156,13 @@ final class MetaSeesScreen {
         });
         content.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        // The list's one action (#691), which the risk notice held before it came down to one line.
         return page.show(new AlertDialog.Builder(context)
                 .setTitle(L10n.t("Switches Meta can see"))
                 .setView(content)
+                .setNeutralButton(L10n.t("Turn them all off"), (shown, which) -> {
+                    if (page.navigation != null) page.navigation.turnOffMetaSees();
+                })
                 .setPositiveButton(L10n.t("OK"), null));
     }
 

@@ -3593,8 +3593,8 @@ Sections as tiles	섹션을 타일로 보기
 Descriptions behind an info button	정보 버튼 뒤에 설명 숨기기
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	계정 안내
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook은 수정된 버전의 앱을 허용하지 않아요. 지금까지 이 패치를 사용해서 Facebook 계정이 정지됐다는 신고는 보지 못했어요. 빨간색 !가 붙은 스위치는 앱이 Meta에 알리는 내용을 바꾸기 때문에, 켜져 있으면 Meta가 알 수 있어요. 알리고 싶지 않다면 꺼 두세요.
+# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	지금까지 Facebook 계정 정지 신고는 없었지만, 빨간색 !가 붙은 스위치가 켜져 있으면 Meta가 알 수 있어요.
 # context: button that closes the notice under the settings header for good
 Got it	확인
 Show About your account	계정 안내 다시 보기

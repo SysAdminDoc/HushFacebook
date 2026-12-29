@@ -2675,8 +2675,8 @@ Sections as tiles	الأقسام كمربعات
 Descriptions behind an info button	الأوصاف خلف زر المعلومات
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	حول حسابك
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	لا يسمح فيسبوك بالنسخ المعدّلة من تطبيقه. حتى الآن لم نرَ أي بلاغات عن حظر حسابات فيسبوك بسبب استخدام هذه التعديلات. المفاتيح التي عليها علامة ! حمراء تغيّر ما يخبر به التطبيق Meta، لذا يمكن لـ Meta أن ترى متى تكون مفعّلة. اتركها متوقفة إذا كنت تفضّل إبقاء ذلك خاصًا.
+# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	لم تصلنا حتى الآن أي بلاغات عن حظر حسابات فيسبوك، لكن Meta يمكنها أن ترى المفاتيح التي عليها علامة ! حمراء عندما تكون مفعّلة.
 # context: button that closes the notice under the settings header for good
 Got it	حسنًا
 Show About your account	عرض «حول حسابك»

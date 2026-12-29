@@ -3647,8 +3647,8 @@ Sections as tiles	Sekcje jako kafelki
 Descriptions behind an info button	Opisy pod przyciskiem informacji
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	O twoim koncie
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook nie zezwala na zmienione wersje swojej aplikacji. Jak dotąd nie widzieliśmy zgłoszeń o zablokowaniu kont na Facebooku za używanie tych łatek. Przełączniki z czerwonym ! zmieniają to, co aplikacja przekazuje firmie Meta, więc Meta widzi, kiedy są włączone. Jeśli wolisz zachować to dla siebie, zostaw je wyłączone.
+# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Jak dotąd nikt nie zgłosił blokady konta na Facebooku, ale Meta widzi przełączniki z czerwonym !, kiedy są włączone.
 # context: button that closes the notice under the settings header for good
 Got it	Rozumiem
 Show About your account	Pokaż „O twoim koncie”

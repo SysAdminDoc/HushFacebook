@@ -220,7 +220,7 @@ public class SettingsNavigationTest {
         list().setSelection(position("action_show_account_card"));
         layout(column);
         column.collapse();
-        assertTrue(column.getScrollY() > 0);
+        assertFalse("the list never left its top", HeaderColumn.atTop(list()));
 
         tap("action_show_account_card");
         layout(column);
@@ -1229,6 +1229,15 @@ public class SettingsNavigationTest {
             assertNotNull("The back action must remain available", back);
             android.view.ViewGroup bar = (android.view.ViewGroup) back.getParent();
             android.view.ViewGroup heading = (android.view.ViewGroup) title.getParent();
+            // The search waits behind the bar's button on the main page too.
+            for (int at = 0; at < bar.getChildCount(); at++) {
+                View child = bar.getChildAt(at);
+                if (child instanceof android.widget.ImageButton
+                        && L10n.t("Search settings").contentEquals(String.valueOf(child.getContentDescription()))) {
+                    assertTrue(child.performClick());
+                }
+            }
+            ShadowLooper.idleMainLooper();
             EditText search = findSearch(root);
             View clear = findDescribed(root, L10n.t("Clear search"));
             assertNotNull("The search must retain its clear action", clear);
@@ -1279,6 +1288,10 @@ public class SettingsNavigationTest {
             assertEquals("", search.getText().toString());
             assertEquals(home, list().getCount());
             android.app.Dialog shown = dialog.getDialog();
+            // The first Back folds the open search, the next one leaves.
+            assertTrue(back.performClick());
+            assertTrue(shown.isShowing());
+            assertEquals(View.GONE, ((View) search.getParent()).getVisibility());
             assertTrue(back.performClick());
             assertFalse(shown.isShowing());
         } finally {
@@ -2678,9 +2691,11 @@ public class SettingsNavigationTest {
         reopenOn(state);
     }
 
+    /** The main page's bar, with its search folded behind the bar's button unless a search is typed. */
     private void assertMainToolbar() {
         assertEquals("Hushfacebook", findHeading(dialog.getView()).getText().toString());
-        assertEquals(View.VISIBLE, ((View) findSearch(dialog.getView()).getParent()).getVisibility());
+        EditText search = findSearch(dialog.getView());
+        assertEquals(search.length() > 0 ? View.VISIBLE : View.GONE, ((View) search.getParent()).getVisibility());
     }
 
     /** The green Tap to apply changes button under the page. */

@@ -3593,8 +3593,8 @@ Sections as tiles	Các mục dạng ô
 Descriptions behind an info button	Mô tả sau nút thông tin
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	Về tài khoản của bạn
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook không cho phép các phiên bản đã chỉnh sửa của ứng dụng. Đến nay chúng tôi chưa thấy báo cáo nào về tài khoản Facebook bị cấm vì dùng các bản vá này. Công tắc có dấu ! màu đỏ thay đổi những gì ứng dụng báo cho Meta, nên Meta có thể thấy khi chúng được bật. Hãy để tắt nếu bạn muốn giữ riêng tư.
+# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Đến nay chưa có báo cáo nào về việc bị cấm trên Facebook, nhưng Meta có thể thấy các công tắc có dấu ! màu đỏ khi chúng được bật.
 # context: button that closes the notice under the settings header for good
 Got it	Đã hiểu
 Show About your account	Hiện “Về tài khoản của bạn”

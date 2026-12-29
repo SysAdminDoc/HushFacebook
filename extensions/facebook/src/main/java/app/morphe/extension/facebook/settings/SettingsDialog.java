@@ -155,6 +155,7 @@ public final class SettingsDialog extends DialogFragment {
         Dialog dialog = new Dialog(getActivity(), getTheme()) {
             @Override
             public void onBackPressed() {
+                if (foldSearch()) return;
                 HushfacebookPreferenceFragment page = page();
                 if (page != null && page.backFromJump()) return;
                 super.onBackPressed();
@@ -229,6 +230,7 @@ public final class SettingsDialog extends DialogFragment {
             }
         });
         back.setOnClickListener(v -> {
+            if (foldSearch()) return;
             HushfacebookPreferenceFragment page = page();
             if (page != null && page.backFromJump()) return;
             SettingsEntry.onClosedByUser();
@@ -285,9 +287,6 @@ public final class SettingsDialog extends DialogFragment {
         }, () -> {
             HushfacebookPreferenceFragment page = page();
             if (page != null) MetaSeesScreen.show(page, getContext());
-        }, () -> {
-            HushfacebookPreferenceFragment page = page();
-            if (page != null && page.navigation != null) page.navigation.turnOffMetaSees();
         });
         root.addView(notice, RiskNotice.space(getContext()));
 
@@ -526,16 +525,16 @@ public final class SettingsDialog extends DialogFragment {
 
     /**
      * The main page ([home]) or a section's own page, which the bar names [title]. The logo and
-     * the notice belong to the main page, and stay there while a search is typed. The main page
-     * shows the search box; a section's own page keeps it behind the bar's button, so its rows
-     * start right under the tabs, until the button or a search typed before opens it.
+     * the notice belong to the main page, and stay there while a search is typed. Every page keeps
+     * the search box behind the bar's button (HushGram's 2026-12-28 settings), so the rows start
+     * right under the bar or the tabs, until the button or a search typed before opens it.
      */
     void showPage(CharSequence title, boolean home, String query) {
         if (onPage == home || !TextUtils.equals(pageName, title)) searchOpened = false;
         pageName = title;
         onPage = !home;
         notice.setVisibility(home && !RiskNotice.dismissed(getContext()) ? View.VISIBLE : View.GONE);
-        boolean searchShows = home || !query.isEmpty() || searchOpened || typingAgain;
+        boolean searchShows = !query.isEmpty() || searchOpened || typingAgain;
         searchBox.setVisibility(searchShows ? View.VISIBLE : View.GONE);
         searchButton.setVisibility(searchShows ? View.GONE : View.VISIBLE);
         settingSearch = true;
@@ -555,6 +554,23 @@ public final class SettingsDialog extends DialogFragment {
             search.clearFocus();
             hideKeyboard();
         }
+    }
+
+    /**
+     * Back with the search box open: ends the search and folds the box, so the next Back closes the
+     * page or leaves. True when it did, with or without a search typed.
+     */
+    boolean foldSearch() {
+        if (searchBox == null || searchBox.getVisibility() != View.VISIBLE) return false;
+        searchOpened = false;
+        typingAgain = false;
+        HushfacebookPreferenceFragment page = page();
+        if (page != null && page.navigation != null) {
+            page.navigation.endSearch();
+        } else {
+            showPage(pageName, !onPage, "");
+        }
+        return true;
     }
 
     /** The About your account card back under the bar, once its row forgot Got it (#691). */
