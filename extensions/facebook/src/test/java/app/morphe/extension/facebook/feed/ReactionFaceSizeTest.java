@@ -57,6 +57,8 @@ public class ReactionFaceSizeTest {
         assertEquals("under the bottom is the smallest", 24, ReactionFaceSize.pixels(48));
         assertEquals("a face never shrinks to nothing", 1, ReactionFaceSize.pixels(1));
         assertEquals("no size stays no size", 0, ReactionFaceSize.pixels(0));
+        assertTrue("Home keeps the posts it made, so a new size asks for a restart",
+                Settings.REACTION_FACE_SIZE.rebootApp);
     }
 
     @Test
