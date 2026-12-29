@@ -210,9 +210,9 @@ $patched = Get-ApkManifestFacts -Apk $PatchedApk -Aapt2 $Aapt2
 # Clone install (#417) renames the package, by default to com.facebook.katana.hush, and verify-all
 # applies every patch, so a patched Facebook is the stock name or one under it.
 $facebookPackage = '^com\.facebook\.katana(\.[A-Za-z][A-Za-z0-9_]*)*$'
-# Facebook Lite has no clone patch, so it keeps its own name.
+# Clone install in Lite (D#55) does the same for Lite, by default to com.facebook.lite.hush.
 $litePackage = 'com.facebook.lite'
-$isLite = $patched.package -ceq $litePackage
+$isLite = $patched.package -cmatch '^com\.facebook\.lite(\.[A-Za-z][A-Za-z0-9_]*)*$'
 if ((-not $isLite -and $patched.package -notmatch $facebookPackage) -or [string]::IsNullOrWhiteSpace($patched.versionName)) {
     throw "$PatchedApk is $($patched.package) $($patched.versionName), not a Facebook or Facebook Lite build."
 }
