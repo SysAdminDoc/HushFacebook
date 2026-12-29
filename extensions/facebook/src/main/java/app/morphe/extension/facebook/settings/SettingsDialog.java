@@ -295,6 +295,8 @@ public final class SettingsDialog extends DialogFragment {
         // The column gives it the height below the bar.
         root.addView(container, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
         buildBottomBars(container, palette);
+        // The list runs past the bottom of the screen until the top scrolls away; the bars don't.
+        root.holdAtBottom(bottomBars);
 
         // Facebook targets a recent API, so its windows are edge to edge: keep the bars and the
         // keyboard off the content.

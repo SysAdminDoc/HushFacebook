@@ -36,6 +36,8 @@ final class HeaderColumn extends LinearLayout {
     private boolean collapsed;
     /** Told each time the followed list moves or lays out, which the chips' pinned copy follows. */
     @androidx.annotation.Nullable Runnable listMoved;
+    /** A view at the bottom of the list's part that's kept at the bottom of the screen ({@link #holdAtBottom}). */
+    @androidx.annotation.Nullable private View heldAtBottom;
 
     HeaderColumn(Context context) {
         super(context);
@@ -90,6 +92,23 @@ final class HeaderColumn extends LinearLayout {
     /** How far the list runs past the bottom of the screen: what's left of the top to scroll away. */
     int hiddenBelow() {
         return Math.max(0, range() - getScrollY());
+    }
+
+    /**
+     * Keeps [view], laid out at the bottom of the list's part, at the bottom of the screen: lifted
+     * by what of the list runs past it. The green button and Undo sat out of sight while a search
+     * showed its box and count over a list too short to scroll the top away (pass 9).
+     */
+    void holdAtBottom(View view) {
+        heldAtBottom = view;
+        liftHeld();
+    }
+
+    private void liftHeld() {
+        View held = heldAtBottom;
+        if (held == null) return;
+        float lift = -hiddenBelow();
+        if (held.getTranslationY() != lift) held.setTranslationY(lift);
     }
 
     /**
@@ -163,6 +182,7 @@ final class HeaderColumn extends LinearLayout {
         int range = range();
         if (collapsed && getScrollY() != range) scrollTo(0, range);
         else if (getScrollY() > range) scrollTo(0, range);
+        liftHeld();
     }
 
     @Override
@@ -171,6 +191,7 @@ final class HeaderColumn extends LinearLayout {
         for (int index = 0; index < pinned && index < getChildCount(); index++) {
             getChildAt(index).setTranslationY(top);
         }
+        liftHeld();
         super.onScrollChanged(left, top, oldLeft, oldTop);
     }
 

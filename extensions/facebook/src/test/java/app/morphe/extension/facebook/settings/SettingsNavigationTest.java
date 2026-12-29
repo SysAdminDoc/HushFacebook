@@ -348,6 +348,50 @@ public class SettingsNavigationTest {
         }
     }
 
+    /**
+     * Pass 9: in search the box and the count sit over a list that runs past the bottom of the
+     * screen until the top scrolls away, and the green button, at the list's bottom, was out of
+     * sight. It's held at the bottom of the screen, as on a section's page, and goes back down
+     * as the top scrolls away.
+     */
+    @Test public void theGreenButtonShowsAtTheBottomOfTheScreenInSearch() {
+        HeaderColumn column = (HeaderColumn) dialog.getView();
+        View searchButton = findDescribed(column, L10n.t("Search settings"));
+        assertTrue(searchButton instanceof android.widget.ImageButton);
+        assertTrue(searchButton.performClick());
+        findSearch(column).setText("Reaction face size");
+        ShadowLooper.idleMainLooper();
+        try {
+            HushfacebookPreferenceFragment.restartPending.add(Settings.BOTTOM_TAB_BAR.key);
+            page.onRestartPendingChanged();
+            ShadowLooper.idleMainLooper();
+            layout(column);
+            assertTrue(restartShown());
+            assertTrue("the list didn't run past the bottom in search", column.hiddenBelow() > 0);
+            int bottom = column.getHeight() - column.getPaddingBottom();
+            assertEquals("the green button sat below the screen", bottom, shownBottom(restartBar()));
+            column.collapse();
+            assertEquals(0, column.hiddenBelow());
+            assertEquals(bottom, shownBottom(restartBar()));
+        } finally {
+            HushfacebookPreferenceFragment.restartPending.clear();
+            page.onRestartPendingChanged();
+            ShadowLooper.idleMainLooper();
+        }
+    }
+
+    /** Where [view] ends on screen, from the top of the settings column, after scrolls and lifts, past its bottom margin. */
+    private int shownBottom(View view) {
+        View column = dialog.getView();
+        float bottom = view.getHeight() + ((android.view.ViewGroup.MarginLayoutParams) view.getLayoutParams()).bottomMargin;
+        for (View at = view; at != column; ) {
+            bottom += at.getTop() + at.getTranslationY();
+            at = (View) at.getParent();
+            bottom -= at.getScrollY();
+        }
+        return Math.round(bottom);
+    }
+
     /** Support Hushfacebook is the last row of the main page, over the build details, and opens the project link. */
     @Test public void supportHushfacebookEndsTheMainPageAndOpensTheProjectLink() {
         Map<String, Object> before = savedValues();

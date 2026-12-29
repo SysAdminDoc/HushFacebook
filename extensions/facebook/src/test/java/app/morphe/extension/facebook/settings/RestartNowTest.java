@@ -80,9 +80,11 @@ public class RestartNowTest {
         View container = (View) bar.getParent().getParent();
         Rect barAt = inRoot(bar);
         Rect space = inRoot(container);
-        assertEquals("the button's start isn't on the cards' line", dp(18), barAt.left - space.left);
-        assertEquals("the button's end isn't on the cards' line", dp(18), space.right - barAt.right);
-        assertEquals("the button doesn't sit at the bottom", dp(8), space.bottom - barAt.bottom);
+        assertEquals("the button's start isn't on the cards' line", dp(ScreenColors.CARD_SIDE_DP), barAt.left - space.left);
+        assertEquals("the button's end isn't on the cards' line", dp(ScreenColors.CARD_SIDE_DP), space.right - barAt.right);
+        View root = dialog.getView();
+        assertEquals("the button doesn't sit at the bottom of the screen", dp(8),
+                root.getHeight() - root.getPaddingBottom() - barAt.bottom);
         ViewGroup bars = (ViewGroup) bar.getParent();
         assertEquals("the last rows can't scroll clear of the button", bars.getHeight(), list().getPaddingBottom());
     }
