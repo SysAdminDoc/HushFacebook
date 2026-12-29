@@ -227,7 +227,7 @@ Along with [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), you ca
 * **Download videos in Lite** works when Lite has a direct MP4 link. Hold the left third of the video and tap **Download video**. The file goes to Downloads. Hold anywhere else for Lite's usual menu.
 * **Clone install in Lite** installs a second Lite beside the first, as `com.facebook.lite.hush` called Lite Clone unless you pick another name in Manager. It's left out of Manager's default selection, since push notifications may not reach the copy.
 
-Lite has its own small Hushfacebook settings page. Hold Lite's icon on the home screen and tap **Hushfacebook** to turn `Hide sponsored posts in Lite`, `Open links in external browser in Lite` and `Video controls in Lite` off and on again without patching again. Android 6.0 and 7.0 have no icon shortcuts, so there the first start puts a **Hushfacebook** icon on the home screen instead, which opens the same page.
+Lite has its own small Hushfacebook settings page. Hold Lite's icon on the home screen and tap **Hushfacebook** to turn `Hide sponsored posts in Lite`, `Open links in external browser in Lite` and `Video controls in Lite` off and on again without patching again. Android 7.0 has no icon shortcuts, so there the first start puts a **Hushfacebook** icon on the home screen instead, which opens the same page.
 
 ### Older phones and 32-bit phones
 
@@ -236,9 +236,9 @@ Facebook 591 needs Android 11. On a 64-bit phone with Android 9 or 10, Facebook 
 | Phone | Lite build |
 |---|---|
 | 64-bit, Android 8.0 or newer | 544.0.0.11.106, `518102723` (`518002410`, `518002418` and `518002427` work too) |
-| 32-bit, or Android 6.0 and 7 | 545.0.0.8.109, `518102752` |
+| 32-bit, or Android 7 | 545.0.0.8.109, `518102752` |
 
-Lite 544 doesn't run on Android 5 or older. Lite gets the five Lite patches above and its own small settings page. The rest of Hushfacebook is for Facebook itself.
+Android 6.0 can't install a patched Lite yet. Morphe signs every app it patches with a newer kind of signature only, and Android 6 doesn't read that kind. Lite gets the five Lite patches above and its own small settings page. The rest of Hushfacebook is for Facebook itself.
 
 ## Verify a download
 
