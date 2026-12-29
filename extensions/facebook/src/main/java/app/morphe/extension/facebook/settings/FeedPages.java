@@ -401,6 +401,7 @@ final class FeedPages {
                                 + "A change shows on the posts drawn after it."))
                         .needs(Settings.HIDE_POST_REACTIONS));
                 feed.addPreference(leftOutReactionsRow(page, context));
+                feed.addPreference(HushfacebookPreferenceFragment.reactionFaceSizeRow(context));
                 feed.addPreference(toggle(context, Settings.REACTIONS_ON_LIKE_BUTTON,
                         L10n.t("Moves a post's reaction faces from the end of its button row onto the Like button, "
                                 + "right before the count. The Like button likes and reacts as before. A video showing "

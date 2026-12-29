@@ -4137,3 +4137,7 @@ None picked. Every reaction shows in the previews.	Chưa chọn gì. Mọi biể
 Left out: %s	Đã bỏ: %s
 # context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
 Turn on %1$s first.	Bật %1$s trước.
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	Kích thước biểu tượng cảm xúc
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	Độ lớn của các biểu tượng cảm xúc dưới bài viết, ở đầu phần bình luận và trên bình luận, tính bằng phần trăm kích thước của Facebook, từ %1$s đến %2$s. Để trống để dùng %3$s. Thay đổi sẽ hiện trên các bài viết được hiển thị sau đó.
+Reaction faces show at %1$s percent of Facebook's size.	Biểu tượng cảm xúc hiện ở %1$s phần trăm kích thước của Facebook.

@@ -4,6 +4,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+* New `Reaction face size` row in News feed, after `Reactions to leave out of previews`. Type a percent of Facebook's size, from 50 to 200, and the stacked reaction faces under posts, at the top of a post's comments and on comments come out that big. Leave it blank for Facebook's size.
 * **Tooling:** With Debug logging on, the log's lines about buttons in search results also name the address each button's tap sends to, with long numbers masked, so a report shows which button sends a friend request on Facebook 591.
 * A search typed on the Hush settings page lists its results right under the count. The `About your account` card used to sit between them and push the first result a third of the way down the screen. It comes back when the search is cleared.
 * A settings file that changes `Reactions to leave out of previews` now says so in the import preview and in the message after it, and the row shows the new picks right away. Before, the preview left that change out and the row kept naming the old reactions.

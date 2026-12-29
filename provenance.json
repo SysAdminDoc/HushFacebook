@@ -1391,6 +1391,15 @@
     },
     {
       "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/facebook/feed/postprompts/ReactionFaceSize.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #721: bigger reaction faces. Each of the two drawables that hold a reaction preview's faces works out one pixel size and sets every face and its own height from it: the facepile the FDSInlineReactions component's static factory builds, which turns the size it's handed into pixels with the first of its two long-to-int calls, and the token pile PillsBlingBarView hands its top reactions to, which reads the size with its constructor's first getDimensionPixelSize into the field its intrinsic height answers. The patch hands each size to the extension right after Facebook works it out, so the faces are laid out at the size the setting picks. The extension scales it by the share typed in the Reaction face size row and leaves Facebook's size alone while the row is blank, while paused or before the settings are ready."
+    },
+    {
+      "paths": [
         "patches/src/main/kotlin/app/morphe/patches/facebook/feed/postprompts/ReactionsOnLikeButton.kt"
       ],
       "origin": "original",

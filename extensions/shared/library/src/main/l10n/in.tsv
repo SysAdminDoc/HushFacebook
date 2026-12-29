@@ -4137,3 +4137,7 @@ None picked. Every reaction shows in the previews.	Belum ada yang dipilih. Semua
 Left out: %s	Tidak ditampilkan: %s
 # context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
 Turn on %1$s first.	Nyalakan %1$s dulu.
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	Ukuran ikon reaksi
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	Seberapa besar ikon reaksi di bawah postingan, di atas komentar, dan pada komentar, dalam persen dari ukuran Facebook, dari %1$s sampai %2$s. Kosongkan untuk %3$s. Perubahan terlihat pada postingan yang ditampilkan setelahnya.
+Reaction faces show at %1$s percent of Facebook's size.	Ikon reaksi tampil pada %1$s persen dari ukuran Facebook.

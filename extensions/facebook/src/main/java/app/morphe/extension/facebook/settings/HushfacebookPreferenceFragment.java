@@ -70,6 +70,7 @@ import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.feed.PostAge;
 import app.morphe.extension.facebook.feed.ProfilePictures;
 import app.morphe.extension.facebook.feed.ReactionCeiling;
+import app.morphe.extension.facebook.feed.ReactionFaceSize;
 import app.morphe.extension.facebook.feed.TopicPacks;
 import app.morphe.extension.facebook.feed.TranslateLanguages;
 import app.morphe.extension.facebook.feed.SeenPosts;
@@ -3852,6 +3853,21 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** What the Tab bar height row says for [text], the digits typed there. */
     static String tabBarHeightSummary(String text) {
         return L10n.f("The rounded tab bar keeps %1$s percent of its height.", RoundedTabBar.heightPercent(text));
+    }
+
+    /** Reaction face size's row (#721), a share of Facebook's size. */
+    static ValueRows.PercentRow reactionFaceSizeRow(Context context) {
+        return percentRow(context, Settings.REACTION_FACE_SIZE, L10n.t("Reaction face size"),
+                L10n.f("How big the reaction faces under posts, at the top of comments and on comments are, in "
+                        + "percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on "
+                        + "the posts drawn after it.", ReactionFaceSize.MIN_PERCENT, ReactionFaceSize.MAX_PERCENT,
+                        ReactionFaceSize.DEFAULT_PERCENT),
+                ReactionFaceSize.DEFAULT_PERCENT, HushfacebookPreferenceFragment::reactionFaceSizeSummary);
+    }
+
+    /** What the Reaction face size row says for [text], the digits typed there. */
+    static String reactionFaceSizeSummary(String text) {
+        return L10n.f("Reaction faces show at %1$s percent of Facebook's size.", ReactionFaceSize.percentOf(text));
     }
 
     /** Hide profile pictures' Picture size on posts row (#633). */

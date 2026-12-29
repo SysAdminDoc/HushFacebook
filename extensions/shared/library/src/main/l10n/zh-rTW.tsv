@@ -4141,3 +4141,7 @@ None picked. Every reaction shows in the previews.	未選擇。預覽中會顯�
 Left out: %s	已排除：%s
 # context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
 Turn on %1$s first.	請先啟用 %1$s。
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	心情圖示大小
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	貼文下方、留言頂端和留言上的心情圖示大小，以 Facebook 大小的百分比表示，範圍 %1$s 到 %2$s。留空則使用 %3$s。變更會在之後顯示的貼文上生效.
+Reaction faces show at %1$s percent of Facebook's size.	心情圖示以 Facebook 大小的百分之 %1$s 顯示.

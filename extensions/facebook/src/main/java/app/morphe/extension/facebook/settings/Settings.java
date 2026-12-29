@@ -4970,6 +4970,15 @@ public class Settings extends BaseSettings {
             new StringSetting("hushfacebook_preview_left_out_reactions", "");
 
     /**
+     * How big the faces of every reaction preview are, under posts, at the top of a post's comments
+     * and on comments, in percent of Facebook's size, digits only, blank for Facebook's
+     * ({@link app.morphe.extension.facebook.feed.ReactionFaceSize}, #721). Not a switch. Read as each
+     * preview is made, so a change shows on the posts drawn after it.
+     */
+    public static final StringSetting REACTION_FACE_SIZE =
+            new StringSetting("hushfacebook_reaction_face_size", "");
+
+    /**
      * The stacked reaction faces in the corner of a comment bubble are left undrawn, and a tap on them
      * still opens the list of reactions
      * ({@link app.morphe.extension.facebook.feed.PostPrompts#hideReactionPreview(boolean)}, #158). Off by

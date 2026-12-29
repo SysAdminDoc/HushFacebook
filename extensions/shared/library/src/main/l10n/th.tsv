@@ -4137,3 +4137,7 @@ None picked. Every reaction shows in the previews.	ยังไม่ได้�
 Left out: %s	ไม่แสดง: %s
 # context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
 Turn on %1$s first.	เปิด %1$s ก่อน
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	ขนาดไอคอนความรู้สึก
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	ขนาดของไอคอนความรู้สึกใต้โพสต์ ด้านบนของความคิดเห็น และบนความคิดเห็น เป็นเปอร์เซ็นต์ของขนาดของ Facebook ตั้งแต่ %1$s ถึง %2$s เว้นว่างไว้เพื่อใช้ %3$s การเปลี่ยนแปลงจะเห็นได้ในโพสต์ที่แสดงหลังจากนั้น
+Reaction faces show at %1$s percent of Facebook's size.	ไอคอนความรู้สึกแสดงที่ %1$s เปอร์เซ็นต์ของขนาดของ Facebook

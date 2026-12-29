@@ -170,6 +170,7 @@ public final class Sketches {
         toggle("hushfacebook_hide_post_counts", FeedSketches.hide((post, color) -> post.counts = color));
         toggle("hushfacebook_show_post_comment_button", FeedSketches.show((post, color) -> post.comment = color));
         toggle("hushfacebook_hide_post_reactions", FeedSketches.hide((post, color) -> post.faces = color));
+        choice("hushfacebook_reaction_face_size", FeedSketches::reactionFaceSize, Sketches::facebooks, () -> percent(175));
         toggle("hushfacebook_reactions_on_like_button", FeedSketches::reactionsOnLike);
         toggle("hushfacebook_hide_reaction_bubbles", FeedSketches.hide((post, color) -> post.bubble = color));
         toggle("hushfacebook_hide_reactor_names", FeedSketches.hide((post, color) -> post.reactors = color));

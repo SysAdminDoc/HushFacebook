@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+import app.morphe.extension.facebook.feed.ReactionFaceSize;
 import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.media.VideoStarts;
 import app.morphe.extension.facebook.misc.AppLock;
@@ -759,10 +760,12 @@ public enum PatchFamily {
                 line.append(", ").append(Settings.HOLD_REACTION.key).append('=')
                         .append(Settings.HOLD_REACTION.savedValue());
             }
-            // The reactions left out of the previews follow the reaction switches (#721).
+            // The reactions left out of the previews and the faces' size follow the reaction switches (#721).
             if (setting == Settings.KEEP_REACTION_COUNT) {
                 line.append(", ").append(Settings.PREVIEW_LEFT_OUT_REACTIONS.key).append('=')
                         .append(Settings.PREVIEW_LEFT_OUT_REACTIONS.savedValue());
+                line.append(", ").append(Settings.REACTION_FACE_SIZE.key).append('=')
+                        .append(Settings.REACTION_FACE_SIZE.savedValue());
             }
         }
         // Whether a picture is behind the Home feed, never its name, and the top bar's colors,
@@ -842,9 +845,10 @@ public enum PatchFamily {
             }
         }
         // Leaving out the decimal shortens nothing without Short counts on posts, and the reactions
-        // left out of the previews run by their list with every switch off (#721).
+        // left out of the previews and the faces' size run by their rows with every switch off (#721).
         if (this == POST_PROMPTS) {
-            anyOn = !Settings.PREVIEW_LEFT_OUT_REACTIONS.savedValue().isEmpty();
+            anyOn = !Settings.PREVIEW_LEFT_OUT_REACTIONS.savedValue().isEmpty()
+                    || ReactionFaceSize.percentOf(Settings.REACTION_FACE_SIZE.savedValue()) != ReactionFaceSize.DEFAULT_PERCENT;
             for (BooleanSetting setting : switches) {
                 if (setting != Settings.SHORT_POST_COUNTS_WHOLE) anyOn |= setting.savedValue();
             }

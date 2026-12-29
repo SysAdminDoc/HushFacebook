@@ -141,6 +141,14 @@ val hidePostPromptsPatch = patch(
         } catch (missing: PatchException) {
             patchLog.warning("${missing.message}, so posts in search results keep their reaction count")
         }
+        // #721: Reaction face size. A moved drawable costs only the bigger faces. It goes before
+        // Reactions to leave out, since it finds the token pile through the same walk of the bling
+        // bar's loops, which that patch then hooks.
+        try {
+            sizeReactionFaces()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so reaction faces keep Facebook's size")
+        }
         // #721: Reactions to leave out of previews. A moved picker costs only that list.
         try {
             leaveOutReactions()

@@ -4023,3 +4023,7 @@ None picked. Every reaction shows in the previews.	Nenhuma escolhida. Todas as r
 Left out: %s	Deixadas de fora: %s
 # context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
 Turn on %1$s first.	Ligue %1$s primeiro.
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	Tamanho dos ícones de reação
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	O tamanho dos ícones de reação embaixo das publicações, no topo dos comentários e nos comentários, em porcentagem do tamanho do Facebook, de %1$s a %2$s. Deixe em branco para %3$s. Uma mudança aparece nas publicações exibidas depois dela.
+Reaction faces show at %1$s percent of Facebook's size.	Os ícones de reação aparecem com %1$s por cento do tamanho do Facebook.

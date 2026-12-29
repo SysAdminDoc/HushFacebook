@@ -4197,3 +4197,7 @@ None picked. Every reaction shows in the previews.	Ничего не выбра�
 Left out: %s	Скрыты: %s
 # context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
 Turn on %1$s first.	Сначала включите %1$s.
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	Размер значков реакций
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	Насколько большие значки реакций под публикациями, вверху комментариев и на комментариях, в процентах от размера Facebook, от %1$s до %2$s. Оставьте поле пустым для %3$s. Изменение видно на публикациях, показанных после него.
+Reaction faces show at %1$s percent of Facebook's size.	Значки реакций показываются в %1$s процентах от размера Facebook.
