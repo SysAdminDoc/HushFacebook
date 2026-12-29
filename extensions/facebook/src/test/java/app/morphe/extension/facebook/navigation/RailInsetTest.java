@@ -122,6 +122,54 @@ public class RailInsetTest {
         assertTrue(statusLine(), statusLine().contains(RailInset.GIVEN_BACK + " 1"));
     }
 
+    /**
+     * Pass 10's tree on the S22 at 1600 x 2400: the rail sits four levels down in a frame laid over
+     * the pages (top bar above, then a row holding the rail), and the pages' frame beside it gets
+     * its width in pixels instead of matching its parent. The pages still move past the rail.
+     */
+    @Test
+    public void aPagesFrameSizedInPixelsBesideAnOverlaidRailMovesToo() {
+        window = new FrameLayout(activity);
+        pages = new FrameLayout(activity);
+        pager = new TabBarViewPager(activity);
+        pager.addView(new View(activity), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 300));
+        pages.addView(pager, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        window.addView(pages, new FrameLayout.LayoutParams(1600, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout overlay = new FrameLayout(activity);
+        FrameLayout bars = new FrameLayout(activity);
+        bars.addView(new View(activity), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 66));
+        FrameLayout row = new FrameLayout(activity);
+        LinearLayout tabs = new LinearLayout(activity);
+        tabs.addView(new TabBarContainerLayout(activity), new LinearLayout.LayoutParams(72,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        row.addView(tabs, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout.LayoutParams underTheTopBar = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT);
+        underTheTopBar.topMargin = 66;
+        bars.addView(row, underTheTopBar);
+        overlay.addView(bars, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        window.addView(overlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        layOut();
+        assertEquals("the rail covered the pages", 0, pages.getLeft());
+
+        CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
+        columns.check(0);
+        layOut();
+        assertEquals("the pages start where the rail ends", 72, pages.getLeft());
+        assertEquals("and end at the screen's edge", 1600, pages.getRight());
+        assertTrue(statusLine(), statusLine().contains(RailInset.MOVED + " 1"));
+
+        Settings.TABLET_LAYOUT_ON_BIG_SCREENS.save(false);
+        columns.check(300);
+        layOut();
+        assertEquals(0, pages.getLeft());
+        assertEquals("Facebook's own width back", 1600, pages.getLayoutParams().width);
+    }
+
     /** A rail at the right, as a right-to-left layout has it, moves the pages' right edge; Facebook's own room for the rail stays. */
     @Test
     public void aRailAtTheRightMovesTheRightEdgeAndFacebooksOwnRoomIsLeftAsItIs() {

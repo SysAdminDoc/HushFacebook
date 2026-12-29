@@ -62,11 +62,16 @@ final class RailInset {
     private WeakReference<View> frame = new WeakReference<>(null);
     private int facebookLeft;
     private int facebookRight;
+    /** The frame's own width, in pixels or as matching its parent, given back with its margins. */
+    private int facebookWidth = ViewGroup.LayoutParams.MATCH_PARENT;
     private int left = -1;
     private int right = -1;
     private int putBacks;
     private boolean leftAlone;
     private boolean stopped;
+    /** Why the last look found no frame to move beside the rail, and the reason last logged. */
+    @Nullable private String whyLeft;
+    @Nullable private String lastWhyLeft;
 
     /** Whether pages are moved clear of a rail now: Tablet layout on, Phone layout off, the settings ready. */
     static boolean on() {
@@ -80,6 +85,7 @@ final class RailInset {
         try {
             View railFound = on() ? railIn(window) : null;
             View frameFound = railFound == null ? null : frameBeside(railFound, window);
+            if (railFound != null && frameFound == null) noteLeft(railFound);
             View had = frame.get();
             if (had != frameFound) {
                 if (had != null) giveBack(had);
@@ -150,7 +156,10 @@ final class RailInset {
             pager = find(window, PAGER, false, 0);
             this.pager = new WeakReference<>(pager);
         }
-        if (pager == null) return null;
+        if (pager == null) {
+            whyLeft = "no tab pager on the screen";
+            return null;
+        }
         List<View> above = new ArrayList<>();
         for (View at = pager; at != null && at != window; ) {
             above.add(at);
@@ -161,23 +170,58 @@ final class RailInset {
         for (ViewParent at = rail.getParent(); at instanceof View; at = at.getParent()) {
             int index = above.indexOf(at);
             if (index < 0) continue;
-            if (index == 0 || !(at instanceof FrameLayout)) return null;
+            if (index == 0) {
+                whyLeft = "the rail is inside the pager";
+                return null;
+            }
+            if (!(at instanceof FrameLayout)) {
+                whyLeft = "the rail and the pager share a " + at.getClass().getName() + ", not a frame";
+                return null;
+            }
             View found = above.get(index - 1);
             ViewGroup.LayoutParams params = found.getLayoutParams();
-            return params instanceof FrameLayout.LayoutParams && params.width == ViewGroup.LayoutParams.MATCH_PARENT
-                    ? found : null;
+            if (params instanceof FrameLayout.LayoutParams && fills((View) at, found, params)) return found;
+            whyLeft = "the pages' frame " + found.getClass().getName() + " is " + found.getWidth() + " px of "
+                    + ((View) at).getWidth() + " (width " + (params == null ? "unset" : params.width) + ")";
+            return null;
         }
+        whyLeft = "the rail and the pager share no view";
         return null;
+    }
+
+    /**
+     * Whether [frame] fills [holder]'s width: laid out to match it, or as wide as the room inside
+     * its padding. Facebook can give the pages' frame its width in pixels rather than as matching
+     * its parent, and such a frame takes the margin the same way.
+     */
+    private static boolean fills(View holder, View frame, ViewGroup.LayoutParams params) {
+        if (params.width == ViewGroup.LayoutParams.MATCH_PARENT) return true;
+        int room = holder.getWidth() - holder.getPaddingLeft() - holder.getPaddingRight();
+        return room > 0 && frame.getWidth() + ((FrameLayout.LayoutParams) params).leftMargin
+                + ((FrameLayout.LayoutParams) params).rightMargin >= room;
+    }
+
+    /** Says once per reason, with debug logging on, why the pages stay under [rail]. */
+    private void noteLeft(View rail) {
+        String why = whyLeft;
+        if (why == null || why.equals(lastWhyLeft)) return;
+        lastWhyLeft = why;
+        int width = rail.getWidth();
+        int height = rail.getHeight();
+        Logger.printDebug(() -> "Tab rail: a " + width + " x " + height + " px rail, the pages left under it: " + why);
     }
 
     /** Gives [frame] the margin that takes it past [rail] on the rail's side. */
     private void place(View frame, View rail) {
         FrameLayout holder = (FrameLayout) frame.getParent();
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) frame.getLayoutParams();
-        if (left >= 0 && params.leftMargin == left && params.rightMargin == right) {
+        boolean marginsOurs = left >= 0 && params.leftMargin == left && params.rightMargin == right;
+        boolean widthOurs = facebookWidth == ViewGroup.LayoutParams.MATCH_PARENT
+                || params.width == ViewGroup.LayoutParams.MATCH_PARENT;
+        if (marginsOurs && widthOurs) {
             putBacks = 0;
         } else if (left >= 0) {
-            // Facebook set its own margins since: they're its margins now.
+            // Facebook set its own margins or width since: they're its own now.
             if (++putBacks >= MAX_PUT_BACKS) {
                 leftAlone = true;
                 left = -1;
@@ -186,11 +230,15 @@ final class RailInset {
                 Logger.printDebug(() -> "Tab rail: Facebook keeps setting the pages' margins, so they stay as it has them");
                 return;
             }
-            facebookLeft = params.leftMargin;
-            facebookRight = params.rightMargin;
+            if (!marginsOurs) {
+                facebookLeft = params.leftMargin;
+                facebookRight = params.rightMargin;
+            }
+            facebookWidth = params.width;
         } else if (left < 0) {
             facebookLeft = params.leftMargin;
             facebookRight = params.rightMargin;
+            facebookWidth = params.width;
         }
         Rect at = new Rect(0, 0, rail.getWidth(), rail.getHeight());
         holder.offsetDescendantRectToMyCoords(rail, at);
@@ -198,9 +246,13 @@ final class RailInset {
         int wantedLeft = railAtLeft ? Math.max(facebookLeft, at.right - holder.getPaddingLeft()) : facebookLeft;
         int wantedRight = railAtLeft ? facebookRight
                 : Math.max(facebookRight, holder.getWidth() - holder.getPaddingRight() - at.left);
-        if (params.leftMargin != wantedLeft || params.rightMargin != wantedRight) {
+        // A frame Facebook sized in pixels matches its parent while moved, or it runs past the far edge.
+        int wantedWidth = wantedLeft != facebookLeft || wantedRight != facebookRight
+                ? ViewGroup.LayoutParams.MATCH_PARENT : facebookWidth;
+        if (params.leftMargin != wantedLeft || params.rightMargin != wantedRight || params.width != wantedWidth) {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, HOOK);
+            params.width = wantedWidth;
             margins(frame, params, wantedLeft, wantedRight);
             HookStatus.counted(FAMILY, MOVED);
             int railWidth = rail.getWidth();
@@ -217,6 +269,7 @@ final class RailInset {
         if (left >= 0 && params instanceof FrameLayout.LayoutParams) {
             FrameLayout.LayoutParams margins = (FrameLayout.LayoutParams) params;
             if (margins.leftMargin == left && margins.rightMargin == right) {
+                margins.width = facebookWidth;
                 margins(frame, margins, facebookLeft, facebookRight);
                 HookStatus.counted(FAMILY, GIVEN_BACK);
             }
@@ -230,6 +283,7 @@ final class RailInset {
         right = -1;
         putBacks = 0;
         leftAlone = false;
+        facebookWidth = ViewGroup.LayoutParams.MATCH_PARENT;
     }
 
     /**
