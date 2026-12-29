@@ -80,6 +80,14 @@ final class DescriptionInfo {
         bind(row, null, sheet, key, true, shower);
     }
 
+    /**
+     * A row of choices whose pick sits at the end of its title's line: its line, which says what the
+     * pick does, goes behind its "?" with the picture, if it has one, and the pick stays in sight.
+     */
+    static void bindPick(View row, @Nullable CharSequence sheet, @Nullable String key, Shower shower) {
+        bind(row, null, sheet, key, true, shower);
+    }
+
     @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
     private static void bind(View row, @Nullable CharSequence description, @Nullable CharSequence sheet,
             @Nullable String key, boolean resting, Shower shower) {

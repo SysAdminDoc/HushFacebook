@@ -1635,6 +1635,10 @@ final class SettingsNavigation extends BaseAdapter {
         } else if (item instanceof TwoStatePreference) {
             DescriptionInfo.bind(row, query.isEmpty() && item.isEnabled() ? item.getSummary() : null,
                     item.getSummary(), pictureKey, page::show);
+        } else if (query.isEmpty() && RestingRows.pickAtEnd(row, item)) {
+            // A row of choices shows its pick at the end of its title's line, and what the pick
+            // does behind its "?" with the picture, if it has one.
+            DescriptionInfo.bindPick(row, item.getSummary(), pictureKey, page::show);
         } else if (SettingPictures.has(pictureKey)) {
             DescriptionInfo.bind(row, null, null, pictureKey, page::show);
         } else if (query.isEmpty() && HushfacebookPreferenceFragment.LINKS_CARD.equals(item.getKey())) {

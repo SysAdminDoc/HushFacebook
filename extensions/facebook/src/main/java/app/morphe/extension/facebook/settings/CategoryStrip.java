@@ -48,6 +48,8 @@ final class CategoryStrip extends Preference {
      * screen's title handling) never lands on a chip.
      */
     static final int NAME_ID = View.generateViewId();
+    /** How far in from a screen edge a cut-off tab fades. */
+    static final int FADE_DP = 24;
 
     /** A section's chip: its route id, name and icon, and whether it holds a new row. */
     static final class Chip {
@@ -171,6 +173,11 @@ final class CategoryStrip extends Preference {
         HorizontalScrollView scroll = new HorizontalScrollView(context);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setFillViewport(true);
+        // A tab cut off at a screen edge fades out there, so it reads as "more this way" rather than
+        // a stray piece of a word. Only an edge with more tabs past it fades (HushGram's
+        // CategoryStrip.java, 2026-12-28).
+        scroll.setHorizontalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(Math.round(FADE_DP * context.getResources().getDisplayMetrics().density));
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         scroll.addView(row, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,

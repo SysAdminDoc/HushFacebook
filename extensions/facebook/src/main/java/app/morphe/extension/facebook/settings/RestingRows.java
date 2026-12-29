@@ -82,6 +82,27 @@ final class RestingRows {
     }
 
     /**
+     * A working row of choices shows its pick at the end of its title's line, as HushGram's choices
+     * and sliders do (its 2026-12-28 settings), while descriptions go behind the "?": the row's
+     * line, which says what the pick does, goes there too. True when it moved the pick; a pick too
+     * long for the line, or the look off, leaves the row as Android drew it.
+     */
+    static boolean pickAtEnd(View row, Preference preference) {
+        if (!(preference instanceof ListPreference) || !preference.isEnabled()) return false;
+        if (!DescriptionInfo.wanted(row.getContext(), preference.getSummary())) return false;
+        CharSequence pick = ((ListPreference) preference).getEntry();
+        TextView summary = row.findViewById(android.R.id.summary);
+        if (summary == null || TextUtils.isEmpty(pick) || pick.length() > VALUE_AT_END_CHARS
+                || TextUtils.indexOf(pick, '\n') >= 0) {
+            return false;
+        }
+        summary.setText(pick);
+        summary.setVisibility(View.VISIBLE);
+        atEnd(row, summary);
+        return true;
+    }
+
+    /**
      * Moves [summary] to the end of its title's line, before the chevron. Android's row puts both in
      * one RelativeLayout, the summary under the title; the list draws every row anew, so nothing
      * needs putting back.

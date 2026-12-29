@@ -218,6 +218,39 @@ public class SettingsCardsTest {
         }
     }
 
+    /**
+     * A working row of choices shows its pick at the end of its title's line and what the pick does
+     * behind its "?" (HushGram's 2026-12-28 settings); the row keeps its whole line for search.
+     */
+    @Test public void aChoiceRowShowsItsPickAtTheEndOfItsTitlesLine() {
+        int checked = 0;
+        for (Preference section : page.sections()) {
+            String key = "section_" + page.navigation.sectionId(section);
+            tap(key);
+            for (int at = position(key) + 1; at < list().getCount() && item(at).getParent() == section; at++) {
+                if (!(item(at) instanceof ValueRows.PlainSummaryList) || !item(at).isEnabled()) continue;
+                android.preference.ListPreference choices = (android.preference.ListPreference) item(at);
+                CharSequence pick = choices.getEntry();
+                if (pick == null || pick.length() > RestingRows.VALUE_AT_END_CHARS) continue;
+                String name = section.getTitle() + " > " + choices.getTitle();
+                View row = render(at);
+                TextView title = row.findViewById(android.R.id.title);
+                TextView summary = row.findViewById(android.R.id.summary);
+                assertEquals(name, pick.toString(), summary.getText().toString());
+                assertEquals(name, View.VISIBLE, summary.getVisibility());
+                assertTrue(name + ": not at the end", RestingRows.atEnd(summary));
+                assertTrue(name + ": not past the title", summary.getLeft() >= title.getRight());
+                Drawable end = title.getCompoundDrawablesRelative()[2];
+                if (end instanceof DescriptionInfo.Beside) end = ((DescriptionInfo.Beside) end).second;
+                assertTrue(name + ": what the pick does has no \"?\"", end instanceof DescriptionInfo.Mark);
+                assertTrue(name + ": search lost the line", choices.getSummary().length() > 0);
+                checked++;
+            }
+            tap(key);
+        }
+        assertTrue("no row of choices to check", checked > 0);
+    }
+
     /** A switch is its name, its "?" and the switch: no leading icon, so the names line up at the card's text edge. */
     @Test public void aSwitchLeadsWithItsNameNotAnIcon() {
         String key = "section_" + page.navigation.sectionId(sectionHolding(Settings.TAP_TO_PLAY.key));
