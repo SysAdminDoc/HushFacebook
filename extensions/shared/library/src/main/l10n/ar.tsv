@@ -2269,6 +2269,10 @@ Your list of 3-dot menu items to hide will be empty.	قائمة عناصر قا�
 Your list of 3-dot menu items to hide will hold %1$d item.	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستضم %1$d عنصر.
 Your list of 3-dot menu items to hide will hold %1$d items.	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستضم %1$d عنصر.
 Your list of feed types to hide will be empty.	قائمة أنواع الخلاصة المطلوب إخفاؤها ستكون فارغة.
+# context: import preview and message after it, the file leaves no reaction out of the faces stacked under posts, at the top of comments and on comments
+Every reaction will show in the reaction previews.	ستظهر كل التفاعلات في المعاينات.
+# context: import preview and message after it; %1$s is a list of reaction names (Like, Haha, ...) the faces stacked under posts and comments will leave out after the import
+The reaction previews will leave out %1$s.	ستستبعد المعاينات %1$s.
 Your list of feed types to hide will hold %1$d type.	قائمة أنواع الخلاصة المطلوب إخفاؤها ستضم %1$d نوع.
 Your list of feed types to hide will hold %1$d types.	قائمة أنواع الخلاصة المطلوب إخفاؤها ستضم %1$d نوع.
 Your list of Menu tiles to hide will be empty.	قائمة بلاطات القائمة المطلوب إخفاؤها ستكون فارغة.

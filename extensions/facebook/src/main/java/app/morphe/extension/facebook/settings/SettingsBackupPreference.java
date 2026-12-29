@@ -84,6 +84,7 @@ import app.morphe.extension.facebook.misc.ReelsTextSize;
 import app.morphe.extension.facebook.misc.TextSize;
 import app.morphe.extension.facebook.feed.PostAge;
 import app.morphe.extension.facebook.feed.ReactionCeiling;
+import app.morphe.extension.facebook.feed.ReactionsLeftOut;
 import app.morphe.extension.facebook.theme.AccentColor;
 import app.morphe.extension.facebook.theme.MarkColors.Mark;
 import app.morphe.extension.facebook.theme.TextColors;
@@ -543,6 +544,9 @@ public class SettingsBackupPreference extends Preference {
             if (snapshot.menuTilesChange() != null) parts.add(menuTilesSentence(snapshot.menuTilesChange()));
             if (snapshot.tileOrderChange() != null) parts.add(tileOrderSentence(snapshot.tileOrderChange()));
             if (snapshot.feedTypesChange() != null) parts.add(feedTypesSentence(snapshot.feedTypesChange()));
+            if (snapshot.leftOutReactionsChange() != null) {
+                parts.add(leftOutReactionsSentence(snapshot.leftOutReactionsChange()));
+            }
             if (snapshot.tabOrderChange() != null) parts.add(tabOrderSentence(snapshot.tabOrderChange()));
             if (snapshot.homeFeedChange() != null) parts.add(homeFeedSentence(snapshot.homeFeedChange()));
             if (snapshot.reelsOrderChange() != null) parts.add(reelsOrderSentence(snapshot.reelsOrderChange()));
@@ -1225,6 +1229,15 @@ public class SettingsBackupPreference extends Preference {
                 "Your list of feed types to hide will hold %1$d types.", types);
     }
 
+    /** The sentence that says which reactions the previews will leave out after an import (#721). */
+    static String leftOutReactionsSentence(String list) {
+        List<String> codes = ReactionsLeftOut.codes(list);
+        if (codes.isEmpty()) return L10n.t("Every reaction will show in the reaction previews.");
+        List<String> names = new ArrayList<>();
+        for (String code : codes) names.add(ReactionsLeftOut.label(code));
+        return L10n.f("The reaction previews will leave out %1$s.", L10n.join(names));
+    }
+
     /** The sentence that says the order the tab bar will have after an import. */
     static String tabOrderSentence(String order) {
         List<TabOrder.Tab> tabs = TabOrder.parse(order);
@@ -1452,6 +1465,8 @@ public class SettingsBackupPreference extends Preference {
                     + (snapshot.menuTilesChange() == null ? "" : " " + menuTilesSentence(snapshot.menuTilesChange()))
                     + (snapshot.tileOrderChange() == null ? "" : " " + tileOrderSentence(snapshot.tileOrderChange()))
                     + (snapshot.feedTypesChange() == null ? "" : " " + feedTypesSentence(snapshot.feedTypesChange()))
+                    + (snapshot.leftOutReactionsChange() == null ? ""
+                            : " " + leftOutReactionsSentence(snapshot.leftOutReactionsChange()))
                     + (snapshot.tabOrderChange() == null ? "" : " " + tabOrderSentence(snapshot.tabOrderChange()))
                     + (snapshot.homeFeedChange() == null ? "" : " " + homeFeedSentence(snapshot.homeFeedChange()))
                     + (snapshot.reelsOrderChange() == null ? "" : " " + reelsOrderSentence(snapshot.reelsOrderChange()))

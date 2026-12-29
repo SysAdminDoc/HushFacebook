@@ -2577,6 +2577,10 @@ None picked. Hides posts and cards by Facebook's own type name, as Debug logging
 No types seen yet. Scroll Home and come back.	아직 확인된 유형이 없어요. 홈을 스크롤한 다음 다시 오세요.
 # context: import preview and toast, no feed type will be in that list after the import
 Your list of feed types to hide will be empty.	숨길 피드 유형 목록이 비게 돼요.
+# context: import preview and message after it, the file leaves no reaction out of the faces stacked under posts, at the top of comments and on comments
+Every reaction will show in the reaction previews.	모든 감정 표현이 미리보기에 표시됩니다.
+# context: import preview and message after it; %1$s is a list of reaction names (Like, Haha, ...) the faces stacked under posts and comments will leave out after the import
+The reaction previews will leave out %1$s.	미리보기에서 %1$s 항목이 제외됩니다.
 # context: import preview and toast, one feed type will be in that list after the import
 Your list of feed types to hide will hold %1$d type.	숨길 피드 유형 목록에 유형 %1$d개가 들어가요.
 # context: import preview and toast, several feed types will be in that list after the import

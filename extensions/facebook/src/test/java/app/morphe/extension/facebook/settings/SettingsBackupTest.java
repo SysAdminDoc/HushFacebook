@@ -1187,6 +1187,39 @@ public class SettingsBackupTest {
     }
 
     /**
+     * A file that clears Reactions to leave out of previews says so before it's applied, and a file
+     * that sets them names them (#721): the S22's import preview listed nothing for that change.
+     */
+    @Test
+    public void leftOutReactionsComeBackAndTheirChangeIsNamed() throws Exception {
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("haha,angry");
+        String file = SettingsBackup.create();
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("");
+        SettingsBackup.Snapshot setting = SettingsBackup.parse(file);
+        assertEquals("haha,angry", setting.leftOutReactionsChange());
+        assertEquals("The reaction previews will leave out Haha and Angry.",
+                plainText(SettingsBackupPreference.leftOutReactionsSentence(setting.leftOutReactionsChange())));
+        assertEquals(1, SettingsBackup.apply(setting));
+        assertEquals("haha,angry", Settings.PREVIEW_LEFT_OUT_REACTIONS.savedValue());
+
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("");
+        String cleared = SettingsBackup.create();
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("haha");
+        SettingsBackup.Snapshot clearing = SettingsBackup.parse(cleared);
+        assertEquals("an empty list is a change", "", clearing.leftOutReactionsChange());
+        assertEquals("Every reaction will show in the reaction previews.",
+                SettingsBackupPreference.leftOutReactionsSentence(clearing.leftOutReactionsChange()));
+        assertEquals(1, SettingsBackup.apply(clearing));
+        assertEquals("", Settings.PREVIEW_LEFT_OUT_REACTIONS.savedValue());
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.resetToDefault();
+    }
+
+    /** [text] without the marks that keep a name's own direction to itself. */
+    private static String plainText(String text) {
+        return text.replaceAll("[\u2066-\u2069]", "");
+    }
+
+    /**
      * The feed types to hide go out and come back as their row stores them, a type this build has
      * never been handed included. A file can clear the list, an older file leaves it alone, and a
      * list the row would store differently refuses the whole file, an ordinary post's type with it.

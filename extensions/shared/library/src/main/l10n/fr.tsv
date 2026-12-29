@@ -2577,6 +2577,10 @@ None picked. Hides posts and cards by Facebook's own type name, as Debug logging
 No types seen yet. Scroll Home and come back.	Aucun type vu pour l'instant. Faites défiler l'Accueil et revenez.
 # context: import preview and toast, no feed type will be in that list after the import
 Your list of feed types to hide will be empty.	Votre liste Types de contenu à masquer sera vide.
+# context: import preview and message after it, the file leaves no reaction out of the faces stacked under posts, at the top of comments and on comments
+Every reaction will show in the reaction previews.	Toutes les réactions apparaîtront dans les aperçus.
+# context: import preview and message after it; %1$s is a list of reaction names (Like, Haha, ...) the faces stacked under posts and comments will leave out after the import
+The reaction previews will leave out %1$s.	Les aperçus excluront %1$s.
 # context: import preview and toast, one feed type will be in that list after the import
 Your list of feed types to hide will hold %1$d type.	Votre liste Types de contenu à masquer contiendra %1$d type.
 # context: import preview and toast, several feed types will be in that list after the import

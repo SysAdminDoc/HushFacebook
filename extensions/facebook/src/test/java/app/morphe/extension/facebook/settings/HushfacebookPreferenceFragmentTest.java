@@ -1191,6 +1191,30 @@ public class HushfacebookPreferenceFragmentTest {
     }
 
     /**
+     * An import that clears Reactions to leave out of previews redoes the row's summary, which no
+     * setting stands behind (#721): the S22 showed "Left out: Haha" after a file had emptied it.
+     */
+    @Test
+    public void anImportRedoesTheLeftOutReactionsSummary() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.POST_PROMPTS);
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("haha");
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushfacebookPreferenceFragment fragment = new HushfacebookPreferenceFragment();
+            controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, fragment).commitNow();
+            List<Preference> rows = new ArrayList<>();
+            collect(fragment.getPreferenceScreen(), rows);
+            Preference row = rows.get(indexOfKey(rows, FeedPages.LEFT_OUT_REACTIONS_ROW));
+            assertEquals("Left out: Haha", plain(row.getSummary()));
+            Settings.PREVIEW_LEFT_OUT_REACTIONS.save("");
+            fragment.updateUIToSettingValues();
+            assertEquals("None picked. Every reaction shows in the previews.", String.valueOf(row.getSummary()));
+        } finally {
+            Settings.PREVIEW_LEFT_OUT_REACTIONS.resetToDefault();
+            PatchFamily.inBuildForTests = null;
+        }
+    }
+
+    /**
      * 3-dot menu items to hide sits on News feed only in a build with Post menu items. Its list
      * offers the common rows by their names, Save keeps the ticks and the summary names them, and
      * the list closes with the page like the share sheet's.

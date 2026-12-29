@@ -1048,6 +1048,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         showMarketplaceSellersSummary();
         showMenuTilesSummary();
         showFeedTypesSummary();
+        showLeftOutReactionsSummary();
         showPostMenuItemsSummary();
         for (TabBarChoices.Pair pair : TabBarChoices.Pair.values()) {
             if (getPreferenceScreen() != null) TabBarChoices.showSaved(findPreference(pair.rowKey), pair);
@@ -1088,6 +1089,16 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         if (row != null) {
             row.setSummary(FeedPages.feedTypesSummary(FeedTypeNames.hidden()));
         }
+    }
+
+    /**
+     * No setting is behind the reactions to leave out row's key, so its summary is redone here after
+     * an import. Without it the row kept naming the reactions the file had just cleared (#721).
+     */
+    private void showLeftOutReactionsSummary() {
+        if (getPreferenceScreen() == null) return;
+        Preference row = findPreference(FeedPages.LEFT_OUT_REACTIONS_ROW);
+        if (row != null) row.setSummary(FeedPages.leftOutReactionsSummary(Settings.PREVIEW_LEFT_OUT_REACTIONS.get()));
     }
 
     /** No setting is behind the 3-dot menu items row's key, so its summary is redone here after an import. */
