@@ -12,7 +12,9 @@ import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.words.searchPostBuilders
@@ -30,6 +32,7 @@ import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -41,6 +44,9 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 /*
  * The reaction preview under a post (#158). Read from 583, 2026-10-18, arm64 and armv7; the
@@ -311,6 +317,111 @@ internal fun hideReactionCount() {
             "right after making it, with the text read nowhere after",
     )
     mutableClassDefBy(render.definingClass).findMutableMethodOf(render).askAboutCountAt(call)
+}
+
+/*
+ * The reaction faces at the top of a post's comments (#721, pass 11 on the S22). Read from 591 arm64
+ * and armv7 and 589 arm64, 2026-12-29. On 591 the render naming [FEEDBACK_HEADER] (LX/0D1j) is the
+ * comment sheet's header, and its button holds two components: the faces, then the count text
+ * [hideReactionCount] blanks. The faces are a component of their own (591 LX/0D1t, 589 LX/0Cck)
+ * whose render names [HEADER_FACES]: it constructs the token pile (591 LX/0D1v, 589 LX/0CRD), the
+ * Drawable PillsBlingBarView paints its faces with too, and hands it to Litho as an image. Neither
+ * drawer above is that Drawable, so with the post switch on the count went and the faces stayed.
+ * - A boolean field is added to the pile, and right after the header's render constructs one, an
+ *   added static method on the pile sets it.
+ * - The pile's draw asks [HIDE_REACTION_PREVIEW] while its field is set and returns before painting
+ *   on a yes, so the faces keep their room and the button its width and tap. The bar's own pile
+ *   never has the field set and keeps answering to its segments' hook.
+ */
+internal const val HEADER_FACES = "FEEDBACK_HEADER_REACTIONS_TOKEN_PILE"
+internal const val HEADER_FACES_FLAG = "hushHeaderFaces"
+internal const val HEADER_FACES_MARK = "hushMarkHeaderFaces"
+
+/** Where the header's faces are built: the pile's type, and the index after each of its constructor calls with the register holding it. */
+internal class HeaderFaces(val pile: String, val constructions: List<Pair<Int, Int>>)
+
+/**
+ * The Drawable [render] constructs, as [isDrawable] accepts its type, and where. Null unless one type
+ * is, and each instruction after its constructor is reached only from that call, so the mark put
+ * there runs on every pile built.
+ */
+internal fun headerFaces(render: Method, isDrawable: (String) -> Boolean): HeaderFaces? {
+    val code = render.implementation?.instructions?.toList() ?: return null
+    val built = code.mapNotNull { instruction ->
+        if (instruction.opcode != Opcode.NEW_INSTANCE) return@mapNotNull null
+        ((instruction as ReferenceInstruction).reference as? TypeReference)?.type
+    }.distinct().filter(isDrawable)
+    val pile = built.singleOrNull() ?: return null
+    val constructions = componentConstructions(render, pile)
+    if (constructions.isEmpty()) return null
+    val flow = ControlFlow.of(render)
+    for ((after, _) in constructions) {
+        if (after >= code.size || code.indices.any { it != after - 1 && (after in flow.normal[it] || after in flow.exceptional[it]) }) return null
+    }
+    return HeaderFaces(pile, constructions)
+}
+
+/**
+ * Has the token pile the comment sheet's header builds ask the post switch before it paints (#721).
+ * Refuses unless the header's faces render, its one Drawable and that Drawable's draw are found.
+ */
+internal fun hideHeaderFaces() {
+    val holders = classDefByStrings(HEADER_FACES, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+    val renders = holders.flatMap { methodsHolding(it, HEADER_FACES) }
+    val render = renders.singleOrNull() ?: throw PatchException(
+        "$PATCH: expected one method naming $HEADER_FACES, found ${renders.size}",
+    )
+    val faces = headerFaces(render) { type ->
+        classDefByOrNull(type)?.let { it.superclass == DRAWABLE && it.methods.any { m -> isDrawMethod(m, "draw") } } == true
+    } ?: throw PatchException(
+        "$PATCH: ${render.definingClass}->${render.name} doesn't build one Drawable whose constructor only falls into what follows",
+    )
+    val pileClass = mutableClassDefBy(faces.pile)
+    val draw = pileClass.methods.single { isDrawMethod(it, "draw") }
+    // The draw's this, read with a 4-bit iget, sits right after its locals and before the Canvas.
+    if (draw.implementation!!.registerCount - 2 > 15) throw PatchException("$PATCH: ${faces.pile}'s draw keeps this past v15")
+    if (pileClass.fields.any { it.name == HEADER_FACES_FLAG } || pileClass.methods.any { it.name == HEADER_FACES_MARK }) {
+        throw PatchException("$PATCH: ${faces.pile} already has $HEADER_FACES_FLAG")
+    }
+    draw.requireLocals(PATCH, 1)
+
+    pileClass.instanceFields.add(
+        ImmutableField(faces.pile, HEADER_FACES_FLAG, "Z", AccessFlags.PUBLIC.value, null, null, null).toMutable(),
+    )
+    // One local (v0), then the pile.
+    pileClass.methods.add(
+        ImmutableMethod(
+            faces.pile, HEADER_FACES_MARK, listOf(ImmutableMethodParameter(faces.pile, null, null)), "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(2),
+        ).toMutable().apply {
+            addInstructions(
+                0,
+                """
+                    const/4 v0, 0x1
+                    iput-boolean v0, p0, ${faces.pile}->$HEADER_FACES_FLAG:Z
+                    return-void
+                """,
+            )
+        },
+    )
+    val renderMethod = mutableClassDefBy(render.definingClass).findMutableMethodOf(render)
+    // Later sites first, so the earlier ones stay where they were found.
+    for ((after, pile) in faces.constructions.sortedByDescending { it.first }) {
+        renderMethod.addInstructions(after, "invoke-static/range { v$pile .. v$pile }, ${faces.pile}->$HEADER_FACES_MARK(${faces.pile})V")
+    }
+    draw.addInstructions(
+        0,
+        """
+            iget-boolean v0, p0, ${faces.pile}->$HEADER_FACES_FLAG:Z
+            if-eqz v0, :facebooks_draw
+            invoke-static { }, $HIDE_REACTION_PREVIEW
+            move-result v0
+            if-eqz v0, :facebooks_draw
+            return-void
+        """,
+        ExternalLabel("facebooks_draw", draw.getInstruction(0)),
+    )
 }
 
 /*

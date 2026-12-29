@@ -132,6 +132,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With `Classic Home and Menu tabs` on, the Menu button left of the `Reels` title at the top of the Reels tab opens Menu. Facebook only gives its Menu buttons something to do while Menu isn't on the tab bar, so with the Menu tab back that button did nothing. (#724)
 * A photo in a post can't draw over the profile picture and name above it anymore: each post's photo or video is cut at the edge of its own space. (#698)
 * Turning on `Hide the Follow link on posts` no longer turns on `Hide the Subscribe link on posts` too after the next restart. It happened to anyone who hadn't touched the Subscribe switch since the two were split apart. Checked in tests, not yet on a phone. (#434)
+* `Hide the reaction preview on posts` takes the reaction faces off the top of a post's comments too. It took the count there and left the faces. Their space stays, so a tap there still opens the list of reactions. Checked in tests, not yet on a phone. (#721)
 * **Tooling:** The phone walk tries again when the computer can't reach the phone's connection service for a moment. One such miss used to fail the whole walk.
 
 ## 0.29.0 (2026-12-22)

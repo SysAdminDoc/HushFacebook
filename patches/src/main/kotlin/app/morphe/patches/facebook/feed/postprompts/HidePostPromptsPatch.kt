@@ -66,8 +66,9 @@ internal const val STORY_MODEL = "Lcom/facebook/graphql/model/GraphQLStory;"
  *
  * The third switch, also off by default, takes the numbers off a post's Like, Comment and Share
  * buttons by having their one text builder give its zero answer (PostCounts.kt, #180). The fourth,
- * also off, leaves the reaction faces and the reactions count under a post undrawn, and blanks the
- * count text beside the faces (ReactionPreview.kt, #158) and the reaction count on post, video and
+ * also off, leaves the reaction faces and the reactions count under a post and at the top of its
+ * comments undrawn, and blanks the count text beside the faces (ReactionPreview.kt, #158, #721)
+ * and the reaction count on post, video and
  * reel cards in search results (#778). The fifth, also off, takes the X off the top
  * of feed posts by having the check that offers it answer no (PostXButton.kt, #389). The sixth, also
  * off, leaves out the friend bubbles Facebook lays over a post's photo or video by having their row's
@@ -113,6 +114,12 @@ val hidePostPromptsPatch = patch(
         hideReactionPreview()
         reactionsOnLikeButton()
         hideReactionCount()
+        // #721: the faces beside that count at the top of a post's comments. A moved header costs only those faces.
+        try {
+            hideHeaderFaces()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so the reaction faces at the top of a post's comments stay")
+        }
         // The FDS bling bar's count beside the hidden faces (#483). A moved bar costs only that count.
         try {
             hideBlingBarCount()

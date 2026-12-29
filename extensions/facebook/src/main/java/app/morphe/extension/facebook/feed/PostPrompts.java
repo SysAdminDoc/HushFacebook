@@ -586,7 +586,8 @@ public final class PostPrompts {
      * is on, so the space stays and so does a tap on it (#158). False, which is the answer while the
      * switch is off, paused, before the settings are ready or when anything here fails, draws as
      * Facebook does. {@link #blingBarSegment} asks it for each reaction segment it paints, so it runs
-     * every frame and only reads the switch and bumps two counters.
+     * every frame and only reads the switch and bumps two counters. The patch also has the faces at
+     * the top of a post's comments ask it before they paint (#721).
      */
     public static boolean hideReactionPreview() {
         return hideReactionPreview(false);
