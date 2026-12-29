@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
+import com.facebook.navigation.navbar.NavigationBar;
 import com.facebook.navigation.tabbar.ui.TabBarContainerLayout;
 import com.facebook.navigation.viewpager.TabBarViewPager;
 
@@ -168,6 +169,54 @@ public class RailInsetTest {
         layOut();
         assertEquals(0, pages.getLeft());
         assertEquals("Facebook's own width back", 1600, pages.getLayoutParams().width);
+    }
+
+    /**
+     * Pass 11b's tree on the S22 at 1600 x 2400: the bars' column holds Facebook's NavigationBar, 66
+     * pixels tall, over the row holding the rail, and this layout pads Home's list by nothing, so the
+     * composer sat under the top bar. The pages, sized in pixels, start below the bar as well as past
+     * the rail, still end at the screen's bottom, and get Facebook's top and height back when the
+     * switch goes off.
+     */
+    @Test
+    public void thePagesStartBelowTheTopBarAsWellAsPastTheRail() {
+        window = new FrameLayout(activity);
+        pages = new FrameLayout(activity);
+        pager = new TabBarViewPager(activity);
+        pager.addView(new View(activity), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 300));
+        pages.addView(pager, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        window.addView(pages, new FrameLayout.LayoutParams(1600, 2400));
+        LinearLayout bars = new LinearLayout(activity);
+        bars.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout topRow = new FrameLayout(activity);
+        topRow.addView(new NavigationBar(activity), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 66));
+        bars.addView(topRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 66));
+        FrameLayout row = new FrameLayout(activity);
+        LinearLayout tabs = new LinearLayout(activity);
+        tabs.addView(new TabBarContainerLayout(activity), new LinearLayout.LayoutParams(72,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        row.addView(tabs, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        bars.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        window.addView(bars, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        layOut();
+        assertEquals("the top bar covered the pages", 0, pages.getTop());
+
+        CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
+        columns.check(0);
+        layOut();
+        assertEquals("the pages start where the top bar ends", 66, pages.getTop());
+        assertEquals("and end at the screen's bottom", 2400, pages.getBottom());
+        assertEquals("past the rail", 72, pages.getLeft());
+        assertTrue(statusLine(), statusLine().contains(RailInset.MOVED + " 1"));
+
+        Settings.TABLET_LAYOUT_ON_BIG_SCREENS.save(false);
+        columns.check(300);
+        layOut();
+        assertEquals("Facebook's top back", 0, pages.getTop());
+        assertEquals("Facebook's own height back", 2400, pages.getLayoutParams().height);
     }
 
     /** A rail at the right, as a right-to-left layout has it, moves the pages' right edge; Facebook's own room for the rail stays. */
