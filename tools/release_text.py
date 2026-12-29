@@ -64,6 +64,10 @@ DASHES = ("—", "–")
 APP = "Facebook"
 BULLET = re.compile(r"^\* (?:\*\*(?P<scope>Facebook(?: - [^*]+)?|Tooling):\*\* )?(?P<text>\S.*)$")
 OTHER_LABEL = re.compile(r"^\* \*\*[^*]+:\*\* ")
+# A change no phone has shown yet ("Checked in tests, not yet on a phone."): the CHANGELOG keeps it with
+# that note, but the release notes and Manager's description leave it out, so they promise nothing a
+# phone hasn't shown. A device check that sees it takes the note off, and the bullet goes in.
+UNSEEN = re.compile(r"\bnot yet (?:checked )?on a (?:phone|big screen)\b", re.IGNORECASE)
 GROUPS = {"Added": "New in this release", "Fixed": "Fixes", "Changed": "Other changes", "Removed": "Removed",
           "Reported issues": "Reported issues"}
 ABI_NAMES = {"ARM64_V8A": "arm64-v8a", "ARMEABI_V7A": "armeabi-v7a", "X86_64": "x86_64", "X86": "x86"}
@@ -403,7 +407,7 @@ def github_notes(root: Path, version: str, intro: str | None = None) -> tuple[st
     blocks = {name: [] for name in GROUPS.values()}
     shown = 0
     for heading, scope, bullet in grouped:
-        if scope == "Tooling":
+        if scope == "Tooling" or UNSEEN.search(bullet):
             continue
         shown += 1
         if heading in GROUPS:
@@ -460,6 +464,8 @@ def changelog_groups(root: Path, version: str) -> str:
         fail(f"the {version} section has no bullets under a ### heading for the description")
     blocks: dict[str, list[str]] = {}
     for heading, scope, bullet in grouped:
+        if scope != "Tooling" and UNSEEN.search(bullet):
+            continue
         # Facebook changes go in unlabeled, the way the CHANGELOG writes them. Tooling keeps its label.
         blocks.setdefault(heading, []).append(f"* **{scope}:** {bullet}" if scope == "Tooling" else f"* {bullet}")
     return "\n\n".join(f"### {heading}\n\n" + "\n".join(bullets) for heading, bullets in blocks.items())
