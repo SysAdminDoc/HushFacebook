@@ -6004,8 +6004,10 @@ try {
         Assert-True (@($builtTarget.patches | Where-Object { $_.applied }).Count -eq $releaseNames.Count) `
             "The receipt does not record every patch applied to $label."
         # The reviewed changes are the patches'. The split's activity the merge brings in is the merge's.
+        # Lines naming Lite's own package come from Lite's clone, which no Facebook target makes.
         $changes = @(ConvertTo-ManifestDeltaEntries -Delta $builtTarget.manifestDelta | Sort-Object -Unique -CaseSensitive)
-        Assert-True (($changes -join "`n") -ceq (@($checkedInAllowlist | Sort-Object -Unique -CaseSensitive) -join "`n")) `
+        $facebookAllowlist = @($checkedInAllowlist | Where-Object { $_ -notmatch '\scom\.facebook\.lite\.' })
+        Assert-True (($changes -join "`n") -ceq (@($facebookAllowlist | Sort-Object -Unique -CaseSensitive) -join "`n")) `
             "The receipt records other manifest changes for $label than the patches' reviewed ones: $($changes -join ', ')"
     }
     # Each fixture merged once, and the CLI handed that merge rather than the bundle: the CLI deletes

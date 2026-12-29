@@ -2352,7 +2352,10 @@ function Test-ReleaseReceipt {
     }
     $seenEntries = [System.Collections.Generic.HashSet[string]]::new(
         [string[]]@($produced), [System.StringComparer]::Ordinal)
-    $stale = @($approvedEntries | Where-Object { -not $seenEntries.Contains($_) })
+    # The receipt records Facebook's targets only. An entry naming Lite's own package (Clone install
+    # in Lite moving Lite's permissions) comes from Lite's apply, which verify-all-patches checks
+    # against this same list, so the receipt can't call it stale.
+    $stale = @($approvedEntries | Where-Object { -not $seenEntries.Contains($_) -and $_ -notmatch '\scom\.facebook\.lite\.' })
     if ($stale.Count -gt 0) {
         return Fail ('The manifest delta allowlist approves changes no patch makes any more: ' +
             ($stale -join ', '))
