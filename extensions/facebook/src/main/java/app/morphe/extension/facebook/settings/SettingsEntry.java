@@ -255,7 +255,8 @@ public final class SettingsEntry {
             if (tabBarForced != null ? tabBarForced : SettingsStatus.bottomTabBar()) {
                 TranslucentBars.watch(context);
                 HiddenStatusBar.watch(context);
-                // Center the feed on big screens (#531): each main screen's lists as it lays out.
+                // Center the feed on big screens (#531): each main screen's lists as it lays out, and
+                // Tablet layout's pages moved clear of its tab rail.
                 CenteredFeed.watch(context);
                 // Keep the tab bar in groups (#503): each group's page as it comes to the front.
                 GroupTabBar.watch(context);

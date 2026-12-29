@@ -2227,6 +2227,13 @@
       "changes": "Written for Hushfacebook for issue #796: Hold a profile picture to see it bigger on reaction lists. The list's window has its Window.Callback wrapped once, as FeedPhotoCopy does, to time a finger held still; the square drawable under the finger and its signed profile picture address are found by a short walk of the objects behind the row, and the picture opens big in a dialog. The list's query asks for its pictures at a bigger size while the switch is on."
     },
     {
+      "paths": ["extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/RailInset.java"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: Tablet layout on big screens keeps the tabs in a rail down the side, and Facebook lays the tabs' pages out under it, the whole width. While the switch is on, the frame holding the tabs' pager, found under the closest FrameLayout it shares with the rail by the class names Redex keeps (TabBarViewPager and TabBarContainerLayout), gets a margin on the rail's side as wide as the part of the rail over it, checked with the centered feed's lists, and gets Facebook's margins back when the switch is off or the rail is gone."
+    },
+    {
       "paths": ["extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/TabSlide.java"],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",

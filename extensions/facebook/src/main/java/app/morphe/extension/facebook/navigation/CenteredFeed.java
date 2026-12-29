@@ -573,6 +573,8 @@ public final class CenteredFeed {
         /** When the last check ran, on the uptime clock or the time a test hands {@link #check(long)}. */
         long checkedAt;
         boolean stopped;
+        /** Tablet layout's rail and the pages beside it, asked with the lists. */
+        final RailInset rail = new RailInset();
 
         Columns(View window) {
             this.window = new WeakReference<>(window);
@@ -627,12 +629,17 @@ public final class CenteredFeed {
             check(SystemClock.uptimeMillis());
         }
 
-        /** Centers each wide list while on, or gives every frame its padding back once when off. */
+        /**
+         * Centers each wide list while on, or gives every frame its padding back once when off. The
+         * pages are moved clear of a tab rail first ({@link RailInset}), so a list is centered in
+         * the room beside it.
+         */
         void check(long now) {
             if (stopped) return;
             checkedAt = now;
             try {
                 waiting.clear();
+                rail.check(window.get());
                 if (!on()) {
                     giveBackAll();
                     return;
