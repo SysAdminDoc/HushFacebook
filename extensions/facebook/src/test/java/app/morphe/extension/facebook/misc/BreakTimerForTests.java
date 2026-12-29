@@ -120,6 +120,32 @@ public final class BreakTimerForTests {
     }
 
     /**
+     * Whether [turnOn], run with a feed screen in front while Take breaks is off and so not
+     * counting, starts the count with no switch row tapped: the use time and a second after it, a
+     * break covers. Back to a fresh process, with nothing on disk, after.
+     */
+    public static boolean turningOnCounts(java.util.concurrent.Callable<?> turnOn) throws Exception {
+        BreakTimer.forgetForTests();
+        BreakTimer.feedScreen = activity -> true;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            shadowOf(activity.getSystemService(PowerManager.class)).setIsInteractive(true);
+            try {
+                if (Settings.TAKE_BREAKS.get()) throw new IllegalStateException("Take breaks is already on");
+                BreakTimer.resumed(activity);
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+                turnOn.call();
+                shadowOf(Looper.getMainLooper()).idleFor(
+                        Duration.ofMinutes(Settings.BREAK_AFTER.get().minutes).plusSeconds(1));
+                return BreakTimer.covering();
+            } finally {
+                BreakTimer.forgetForTests();
+                activity.getSharedPreferences(BreakTimer.STORE, Context.MODE_PRIVATE).edit().clear().commit();
+            }
+        }
+    }
+
+    /**
      * A screen in front with Take breaks counting reels, for a test that starts players. Close it,
      * then call {@link #stopCountingReels}.
      */

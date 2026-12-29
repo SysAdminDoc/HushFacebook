@@ -3531,6 +3531,9 @@ public final class SettingsBackup {
                 CommentsHeightSetting.finishMigration();
                 HoldReactSetting.finishMigration();
                 Setting.saveAll(changes);
+                // A file's switches go in without their rows, whose change listener is what starts
+                // or ends the break count while the screen under the settings stays resumed.
+                BreakTimer.switched();
                 return changes.size();
             } catch (Setting.BatchFailed failed) {
                 throw new ApplyFailed(failed.restored, failed);

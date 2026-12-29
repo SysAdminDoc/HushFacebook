@@ -478,6 +478,21 @@ public class SettingsBackupTest {
         assertFalse("enabling downloads forgot the saved sidebar choice", Settings.SHOW_REEL_DOWNLOAD_BUTTON.get());
     }
 
+    /** A file that turns Take breaks on starts the break count as its switch does, with no row tapped. */
+    @Test
+    public void aFileThatTurnsBreaksOnStartsTheCount() throws Exception {
+        try {
+            Settings.TAKE_BREAKS.save(true);
+            String on = SettingsBackup.create();
+            Settings.TAKE_BREAKS.save(false);
+            assertTrue("the import left the break count stopped",
+                    app.morphe.extension.facebook.misc.BreakTimerForTests.turningOnCounts(
+                            () -> SettingsBackup.apply(SettingsBackup.parse(on))));
+        } finally {
+            Settings.TAKE_BREAKS.resetToDefault();
+        }
+    }
+
     @Test
     public void thePickedFontStaysOutOfAFile() throws Exception {
         Settings.FONT_SOURCE.save("Inter-Regular.ttf");
