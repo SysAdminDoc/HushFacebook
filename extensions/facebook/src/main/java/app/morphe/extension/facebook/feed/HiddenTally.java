@@ -72,8 +72,7 @@ public final class HiddenTally {
         // Pause is decided once per process, so a paused Facebook has hidden nothing since it started.
         if (Setting.isPaused()) return L10n.t("Hushfacebook is paused");
         long[] counts = counts();
-        long total = 0;
-        for (long count : counts) total += count;
+        long total = total(counts);
         if (total == 0) return L10n.t("Nothing hidden yet. Scroll Home and come back.");
 
         List<Kind> kinds = largest(counts);
@@ -88,6 +87,20 @@ public final class HiddenTally {
         if (rest > 0) parts.add(L10n.quantity(rest, "%1$d other", "%1$d others", rest));
         return L10n.quantity(total, "%1$d post or card: %2$s", "%1$d posts and cards: %2$s", total,
                 L10n.join(parts));
+    }
+
+    /**
+     * Whether {@link #summary} lists anything: something hidden and Hushfacebook not paused. Without,
+     * the summary is one line that says why, and the page shows it with no heading over it.
+     */
+    public static boolean anything() {
+        return !Setting.isPaused() && total(counts()) > 0;
+    }
+
+    private static long total(long[] counts) {
+        long total = 0;
+        for (long count : counts) total += count;
+        return total;
     }
 
     private static String label(Kind kind) {

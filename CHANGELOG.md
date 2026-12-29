@@ -4,6 +4,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+* Before anything is hidden, the News feed settings page opens with one quiet line, "Nothing hidden yet. Scroll Home and come back.", without the `Hidden since Facebook started` heading over it. The heading comes back once there are counts to list.
 * The help under `Run Reels behind the tab bar` says that with `Fill the screen with reels` on, a reel that fills the screen already runs behind the tab bar, so the switch only moves the reels that don't.
 * Importing a settings file that turns `Take breaks` on starts the break count right away. Before, it didn't start until Facebook was opened again.
 * New `Reaction face size` row in News feed, after `Reactions to leave out of previews`. Type a percent of Facebook's size, from 50 to 200, and the stacked reaction faces under posts, at the top of a post's comments and on comments come out that big. Leave it blank for Facebook's size. A new size shows after Facebook restarts. (#721)

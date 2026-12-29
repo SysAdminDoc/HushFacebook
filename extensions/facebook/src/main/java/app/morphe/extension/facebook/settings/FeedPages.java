@@ -250,7 +250,9 @@ final class FeedPages {
                     || build.contains(PatchFamily.AI_DETECTED_POSTS) || build.contains(PatchFamily.POST_WORDS)
                     || build.contains(PatchFamily.SEEN_POSTS)) {
                 // Read as the page is built, so leaving settings and coming back shows the count now.
-                feed.addPreference(info(context, L10n.t("Hidden since Facebook started"), HiddenTally.summary()));
+                // With nothing to list, its one line says so with no heading over it.
+                feed.addPreference(info(context, HiddenTally.anything() ? L10n.t("Hidden since Facebook started") : null,
+                        HiddenTally.summary()));
             }
             subheading(feed, L10n.t("Ads and suggestions"));
             if (build.contains(PatchFamily.SPONSORED_POSTS)) {

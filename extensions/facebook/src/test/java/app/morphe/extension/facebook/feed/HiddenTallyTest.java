@@ -5,6 +5,8 @@
 package app.morphe.extension.facebook.feed;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
 import org.junit.Before;
@@ -50,6 +52,9 @@ public class HiddenTallyTest {
         HiddenTally.hid(null);
         assertEquals("an edge no group claimed counts nowhere",
                 "Nothing hidden yet. Scroll Home and come back.", HiddenTally.summary());
+        assertFalse("nothing to list, so no heading", HiddenTally.anything());
+        HiddenTally.hid(Kind.ADS);
+        assertTrue("a count to list", HiddenTally.anything());
     }
 
     /** Most first, a tie in the order the rules run, and a kind that hid nothing left out. */

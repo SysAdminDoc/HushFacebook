@@ -291,18 +291,22 @@ public class SettingsCardsTest {
         assertTrue("the search found no section", headings > 0);
     }
 
-    /** A plain line a card would hold alone, as the feed's tally, is a grey note on the page. */
+    /**
+     * A plain line a card would hold alone, as the feed's tally, is a grey note on the page. With
+     * nothing hidden yet it's that one line, with no "Hidden since Facebook started" over it.
+     */
     @Test public void theFeedsTallyIsANoteOnThePageNotACard() {
         tap("section_" + page.navigation.sectionId(sectionHolding(Settings.HIDE_SPONSORED_POSTS.key)));
         int at = -1;
         for (int i = 0; i < list().getCount(); i++) {
-            if ("Hidden since Facebook started".contentEquals(String.valueOf(item(i).getTitle()))) at = i;
+            if ("Nothing hidden yet. Scroll Home and come back.".contentEquals(String.valueOf(item(i).getSummary()))) at = i;
         }
         assertTrue("no tally on the feed's page", at >= 0);
+        assertNull("a heading over nothing to list", item(at).getTitle());
         View row = render(at);
         assertNull("the tally sits on a card", row.getBackground());
-        TextView title = row.findViewById(android.R.id.title);
-        assertEquals(ScreenColors.current().summary, title.getCurrentTextColor());
+        TextView summary = row.findViewById(android.R.id.summary);
+        assertEquals(ScreenColors.current().summary, summary.getCurrentTextColor());
         assertEquals(dp(ScreenColors.CARD_SIDE_DP + 4), row.getPaddingStart());
         assertEquals("the tally touches the tabs' hairline", dp(ScreenColors.NOTE_TOP_DP), row.getPaddingTop());
         View toggle = render(position(Settings.HIDE_SPONSORED_POSTS.key));
