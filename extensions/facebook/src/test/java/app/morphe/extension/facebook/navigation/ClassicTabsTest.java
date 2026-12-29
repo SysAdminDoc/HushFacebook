@@ -224,6 +224,12 @@ public class ClassicTabsTest {
             assertEquals("reels first", HookStatus.screenForms(FamilyNames.SCREEN_TAB_BAR));
             TabOrder.order(Arrays.asList(home, video, friends, profile, new BookmarkTab()));
             assertEquals("reels first, classic", HookStatus.screenForms(FamilyNames.SCREEN_TAB_BAR));
+            HookStatus.forgetScreenForms();
+            // The bar pass 9's account got on 591: Home first, the profile last and no Menu tab.
+            TabOrder.order(Arrays.asList(home, video, marketplace, notifications, profile));
+            assertEquals("profile in Menu's place", HookStatus.screenForms(FamilyNames.SCREEN_TAB_BAR));
+            TabOrder.order(Arrays.asList(home, video, marketplace));
+            assertEquals("profile in Menu's place", HookStatus.screenForms(FamilyNames.SCREEN_TAB_BAR));
         } finally {
             HookStatus.forgetScreenForms();
         }

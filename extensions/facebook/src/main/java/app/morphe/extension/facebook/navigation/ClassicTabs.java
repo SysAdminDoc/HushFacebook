@@ -57,9 +57,14 @@ public final class ClassicTabs {
 
     private static final String FAMILY = FamilyNames.BOTTOM_TAB_BAR;
 
-    /** The words the report's SCREEN FORMS SEEN gives the two bars Facebook builds (#724). */
+    /**
+     * The words the report's SCREEN FORMS SEEN gives the bars Facebook builds (#724): Reels first,
+     * Home first with a Menu tab, and Home first with the profile tab where Menu was and Menu in
+     * the top bar, which pass 9's account got on 591.
+     */
     static final String FORM_REELS_FIRST = "reels first";
     static final String FORM_CLASSIC = "classic";
+    static final String FORM_PROFILE_FOR_MENU = "profile in Menu's place";
 
     /** Whether the patch is in this build, when a test says so instead of {@link SettingsStatus}. */
     @Nullable
@@ -193,12 +198,16 @@ public final class ClassicTabs {
         }
     }
 
-    /** Reels first for the newer layout, Home first with a Menu tab for the classic one, else null. */
+    /**
+     * Reels first for the newer layout, Home first with a Menu tab for the classic one, Home first
+     * with a profile tab and no Menu tab for the one between, else null.
+     */
     @Nullable
     private static String form(List<?> shown) {
         if (indexOf(shown, FacebookTabs.VIDEO_CLASS) == 0) return FORM_REELS_FIRST;
-        if (indexOf(shown, FacebookTabs.HOME_CLASS) == 0 && indexOf(shown, FacebookTabs.MENU_CLASS) >= 0) return FORM_CLASSIC;
-        return null;
+        if (indexOf(shown, FacebookTabs.HOME_CLASS) != 0) return null;
+        if (indexOf(shown, FacebookTabs.MENU_CLASS) >= 0) return FORM_CLASSIC;
+        return indexOf(shown, FacebookTabs.PROFILE_CLASS) >= 0 ? FORM_PROFILE_FOR_MENU : null;
     }
 
     /** Where the first tab of the class Java names [className] is in [tabs], or -1. */

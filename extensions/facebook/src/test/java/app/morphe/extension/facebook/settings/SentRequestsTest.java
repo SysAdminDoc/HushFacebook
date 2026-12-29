@@ -403,6 +403,39 @@ public class SentRequestsTest {
         }
     }
 
+    /** Pass 9: a visit to a page with no requests says so once it ends that way, and one that loads rows doesn't. */
+    @Test public void aVisitThatListsNoRequestsSaysNoneListed() {
+        HookStatus.forgetScreenForms();
+        try {
+            screen("Sent requests");
+            TextView none = new TextView(activity);
+            none.setText("No sent requests");
+            page.addView(none);
+            Button suggestions = new Button(activity);
+            suggestions.setText("See friend suggestions");
+            suggestions.setOnClickListener(v -> taps.add("suggestions"));
+            page.addView(suggestions);
+            assertNull(show());
+            assertEquals("a page still loading looks the same", "", HookStatus.screenForms(FamilyNames.SCREEN_SENT_REQUESTS));
+            watcher.onActivityPaused(activity);
+            assertEquals("none listed", HookStatus.screenForms(FamilyNames.SCREEN_SENT_REQUESTS));
+            window.pause().stop().destroy();
+
+            HookStatus.forgetScreenForms();
+            screen("Sent requests");
+            assertNull(show());
+            row("Alpha", "Cancel request");
+            ShadowLooper.idleMainLooper();
+            activity.findViewById(android.R.id.content).getViewTreeObserver().dispatchOnGlobalLayout();
+            assertNotNull(activity.getWindow().getDecorView().findViewWithTag(KEY));
+            watcher.onActivityPaused(activity);
+            assertEquals("plain rows", HookStatus.screenForms(FamilyNames.SCREEN_SENT_REQUESTS));
+            assertTrue(taps.isEmpty());
+        } finally {
+            HookStatus.forgetScreenForms();
+        }
+    }
+
     @Test public void drawnRowsAndRowsNotRecognizedHaveTheirWords() {
         HookStatus.forgetScreenForms();
         try {

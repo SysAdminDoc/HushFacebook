@@ -875,20 +875,29 @@ public class PatchFamilyTest {
         assertFalse("it goes with Hook status", PatchFamily.NEVER_RAN.isAppState());
     }
 
-    /** One line per screen whose form tells reports apart, in the order of the reports, blank until it's reached. */
+    /**
+     * One line per screen whose form tells reports apart, in the order of the reports, none seen until
+     * it's reached, and for Sent requests why it can't be while Review sent requests is off (pass 9).
+     */
     @Test
     public void theScreenFormsSectionHasALinePerScreen() {
         HookStatus.forgetScreenForms();
         try {
             assertEquals("SCREEN FORMS SEEN", PatchFamily.SCREEN_FORMS.title());
             assertTrue("it shows with Debug logging off and every filter", PatchFamily.SCREEN_FORMS.isAppState());
-            assertEquals(Arrays.asList("Search:", "Sent requests:", "Groups tab:", "Top bar logo:", "Tab bar:"),
-                    PatchFamily.SCREEN_FORMS.lines());
+            assertFalse(Settings.CANCEL_SENT_REQUESTS.get());
+            assertEquals(Arrays.asList("Search: none seen",
+                    "Sent requests: none seen, read only while Review sent requests is on", "Groups tab: none seen",
+                    "Top bar logo: none seen", "Tab bar: none seen"), PatchFamily.SCREEN_FORMS.lines());
+            Settings.CANCEL_SENT_REQUESTS.save(true);
             HookStatus.screenForm(FamilyNames.SCREEN_TAB_BAR, null);
             HookStatus.screenForm(FamilyNames.SCREEN_SEARCH, "wrapped rows");
-            assertEquals(Arrays.asList("Search: wrapped rows", "Sent requests:", "Groups tab:", "Top bar logo:",
-                    "Tab bar: unknown"), PatchFamily.SCREEN_FORMS.lines());
+            assertEquals(Arrays.asList("Search: wrapped rows", "Sent requests: none seen", "Groups tab: none seen",
+                    "Top bar logo: none seen", "Tab bar: unknown"), PatchFamily.SCREEN_FORMS.lines());
+            HookStatus.screenForm(FamilyNames.SCREEN_SENT_REQUESTS, "none listed");
+            assertEquals("Sent requests: none listed", PatchFamily.SCREEN_FORMS.lines().get(1));
         } finally {
+            Settings.CANCEL_SENT_REQUESTS.resetToDefault();
             HookStatus.forgetScreenForms();
         }
     }

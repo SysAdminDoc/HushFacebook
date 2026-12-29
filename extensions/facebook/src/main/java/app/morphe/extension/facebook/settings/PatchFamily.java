@@ -962,8 +962,8 @@ public enum PatchFamily {
 
     /**
      * Which form of each of those screens this account was served, in the words its owner gives each
-     * form, unknown for one it didn't recognize, and blank for a screen not reached. Kept with Debug
-     * logging off, where the owners' own lines aren't.
+     * form, unknown for one it didn't recognize, and none seen for a screen not reached. Kept with
+     * Debug logging off, where the owners' own lines aren't.
      */
     static final LogBufferManager.ReportSection SCREEN_FORMS = new LogBufferManager.ReportSection() {
         @Override
@@ -976,7 +976,7 @@ public enum PatchFamily {
             List<String> lines = new ArrayList<>();
             for (String screen : SCREENS) {
                 String forms = HookStatus.screenForms(screen);
-                lines.add(forms.isEmpty() ? screen + ":" : screen + ": " + forms);
+                lines.add(screen + ": " + (forms.isEmpty() ? noFormSeen(screen) : forms));
             }
             return lines;
         }
@@ -986,4 +986,14 @@ public enum PatchFamily {
             return true;
         }
     };
+
+    /**
+     * What the report says for [screen] when no form of it was seen: none seen, and for Sent
+     * requests with Review sent requests off, that the page is only read while that switch is on.
+     */
+    static String noFormSeen(String screen) {
+        if (FamilyNames.SCREEN_SENT_REQUESTS.equals(screen) && !SentRequests.enabled())
+            return "none seen, read only while Review sent requests is on";
+        return "none seen";
+    }
 }

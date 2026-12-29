@@ -53,6 +53,8 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
     /** The words the report's SCREEN FORMS SEEN gives the page's two forms of row (#772). */
     static final String FORM_PLAIN = "plain rows";
     static final String FORM_DRAWN = "drawn rows";
+    /** The words it gives a visit to the page that listed no requests from start to end. */
+    static final String FORM_EMPTY = "none listed";
 
     private static SentRequests current;
 
@@ -87,6 +89,12 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
     private String reviewedRoute;
     private String noted = "";
     private int notes;
+    /** Whether this visit's last look found the titled page holding no row and no Cancel at all. */
+    private boolean empty;
+    /** Whether any look on this visit found a request. */
+    private boolean listed;
+    /** The list rows the last look at drawn rows found shown. */
+    private int shownCells;
 
     private SentRequests(Activity activity, ViewGroup root) {
         this.activity = activity;
@@ -102,6 +110,8 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
     }
 
     private void detach() {
+        // A page still loading looks empty too, so it counts as empty only once the visit ends that way.
+        if (empty && !listed) HookStatus.screenForm(FamilyNames.SCREEN_SENT_REQUESTS, FORM_EMPTY);
         current = null;
         root.getViewTreeObserver().removeOnGlobalLayoutListener(this);
         root.getViewTreeObserver().removeOnWindowFocusChangeListener(this);
@@ -312,10 +322,24 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
                 && !route.equals("com.bloks.www.bloks.friending.outgoing_friend_requests_list_screen"))
             return Collections.emptyList();
         List<Request> rows = plainRequests(route, reviewing);
+        shownCells = 0;
         List<Request> found = rows.isEmpty() ? drawnRequests(reviewing) : rows;
-        HookStatus.screenForm(FamilyNames.SCREEN_SENT_REQUESTS,
+        listed |= !found.isEmpty();
+        // An empty page has no form to read, which detach says once the visit ends empty.
+        empty = found.isEmpty() && shownCells == 0 && titled(root) && !cancelShown();
+        if (!empty) HookStatus.screenForm(FamilyNames.SCREEN_SENT_REQUESTS,
                 !rows.isEmpty() ? FORM_PLAIN : !found.isEmpty() ? FORM_DRAWN : null);
         return found;
+    }
+
+    /** Whether any text on the page starts with Cancel, a row's or not. */
+    private boolean cancelShown() {
+        List<View> labels = new ArrayList<>();
+        labels(root, labels);
+        for (View label : labels) {
+            if (text(label).toLowerCase(Locale.ROOT).startsWith("cancel")) return true;
+        }
+        return false;
     }
 
     /**
@@ -330,12 +354,11 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
         List<Request> rows = new ArrayList<>();
         Set<String> names = new HashSet<>();
         Set<String> refused = new java.util.TreeSet<>();
-        int cells = 0;
         for (ViewGroup list : lists) {
             for (int i = 0; i < list.getChildCount(); i++) {
                 View cell = list.getChildAt(i);
                 if (!cell.isShown()) continue;
-                cells++;
+                shownCells++;
                 List<Drawn> parts = new ArrayList<>();
                 drawn(cell, parts);
                 for (Drawn part : parts) {
@@ -352,7 +375,7 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
                 rows.add((Request) row);
             }
         }
-        note((reviewing ? "review: " : "page: ") + lists.size() + " lists, " + cells + " rows shown, " + rows.size()
+        note((reviewing ? "review: " : "page: ") + lists.size() + " lists, " + shownCells + " rows shown, " + rows.size()
                 + " sent requests" + (refused.isEmpty() ? "" : ", passed over: " + String.join("; ", refused)));
         return rows;
     }
