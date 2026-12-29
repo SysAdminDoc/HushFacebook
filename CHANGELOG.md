@@ -4,6 +4,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+* **Tooling:** With Debug logging on, the log's lines about buttons in search results also name the address each button's tap sends to, with long numbers masked, so a report shows which button sends a friend request on Facebook 591.
 * A search typed on the Hush settings page lists its results right under the count. The `About your account` card used to sit between them and push the first result a third of the way down the screen. It comes back when the search is cleared.
 * A settings file that changes `Reactions to leave out of previews` now says so in the import preview and in the message after it, and the row shows the new picks right away. Before, the preview left that change out and the row kept naming the old reactions.
 * `Hide posts you've already seen` counts a post you reacted to as seen. When one comes back on a later load it stays out, even if you scrolled past it too quickly for it to count, or reacted somewhere else. The post you react to stays put while it's on screen. Checked in tests, not yet on a phone.

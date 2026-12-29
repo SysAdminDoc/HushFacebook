@@ -163,42 +163,82 @@ public final class TemplateButtons {
 
     /**
      * Names in the Debug log, once each and only the first {@link #NOTED_LIMIT}, a template node
-     * holding an action among its attributes: its type, the action types its tap runs and whether
-     * it's left out, so a device run shows which buttons a screen draws and what their taps do.
+     * holding an action among its attributes: its type, the action types its tap runs, the addresses
+     * they send to and whether it's left out, so a device run shows which buttons a screen draws and
+     * what their taps do.
      */
     private static void note(Object node, @Nullable SparseArray<?> attributes, Types known, int kind)
             throws IllegalAccessException {
         if (attributes == null || NOTED.size() >= NOTED_LIMIT || !Utils.settingsReady() || !BaseSettings.DEBUG.get()) return;
         List<Integer> taps = new ArrayList<>();
-        tapsIn(attributes, known, 0, taps);
+        List<String> sends = new ArrayList<>();
+        tapsIn(attributes, known, 0, taps, sends);
         if (taps.isEmpty()) return;
         String seen = ((TemplateNode) node).hushfacebookTemplateType() + " taps " + taps
+                + (sends.isEmpty() ? "" : " sending " + sends)
                 + (kind == NONE ? "" : " (left out while its switch is on)");
         if (NOTED.add(seen)) Logger.printDebug(() -> "Profile buttons: a native template node of type " + seen);
     }
 
-    private static void tapsIn(@Nullable SparseArray<?> attributes, Types known, int depth, List<Integer> taps)
-            throws IllegalAccessException {
+    private static void tapsIn(@Nullable SparseArray<?> attributes, Types known, int depth, List<Integer> taps,
+            List<String> sends) throws IllegalAccessException {
         if (attributes == null) return;
         for (int index = 0, size = attributes.size(); index < size && taps.size() < LIST_ENTRIES; index++) {
             Object value = attributes.valueAt(index);
             if (value instanceof List) {
                 List<?> entries = (List<?>) value;
                 for (int entry = 0, count = Math.min(entries.size(), LIST_ENTRIES); entry < count; entry++) {
-                    tapOf(entries.get(entry), known, depth, taps);
+                    tapOf(entries.get(entry), known, depth, taps, sends);
                 }
             } else {
-                tapOf(value, known, depth, taps);
+                tapOf(value, known, depth, taps, sends);
             }
         }
     }
 
-    private static void tapOf(@Nullable Object value, Types known, int depth, List<Integer> taps) throws IllegalAccessException {
+    private static void tapOf(@Nullable Object value, Types known, int depth, List<Integer> taps, List<String> sends)
+            throws IllegalAccessException {
         if (!(value instanceof TemplateNode)) return;
         int type = ((TemplateNode) value).hushfacebookTemplateType();
         if (!known.action(type)) return;
         taps.add(type);
-        if (depth < ACTION_DEPTH) tapsIn(BloksFacts.attributesOf(value), known, depth + 1, taps);
+        SparseArray<?> inner = BloksFacts.attributesOf(value);
+        addressesIn(inner, sends);
+        if (depth < ACTION_DEPTH) tapsIn(inner, known, depth + 1, taps, sends);
+    }
+
+    /** How many addresses one button's Debug line names. */
+    static final int SENDS_LIMIT = 4;
+
+    /**
+     * Adds to [sends] each text attribute of an action that reads as an address the tap sends to,
+     * as key=address (#778): 591's People rows run Facebook's async action, which posts its
+     * "endpoint?payload" attribute, so a device run shows which address sends a friend request.
+     */
+    static void addressesIn(@Nullable SparseArray<?> attributes, List<String> sends) {
+        if (attributes == null) return;
+        for (int index = 0, size = attributes.size(); index < size && sends.size() < SENDS_LIMIT; index++) {
+            Object value = attributes.valueAt(index);
+            if (!(value instanceof String)) continue;
+            String address = address((String) value);
+            if (address.isEmpty()) continue;
+            String named = attributes.keyAt(index) + "=" + address;
+            if (!sends.contains(named)) sends.add(named);
+        }
+    }
+
+    /**
+     * [value] up to its "?", with runs of four or more digits masked, or "" when it doesn't read as
+     * an address: text with a space, or with neither "/" nor "_", never goes in the log, so a name
+     * or what was searched for stays out of it.
+     */
+    static String address(String value) {
+        int query = value.indexOf('?');
+        String head = (query >= 0 ? value.substring(0, query) : value).trim();
+        if (head.isEmpty() || head.length() > 160 || head.indexOf(' ') >= 0
+                || (head.indexOf('/') < 0 && head.indexOf('_') < 0)) return "";
+        head = head.replaceAll("[0-9]{4,}", "#");
+        return head.length() > 80 ? head.substring(0, 80) : head;
     }
 
     private static int actionIn(@Nullable SparseArray<?> attributes, Types known, int depth) throws IllegalAccessException {

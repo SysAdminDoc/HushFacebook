@@ -19,6 +19,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 
 import java.util.Arrays;
 import java.util.List;
@@ -27,6 +28,7 @@ import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 
 /**
  * Add friend and Follow on people in search results drawn as native templates (#778). A button
@@ -143,6 +145,35 @@ public class TemplateButtonsTest {
         assertEquals(Arrays.asList(addFriend), ProfileNotes.children(Arrays.asList(follow, addFriend, following)));
         assertEquals(ProfileButtons.FOLLOW_REASON, TemplateButtons.hiddenAs(follow, ProfileButtons.FOLLOW));
         assertNull(TemplateButtons.hiddenAs(follow, ProfileButtons.ADD_FRIEND));
+    }
+
+    /**
+     * 591's People rows tap Facebook's async action, which posts an "endpoint?payload" attribute
+     * (#778, the S22's third pass). The Debug line names where each tap sends, up to its "?" and with
+     * long digit runs masked, and leaves out text that reads as a name or a search.
+     */
+    @Test
+    public void theDebugLineNamesWhereATapSendsWithoutNamesOrIds() {
+        Settings.HIDE_PROFILE_ADD_FRIEND.save(true);
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        try {
+            int endpoint = 0x25;
+            TemplateStandIn async = new TemplateStandIn(RUN_ALL)
+                    .with(endpoint, "/nt/friending/send/?profile_id=100012345678")
+                    .with(0x30, "Maria Subia").with(0x31, "maria")
+                    .with(ACTIONS, Arrays.asList(new TemplateStandIn(OPEN_PROFILE).with(endpoint, "/profile/100012345678/")));
+            assertFalse("a tap the patch has no type for went", TemplateButtons.leftOut(new TemplateStandIn(BUTTON).with(ON_TAP, async)));
+            List<String> lines = new java.util.ArrayList<>();
+            for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+                if (item.msg != null && item.msg.contains("a native template node of type")) lines.add(item.msg);
+            }
+            assertEquals(1, lines.size());
+            assertTrue(lines.get(0), lines.get(0).endsWith("a native template node of type " + BUTTON + " taps ["
+                    + RUN_ALL + ", " + OPEN_PROFILE + "] sending [37=/nt/friending/send/, 37=/profile/#/]"));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
     }
 
     @Test
