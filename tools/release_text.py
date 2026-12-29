@@ -10,7 +10,7 @@
 
 Each command checks its inputs and writes nothing when a check fails. scripts/release/release.ps1
 runs them in order, and each one can also run alone. The shared Hush release driver
-(~/.claude/scripts/hush/release.ps1, with profiles/Hushfacebook.ps1) runs cut, guide, github-notes and
+(with its Hushfacebook profile) runs cut, guide, github-notes and
 index, and moves the version in gradle.properties and the badge itself.
 
 cut          Renames "## Unreleased" to "## X.Y.Z (date)" and puts the summary first as a

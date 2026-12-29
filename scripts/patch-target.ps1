@@ -158,7 +158,7 @@ function Get-DeclaredPatchTargets {
     <#
     .SYNOPSIS
         Facebook's declared builds with the patches that declare it, the shape the shared Hush
-        release driver (~/.claude/scripts/hush/release.ps1) reads.
+        release driver reads.
     .DESCRIPTION
         One answer, for Facebook: Get-PatchTarget's target with PatchNames added. Facebook Lite is
         the side app the driver asks Get-PatchTarget -Lite for on its own.
