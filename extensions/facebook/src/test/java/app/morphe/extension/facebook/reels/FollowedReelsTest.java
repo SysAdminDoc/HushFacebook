@@ -13,13 +13,17 @@ import static org.junit.Assert.assertTrue;
 
 import android.os.Looper;
 
+import com.facebook.feed.tab.FeedTab;
 import com.facebook.graphql.model.GraphQLStory;
+import com.facebook.katana.activity.FbMainTabActivity;
+import com.facebook.video.videohome.tab.WatchTab;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
@@ -158,6 +162,53 @@ public class FollowedReelsTest {
         Object next = new Object();
         viewerPage(next, notFollowedSection());
         assertTrue(viewerPage(next, notFollowedSection()).isEmpty());
+    }
+
+    /**
+     * Facebook fills the feed's own reels on Home too, and ten pages of those emptied in a burst
+     * raised the toast over the feed with no viewer open (S22 2026-12-29). With the main screen on
+     * Home and no viewer open, the run keeps that viewer filtered and says nothing. Once the Reels
+     * tab shows, the next emptied page of the same run stops the filtering with the toast. A Warion
+     * viewer open over Home is on screen too, with Open feed videos on their own off.
+     */
+    @Test
+    public void aRunWithNoViewerOnScreenKeepsFilteringAndSaysNothing() {
+        Settings.FOLLOWED_REELS_ONLY.save(true);
+        ShadowToast.reset();
+        FbMainTabActivity main = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        main.currentTab = new FeedTab();
+        FeedVideoAlone.inFront(main);
+        Object homeReels = new Object();
+        viewerPage(homeReels, notFollowedSection());
+        for (int i = 1; i <= 2 * FollowedReels.EMPTIED_PAGES_LIMIT; i++) {
+            assertTrue("page " + i, viewerPage(homeReels, notFollowedSection()).isEmpty());
+        }
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertNull("a toast over Home", ShadowToast.getLatestToast());
+        String sections = line(FollowedReels.SECTIONS_ROUTE);
+        assertFalse(sections, sections.contains(FollowedReels.SHOWING_ALL));
+        assertTrue(sections, sections.contains(FollowedReels.HELD_OFF_SCREEN + " 1"));
+
+        main.currentTab = new WatchTab();
+        assertTrue(viewerPage(homeReels, notFollowedSection()).isEmpty());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Filters ran out of reels, so these aren't filtered.", ShadowToast.getTextOfLatestToast());
+        assertTrue(line(FollowedReels.SECTIONS_ROUTE).contains(FollowedReels.SHOWING_ALL + " 1"));
+
+        ShadowToast.reset();
+        main.currentTab = new FeedTab();
+        Object fragment = new Object();
+        FeedVideoAlone.warionOpening(fragment, true);
+        Object overHome = new Object();
+        viewerPage(overHome, notFollowedSection());
+        for (int i = 0; i < FollowedReels.EMPTIED_PAGES_LIMIT; i++) {
+            viewerPage(overHome, notFollowedSection());
+        }
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("a Warion viewer over Home kept the viewer filtered",
+                "Filters ran out of reels, so these aren't filtered.", ShadowToast.getTextOfLatestToast());
+        assertTrue(line(FollowedReels.SECTIONS_ROUTE).contains(FollowedReels.SHOWING_ALL + " 2"));
+        FeedVideoAlone.warionClosed(fragment);
     }
 
     /**

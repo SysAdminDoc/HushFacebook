@@ -67,7 +67,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * 2026-12-22), so counting every emptied page switched every rule off after ten filtered reels in a
  * row, and links and AI reels came back mid-scroll (#769). Pages of photos alone have their own
  * fallback because Search can send a dozen between videos (#267). A new viewer starts filtering
- * again.
+ * again. The run stops the filtering only while a viewer can be on screen: Facebook also fills the
+ * feed's own reels on Home, and ten pages of those emptied in a burst raised the toast over the feed
+ * with no viewer open (S22 2026-12-29).
  *
  * <p>The same pages fill the full-screen player a video tapped in the feed opens, or a reel opened
  * from a link, a chat or Saved. The reel that player opened on is the first one through after
@@ -113,6 +115,8 @@ public final class FollowedReels {
     static final String FIRST_REEL = "first reel of a viewer";
     /** Counted on {@link #SECTIONS_ROUTE} for each viewer that stopped being filtered. */
     static final String SHOWING_ALL = "viewer showing every reel";
+    /** Counted on {@link #SECTIONS_ROUTE} for each run that emptied a viewer while none could be on screen. */
+    static final String HELD_OFF_SCREEN = "viewer out of reels off screen";
 
     /** What the page routes count a reel the word lists or the link rule took off under. */
     static final String WORDS_REASON = "your words";
@@ -637,11 +641,15 @@ public final class FollowedReels {
     /**
      * Cards leave both runs alone. Only a page that lost a reel to a rule other than a minimum spends the ten-page
      * budget, and only while each comes within {@link #RUN_GAP_MS} of the one before. A kept reel ends both runs,
-     * even on a page that lost some photos.
+     * even on a page that lost some photos. A run that spends the budget while no viewer can be on screen
+     * ({@link FeedVideoAlone#viewerMayShow}) keeps the viewer filtered and says nothing: on Home, the feed's own
+     * reels emptied ten pages in a burst and the toast came over the feed (S22 2026-12-29). The run goes on, so the
+     * first emptied page of it after a viewer opens stops the filtering.
      */
     private static void countPage(Viewer viewer, ReelSections.Result result, Pass pass) {
         boolean holdsReel = ReelSections.firstItem(result.page, pass::isViewerReel) != null;
         long at = now();
+        boolean firstPast;
         synchronized (VIEWERS) {
             if (holdsReel) {
                 viewer.emptiedReelPages = 0;
@@ -655,6 +663,19 @@ public final class FollowedReels {
             if (viewer.lastEmptiedAt == NONE || at - viewer.lastEmptiedAt > RUN_GAP_MS) viewer.emptiedReelPages = 0;
             viewer.lastEmptiedAt = at;
             if (++viewer.emptiedReelPages < EMPTIED_PAGES_LIMIT) return;
+            firstPast = viewer.emptiedReelPages == EMPTIED_PAGES_LIMIT;
+        }
+        if (!FeedVideoAlone.viewerMayShow()) {
+            if (firstPast) {
+                FeedFilterCounters.sawKind(SECTIONS_ROUTE, HELD_OFF_SCREEN);
+                Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
+                        () -> "a viewer lost every reel on " + EMPTIED_PAGES_LIMIT
+                                + " reel pages with no viewer on screen, so it stays filtered");
+            }
+            return;
+        }
+        synchronized (VIEWERS) {
+            if (viewer.showingAll) return;
             viewer.showingAll = true;
         }
         FeedFilterCounters.sawKind(SECTIONS_ROUTE, SHOWING_ALL);

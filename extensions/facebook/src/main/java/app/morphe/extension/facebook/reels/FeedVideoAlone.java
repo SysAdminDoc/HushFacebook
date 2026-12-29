@@ -23,6 +23,8 @@ import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 import app.morphe.extension.facebook.media.TapToPlay;
+import app.morphe.extension.facebook.navigation.FacebookTabs;
+import app.morphe.extension.facebook.navigation.StartTabRoute;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -269,6 +271,28 @@ public final class FeedVideoAlone {
         return screen != null && !screen.isFinishing() && screen == feedPlayer.get();
     }
 
+    /**
+     * Whether a reels viewer can be what's on screen: a screen other than the main one in front, a
+     * full-screen player among them, a Warion viewer open, or the main screen on the tab called Reels
+     * or Video. Before any screen was seen, or with the main screen's tab unreadable, it can. Only the
+     * main screen on Home or another tab with no viewer open can't: a page of reels that comes then is
+     * Facebook filling a viewer nobody has open, as the feed's own reels did on Home (S22 2026-12-29).
+     * Never throws.
+     */
+    static boolean viewerMayShow() {
+        try {
+            Activity screen = front.get();
+            if (screen == null || !FacebookTabs.MAIN_TAB_ACTIVITY.equals(screen.getClass().getName())) return true;
+            synchronized (FEEDS) {
+                if (openViewer() != null) return true;
+            }
+            String tab = StartTabRoute.shownTab(screen);
+            return tab == null || StartTabRoute.isReelsTab(tab);
+        } catch (Throwable unreadable) {
+            return true;
+        }
+    }
+
     /** Whether a feed video opened within WINDOW_MS, with nothing else opening since. */
     private static boolean feedOpenedLately() {
         long opened = FEED_OPENED_AT.get();
@@ -396,7 +420,8 @@ public final class FeedVideoAlone {
 
     /**
      * Injection point, as Facebook's video fragment reads whether it's a Warion viewer while it's
-     * created. Never throws.
+     * created. The viewer is kept until it closes with either switch off too, since Only reels from
+     * accounts you follow asks {@link #viewerMayShow} whatever they say. Never throws.
      *
      * @param fragment the fragment being created.
      * @param inWarion whether it's a Warion viewer, as Facebook read it.
@@ -404,12 +429,14 @@ public final class FeedVideoAlone {
     public static void warionOpening(@Nullable Object fragment, boolean inWarion) {
         try {
             HookStatus.invoked(FAMILY);
-            if (!inWarion || fragment == null || !on()) return;
-            HookStatus.bound(FAMILY, "warion viewer");
-            boolean fromFeed = feedOpenedLately();
+            if (!inWarion || fragment == null) return;
+            boolean on = on();
+            boolean fromFeed = on && feedOpenedLately();
             synchronized (FEEDS) {
                 VIEWERS.add(new Viewer(fragment, fromFeed));
             }
+            if (!on) return;
+            HookStatus.bound(FAMILY, "warion viewer");
             Logger.printDebug(() -> fromFeed
                     ? "Feed videos on their own: a Warion viewer opened for a feed video"
                     : "Feed videos on their own: a Warion viewer opened, not for a feed video");
