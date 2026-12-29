@@ -65,9 +65,20 @@ public class SubscribeLinkSettingTest {
     }
 
     @Test
-    public void aFreshInstallStartsOffAndWritesNothing() {
+    public void aFreshInstallStartsOffAndStoresIt() {
         assertFalse(Settings.HIDE_POST_SUBSCRIBE_LINK.savedValue());
-        assertFalse("a fresh install stored the Subscribe switch", store().contains(subscribeKey()));
+        assertTrue("a fresh install left the split undone", store().contains(subscribeKey()));
+        assertFalse(store().getBoolean(subscribeKey(), true));
+    }
+
+    /** Turning the Follow switch on after a fresh install never turns Subscribe on at the next start. */
+    @Test
+    public void aFollowSwitchTurnedOnLaterLeavesSubscribeOff() {
+        assertTrue(Settings.HIDE_POST_FOLLOW_LINK.save(true));
+        reload();
+        assertFalse("the Follow switch turned the Subscribe switch on at the next start",
+                Settings.HIDE_POST_SUBSCRIBE_LINK.savedValue());
+        assertTrue(Settings.HIDE_POST_FOLLOW_LINK.savedValue());
     }
 
     @Test
@@ -95,11 +106,15 @@ public class SubscribeLinkSettingTest {
     }
 
     @Test
-    public void theOldSwitchOffCarriesNothing() {
-        store().edit().putBoolean(SubscribeLinkSetting.FOLLOW_KEY, false).commit();
+    public void theOldSwitchOffCarriesOffAndStaysApart() {
+        store().edit().putBoolean(SubscribeLinkSetting.FOLLOW_KEY, false).remove(subscribeKey()).commit();
         reload();
         assertFalse(Settings.HIDE_POST_SUBSCRIBE_LINK.savedValue());
-        assertFalse(store().contains(subscribeKey()));
+        assertTrue("off wasn't stored, so a later Follow switch would carry over", store().contains(subscribeKey()));
+
+        assertTrue(Settings.HIDE_POST_FOLLOW_LINK.save(true));
+        reload();
+        assertFalse("the Follow switch still moves the Subscribe switch", Settings.HIDE_POST_SUBSCRIBE_LINK.savedValue());
     }
 
     @Test

@@ -131,6 +131,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * On a tablet or an unfolded phone with `Center the feed on big screens` on, photos in the feed are sized for the centered column instead of the whole screen, so they no longer come out too tall with their sides cut off. `Feed column width` under Appearance sets how wide the column is, as a percent of the screen. A narrower column makes photos smaller, so more posts fit on the screen. Left blank, the column is two thirds of the screen as before. With the tablet on its side, a tall photo is no taller than the screen. Checked in tests, not yet on a phone. (#531, discussion #752)
 * With `Classic Home and Menu tabs` on, the Menu button left of the `Reels` title at the top of the Reels tab opens Menu. Facebook only gives its Menu buttons something to do while Menu isn't on the tab bar, so with the Menu tab back that button did nothing. Checked in tests, not yet on a phone. (#724)
 * A photo in a post can't draw over the profile picture and name above it anymore: each post's photo or video is cut at the edge of its own space. (#698)
+* Turning on `Hide the Follow link on posts` no longer turns on `Hide the Subscribe link on posts` too after the next restart. It happened to anyone who hadn't touched the Subscribe switch since the two were split apart. Checked in tests, not yet on a phone. (#434)
 * **Tooling:** The phone walk tries again when the computer can't reach the phone's connection service for a moment. One such miss used to fail the whole walk.
 
 ## 0.29.0 (2026-12-22)
