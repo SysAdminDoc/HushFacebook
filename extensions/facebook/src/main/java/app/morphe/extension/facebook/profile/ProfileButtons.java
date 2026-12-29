@@ -11,9 +11,11 @@ import androidx.annotation.Nullable;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
@@ -26,6 +28,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
 
 /**
@@ -305,7 +308,10 @@ public final class ProfileButtons {
         Action[] actions = actionsOf(node);
         if (actions.length == 0) {
             String event = impressionOf(node);
-            if (event == null) BloksFacts.plainAt(node, generation);
+            if (event == null) {
+                BloksFacts.plainAt(node, generation);
+                noteUnread(node);
+            }
             return event == null ? null : reasonForEvent(event, switches);
         }
         String reason = null;
@@ -315,6 +321,50 @@ public final class ProfileButtons {
             if (reason == null) reason = why;
         }
         return reason;
+    }
+
+    /** How many nodes no rule reads that name a button {@link #noteUnread} logs, each once. */
+    static final int UNREAD_LOGGED = 24;
+
+    /** How much of an attribute {@link #noteUnread} logs. */
+    static final int UNREAD_EXCERPT = 120;
+
+    /** What a node's own string attribute holds when it may be a friend or follow button (#778). */
+    static final Pattern BUTTON_WORDS = Pattern.compile(
+            "(?i)^\\s*(add friend|follow|following)\\s*$|add_friend|friend_request|can_request|can_subscribe|subscribe_status");
+
+    /** The lines {@link #noteUnread} logged. */
+    private static final Set<String> UNREAD = Collections.synchronizedSet(new HashSet<>());
+
+    /**
+     * With Debug logging on, names a node that no rule here reads but whose own string attributes
+     * look like a friend or follow button: its class, the attribute's key and what it holds, once
+     * each and only the first {@link #UNREAD_LOGGED}. People in search results on 591 keep Add friend
+     * and Follow with no line from any rule (#778), so a device run shows what those buttons hold.
+     */
+    static void noteUnread(Object node) throws IllegalAccessException {
+        if (UNREAD.size() >= UNREAD_LOGGED || !Utils.settingsReady() || !BaseSettings.DEBUG.get()) return;
+        String line = unreadLine(node.getClass().getName(), attributesOf(node));
+        if (line != null && UNREAD.size() < UNREAD_LOGGED && UNREAD.add(line)) {
+            Logger.printDebug(() -> "Profile buttons: a node no rule reads holds " + line);
+        }
+    }
+
+    /** What {@link #noteUnread} logs for a node of class [type] with [attributes], or null when none look like a button. */
+    @Nullable
+    static String unreadLine(String type, @Nullable SparseArray<?> attributes) {
+        if (attributes == null) return null;
+        for (int index = 0, size = attributes.size(); index < size; index++) {
+            Object value = attributes.valueAt(index);
+            if (!(value instanceof String)) continue;
+            String text = (String) value;
+            Matcher matcher = BUTTON_WORDS.matcher(text);
+            if (!matcher.find()) continue;
+            int from = Math.max(0, matcher.start() - UNREAD_EXCERPT / 2);
+            String excerpt = text.substring(from, Math.min(text.length(), from + UNREAD_EXCERPT));
+            return "key " + attributes.keyAt(index) + " \"" + excerpt + "\" (" + type + ", " + size + " attributes)";
+        }
+        return null;
     }
 
     /**
@@ -537,6 +587,7 @@ public final class ProfileButtons {
         ITEMS_SEEN.set(0);
         GENERATION.set(0);
         searchLogged = false;
+        UNREAD.clear();
         TemplateButtons.forgetForTests();
     }
 }

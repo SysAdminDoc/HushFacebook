@@ -121,6 +121,12 @@ val hideProfileNotesPatch = patch(
                 "${exception.message}, so the People tab in search results can keep Add friend and Follow.",
             )
         }
+        // #778: which way each native template container draws, Bloks or template, for the Debug log.
+        try {
+            probeTemplateContainers()
+        } catch (exception: PatchException) {
+            patchLog.info("${exception.message}, so the Debug log can't say how search rows are drawn.")
+        }
         enableStatus("profileNotes")
     }
 }

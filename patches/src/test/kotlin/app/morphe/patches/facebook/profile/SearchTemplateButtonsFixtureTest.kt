@@ -195,4 +195,55 @@ class SearchTemplateButtonsFixtureTest {
         assertEquals("a declared build has no fixture", versions, checked)
         assertEquals("a declared ABI has no fixture", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
     }
+
+    /**
+     * Search rows on 591 reached neither hook above (#778, the third S22 pass), so the native template
+     * container, which draws a model as Bloks when it has a Bloks payload and as a template when it
+     * has none, hands TemplateButtons that payload right after reading it and before the test that
+     * picks a way. The test still lands just before the message Facebook logs for the template way.
+     */
+    @Test
+    fun `the native template container hands over its Bloks payload before picking a way, on each declared build and ABI`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        val abis = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val dex = FixtureTemplateDex(bundle)
+                val owners = dex.classesLoading(TEMPLATE_CONTAINER_LAYOUT)
+                val holder = owners.flatMap { owner -> owner.methods.filter { holdsString(it, TEMPLATE_CONTAINER_LAYOUT) } }.single()
+                val branch = containerBranch(holder)
+                assertNotNull("$name: ${holder.definingClass}->${holder.name} has no one test of a Bloks payload", branch)
+                val (at, register) = branch!!
+                val code = holder.implementation!!.instructions.toList()
+                assertEquals("$name: the payload was just read", Opcode.MOVE_RESULT_OBJECT, code[at - 1].opcode)
+
+                val context = PatchContexts.of(owners.map { ImmutableClassDef.of(it) } + ExtensionDex.classDef(TEMPLATE_BUTTONS))
+                with(context) { probeTemplateContainers(dex) }
+                val after = context.mutableClassDefBy(holder.definingClass).methods.single {
+                    it.name == holder.name && it.parameterTypes.map(Any::toString) == holder.parameterTypes.map(Any::toString)
+                }.implementation!!.instructions.toList()
+                assertEquals("$name: instructions added", code.size + 1, after.size)
+                val hook = after[at]
+                assertTrue("$name: a static call", hook.opcode == Opcode.INVOKE_STATIC || hook.opcode == Opcode.INVOKE_STATIC_RANGE)
+                val reference = (hook as ReferenceInstruction).reference as MethodReference
+                assertEquals("$name: the hook", TEMPLATE_CONTAINER_DRAWN,
+                    "${reference.definingClass}->${reference.name}(${reference.parameterTypes.joinToString("")})${reference.returnType}")
+                assertEquals("$name: it reads the payload", listOf(register), hook.namedRegisters())
+                assertEquals("$name: the test follows", Opcode.IF_EQZ, after[at + 1].opcode)
+                assertEquals("$name: on the payload", register, (after[at + 1] as OneRegisterInstruction).registerA)
+                val nowNt = after.indexOfFirst {
+                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == TEMPLATE_CONTAINER_NOW_NT
+                }
+                val target = (after[at + 1] as BuilderOffsetInstruction).target.location.index
+                assertTrue("$name: the test lands just before the template way's message", target in nowNt - 4..nowNt)
+                checked += version
+                abis += name.substringAfter("-$version-").removeSuffix(".apkm")
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+        assertEquals("a declared ABI has no fixture", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
 }

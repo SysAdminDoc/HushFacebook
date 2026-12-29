@@ -236,4 +236,39 @@ public class TemplateButtonsTest {
         assertFalse("nothing went", TemplateButtons.leftOut(null));
         assertFalse("a node that isn't a template went", TemplateButtons.leftOut(new Object()));
     }
+
+    /**
+     * People in search results on 591 reached no rule here (#778, the S22's third pass), so two Debug
+     * probes say where they go: each burst of native template containers is summed up, as Bloks or as
+     * templates, when the next one starts, and a node no rule reads whose own text is a button's is
+     * named once, without the other text it holds.
+     */
+    @Test
+    public void theDebugProbesSumUpContainersAndNameAnUnreadButton() throws Exception {
+        assertNull("the first container ended a burst", TemplateButtons.burst(true, 10_000));
+        assertNull("one a second later ended it", TemplateButtons.burst(true, 11_000));
+        assertNull(TemplateButtons.burst(false, 11_200));
+        assertEquals("drew 2 as Bloks and 1 as templates in 1200 ms", TemplateButtons.burst(true, 13_000));
+
+        Settings.HIDE_PROFILE_ADD_FRIEND.save(true);
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        try {
+            int label = 0x30;
+            TemplateStandIn addFriend = new TemplateStandIn(BUTTON).with(label, "Add friend").with(0x31, "Maria Subia");
+            assertNull("a button no rule reads went", ProfileButtons.hiddenAs(addFriend, ProfileButtons.switches()));
+            assertNull("a row went", ProfileButtons.hiddenAs(new TemplateStandIn(ROW).with(label, "Maria Subia"),
+                    ProfileButtons.switches()));
+            assertNull("the same button went", ProfileButtons.hiddenAs(addFriend, ProfileButtons.switches()));
+            List<String> lines = new java.util.ArrayList<>();
+            for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+                if (item.msg != null && item.msg.contains("a node no rule reads holds")) lines.add(item.msg);
+            }
+            assertEquals(lines.toString(), 1, lines.size());
+            assertTrue(lines.get(0), lines.get(0).endsWith("a node no rule reads holds key " + label + " \"Add friend\" ("
+                    + TemplateStandIn.class.getName() + ", 2 attributes)"));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+    }
 }

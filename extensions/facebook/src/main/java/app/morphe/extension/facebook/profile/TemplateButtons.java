@@ -98,6 +98,65 @@ public final class TemplateButtons {
     /** The nodes counted as left out at the component builder, for a node the patch didn't give BloksNode. */
     private static final Map<Object, Boolean> COUNTED = Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** How long without a container drawn ends a burst of them. */
+    static final long BURST_GAP_MS = 1_500;
+
+    /** How many bursts of containers the Debug log sums up. */
+    static final int BURSTS_LOGGED = 40;
+
+    private static final Object BURST_LOCK = new Object();
+    private static long burstStart;
+    private static long burstLast;
+    private static int burstBloks;
+    private static int burstTemplates;
+    private static int burstsLogged;
+
+    /**
+     * Injection point, in Facebook's native template container (FBNTContainerComponentSpec) right
+     * after it asks its model for a Bloks payload (#778): [bloks] is the payload, which the container
+     * draws as Bloks, or null, when it draws a native template. With Debug logging on, the containers
+     * drawn close together are summed up as one burst, logged when the next burst starts, so opening
+     * a screen such as search results shows which way its rows were drawn. Changes nothing and never
+     * throws.
+     */
+    public static void containerDrawn(@Nullable Object bloks) {
+        try {
+            if (!Utils.settingsReady() || !BaseSettings.DEBUG.get()) return;
+            String ended = burst(bloks != null, System.currentTimeMillis());
+            if (ended != null) Logger.printDebug(() -> "Profile buttons: native template containers " + ended);
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Profile buttons: could not count a native template container", failure);
+        }
+    }
+
+    /**
+     * Counts one container drawn at [now], as Bloks when [asBloks]: the summary of the burst it ends,
+     * when it's the first after a gap of {@link #BURST_GAP_MS}, or null.
+     */
+    @Nullable
+    static String burst(boolean asBloks, long now) {
+        synchronized (BURST_LOCK) {
+            String ended = null;
+            if (burstStart != 0 && now - burstLast > BURST_GAP_MS) {
+                if (burstsLogged < BURSTS_LOGGED) {
+                    burstsLogged++;
+                    ended = "drew " + burstBloks + " as Bloks and " + burstTemplates + " as templates in "
+                            + (burstLast - burstStart) + " ms";
+                }
+                burstStart = 0;
+            }
+            if (burstStart == 0) {
+                burstStart = now;
+                burstBloks = 0;
+                burstTemplates = 0;
+            }
+            burstLast = now;
+            if (asBloks) burstBloks++;
+            else burstTemplates++;
+            return ended;
+        }
+    }
+
     /** The template types of the friend request action, comma separated. Filled in by the patch. */
     static String addFriendTypes() {
         return "";
@@ -289,6 +348,11 @@ public final class TemplateButtons {
         logged = false;
         NOTED.clear();
         COUNTED.clear();
+        synchronized (BURST_LOCK) {
+            burstStart = 0;
+            burstLast = 0;
+            burstsLogged = 0;
+        }
     }
 
     /** The template types the patch filled in, each list sorted. */

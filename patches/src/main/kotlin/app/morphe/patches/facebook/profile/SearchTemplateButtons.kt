@@ -614,3 +614,62 @@ internal fun hideTemplateComponents(dex: TemplateDex = PatcherTemplateDex) {
         ExternalLabel("gone", method.getInstruction(site.empty)),
     )
 }
+
+/*
+ * Which way a search row draws (#778, the third S22 pass, 2026-12-28). With both hooks above in, the
+ * People tab of 591 still showed Add friend on every person, and not one template node of a search
+ * row reached leftOut, which would have named its tap in the Debug log. Facebook's native template
+ * container (FBNTContainerComponentSpec, 591 LX/05Ne;->A17) asks its model for a Bloks payload first
+ * and draws that as Bloks when there is one, and draws a native template only when there's none, so
+ * the rows most likely take the Bloks way, where a button's tap is a script and no template action.
+ * The hook hands TemplateButtons the payload right after the container reads it, so the Debug log
+ * says which way each container drew, and a device run with search open settles which one to cut.
+ */
+
+internal const val TEMPLATE_CONTAINER_LAYOUT = "FBNTContainerComponentSpec.onCreateLayout"
+internal const val TEMPLATE_CONTAINER_NOW_NT = "Was a NT-as-Bloks view, now NT:"
+internal const val TEMPLATE_CONTAINER_DRAWN = "$TEMPLATE_BUTTONS->containerDrawn(Ljava/lang/Object;)V"
+
+/**
+ * Where [method], the container's layout, tests its Bloks payload: the index of the if-eqz that skips
+ * to the native template way, and the register it tests, or null unless there's one such test. The
+ * test reads the answer of an interface call taking nothing, and lands a few instructions before the
+ * message Facebook logs when a view drawn as Bloks comes back as a native template.
+ */
+internal fun containerBranch(method: Method): Pair<Int, Int>? {
+    val code = method.templateCode()
+    val nowNt = code.indices.singleOrNull { loadsTemplateString(code[it], TEMPLATE_CONTAINER_NOW_NT) } ?: return null
+    val address = templateAddresses(code)
+    val indexOf = code.indices.associateBy { address[it] }
+    val tests = code.indices.filter { at ->
+        val test = code[at]
+        if (test.opcode != Opcode.IF_EQZ || at < 2) return@filter false
+        val target = indexOf[address[at] + (test as OffsetInstruction).codeOffset] ?: return@filter false
+        if (target > nowNt || nowNt - target > 4) return@filter false
+        val register = (test as OneRegisterInstruction).registerA
+        val result = code[at - 1].takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction
+        result?.registerA == register &&
+            interfaceCall(code[at - 2])?.let { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") } == true
+    }
+    val at = tests.singleOrNull() ?: return null
+    return at to (code[at] as OneRegisterInstruction).registerA
+}
+
+/**
+ * Has the native template container hand TemplateButtons its Bloks payload, or null, right before it
+ * picks a way to draw (#778). Refuses unless the container's layout and its test are each found once.
+ */
+internal fun probeTemplateContainers(dex: TemplateDex = PatcherTemplateDex) {
+    val holders = dex.classesLoading(TEMPLATE_CONTAINER_LAYOUT)
+        .flatMap { owner -> owner.methods.filter { holdsString(it, TEMPLATE_CONTAINER_LAYOUT) } }
+    val holder = holders.singleOrNull()
+        ?: refuseTemplates("expected one native template container layout, found ${holders.size}")
+    val (at, register) = containerBranch(holder)
+        ?: refuseTemplates("${holder.definingClass}->${holder.name} has no one test of a Bloks payload")
+    val call = if (register <= 15) {
+        "invoke-static { v$register }, $TEMPLATE_CONTAINER_DRAWN"
+    } else {
+        "invoke-static/range { v$register .. v$register }, $TEMPLATE_CONTAINER_DRAWN"
+    }
+    mutableClassDefBy(holder.definingClass).findMutableMethodOf(holder).addInstructionsAtControlFlowLabel(at, call)
+}
