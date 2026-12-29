@@ -184,7 +184,10 @@ public final class ProfileButtons {
                 Object name = entry.getKey();
                 if (!(name instanceof String)) continue;
                 Action action = actionOf(entry.getValue());
-                if (action == null) continue;
+                if (action == null) {
+                    noteUnreadAttribute((String) name, entry.getValue());
+                    continue;
+                }
                 if (ACTIONS.put((String) name, action) == null) GENERATION.incrementAndGet();
                 found++;
             }
@@ -348,6 +351,33 @@ public final class ProfileButtons {
         if (line != null && UNREAD.size() < UNREAD_LOGGED && UNREAD.add(line)) {
             Logger.printDebug(() -> "Profile buttons: a node no rule reads holds " + line);
         }
+    }
+
+    /** What an attribute's name holds when its tree may be a friend or follow button's (#778). */
+    static final Pattern BUTTON_NAMES = Pattern.compile("(?i)friend|follow|subscri");
+
+    /**
+     * With Debug logging on, names a GraphQL attribute whose name looks like a friend or follow
+     * button's but whose tree holds no profile action this class reads: the name and what the tree
+     * says it is, once each, sharing {@link #UNREAD_LOGGED} with {@link #noteUnread}. If search
+     * results on 591 hand their buttons over this way (#778), a device run shows under which names.
+     */
+    static void noteUnreadAttribute(String name, @Nullable Object tree) {
+        if (UNREAD.size() >= UNREAD_LOGGED || !BaseSettings.DEBUG.get() || !BUTTON_NAMES.matcher(name).find()) return;
+        String line = "attribute " + name + " (" + typeOf(tree) + ")";
+        if (UNREAD.add(line)) Logger.printDebug(() -> "Profile buttons: an attribute no rule reads is " + line);
+    }
+
+    /** A tree's GraphQL type name when it tells one, else its class's name, or "none". */
+    static String typeOf(@Nullable Object tree) {
+        if (tree == null) return "none";
+        try {
+            Object type = tree.getClass().getMethod("getTypeName").invoke(tree);
+            if (type instanceof String && !((String) type).isEmpty()) return (String) type;
+        } catch (ReflectiveOperationException notATree) {
+            // Not a tree that names its type: its class says what it is.
+        }
+        return tree.getClass().getName();
     }
 
     /** What {@link #noteUnread} logs for a node of class [type] with [attributes], or null when none look like a button. */

@@ -267,6 +267,18 @@ public class TemplateButtonsTest {
             assertEquals(lines.toString(), 1, lines.size());
             assertTrue(lines.get(0), lines.get(0).endsWith("a node no rule reads holds key " + label + " \"Add friend\" ("
                     + TemplateStandIn.class.getName() + ", 2 attributes)"));
+
+            java.util.Map<String, Object> trees = new java.util.LinkedHashMap<>();
+            trees.put("search_result_friending_button", new Object());
+            trees.put("search_result_subtitle", new Object());
+            ProfileButtons.attributes(trees);
+            List<String> named = new java.util.ArrayList<>();
+            for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+                if (item.msg != null && item.msg.contains("an attribute no rule reads is")) named.add(item.msg);
+            }
+            assertEquals(named.toString(), 1, named.size());
+            assertTrue(named.get(0), named.get(0).endsWith(
+                    "an attribute no rule reads is attribute search_result_friending_button (java.lang.Object)"));
         } finally {
             BaseSettings.DEBUG.resetToDefault();
         }
