@@ -117,6 +117,8 @@ final class RestingRows {
         RelativeLayout.LayoutParams titleAt = (RelativeLayout.LayoutParams) title.getLayoutParams();
         RelativeLayout.LayoutParams summaryAt = (RelativeLayout.LayoutParams) summary.getLayoutParams();
         titleAt.addRule(RelativeLayout.START_OF, android.R.id.summary);
+        // Held at the start too, or a short title takes its place from the pick and drifts toward it.
+        titleAt.addRule(RelativeLayout.ALIGN_PARENT_START);
         summaryAt.removeRule(RelativeLayout.BELOW);
         summaryAt.removeRule(RelativeLayout.ALIGN_START);
         summaryAt.removeRule(RelativeLayout.ALIGN_LEFT);

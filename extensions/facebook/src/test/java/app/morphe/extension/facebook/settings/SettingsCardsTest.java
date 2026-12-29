@@ -22,6 +22,7 @@ import android.preference.PreferenceCategory;
 import android.text.Layout;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.Switch;
@@ -240,6 +241,9 @@ public class SettingsCardsTest {
                 assertEquals(name, View.VISIBLE, summary.getVisibility());
                 assertTrue(name + ": not at the end", RestingRows.atEnd(summary));
                 assertTrue(name + ": not past the title", summary.getLeft() >= title.getRight());
+                int textEdge = ((View) title.getParent()).getPaddingStart()
+                        + ((ViewGroup.MarginLayoutParams) title.getLayoutParams()).getMarginStart();
+                assertEquals(name + ": the title left the row's text edge", textEdge, title.getLeft());
                 Drawable end = title.getCompoundDrawablesRelative()[2];
                 if (end instanceof DescriptionInfo.Beside) end = ((DescriptionInfo.Beside) end).second;
                 assertTrue(name + ": what the pick does has no \"?\"", end instanceof DescriptionInfo.Mark);
