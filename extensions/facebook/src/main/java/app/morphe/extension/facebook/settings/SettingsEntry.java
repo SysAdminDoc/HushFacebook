@@ -148,6 +148,8 @@ public final class SettingsEntry {
     private static WeakReference<Activity> host;
     private static final Map<Activity, WeakReference<SettingsDialog>> opening = new WeakHashMap<>();
     private static volatile boolean closedByUser;
+    /** A look at whether the screen is showing failed once, and said so. */
+    private static boolean showingLookFailed;
     /** The long label last pushed, or found already on the shortcut, in this process. */
     private static volatile String publishedLabel;
     /** How long after a launcher change the shortcuts go back, so Android has disabled the old ones first. */
@@ -1236,6 +1238,27 @@ public final class SettingsEntry {
         if (openPending) return true;
         WeakReference<Activity> shownOver = host;
         return shownOver != null && shownOver.get() == activity;
+    }
+
+    /**
+     * Whether the screen is up over [activity] now: its dialog added to that screen and showing.
+     * Take breaks counts none of the time spent in it. False on any failure, said once, so the
+     * count goes on as it did.
+     */
+    @SuppressWarnings("deprecation") // Framework fragments are what the shared preference code builds on.
+    public static boolean showingOver(Activity activity) {
+        try {
+            Fragment shown = activity.getFragmentManager().findFragmentByTag(DIALOG_TAG);
+            if (!(shown instanceof SettingsDialog) || !shown.isAdded()) return false;
+            android.app.Dialog dialog = ((SettingsDialog) shown).getDialog();
+            return dialog != null && dialog.isShowing();
+        } catch (Throwable failure) {
+            if (!showingLookFailed) {
+                showingLookFailed = true;
+                Logger.printException(() -> "Could not tell whether the Hushfacebook settings are showing", failure);
+            }
+            return false;
+        }
     }
 
     /** Called by the screen when the person closes it, so it isn't reopened. */

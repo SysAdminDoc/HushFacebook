@@ -72,7 +72,9 @@ import app.morphe.extension.shared.Utils;
  * Menu opens, and a screen a reel started playing on. Pages opened from those tabs, a profile or a
  * group, don't count and are never covered. Only a resumed screen with the phone's screen on
  * counts, by elapsedRealtime, at most two seconds per tick, so time in the background, asleep, or
- * between a rotation's two screens adds nothing.
+ * between a rotation's two screens adds nothing. The Hushfacebook settings are a dialog over the
+ * screen, which stays resumed under it, so time with them up over a feed adds nothing either (pass
+ * 11b), toward a break or the day's total. A photo opened from the feed still counts.
  *
  * <p>A break's end is fixed when it starts and kept on disk with the phone's boot count, so leaving
  * Facebook, a restart of it or a rotation can't end it early. After a phone restart it goes on with
@@ -511,7 +513,8 @@ public final class BreakTimer {
                 }
                 breakOver(activity, now);
             }
-            boolean counts = browsing(activity) && screenOn(activity) && !OpeningPause.covering() && !AppLock.covering();
+            boolean counts = browsing(activity) && screenOn(activity) && !OpeningPause.covering() && !AppLock.covering()
+                    && !SettingsEntry.showingOver(activity);
             if (counts && Settings.BREAK_DAILY.get()) {
                 countDay(activity, now);
             } else {
