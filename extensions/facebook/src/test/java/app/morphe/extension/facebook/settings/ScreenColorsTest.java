@@ -172,6 +172,11 @@ public class ScreenColorsTest {
                 String name = palette.getKey() + (light ? ", light" : ", dark");
                 assertMeets(name, pairs(colors), TEXT);
                 assertMeets(name, controls(colors), NON_TEXT);
+                // The S22's wallpaper look drew off as a dark knob; it's HushGram's light grey one.
+                if (!light) {
+                    int knob = colors.offThumb();
+                    assertTrue(name + ": off knob is light", knob == 0xFFE3E5E8 || knob == Color.WHITE);
+                }
             }
         }
     }

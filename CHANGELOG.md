@@ -4,6 +4,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+* In dark mode with your wallpaper's colors, a switch that's off in Hushfacebook's settings shows a light grey knob on its grey track, as the other Hush settings do. It had a dark knob that made off rows look heavier.
 * Before anything is hidden, the News feed settings page opens with one quiet line, "Nothing hidden yet. Scroll Home and come back.", without the `Hidden since Facebook started` heading over it. The heading comes back once there are counts to list.
 * The help under `Run Reels behind the tab bar` says that with `Fill the screen with reels` on, a reel that fills the screen already runs behind the tab bar, so the switch only moves the reels that don't.
 * Importing a settings file that turns `Take breaks` on starts the break count right away. Before, it didn't start until Facebook was opened again.

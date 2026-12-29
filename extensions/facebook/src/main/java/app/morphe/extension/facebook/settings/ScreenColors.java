@@ -266,6 +266,9 @@ final class ScreenColors {
         // A lighter grey knob on the grey track, where it clears 3:1 against it.
         int knob = light ? Color.WHITE : 0xFFE3E5E8;
         if (contrast(knob, switchOff) >= 3) return knob;
+        // The dark wallpaper look's tone 60 track leaves the grey under 3:1 but white at about 3.2:1,
+        // so off stays a light knob on a grey track, as HushGram draws it, before it turns dark.
+        if (!light && contrast(Color.WHITE, switchOff) >= 3) return Color.WHITE;
         return light ? title : onAccent;
     }
 
