@@ -75,7 +75,7 @@ public class RowChevronTest {
     /** Every row on the screen whose tap opens a dialog, a file picker, the browser, Android's settings or another page. */
     private static final Set<String> OPENS_SOMETHING = new LinkedHashSet<>(Arrays.asList(
             "Jump to a section", "Text size on the Reels tab", "Switches that are on", "Switches Meta can see", "Pause length", "Pause title", "Break after", "Break length", "Reels before a break", "Time per day", "Night hours start", "Night hours end", "Reels in the feed", "Reels that play by themselves", "The Reels tab", "Fewest likes", "Fewest views", "Fewest comments", "Turn gray over", "Sound delay",
-            "Everything except Marketplace", "Menu tiles to hide", "Menu tiles before See more", "Menu tile order", "Translate to", "Languages to leave alone", "Languages to keep", "Reactions to leave out of previews", "Reaction", "Fold long posts", "Fold long comments", "Fold reel captions",
+            "Everything except Marketplace", "Menu tiles to hide", "Menu tiles before See more", "Menu tile order", "Translate to", "Languages to leave alone", "Languages to keep", "Reactions to leave out of previews", "Reaction","Fold long posts", "Fold long comments", "Fold reel captions",
             "Settings language", "Tab bar position", "Tab bar while scrolling", "Tab order", "Tab to open on", "Feeds opens on", "Home shows", "Group order", "Keep seen posts hidden for", "Where your words work", "Where link posts are hidden", "Where AI posts are hidden", "Words to hide", "Words that keep a post", "People, Pages and sites to hide", "Friends no longer on your list", "Deletes a day", "Your posts to delete", "Delete posts older than", "Reels order", "Story priorities", "Comment order", "Hide reaction counts", "Open comments at", "Recently watched", "Keep watched entries for","Default quality", "Reels quality", "Stories quality", "Video buffer", "Font file", "Emoji font file", "Home header text", "Header text font", "Emoji after the logo", "Home header picture", "Home feed picture", "Download quality", "Save on", "Save to", "Save folder",
             "Video subfolder", "Photo subfolder",
             "Video file name", "Photo file name", "When you tap Download", "App to send to", "Sellers to hide", "Share sheet items to hide", "Instagram links open in", "Supported links", "Choose which links open here", "Meta App Manager", "Messenger", "Instagram",
@@ -284,6 +284,8 @@ public class RowChevronTest {
         for (boolean rightToLeft : new boolean[]{true, false}) {
             BaseSettings.SETTINGS_LANGUAGE.save(rightToLeft ? "ar" : "en");
             SettingsDialog screen = show();
+            // The search box waits behind the bar's button, and only a box on screen takes its page's side.
+            openSearch(screen.getView());
             HushfacebookPreferenceFragment page = (HushfacebookPreferenceFragment) screen.getChildFragmentManager()
                     .findFragmentById(SettingsDialog.CONTAINER_ID);
             EditText typed = new EditText(controller.get());
@@ -308,6 +310,23 @@ public class RowChevronTest {
             screen.dismiss();
             ShadowLooper.idleMainLooper();
         }
+    }
+
+    private static void openSearch(View root) {
+        View button = searchButton(root, L10n.t("Search settings"));
+        assertTrue("no search button in the bar", button != null && button.performClick());
+        ShadowLooper.idleMainLooper();
+    }
+
+    private static View searchButton(View view, String named) {
+        if (view instanceof android.widget.ImageButton
+                && named.contentEquals(String.valueOf(view.getContentDescription()))) return view;
+        if (!(view instanceof ViewGroup)) return null;
+        for (int at = 0; at < ((ViewGroup) view).getChildCount(); at++) {
+            View found = searchButton(((ViewGroup) view).getChildAt(at), named);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private static EditText boxIn(View root) {
