@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -312,6 +313,12 @@ public final class ProfileButtons {
         if (actions.length == 0) {
             String event = impressionOf(node);
             if (event == null) {
+                SparseArray<?> attributes = attributesOf(node);
+                String labelled = reasonForLabel(attributes, switches);
+                if (labelled != null) {
+                    noteLabelled(node, attributes, labelled);
+                    return labelled;
+                }
                 BloksFacts.plainAt(node, generation);
                 noteUnread(node);
             }
@@ -324,6 +331,78 @@ public final class ProfileButtons {
             if (reason == null) reason = why;
         }
         return reason;
+    }
+
+    /**
+     * The labels a person's Add friend and a Page's Follow carry in search results on 591, where
+     * each row is drawn as Bloks and the button's node names no action or event a rule here reads
+     * (S22 pass 9, 2026-12-29). Facebook sends the label from its server in the account's language
+     * and keeps no copy in the app, so these match an English Facebook only.
+     */
+    static final String ADD_FRIEND_LABEL = "add friend";
+    static final String FOLLOW_LABEL = "follow";
+
+    /**
+     * The attribute a Bloks button's host names itself with, the label its row reads out: the host
+     * of a profile's Follow holds "Follow" there and its text child holds it in 0x26 (588), and the
+     * hosts of 591's search Add friend hold "Add friend" there. Only the host is read, so the text
+     * goes with it rather than alone.
+     */
+    static final int HOST_LABEL = 0x23;
+
+    /**
+     * What a node whose host label in [attributes] is a button's is left out as under [switches],
+     * or null when it stays: Add friend with the Add friend switch (the label shows only while a
+     * request can go out, so Friends, Requested and Respond stay), Follow with the Follow switch.
+     * The whole label must be the button's, so a host that only mentions one stays.
+     */
+    @Nullable
+    static String reasonForLabel(@Nullable SparseArray<?> attributes, int switches) {
+        Object value = attributes == null ? null : attributes.get(HOST_LABEL);
+        if (!(value instanceof String) || ((String) value).length() > ADD_FRIEND_LABEL.length() + 2) return null;
+        String label = ((String) value).trim().toLowerCase(Locale.ROOT);
+        if (ADD_FRIEND_LABEL.equals(label)) return reasonFor(FRIEND_TYPE, CAN_REQUEST, switches);
+        if (FOLLOW_LABEL.equals(label)) return reasonFor(FOLLOW_TYPE, null, switches);
+        return null;
+    }
+
+    /** How many nodes left out by their label {@link #noteLabelled} logs with every attribute. */
+    static final int LABELLED_LOGGED = 6;
+
+    /** How much of each string attribute {@link #labelledLine} shows. */
+    static final int LABELLED_EXCERPT = 60;
+
+    private static final AtomicInteger LABELLED_SEEN = new AtomicInteger();
+
+    /**
+     * With Debug logging on, the first {@link #LABELLED_LOGGED} nodes left out by their label are
+     * logged with each attribute's key and what it holds, so a report can show a key that names the
+     * button in every language (#778).
+     */
+    private static void noteLabelled(Object node, @Nullable SparseArray<?> attributes, String reason) {
+        if (!BaseSettings.DEBUG.get() || LABELLED_SEEN.getAndIncrement() >= LABELLED_LOGGED) return;
+        String line = labelledLine(node.getClass().getName(), attributes);
+        Logger.printDebug(() -> "Profile buttons: left a button out by its label (" + reason + "), " + line);
+    }
+
+    /** What {@link #noteLabelled} logs for a node of class [type] with [attributes]. */
+    static String labelledLine(String type, @Nullable SparseArray<?> attributes) {
+        StringBuilder line = new StringBuilder(type).append(':');
+        if (attributes == null) return line.append(" no attributes").toString();
+        for (int index = 0, size = attributes.size(); index < size; index++) {
+            Object value = attributes.valueAt(index);
+            line.append(" 0x").append(Integer.toHexString(attributes.keyAt(index))).append('=');
+            if (value instanceof String) {
+                String text = (String) value;
+                line.append('"').append(text.length() > LABELLED_EXCERPT ? text.substring(0, LABELLED_EXCERPT) + "..." : text).append('"');
+            } else if (value instanceof List) {
+                line.append("list of ").append(((List<?>) value).size());
+            } else {
+                line.append(value == null ? "null" : value.getClass().getName());
+            }
+            if (index < size - 1) line.append(',');
+        }
+        return line.toString();
     }
 
     /** How many nodes no rule reads that name a button {@link #noteUnread} logs, each once. */
@@ -618,6 +697,7 @@ public final class ProfileButtons {
         GENERATION.set(0);
         searchLogged = false;
         UNREAD.clear();
+        LABELLED_SEEN.set(0);
         TemplateButtons.forgetForTests();
     }
 }

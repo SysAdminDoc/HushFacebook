@@ -228,6 +228,37 @@ public class ProfileButtonsTest {
                 + "Add friend button 1", counterLine());
     }
 
+    /**
+     * #778: on 591 a person's row in search results is drawn as Bloks, and its Add friend host names
+     * no action or event, only its label (S22 pass 9). A Page's Follow likewise. A host that only
+     * mentions a button, Friends, and a text child holding the label alone stay.
+     */
+    @Test
+    public void searchRowButtonsDrawnAsBloksGoByTheirLabel() {
+        Node addFriend = new Node().with(0x23, "Add friend").with(0x2d, "(bk.action.core.TakeLast (bk.action.i32.Const 1))");
+        Node follow = new Node().with(0x23, " Follow ");
+        Node friends = new Node().with(0x23, "Friends");
+        Node mention = new Node().with(0x23, "Add friend to see their posts");
+        Node text = new Node().with(0x26, "Add friend");
+        List<Node> row = Arrays.asList(addFriend, follow, friends, mention, text);
+        switches(false, false, false);
+        assertEquals("a button went with every switch off", row, ProfileNotes.children(row));
+        switches(true, false, false);
+        assertEquals("the Message switch took a labelled button", row, ProfileNotes.children(row));
+        switches(false, true, false);
+        assertEquals(Arrays.asList(follow, friends, mention, text), ProfileNotes.children(row));
+        switches(false, false, true);
+        assertEquals(Arrays.asList(addFriend, friends, mention, text), ProfileNotes.children(row));
+
+        android.util.SparseArray<Object> attributes = new android.util.SparseArray<>();
+        attributes.put(0x23, "Add friend");
+        attributes.put(0x2d, "(bk.action.bloks.AsyncAction \"com.bloks.www.friending.send_request.async\" (bk.action.i32.Const 7))");
+        attributes.put(0x30, Arrays.asList(1, 2));
+        attributes.put(0x31, 7);
+        assertEquals("X.01In: 0x23=\"Add friend\", 0x2d=\"(bk.action.bloks.AsyncAction \"com.bloks.www.friending.send_r...\", "
+                + "0x30=list of 2, 0x31=java.lang.Integer", ProfileButtons.labelledLine("X.01In", attributes));
+    }
+
     @Test
     public void hideFollowLeavesOutOnlyFollowAndThePagesLikeStays() {
         switches(false, false, true);
