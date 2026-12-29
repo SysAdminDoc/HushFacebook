@@ -160,6 +160,8 @@ public final class Sketches {
         toggle("hushfacebook_settings_category_grid", GlassSketches::categoryGrid);
         toggle("hushfacebook_settings_descriptions_behind_info", GlassSketches::descriptionsBehindInfo);
         // News feed: Home's top and the parts of a post.
+        toggle("hushfacebook_hide_sponsored_posts", FeedSketches::sponsoredPosts);
+        toggle("hushfacebook_hide_promoted_posts", FeedSketches::sponsoredPosts);
         toggle("hushfacebook_hide_home_composer", FeedSketches::homeComposer);
         toggle("hushfacebook_hide_reels_row_title", FeedSketches::reelsRowTitle);
         toggle("hushfacebook_hide_feeds_header", FeedSketches::feedsHeader);

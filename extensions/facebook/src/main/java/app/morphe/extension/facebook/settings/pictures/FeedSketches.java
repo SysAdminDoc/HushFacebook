@@ -381,6 +381,22 @@ final class FeedSketches {
         p.feed(top, HEIGHT);
     }
 
+    /** A post marked Sponsored at the top of Home over the feed, then the feed's own posts straight under the tab bar. */
+    static void sponsoredPosts(Phone p, boolean on) {
+        p.statusBar(false);
+        p.topBar(STATUS);
+        p.tabBar(STATUS + TOP_BAR, false);
+        float top = FEED_TOP;
+        if (!on) {
+            p.post(top);
+            p.text(15, top + 9.5f, 12, p.accent);
+            p.tint(top, top + Phone.POST);
+            p.rect(0, top + Phone.POST, WIDTH, top + Phone.POST + 4, 0, p.bar);
+            top += Phone.POST + 4;
+        }
+        p.feed(top, HEIGHT);
+    }
+
     // Profiles.
 
     /**
