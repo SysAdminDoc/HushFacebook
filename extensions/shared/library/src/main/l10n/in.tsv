@@ -3593,7 +3593,7 @@ Sections as tiles	Bagian sebagai ubin
 Descriptions behind an info button	Deskripsi di balik tombol info
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	Tentang akun Anda
-# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
 No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Sejauh ini belum ada laporan akun Facebook diblokir, tetapi Meta dapat melihat sakelar dengan tanda ! merah saat aktif.
 # context: button that closes the notice under the settings header for good
 Got it	Mengerti
@@ -3784,7 +3784,7 @@ Upload photos in HD	Unggah foto dalam HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Foto yang kamu posting ke feed diunggah lewat unggahan HD milik Facebook sendiri, hingga 6144 piksel di sisi panjang, bukan 2048. Berlaku untuk foto berikutnya yang kamu posting.
 Appear offline	Tampil offline
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Teman kamu tidak melihat kamu aktif saat kamu memakai Facebook, dan kamu tetap melihat siapa yang aktif. Berlaku saat Facebook berikutnya masuk ke latar belakang atau kembali.
-Show them	Tampilkan
+See them	Lihat
 Turn them all off	Matikan semua
 None of them are on.	Tidak ada yang aktif.
 Switches Meta can see are off.	Sakelar yang bisa dilihat Meta sudah mati.

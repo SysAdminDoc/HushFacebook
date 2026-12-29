@@ -80,7 +80,7 @@ final class RiskNotice {
 
     /**
      * The notice for [column], in [colors]: gone already when Got it was tapped before. A tap on
-     * Got it saves that, hides the card and runs [gone]. Show them beside it runs [show], the list
+     * Got it saves that, hides the card and runs [gone]. See them beside it runs [show], the list
      * of Switches Meta can see, which holds Turn them all off (#691).
      */
     static View create(Context context, ScreenColors colors, Runnable gone, Runnable show) {
@@ -133,9 +133,9 @@ final class RiskNotice {
             words.addView(reminder, new LinearLayout.LayoutParams(summarySpace));
         }
 
-        // Show them and Got it at the card's bottom end, where a dialog keeps its buttons.
+        // See them and Got it at the card's bottom end, where a dialog keeps its buttons.
         LinearLayout actions = new Links(context);
-        TextView showThem = TextLink.create(context, L10n.t("Show them"), SHOW_THEM);
+        TextView showThem = TextLink.create(context, L10n.t("See them"), SHOW_THEM);
         TextView gotIt = TextLink.create(context, L10n.t("Got it"), GOT_IT);
         for (TextView action : new TextView[] {showThem, gotIt}) {
             TextLink.paint(action, colors);

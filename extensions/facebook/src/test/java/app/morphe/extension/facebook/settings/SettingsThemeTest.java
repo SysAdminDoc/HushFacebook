@@ -131,7 +131,7 @@ public class SettingsThemeTest {
     }
 
     /**
-     * Show them and Got it sit side by side at the card's bottom end while they fit, and stack when
+     * See them and Got it sit side by side at the card's bottom end while they fit, and stack when
      * they don't, so neither loses a line on a narrow screen or with large text.
      */
     @Test public void theNoticesLinksStackWhenTheyDontFitSideBySide() {
@@ -157,7 +157,7 @@ public class SettingsThemeTest {
             }
             if (width == 354) {
                 assertEquals("they don't share a line" + at, showAt.top, gotItAt.top);
-                assertTrue("Show them isn't before Got it" + at, gotItAt.left >= showAt.right);
+                assertTrue("See them isn't before Got it" + at, gotItAt.left >= showAt.right);
                 assertTrue("Got it isn't at the card's end" + at, inRoot(notice).right - gotItAt.right <= dp(8));
                 assertTrue("the links aren't under the words" + at,
                         showAt.top >= inRoot(notice.findViewWithTag(RiskNotice.TAG)).top + dp(40));
@@ -410,7 +410,7 @@ public class SettingsThemeTest {
     }
 
     /**
-     * The account card acts on the red ! switches (#691): Show them opens Switches Meta can see, whose
+     * The account card acts on the red ! switches (#691): See them opens Switches Meta can see, whose
      * Turn them all off turns every one that's on off at once, with no question, leaves the rest alone
      * and puts them back with Undo.
      */
@@ -422,8 +422,8 @@ public class SettingsThemeTest {
             layout();
             View notice = root().findViewWithTag(NOTICE);
             TextView show = notice.findViewWithTag("hushfacebook_risk_notice_show_them");
-            assertNotNull("no Show them on the notice", show);
-            assertEquals("Show them", show.getText().toString());
+            assertNotNull("no See them on the notice", show);
+            assertEquals("See them", show.getText().toString());
             assertTrue(show.getMinHeight() >= dp(48));
             android.app.AlertDialog list = openMetaList(show);
             assertEquals("Switches Meta can see",
@@ -469,12 +469,12 @@ public class SettingsThemeTest {
         }
     }
 
-    /** Switches Meta can see, opened from the notice's Show them. */
+    /** Switches Meta can see, opened from the notice's See them. */
     private static android.app.AlertDialog openMetaList(TextView show) {
         assertTrue(show.performClick());
         ShadowLooper.idleMainLooper();
         android.app.AlertDialog list = (android.app.AlertDialog) org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        assertNotNull("Show them opened nothing", list);
+        assertNotNull("See them opened nothing", list);
         return list;
     }
 

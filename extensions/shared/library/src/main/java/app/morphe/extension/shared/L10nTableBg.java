@@ -4105,6 +4105,8 @@ final class L10nTableBg {
                 "\u0420\u0430\u0437\u0434\u0435\u043b\u0438\u0442\u0435 \u043a\u0430\u0442\u043e \u043f\u043b\u043e\u0447\u043a\u0438");
         table.put("See original",
                 "\u0412\u0438\u0436 \u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b\u0430");
+        table.put("See them",
+                "\u041f\u043e\u043a\u0430\u0436\u0438 \u0433\u0438");
         table.put("See who shared",
                 "\u0412\u0438\u0436 \u043a\u043e\u0439 \u0435 \u0441\u043f\u043e\u0434\u0435\u043b\u0438\u043b");
         table.put("See-through bars",
@@ -4123,11 +4125,11 @@ final class L10nTableBg {
                 "\u0418\u0437\u0431\u0438\u0440\u0430\u043d\u0435 \u043d\u0430 \u0447\u0430\u0441\u0442 \u043e\u0442 \u0442\u0435\u043a\u0441\u0442\u0430 \u043d\u0430 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u044f");
         table.put("Select text",
                 "\u0418\u0437\u0431\u0435\u0440\u0438 \u0442\u0435\u043a\u0441\u0442");
-        table.put("Select text Facebook doesn't copy",
-                "\u0418\u0437\u0431\u0438\u0440\u0430\u043d\u0435 \u043d\u0430 \u0442\u0435\u043a\u0441\u0442, \u043a\u043e\u0439\u0442\u043e Facebook \u043d\u0435 \u043a\u043e\u043f\u0438\u0440\u0430");
     }
 
     private static void fill33(Map<String, String> table) {
+        table.put("Select text Facebook doesn't copy",
+                "\u0418\u0437\u0431\u0438\u0440\u0430\u043d\u0435 \u043d\u0430 \u0442\u0435\u043a\u0441\u0442, \u043a\u043e\u0439\u0442\u043e Facebook \u043d\u0435 \u043a\u043e\u043f\u0438\u0440\u0430");
         table.put("Selected %1$s. Emoji changes apply after restarting Facebook.",
                 "\u0418\u0437\u0431\u0440\u0430\u043d \u0435 %1$s. \u041f\u0440\u043e\u043c\u0435\u043d\u0438\u0442\u0435 \u043d\u0430 \u0435\u043c\u043e\u0434\u0436\u0438\u0442\u0430\u0442\u0430 \u0432\u0430\u0436\u0430\u0442 \u0441\u043b\u0435\u0434 \u0440\u0435\u0441\u0442\u0430\u0440\u0442\u0438\u0440\u0430\u043d\u0435 \u043d\u0430 Facebook.");
         table.put("Selected %1$s. Font changes apply after restarting Facebook.",
@@ -4246,11 +4248,11 @@ final class L10nTableBg {
                 "\u0421\u043f\u043e\u0434\u0435\u043b\u0435\u043d\u0438 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0438");
         table.put("Short counts on posts",
                 "\u041a\u0440\u0430\u0442\u043a\u0438 \u0447\u0438\u0441\u043b\u0430 \u0432 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0438\u0442\u0435");
-        table.put("Short counts on reels",
-                "\u041a\u0440\u0430\u0442\u043a\u0438 \u0447\u0438\u0441\u043b\u0430 \u0432 \u043a\u043b\u0438\u043f\u043e\u0432\u0435\u0442\u0435");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Short counts on reels",
+                "\u041a\u0440\u0430\u0442\u043a\u0438 \u0447\u0438\u0441\u043b\u0430 \u0432 \u043a\u043b\u0438\u043f\u043e\u0432\u0435\u0442\u0435");
         table.put("Show About your account",
                 "\u041f\u043e\u043a\u0430\u0436\u0438 \u201e\u0417\u0430 \u0442\u0432\u043e\u044f \u0430\u043a\u0430\u0443\u043d\u0442\u201c");
         table.put("Show Comment on posts with comments off",
@@ -4313,8 +4315,6 @@ final class L10nTableBg {
                 "\u041f\u043e\u043a\u0430\u0437\u0432\u0430\u043d\u0435 \u043d\u0430 \u0434\u0430\u0442\u0430\u0442\u0430 \u043d\u0430 \u043f\u0443\u0431\u043b\u0438\u043a\u0443\u0432\u0430\u043d\u0435 \u0432 \u043a\u043b\u0438\u043f\u043e\u0432\u0435\u0442\u0435");
         table.put("Show the time on every story",
                 "\u041f\u043e\u043a\u0430\u0437\u0432\u0430\u043d\u0435 \u043d\u0430 \u0432\u0440\u0435\u043c\u0435\u0442\u043e \u043d\u0430 \u0432\u0441\u044f\u043a\u0430 \u0438\u0441\u0442\u043e\u0440\u0438\u044f");
-        table.put("Show them",
-                "\u041f\u043e\u043a\u0430\u0436\u0438 \u0433\u0438");
         table.put("Show time in Reels",
                 "\u041f\u043e\u043a\u0430\u0437\u0432\u0430\u043d\u0435 \u043d\u0430 \u0432\u0440\u0435\u043c\u0435\u0442\u043e \u0432 Reels");
         table.put("Show translation",

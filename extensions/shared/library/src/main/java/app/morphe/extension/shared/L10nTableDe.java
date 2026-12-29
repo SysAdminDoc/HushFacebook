@@ -4105,6 +4105,8 @@ final class L10nTableDe {
                 "Abschnitte als Kacheln");
         table.put("See original",
                 "Original ansehen");
+        table.put("See them",
+                "Anzeigen");
         table.put("See who shared",
                 "Wer hat geteilt");
         table.put("See-through bars",
@@ -4123,11 +4125,11 @@ final class L10nTableDe {
                 "Teil eines Beitragstexts ausw\u00e4hlen");
         table.put("Select text",
                 "Text ausw\u00e4hlen");
-        table.put("Select text Facebook doesn't copy",
-                "Text ausw\u00e4hlen, den Facebook nicht kopiert");
     }
 
     private static void fill33(Map<String, String> table) {
+        table.put("Select text Facebook doesn't copy",
+                "Text ausw\u00e4hlen, den Facebook nicht kopiert");
         table.put("Selected %1$s. Emoji changes apply after restarting Facebook.",
                 "%1$s ausgew\u00e4hlt. Emoji-\u00c4nderungen gelten nach einem Neustart von Facebook.");
         table.put("Selected %1$s. Font changes apply after restarting Facebook.",
@@ -4246,11 +4248,11 @@ final class L10nTableDe {
                 "Geteilte Beitr\u00e4ge");
         table.put("Short counts on posts",
                 "Kurze Zahlen bei Beitr\u00e4gen");
-        table.put("Short counts on reels",
-                "Kurze Zahlen bei Reels");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Short counts on reels",
+                "Kurze Zahlen bei Reels");
         table.put("Show About your account",
                 "\u201e\u00dcber dein Konto\u201c anzeigen");
         table.put("Show Comment on posts with comments off",
@@ -4313,8 +4315,6 @@ final class L10nTableDe {
                 "Ver\u00f6ffentlichungsdatum bei Reels anzeigen");
         table.put("Show the time on every story",
                 "Zeit bei jeder Story anzeigen");
-        table.put("Show them",
-                "Anzeigen");
         table.put("Show time in Reels",
                 "Zeit in Reels anzeigen");
         table.put("Show translation",

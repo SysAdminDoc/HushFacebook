@@ -3593,7 +3593,7 @@ Sections as tiles	Bölümler kutucuk olarak
 Descriptions behind an info button	Açıklamalar bilgi düğmesinin arkasında
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	Hesabın hakkında
-# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
 No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Şimdiye kadar Facebook yasağı bildirilmedi, ancak Meta kırmızı ! işaretli anahtarları açık olduklarında görebilir.
 # context: button that closes the notice under the settings header for good
 Got it	Anladım
@@ -3784,7 +3784,7 @@ Upload photos in HD	Fotoğrafları HD yükle
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Akışında paylaştığın fotoğraflar Facebook'un kendi HD yüklemesiyle, uzun kenarda 2048 yerine 6144 piksele kadar yüklenir. Paylaşacağın bir sonraki fotoğraftan itibaren geçerlidir.
 Appear offline	Çevrimdışı görün
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Facebook'u kullanırken arkadaşların seni etkin görmez, sen de kimin etkin olduğunu görmeye devam edersin. Facebook bir sonraki sefer arka plana geçtiğinde ya da geri geldiğinde geçerli olur.
-Show them	Göster
+See them	Göster
 Turn them all off	Hepsini kapat
 None of them are on.	Hiçbiri açık değil.
 Switches Meta can see are off.	Meta'nın görebildiği anahtarlar kapalı.

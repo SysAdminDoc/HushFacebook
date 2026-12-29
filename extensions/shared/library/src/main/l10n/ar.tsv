@@ -2675,7 +2675,7 @@ Sections as tiles	الأقسام كمربعات
 Descriptions behind an info button	الأوصاف خلف زر المعلومات
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	حول حسابك
-# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
 No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	لم تصلنا حتى الآن أي بلاغات عن حظر حسابات فيسبوك، لكن Meta يمكنها أن ترى المفاتيح التي عليها علامة ! حمراء عندما تكون مفعّلة.
 # context: button that closes the notice under the settings header for good
 Got it	حسنًا
@@ -2874,7 +2874,7 @@ Upload photos in HD	رفع الصور بدقة HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	تُرفع الصور التي تنشرها في موجزك عبر رفع HD الخاص بفيسبوك، حتى 6144 بكسل على الضلع الأطول بدلًا من 2048. يسري على الصورة التالية التي تنشرها.
 Appear offline	الظهور بلا اتصال
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	لا يراك أصدقاؤك نشطًا أثناء استخدامك فيسبوك، وتظل ترى من هو نشط. يسري في المرة التالية التي ينتقل فيها فيسبوك إلى الخلفية أو يعود منها.
-Show them	عرضها
+See them	عرضها
 Turn them all off	إيقافها كلها
 None of them are on.	لا شيء منها مفعّل.
 Switches Meta can see are off.	المفاتيح التي يمكن لـ Meta رؤيتها متوقفة.

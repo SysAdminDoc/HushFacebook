@@ -4105,6 +4105,8 @@ final class L10nTableKo {
                 "\uc139\uc158\uc744 \ud0c0\uc77c\ub85c \ubcf4\uae30");
         table.put("See original",
                 "\uc6d0\ubb38 \ubcf4\uae30");
+        table.put("See them",
+                "\ubcf4\uae30");
         table.put("See who shared",
                 "\uacf5\uc720\ud55c \uc0ac\ub78c \ubcf4\uae30");
         table.put("See-through bars",
@@ -4123,11 +4125,11 @@ final class L10nTableKo {
                 "\uac8c\uc2dc\ubb3c \ud14d\uc2a4\ud2b8 \uc77c\ubd80 \uc120\ud0dd");
         table.put("Select text",
                 "\ud14d\uc2a4\ud2b8 \uc120\ud0dd");
-        table.put("Select text Facebook doesn't copy",
-                "Facebook\uc774 \ubcf5\uc0ac\ud558\uc9c0 \uc54a\ub294 \ud14d\uc2a4\ud2b8 \uc120\ud0dd");
     }
 
     private static void fill33(Map<String, String> table) {
+        table.put("Select text Facebook doesn't copy",
+                "Facebook\uc774 \ubcf5\uc0ac\ud558\uc9c0 \uc54a\ub294 \ud14d\uc2a4\ud2b8 \uc120\ud0dd");
         table.put("Selected %1$s. Emoji changes apply after restarting Facebook.",
                 "%1$s \ud30c\uc77c\uc744 \uc120\ud0dd\ud588\uc5b4\uc694. \uc774\ubaa8\ud2f0\ucf58 \ubcc0\uacbd \uc0ac\ud56d\uc740 Facebook\uc744 \ub2e4\uc2dc \uc2dc\uc791\ud55c \ud6c4 \uc801\uc6a9\ub3fc\uc694.");
         table.put("Selected %1$s. Font changes apply after restarting Facebook.",
@@ -4246,11 +4248,11 @@ final class L10nTableKo {
                 "\uacf5\uc720\ud55c \uac8c\uc2dc\ubb3c");
         table.put("Short counts on posts",
                 "\uac8c\uc2dc\ubb3c \uc22b\uc790 \uc9e7\uac8c \ud45c\uc2dc");
-        table.put("Short counts on reels",
-                "\ub9b4\uc2a4 \uc22b\uc790 \uc9e7\uac8c \ud45c\uc2dc");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Short counts on reels",
+                "\ub9b4\uc2a4 \uc22b\uc790 \uc9e7\uac8c \ud45c\uc2dc");
         table.put("Show About your account",
                 "\uacc4\uc815 \uc548\ub0b4 \ub2e4\uc2dc \ubcf4\uae30");
         table.put("Show Comment on posts with comments off",
@@ -4313,8 +4315,6 @@ final class L10nTableKo {
                 "\ub9b4\uc2a4\uc5d0 \uac8c\uc2dc \ub0a0\uc9dc \ud45c\uc2dc");
         table.put("Show the time on every story",
                 "\ubaa8\ub4e0 \uc2a4\ud1a0\ub9ac\uc5d0 \uc2dc\uac04 \ud45c\uc2dc");
-        table.put("Show them",
-                "\ubcf4\uae30");
         table.put("Show time in Reels",
                 "\ub9b4\uc2a4 \uc2dc\uccad \uc2dc\uac04 \ud45c\uc2dc");
         table.put("Show translation",

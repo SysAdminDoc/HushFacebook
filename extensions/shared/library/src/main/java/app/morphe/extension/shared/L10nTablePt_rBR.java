@@ -4105,6 +4105,8 @@ final class L10nTablePt_rBR {
                 "Se\u00e7\u00f5es em blocos");
         table.put("See original",
                 "Ver original");
+        table.put("See them",
+                "Ver quais");
         table.put("See who shared",
                 "Ver quem compartilhou");
         table.put("See-through bars",
@@ -4123,11 +4125,11 @@ final class L10nTablePt_rBR {
                 "Selecionar parte do texto de uma publica\u00e7\u00e3o");
         table.put("Select text",
                 "Selecionar texto");
-        table.put("Select text Facebook doesn't copy",
-                "Selecionar texto que o Facebook n\u00e3o copia");
     }
 
     private static void fill33(Map<String, String> table) {
+        table.put("Select text Facebook doesn't copy",
+                "Selecionar texto que o Facebook n\u00e3o copia");
         table.put("Selected %1$s. Emoji changes apply after restarting Facebook.",
                 "Selecionado %1$s. As altera\u00e7\u00f5es de emojis s\u00e3o aplicadas ap\u00f3s reiniciar o Facebook.");
         table.put("Selected %1$s. Font changes apply after restarting Facebook.",
@@ -4246,11 +4248,11 @@ final class L10nTablePt_rBR {
                 "Publica\u00e7\u00f5es compartilhadas");
         table.put("Short counts on posts",
                 "N\u00fameros curtos nas publica\u00e7\u00f5es");
-        table.put("Short counts on reels",
-                "N\u00fameros curtos nos reels");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Short counts on reels",
+                "N\u00fameros curtos nos reels");
         table.put("Show About your account",
                 "Mostrar \u201cSobre sua conta\u201d");
         table.put("Show Comment on posts with comments off",
@@ -4313,8 +4315,6 @@ final class L10nTablePt_rBR {
                 "Mostrar a data da publica\u00e7\u00e3o nos reels");
         table.put("Show the time on every story",
                 "Mostrar a hora em todos os stories");
-        table.put("Show them",
-                "Mostrar");
         table.put("Show time in Reels",
                 "Mostrar o tempo nos Reels");
         table.put("Show translation",

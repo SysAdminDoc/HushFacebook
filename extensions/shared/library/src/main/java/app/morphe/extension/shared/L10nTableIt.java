@@ -4105,6 +4105,8 @@ final class L10nTableIt {
                 "Sezioni come riquadri");
         table.put("See original",
                 "Visualizza originale");
+        table.put("See them",
+                "Mostrali");
         table.put("See who shared",
                 "Vedi chi ha condiviso");
         table.put("See-through bars",
@@ -4123,11 +4125,11 @@ final class L10nTableIt {
                 "Seleziona parte del testo di un post");
         table.put("Select text",
                 "Seleziona testo");
-        table.put("Select text Facebook doesn't copy",
-                "Seleziona il testo che Facebook non copia");
     }
 
     private static void fill33(Map<String, String> table) {
+        table.put("Select text Facebook doesn't copy",
+                "Seleziona il testo che Facebook non copia");
         table.put("Selected %1$s. Emoji changes apply after restarting Facebook.",
                 "Selezionato %1$s. Le modifiche alle emoji si applicano dopo il riavvio di Facebook.");
         table.put("Selected %1$s. Font changes apply after restarting Facebook.",
@@ -4246,11 +4248,11 @@ final class L10nTableIt {
                 "Post condivisi");
         table.put("Short counts on posts",
                 "Numeri brevi sui post");
-        table.put("Short counts on reels",
-                "Numeri brevi sui reel");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Short counts on reels",
+                "Numeri brevi sui reel");
         table.put("Show About your account",
                 "Mostra \u201cSul tuo account\u201d");
         table.put("Show Comment on posts with comments off",
@@ -4313,8 +4315,6 @@ final class L10nTableIt {
                 "Mostra la data di pubblicazione sui reel");
         table.put("Show the time on every story",
                 "Mostra l'ora su ogni storia");
-        table.put("Show them",
-                "Mostrali");
         table.put("Show time in Reels",
                 "Mostra il tempo in Reels");
         table.put("Show translation",

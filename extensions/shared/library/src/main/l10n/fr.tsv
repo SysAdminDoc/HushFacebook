@@ -3593,7 +3593,7 @@ Sections as tiles	Sections en tuiles
 Descriptions behind an info button	Descriptions derrière un bouton d'info
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	À propos de votre compte
-# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
 No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Aucun bannissement Facebook signalé jusqu'ici, mais Meta peut voir les options marquées d'un ! rouge quand elles sont activées.
 # context: button that closes the notice under the settings header for good
 Got it	Compris
@@ -3784,7 +3784,7 @@ Upload photos in HD	Publier les photos en HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Les photos que vous publiez dans votre fil passent par l'envoi HD de Facebook lui-même, jusqu'à 6144 pixels sur le grand côté au lieu de 2048. S'applique à la prochaine photo que vous publiez.
 Appear offline	Apparaître hors ligne
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Vos amis ne vous voient pas actif pendant que vous utilisez Facebook, et vous voyez toujours qui est actif. Prend effet la prochaine fois que Facebook passe en arrière-plan ou revient.
-Show them	Les afficher
+See them	Les voir
 Turn them all off	Tout désactiver
 None of them are on.	Aucune n'est activée.
 Switches Meta can see are off.	Les options que Meta peut voir sont désactivées.

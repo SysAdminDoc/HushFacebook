@@ -4105,6 +4105,8 @@ final class L10nTableTr {
                 "B\u00f6l\u00fcmler kutucuk olarak");
         table.put("See original",
                 "Orijinali g\u00f6r");
+        table.put("See them",
+                "G\u00f6ster");
         table.put("See who shared",
                 "Kimlerin payla\u015ft\u0131\u011f\u0131n\u0131 g\u00f6r");
         table.put("See-through bars",
@@ -4123,11 +4125,11 @@ final class L10nTableTr {
                 "G\u00f6nderi metninin bir k\u0131sm\u0131n\u0131 se\u00e7");
         table.put("Select text",
                 "Metni se\u00e7");
-        table.put("Select text Facebook doesn't copy",
-                "Facebook'un kopyalamad\u0131\u011f\u0131 metni se\u00e7");
     }
 
     private static void fill33(Map<String, String> table) {
+        table.put("Select text Facebook doesn't copy",
+                "Facebook'un kopyalamad\u0131\u011f\u0131 metni se\u00e7");
         table.put("Selected %1$s. Emoji changes apply after restarting Facebook.",
                 "%1$s se\u00e7ildi. Emoji de\u011fi\u015fiklikleri Facebook yeniden ba\u015flat\u0131l\u0131nca uygulan\u0131r.");
         table.put("Selected %1$s. Font changes apply after restarting Facebook.",
@@ -4246,11 +4248,11 @@ final class L10nTableTr {
                 "Payla\u015f\u0131lan g\u00f6nderiler");
         table.put("Short counts on posts",
                 "G\u00f6nderilerde k\u0131sa say\u0131lar");
-        table.put("Short counts on reels",
-                "Reels'te k\u0131sa say\u0131lar");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Short counts on reels",
+                "Reels'te k\u0131sa say\u0131lar");
         table.put("Show About your account",
                 "\u201cHesab\u0131n hakk\u0131nda\u201d kart\u0131n\u0131 g\u00f6ster");
         table.put("Show Comment on posts with comments off",
@@ -4313,8 +4315,6 @@ final class L10nTableTr {
                 "Reels'te payla\u015f\u0131m tarihini g\u00f6ster");
         table.put("Show the time on every story",
                 "Her hik\u00e2yede zaman\u0131 g\u00f6ster");
-        table.put("Show them",
-                "G\u00f6ster");
         table.put("Show time in Reels",
                 "Reels'te s\u00fcreyi g\u00f6ster");
         table.put("Show translation",

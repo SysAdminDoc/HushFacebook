@@ -4105,6 +4105,8 @@ final class L10nTableTh {
                 "\u0e41\u0e2a\u0e14\u0e07\u0e2a\u0e48\u0e27\u0e19\u0e15\u0e48\u0e32\u0e07\u0e46 \u0e40\u0e1b\u0e47\u0e19\u0e44\u0e17\u0e25\u0e4c");
         table.put("See original",
                 "\u0e14\u0e39\u0e15\u0e49\u0e19\u0e09\u0e1a\u0e31\u0e1a");
+        table.put("See them",
+                "\u0e14\u0e39\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23");
         table.put("See who shared",
                 "\u0e14\u0e39\u0e27\u0e48\u0e32\u0e43\u0e04\u0e23\u0e41\u0e0a\u0e23\u0e4c\u0e1a\u0e49\u0e32\u0e07");
         table.put("See-through bars",
@@ -4123,11 +4125,11 @@ final class L10nTableTh {
                 "\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e1a\u0e32\u0e07\u0e2a\u0e48\u0e27\u0e19\u0e02\u0e2d\u0e07\u0e42\u0e1e\u0e2a\u0e15\u0e4c");
         table.put("Select text",
                 "\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21");
-        table.put("Select text Facebook doesn't copy",
-                "\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e17\u0e35\u0e48 Facebook \u0e44\u0e21\u0e48\u0e04\u0e31\u0e14\u0e25\u0e2d\u0e01");
     }
 
     private static void fill33(Map<String, String> table) {
+        table.put("Select text Facebook doesn't copy",
+                "\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e17\u0e35\u0e48 Facebook \u0e44\u0e21\u0e48\u0e04\u0e31\u0e14\u0e25\u0e2d\u0e01");
         table.put("Selected %1$s. Emoji changes apply after restarting Facebook.",
                 "\u0e40\u0e25\u0e37\u0e2d\u0e01 %1$s \u0e41\u0e25\u0e49\u0e27 \u0e01\u0e32\u0e23\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e41\u0e1b\u0e25\u0e07\u0e2d\u0e34\u0e42\u0e21\u0e08\u0e34\u0e08\u0e30\u0e21\u0e35\u0e1c\u0e25\u0e2b\u0e25\u0e31\u0e07\u0e08\u0e32\u0e01\u0e23\u0e35\u0e2a\u0e15\u0e32\u0e23\u0e4c\u0e17 Facebook");
         table.put("Selected %1$s. Font changes apply after restarting Facebook.",
@@ -4246,11 +4248,11 @@ final class L10nTableTh {
                 "\u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e17\u0e35\u0e48\u0e41\u0e0a\u0e23\u0e4c");
         table.put("Short counts on posts",
                 "\u0e15\u0e31\u0e27\u0e40\u0e25\u0e02\u0e41\u0e1a\u0e1a\u0e22\u0e48\u0e2d\u0e1a\u0e19\u0e42\u0e1e\u0e2a\u0e15\u0e4c");
-        table.put("Short counts on reels",
-                "\u0e15\u0e31\u0e27\u0e40\u0e25\u0e02\u0e41\u0e1a\u0e1a\u0e22\u0e48\u0e2d\u0e1a\u0e19 Reels");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Short counts on reels",
+                "\u0e15\u0e31\u0e27\u0e40\u0e25\u0e02\u0e41\u0e1a\u0e1a\u0e22\u0e48\u0e2d\u0e1a\u0e19 Reels");
         table.put("Show About your account",
                 "\u0e41\u0e2a\u0e14\u0e07 \u201c\u0e40\u0e01\u0e35\u0e48\u0e22\u0e27\u0e01\u0e31\u0e1a\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u201d");
         table.put("Show Comment on posts with comments off",
@@ -4313,8 +4315,6 @@ final class L10nTableTh {
                 "\u0e41\u0e2a\u0e14\u0e07\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48\u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e43\u0e19 Reels");
         table.put("Show the time on every story",
                 "\u0e41\u0e2a\u0e14\u0e07\u0e40\u0e27\u0e25\u0e32\u0e1a\u0e19\u0e17\u0e38\u0e01\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48");
-        table.put("Show them",
-                "\u0e41\u0e2a\u0e14\u0e07");
         table.put("Show time in Reels",
                 "\u0e41\u0e2a\u0e14\u0e07\u0e40\u0e27\u0e25\u0e32\u0e43\u0e19 Reels");
         table.put("Show translation",

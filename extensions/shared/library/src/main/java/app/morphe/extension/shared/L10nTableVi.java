@@ -4105,6 +4105,8 @@ final class L10nTableVi {
                 "C\u00e1c m\u1ee5c d\u1ea1ng \u00f4");
         table.put("See original",
                 "Xem b\u1ea3n g\u1ed1c");
+        table.put("See them",
+                "Xem");
         table.put("See who shared",
                 "Xem ai \u0111\u00e3 chia s\u1ebb");
         table.put("See-through bars",
@@ -4123,11 +4125,11 @@ final class L10nTableVi {
                 "Ch\u1ecdn m\u1ed9t ph\u1ea7n v\u0103n b\u1ea3n c\u1ee7a b\u00e0i vi\u1ebft");
         table.put("Select text",
                 "Ch\u1ecdn v\u0103n b\u1ea3n");
-        table.put("Select text Facebook doesn't copy",
-                "Ch\u1ecdn v\u0103n b\u1ea3n Facebook kh\u00f4ng sao ch\u00e9p");
     }
 
     private static void fill33(Map<String, String> table) {
+        table.put("Select text Facebook doesn't copy",
+                "Ch\u1ecdn v\u0103n b\u1ea3n Facebook kh\u00f4ng sao ch\u00e9p");
         table.put("Selected %1$s. Emoji changes apply after restarting Facebook.",
                 "\u0110\u00e3 ch\u1ecdn %1$s. Thay \u0111\u1ed5i emoji c\u00f3 hi\u1ec7u l\u1ef1c sau khi kh\u1edfi \u0111\u1ed9ng l\u1ea1i Facebook.");
         table.put("Selected %1$s. Font changes apply after restarting Facebook.",
@@ -4246,11 +4248,11 @@ final class L10nTableVi {
                 "B\u00e0i vi\u1ebft \u0111\u00e3 chia s\u1ebb");
         table.put("Short counts on posts",
                 "S\u1ed1 \u0111\u1ebfm r\u00fat g\u1ecdn tr\u00ean b\u00e0i vi\u1ebft");
-        table.put("Short counts on reels",
-                "S\u1ed1 \u0111\u1ebfm r\u00fat g\u1ecdn tr\u00ean reel");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Short counts on reels",
+                "S\u1ed1 \u0111\u1ebfm r\u00fat g\u1ecdn tr\u00ean reel");
         table.put("Show About your account",
                 "Hi\u1ec7n \u201cV\u1ec1 t\u00e0i kho\u1ea3n c\u1ee7a b\u1ea1n\u201d");
         table.put("Show Comment on posts with comments off",
@@ -4313,8 +4315,6 @@ final class L10nTableVi {
                 "Hi\u1ec7n ng\u00e0y \u0111\u0103ng tr\u00ean reel");
         table.put("Show the time on every story",
                 "Hi\u1ec7n th\u1eddi gian tr\u00ean m\u1ecdi tin");
-        table.put("Show them",
-                "Hi\u1ec7n");
         table.put("Show time in Reels",
                 "Hi\u1ec7n th\u1eddi gian xem Reels");
         table.put("Show translation",

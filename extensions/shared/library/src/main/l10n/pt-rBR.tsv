@@ -3479,7 +3479,7 @@ Sections as tiles	Seções em blocos
 Descriptions behind an info button	Descrições atrás de um botão de informação
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	Sobre sua conta
-# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
 No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Até agora ninguém relatou banimento no Facebook, mas a Meta consegue ver as chaves com um ! vermelho quando estão ligadas.
 # context: button that closes the notice under the settings header for good
 Got it	Entendi
@@ -3670,7 +3670,7 @@ Upload photos in HD	Enviar fotos em HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	As fotos que você publica no feed sobem pelo envio em HD do próprio Facebook, com até 6144 pixels no lado maior em vez de 2048. Vale para a próxima foto que você publicar.
 Appear offline	Aparecer offline
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Seus amigos não veem você como ativo enquanto você usa o Facebook, e você continua vendo quem está ativo. Vale na próxima vez que o Facebook for para segundo plano ou voltar.
-Show them	Mostrar
+See them	Ver quais
 Turn them all off	Desativar todas
 None of them are on.	Nenhuma está ativada.
 Switches Meta can see are off.	As chaves que a Meta pode ver estão desativadas.

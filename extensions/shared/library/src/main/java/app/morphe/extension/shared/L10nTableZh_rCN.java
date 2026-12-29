@@ -4105,6 +4105,8 @@ final class L10nTableZh_rCN {
                 "\u4ee5\u78c1\u8d34\u663e\u793a\u5404\u90e8\u5206");
         table.put("See original",
                 "\u67e5\u770b\u539f\u6587");
+        table.put("See them",
+                "\u67e5\u770b");
         table.put("See who shared",
                 "\u67e5\u770b\u8c01\u5206\u4eab\u4e86");
         table.put("See-through bars",
@@ -4123,11 +4125,11 @@ final class L10nTableZh_rCN {
                 "\u9009\u62e9\u5e16\u5b50\u6587\u5b57\u7684\u4e00\u90e8\u5206");
         table.put("Select text",
                 "\u9009\u62e9\u6587\u5b57");
-        table.put("Select text Facebook doesn't copy",
-                "\u9009\u62e9 Facebook \u4e0d\u590d\u5236\u7684\u6587\u5b57");
     }
 
     private static void fill33(Map<String, String> table) {
+        table.put("Select text Facebook doesn't copy",
+                "\u9009\u62e9 Facebook \u4e0d\u590d\u5236\u7684\u6587\u5b57");
         table.put("Selected %1$s. Emoji changes apply after restarting Facebook.",
                 "\u5df2\u9009\u62e9 %1$s\u3002\u8868\u60c5\u7b26\u53f7\u66f4\u6539\u5728\u91cd\u542f Facebook \u540e\u751f\u6548\u3002");
         table.put("Selected %1$s. Font changes apply after restarting Facebook.",
@@ -4246,11 +4248,11 @@ final class L10nTableZh_rCN {
                 "\u5206\u4eab\u7684\u5e16\u5b50");
         table.put("Short counts on posts",
                 "\u5e16\u5b50\u4e0a\u7684\u6570\u5b57\u7f29\u5199");
-        table.put("Short counts on reels",
-                "Reels \u4e0a\u7684\u6570\u5b57\u7f29\u5199");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Short counts on reels",
+                "Reels \u4e0a\u7684\u6570\u5b57\u7f29\u5199");
         table.put("Show About your account",
                 "\u663e\u793a\u201c\u5173\u4e8e\u4f60\u7684\u8d26\u6237\u201d");
         table.put("Show Comment on posts with comments off",
@@ -4313,8 +4315,6 @@ final class L10nTableZh_rCN {
                 "\u5728 Reels \u4e0a\u663e\u793a\u53d1\u5e03\u65e5\u671f");
         table.put("Show the time on every story",
                 "\u5728\u6bcf\u6761\u5feb\u62cd\u4e0a\u663e\u793a\u65f6\u95f4");
-        table.put("Show them",
-                "\u67e5\u770b");
         table.put("Show time in Reels",
                 "\u5728 Reels \u4e2d\u663e\u793a\u89c2\u770b\u65f6\u95f4");
         table.put("Show translation",

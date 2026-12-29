@@ -3593,7 +3593,7 @@ Sections as tiles	Sezioni come riquadri
 Descriptions behind an info button	Descrizioni dietro un pulsante informazioni
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	Sul tuo account
-# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
 No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Finora non sono stati segnalati ban su Facebook, ma Meta può vedere gli interruttori con un ! rosso quando sono attivi.
 # context: button that closes the notice under the settings header for good
 Got it	Ho capito
@@ -3784,7 +3784,7 @@ Upload photos in HD	Carica le foto in HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Le foto che pubblichi nel feed vengono caricate con il caricamento HD di Facebook stesso, fino a 6144 pixel sul lato lungo invece di 2048. Vale per la prossima foto che pubblichi.
 Appear offline	Appari offline
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	I tuoi amici non ti vedono attivo mentre usi Facebook, e tu continui a vedere chi è attivo. Si applica la prossima volta che Facebook va in background o torna.
-Show them	Mostrali
+See them	Mostrali
 Turn them all off	Disattivali tutti
 None of them are on.	Nessuno è attivo.
 Switches Meta can see are off.	Gli interruttori che Meta può vedere sono disattivati.

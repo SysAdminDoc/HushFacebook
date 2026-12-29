@@ -4238,6 +4238,8 @@ final class L10nTableAr {
                 "\u0627\u0644\u0623\u0642\u0633\u0627\u0645 \u0643\u0645\u0631\u0628\u0639\u0627\u062a");
         table.put("See original",
                 "\u0639\u0631\u0636 \u0627\u0644\u0623\u0635\u0644\u064a");
+        table.put("See them",
+                "\u0639\u0631\u0636\u0647\u0627");
         table.put("See who shared",
                 "\u0639\u0631\u0636 \u0645\u0646 \u0634\u0627\u0631\u0643");
         table.put("See-through bars",
@@ -4248,11 +4250,11 @@ final class L10nTableAr {
                 "\u0634\u0631\u064a\u0637 \u0627\u0644\u062a\u0642\u062f\u0645 \u0639\u0644\u0649 \u0627\u0644\u0642\u0635\u0635");
         table.put("Seek bar on the bottom edge",
                 "\u0634\u0631\u064a\u0637 \u0627\u0644\u062a\u0642\u062f\u0645 \u0639\u0644\u0649 \u0627\u0644\u062d\u0627\u0641\u0629 \u0627\u0644\u0633\u0641\u0644\u064a\u0629");
-        table.put("Seen posts forgotten.",
-                "\u0627\u0644\u0645\u0646\u0633\u064a \u062a\u0645 \u0646\u0633\u064a\u0627\u0646\u0647.");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Seen posts forgotten.",
+                "\u0627\u0644\u0645\u0646\u0633\u064a \u062a\u0645 \u0646\u0633\u064a\u0627\u0646\u0647.");
         table.put("Select all",
                 "\u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0643\u0644");
         table.put("Select part of a post's text",
@@ -4371,11 +4373,11 @@ final class L10nTableAr {
                 "\u0639\u0646\u0627\u0635\u0631 \u0648\u0631\u0642\u0629 \u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0625\u062e\u0641\u0627\u0624\u0647\u0627");
         table.put("Share the post's own link",
                 "\u0645\u0634\u0627\u0631\u0643\u0629 \u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u0646\u0634\u0648\u0631 \u0646\u0641\u0633\u0647");
-        table.put("Share to Facebook chats",
-                "\u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u0641\u064a \u0645\u062d\u0627\u062f\u062b\u0627\u062a \u0641\u064a\u0633\u0628\u0648\u0643");
     }
 
     private static void fill35(Map<String, String> table) {
+        table.put("Share to Facebook chats",
+                "\u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u0641\u064a \u0645\u062d\u0627\u062f\u062b\u0627\u062a \u0641\u064a\u0633\u0628\u0648\u0643");
         table.put("Share to Facebook chats is off.",
                 "\u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u0641\u064a \u0645\u062d\u0627\u062f\u062b\u0627\u062a \u0641\u064a\u0633\u0628\u0648\u0643 \u0645\u062a\u0648\u0642\u0641\u0629.");
         table.put("Share to a Page",
@@ -4454,8 +4456,6 @@ final class L10nTableAr {
                 "\u0625\u0638\u0647\u0627\u0631 \u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0645\u0646\u0634\u0648\u0631 \u0639\u0644\u0649 \u0627\u0644\u0631\u064a\u0644\u0632");
         table.put("Show the time on every story",
                 "\u0625\u0638\u0647\u0627\u0631 \u0627\u0644\u0648\u0642\u062a \u0639\u0644\u0649 \u0643\u0644 \u0642\u0635\u0629");
-        table.put("Show them",
-                "\u0639\u0631\u0636\u0647\u0627");
         table.put("Show time in Reels",
                 "\u0625\u0638\u0647\u0627\u0631 \u0627\u0644\u0648\u0642\u062a \u0641\u064a \u0631\u064a\u0644\u0632");
         table.put("Show translation",

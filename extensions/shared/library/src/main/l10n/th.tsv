@@ -3593,7 +3593,7 @@ Sections as tiles	แสดงส่วนต่างๆ เป็นไทล�
 Descriptions behind an info button	ซ่อนคำอธิบายไว้หลังปุ่มข้อมูล
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	เกี่ยวกับบัญชีของคุณ
-# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
 No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	จนถึงตอนนี้ยังไม่มีรายงานว่าบัญชี Facebook ถูกแบน แต่ Meta มองเห็นสวิตช์ที่มีเครื่องหมาย ! สีแดงได้เมื่อเปิดอยู่
 # context: button that closes the notice under the settings header for good
 Got it	เข้าใจแล้ว
@@ -3784,7 +3784,7 @@ Upload photos in HD	อัปโหลดรูปภาพในรูปแบ
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	รูปภาพที่คุณโพสต์ลงฟีดจะอัปโหลดผ่านการอัปโหลด HD ของ Facebook เอง ด้านยาวได้สูงสุด 6144 พิกเซลแทน 2048 มีผลกับรูปภาพถัดไปที่คุณโพสต์
 Appear offline	แสดงว่าออฟไลน์
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	เพื่อนจะไม่เห็นว่าคุณกำลังใช้งานอยู่ขณะที่คุณใช้ Facebook และคุณยังเห็นว่าใครกำลังใช้งานอยู่ มีผลเมื่อ Facebook ไปอยู่เบื้องหลังหรือกลับมาครั้งถัดไป
-Show them	แสดง
+See them	ดูรายการ
 Turn them all off	ปิดทั้งหมด
 None of them are on.	ไม่มีสวิตช์ไหนเปิดอยู่
 Switches Meta can see are off.	ปิดสวิตช์ที่ Meta มองเห็นได้แล้ว

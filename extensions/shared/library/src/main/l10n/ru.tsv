@@ -3647,7 +3647,7 @@ Sections as tiles	Разделы плитками
 Descriptions behind an info button	Описания за кнопкой информации
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	О вашем аккаунте
-# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
 No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Пока нет сообщений о блокировках в Facebook, но Meta видит переключатели с красным !, когда они включены.
 # context: button that closes the notice under the settings header for good
 Got it	Понятно
@@ -3840,7 +3840,7 @@ Upload photos in HD	Загружать фото в HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Фото, которые вы публикуете в ленте, загружаются через собственную HD-загрузку Facebook, до 6144 пикселей по длинной стороне вместо 2048. Действует со следующего фото, которое вы опубликуете.
 Appear offline	Казаться не в сети
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Друзья не видят, что вы в сети, пока вы пользуетесь Facebook, а вы по-прежнему видите, кто в сети. Срабатывает, когда Facebook в следующий раз уходит в фон или возвращается.
-Show them	Показать
+See them	Показать
 Turn them all off	Выключить все
 None of them are on.	Ни один не включен.
 Switches Meta can see are off.	Переключатели, которые видит Meta, выключены.

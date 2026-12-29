@@ -3593,7 +3593,7 @@ Sections as tiles	섹션을 타일로 보기
 Descriptions behind an info button	정보 버튼 뒤에 설명 숨기기
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	계정 안내
-# context: the risk notice's one sentence under About your account, beside Show them and Got it; a red ! marks the switches Meta can see
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
 No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	지금까지 Facebook 계정 정지 신고는 없었지만, 빨간색 !가 붙은 스위치가 켜져 있으면 Meta가 알 수 있어요.
 # context: button that closes the notice under the settings header for good
 Got it	확인
@@ -3784,7 +3784,7 @@ Upload photos in HD	사진 HD 업로드
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	피드에 올리는 사진이 Facebook 자체 HD 업로드로 올라가며, 긴 쪽이 2048 대신 최대 6144픽셀까지 유지됩니다. 다음에 올리는 사진부터 적용됩니다.
 Appear offline	오프라인으로 표시
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Facebook을 쓰는 동안 친구에게 활동 중으로 보이지 않고, 누가 활동 중인지는 계속 보입니다. 다음에 Facebook이 백그라운드로 가거나 돌아올 때 적용됩니다.
-Show them	보기
+See them	보기
 Turn them all off	모두 끄기
 None of them are on.	켜진 스위치가 없습니다.
 Switches Meta can see are off.	Meta가 볼 수 있는 스위치를 껐습니다.

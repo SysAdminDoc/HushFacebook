@@ -4181,6 +4181,8 @@ final class L10nTablePl {
                 "Sekcje jako kafelki");
         table.put("See original",
                 "Zobacz orygina\u0142");
+        table.put("See them",
+                "Poka\u017c je");
         table.put("See who shared",
                 "Zobacz, kto udost\u0119pni\u0142");
         table.put("See-through bars",
@@ -4247,11 +4249,11 @@ final class L10nTablePl {
                 "Ustawione przy \u0142ataniu, wi\u0119c \u201eWstrzymaj\u201d ich nie wy\u0142\u0105czy:\n%1$s\nAby wykluczy\u0107 jedno z nich, za\u0142ataj ponownie bez jego \u0142atki.");
         table.put("Set when you patched, so Pause can't turn these off:\n%1$s\nTo rule one out, patch again and leave out its patch.|many",
                 "Ustawione przy \u0142ataniu, wi\u0119c \u201eWstrzymaj\u201d ich nie wy\u0142\u0105czy:\n%1$s\nAby wykluczy\u0107 jedno z nich, za\u0142ataj ponownie bez jego \u0142atki.");
-        table.put("Setting name copied",
-                "Skopiowano nazw\u0119 ustawienia");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Setting name copied",
+                "Skopiowano nazw\u0119 ustawienia");
         table.put("Settings an update adds get no dot.",
                 "Ustawienia dodane w aktualizacji nie dostaj\u0105 kropki.");
         table.put("Settings an update adds will get a dot for %1$s from the first time you open their page.",
@@ -4370,11 +4372,11 @@ final class L10nTablePl {
                 "Gdy \u201ePokazuj ca\u0142y tekst posta\u201d jest w\u0142\u0105czone, ma pierwsze\u0144stwo.");
         table.put("Show full reel captions",
                 "Pokazuj ca\u0142e opisy rolek");
-        table.put("Show full reel names",
-                "Pokazuj pe\u0142ne nazwy w rolkach");
     }
 
     private static void fill35(Map<String, String> table) {
+        table.put("Show full reel names",
+                "Pokazuj pe\u0142ne nazwy w rolkach");
         table.put("Show hidden comments",
                 "Pokazuj ukryte komentarze");
         table.put("Show only comments that match",
@@ -4397,8 +4399,6 @@ final class L10nTablePl {
                 "Pokazuj dat\u0119 publikacji rolek");
         table.put("Show the time on every story",
                 "Pokazuj czas przy ka\u017cdej relacji");
-        table.put("Show them",
-                "Poka\u017c je");
         table.put("Show time in Reels",
                 "Pokazuj czas w Reels");
         table.put("Show translation",
