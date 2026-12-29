@@ -4,6 +4,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+* The help under `Run Reels behind the tab bar` says that with `Fill the screen with reels` on, a reel that fills the screen already runs behind the tab bar, so the switch only moves the reels that don't.
 * Importing a settings file that turns `Take breaks` on starts the break count right away. Before, it didn't start until Facebook was opened again.
 * New `Reaction face size` row in News feed, after `Reactions to leave out of previews`. Type a percent of Facebook's size, from 50 to 200, and the stacked reaction faces under posts, at the top of a post's comments and on comments come out that big. Leave it blank for Facebook's size.
 * A row of choices in Hush settings shows what's picked at the end of its title's line, and what that pick does moved behind the row's ?, so the pages are shorter. The tabs under the bar fade out at a screen edge when there are more past it.

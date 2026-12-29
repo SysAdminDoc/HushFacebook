@@ -378,7 +378,8 @@ final class HushfacebookPages {
                         L10n.t("With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on "
                                 + "the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above "
                                 + "it instead of under the caption. A reel waiting for a tap shows its cover where "
-                                + "Facebook puts it until it plays.")));
+                                + "Facebook puts it until it plays. With Fill the screen with reels on, a reel that fills "
+                                + "the screen already runs behind the tab bar, so this only moves the reels that don't fill it.")));
             }
             // Read on every touch, and the screen in front is watched as it changes (#744).
             appearance.addPreference(toggle(context, Settings.SLIDE_TAB_BAR,
