@@ -130,7 +130,10 @@ public final class SearchHistory {
                 return false;
             }
             HookStatus.counted(FAMILY, KEPT_VISIT_OUT);
-            Logger.printDebug(() -> "Don't save search history: a profile visit was kept out of your history");
+            // profile_engagement also comes when a profile is only shown (the Menu's own row, the
+            // Notifications tab), so the line names the event instead of calling each one a visit.
+            Logger.printDebug(() -> "Don't save search history: kept Facebook's " + event
+                    + " event, a profile visited or shown, out of your history");
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, VISIT_EVENT, failure);
