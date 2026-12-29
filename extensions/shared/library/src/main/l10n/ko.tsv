@@ -4131,3 +4131,5 @@ With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel s
 Reactions to leave out of previews	미리보기에서 뺄 감정 표현
 None picked. Every reaction shows in the previews.	선택한 항목이 없습니다. 모든 감정 표현이 미리보기에 표시됩니다.
 Left out: %s	제외됨: %s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	먼저 "%1$s" 스위치를 켜세요.

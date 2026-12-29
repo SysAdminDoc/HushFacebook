@@ -18,7 +18,7 @@ final class L10nTableZh_rCN {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(5498);
+        Map<String, String> table = new HashMap<>(5500);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -5178,6 +5178,8 @@ final class L10nTableZh_rCN {
                 "\u5173\u95ed\u89e6\u611f\u53cd\u9988");
         table.put("Turn off screen transitions",
                 "\u5173\u95ed\u5c4f\u5e55\u8f6c\u573a");
+        table.put("Turn on %1$s first.",
+                "\u8bf7\u5148\u5f00\u542f\u201c%1$s\u201d.");
         table.put("Turn on %1$s in News feed to keep them out of Reels.",
                 "\u5728\u52a8\u6001\u6d88\u606f\u4e2d\u5f00\u542f\u201c%1$s\u201d\uff0c\u5b83\u4eec\u5c31\u4e0d\u4f1a\u518d\u51fa\u73b0\u5728 Reels \u4e2d\u3002");
         table.put("Turn on %1$s to save videos that WhatsApp and these editors accept.",
@@ -5230,11 +5232,11 @@ final class L10nTableZh_rCN {
                 "\u66f4\u65b0");
         table.put("Upload Stories in HD",
                 "\u4ee5\u9ad8\u6e05\u4e0a\u4f20\u5feb\u62cd");
-        table.put("Upload Story photos in HD",
-                "\u4ee5\u9ad8\u6e05\u4e0a\u4f20\u5feb\u62cd\u7167\u7247");
     }
 
     private static void fill42(Map<String, String> table) {
+        table.put("Upload Story photos in HD",
+                "\u4ee5\u9ad8\u6e05\u4e0a\u4f20\u5feb\u62cd\u7167\u7247");
         table.put("Upload photos in HD",
                 "\u4ee5\u9ad8\u6e05\u4e0a\u4f20\u7167\u7247");
         table.put("Usage statistics uploads",
@@ -5353,11 +5355,11 @@ final class L10nTableZh_rCN {
                 "\u89c6\u9891\u5c06\u6309\u6700\u4f4e\u753b\u8d28\u4fdd\u5b58\uff0c\u6587\u4ef6\u6700\u5c0f\u3002");
         table.put("Videos you open full screen, from a comment or a link, start with their details and comments folded away, so the video sits in the middle of the screen. The arrow under it still brings them back.",
                 "\u4ece\u8bc4\u8bba\u6216\u94fe\u63a5\u5168\u5c4f\u6253\u5f00\u7684\u89c6\u9891\u4f1a\u5148\u6536\u8d77\u8be6\u60c5\u548c\u8bc4\u8bba\uff0c\u8ba9\u89c6\u9891\u4f4d\u4e8e\u5c4f\u5e55\u4e2d\u95f4\u3002\u4e0b\u65b9\u7684\u7bad\u5934\u4ecd\u53ef\u91cd\u65b0\u5c55\u5f00\u3002");
-        table.put("Videos you post to your Story ask Facebook for its high upload quality instead of standard. Applies to the next Story you post.",
-                "\u4f60\u53d1\u5e03\u5230\u5feb\u62cd\u7684\u89c6\u9891\u4f1a\u5411 Facebook \u8bf7\u6c42\u9ad8\u753b\u8d28\u4e0a\u4f20\uff0c\u800c\u4e0d\u662f\u6807\u51c6\u753b\u8d28\u3002\u5bf9\u4f60\u4e0b\u6b21\u53d1\u5e03\u7684\u5feb\u62cd\u751f\u6548\u3002");
     }
 
     private static void fill43(Map<String, String> table) {
+        table.put("Videos you post to your Story ask Facebook for its high upload quality instead of standard. Applies to the next Story you post.",
+                "\u4f60\u53d1\u5e03\u5230\u5feb\u62cd\u7684\u89c6\u9891\u4f1a\u5411 Facebook \u8bf7\u6c42\u9ad8\u753b\u8d28\u4e0a\u4f20\uff0c\u800c\u4e0d\u662f\u6807\u51c6\u753b\u8d28\u3002\u5bf9\u4f60\u4e0b\u6b21\u53d1\u5e03\u7684\u5feb\u62cd\u751f\u6548\u3002");
         table.put("Videos, reels and music wait for your tap instead of playing by themselves. Facebook's own Autoplay setting shows Off while this is on.",
                 "\u89c6\u9891\u3001Reels \u548c\u97f3\u4e50\u4f1a\u7b49\u4f60\u70b9\u6309\u540e\u624d\u64ad\u653e\uff0c\u800c\u4e0d\u662f\u81ea\u52a8\u64ad\u653e\u3002\u5f00\u542f\u6b64\u9879\u65f6\uff0cFacebook \u81ea\u5df1\u7684\u201c\u81ea\u52a8\u64ad\u653e\u201d\u8bbe\u7f6e\u4f1a\u663e\u793a\u4e3a\u201c\u5173\u95ed\u201d\u3002");
         table.put("Videos, reels and stories jump past the quiet stretches in their sound, so talks and how-tos get to the point sooner.",
@@ -5476,11 +5478,11 @@ final class L10nTableZh_rCN {
                 "\u5f00\u542f\u201c\u9501\u5b9a Facebook\u201d\u540e\uff0c\u79bb\u5f00\u65f6\u4f1a\u7acb\u5373\u9501\u5b9a\u3002");
         table.put("With Lock Facebook on, it will lock once you've been away for %1$s.",
                 "\u5f00\u542f\u201c\u9501\u5b9a Facebook\u201d\u540e\uff0c\u79bb\u5f00 %1$s \u540e\u4f1a\u9501\u5b9a\u3002");
-        table.put("With Opening pause on, Facebook will wait %1$s before it opens.",
-                "\u5f00\u542f\u201c\u6253\u5f00\u524d\u6682\u505c\u201d\u540e\uff0cFacebook \u4f1a\u7b49\u5f85 %1$s\u518d\u6253\u5f00\u3002");
     }
 
     private static void fill44(Map<String, String> table) {
+        table.put("With Opening pause on, Facebook will wait %1$s before it opens.",
+                "\u5f00\u542f\u201c\u6253\u5f00\u524d\u6682\u505c\u201d\u540e\uff0cFacebook \u4f1a\u7b49\u5f85 %1$s\u518d\u6253\u5f00\u3002");
         table.put("With Pinch to zoom on, a video you zoom keeps playing, stories included. To zoom a story on a still frame, hold it first and then pinch. With Stay zoomed on too, press and hold the zoom to pause the video, and again to play it.",
                 "\u5f00\u542f\u53cc\u6307\u7f29\u653e\u540e\uff0c\u7f29\u653e\u7684\u89c6\u9891\u4f1a\u7ee7\u7eed\u64ad\u653e\uff0c\u5feb\u62cd\u4e5f\u4e00\u6837\u3002\u5982\u9700\u5728\u9759\u6b62\u753b\u9762\u4e0a\u7f29\u653e\u5feb\u62cd\uff0c\u8bf7\u5148\u957f\u6309\uff0c\u518d\u7528\u53cc\u6307\u7f29\u653e\u3002\u540c\u65f6\u5f00\u542f\u4fdd\u6301\u653e\u5927\u65f6\uff0c\u957f\u6309\u653e\u5927\u7684\u753b\u9762\u53ef\u6682\u505c\u89c6\u9891\uff0c\u518d\u6b21\u957f\u6309\u7ee7\u7eed\u64ad\u653e\u3002");
         table.put("With Pinch to zoom on, double tap a photo on a profile to zoom in where you tapped, and double tap again to put it back. A single tap still opens the photo, a moment later.",
@@ -5599,11 +5601,11 @@ final class L10nTableZh_rCN {
                 "\u4f60\u8981\u9690\u85cf\u7684\u4e09\u70b9\u83dc\u5355\u9879\u76ee\u5217\u8868\u5c06\u5305\u542b %1$d \u9879\u3002");
         table.put("Your list of Marketplace sellers to hide will be empty.",
                 "\u4f60\u8981\u9690\u85cf\u7684 Marketplace \u5356\u5bb6\u5217\u8868\u5c06\u4e3a\u7a7a.");
-        table.put("Your list of Marketplace sellers to hide will hold %1$d seller.",
-                "\u4f60\u8981\u9690\u85cf\u7684 Marketplace \u5356\u5bb6\u5217\u8868\u5c06\u5305\u542b %1$d \u4f4d\u5356\u5bb6.");
     }
 
     private static void fill45(Map<String, String> table) {
+        table.put("Your list of Marketplace sellers to hide will hold %1$d seller.",
+                "\u4f60\u8981\u9690\u85cf\u7684 Marketplace \u5356\u5bb6\u5217\u8868\u5c06\u5305\u542b %1$d \u4f4d\u5356\u5bb6.");
         table.put("Your list of Marketplace sellers to hide will hold %1$d sellers.",
                 "\u4f60\u8981\u9690\u85cf\u7684 Marketplace \u5356\u5bb6\u5217\u8868\u5c06\u5305\u542b %1$d \u4f4d\u5356\u5bb6.");
         table.put("Your list of Menu tiles to hide will be empty.",

@@ -18,7 +18,7 @@ final class L10nTablePt_rBR {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(5498);
+        Map<String, String> table = new HashMap<>(5500);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -5178,6 +5178,8 @@ final class L10nTablePt_rBR {
                 "Desativar a vibra\u00e7\u00e3o t\u00e1til");
         table.put("Turn off screen transitions",
                 "Desativar as transi\u00e7\u00f5es de tela");
+        table.put("Turn on %1$s first.",
+                "Ligue %1$s primeiro.");
         table.put("Turn on %1$s in News feed to keep them out of Reels.",
                 "Ligue %1$s em Feed de not\u00edcias para mant\u00ea-los fora dos Reels.");
         table.put("Turn on %1$s to save videos that WhatsApp and these editors accept.",
@@ -5230,11 +5232,11 @@ final class L10nTablePt_rBR {
                 "Atualiza\u00e7\u00f5es");
         table.put("Upload Stories in HD",
                 "Enviar Stories em HD");
-        table.put("Upload Story photos in HD",
-                "Enviar fotos do Story em HD");
     }
 
     private static void fill42(Map<String, String> table) {
+        table.put("Upload Story photos in HD",
+                "Enviar fotos do Story em HD");
         table.put("Upload photos in HD",
                 "Enviar fotos em HD");
         table.put("Usage statistics uploads",
@@ -5353,11 +5355,11 @@ final class L10nTablePt_rBR {
                 "Os v\u00eddeos ser\u00e3o salvos na menor qualidade dispon\u00edvel, para gerar os menores arquivos poss\u00edveis.");
         table.put("Videos you open full screen, from a comment or a link, start with their details and comments folded away, so the video sits in the middle of the screen. The arrow under it still brings them back.",
                 "V\u00eddeos que voc\u00ea abre em tela cheia, de um coment\u00e1rio ou de um link, come\u00e7am com os detalhes e os coment\u00e1rios recolhidos, ent\u00e3o o v\u00eddeo fica no meio da tela. A seta embaixo dele ainda os traz de volta.");
-        table.put("Videos you post to your Story ask Facebook for its high upload quality instead of standard. Applies to the next Story you post.",
-                "V\u00eddeos que voc\u00ea posta no seu Story pedem ao Facebook a qualidade de envio alta em vez da padr\u00e3o. Vale a partir do pr\u00f3ximo Story que voc\u00ea postar.");
     }
 
     private static void fill43(Map<String, String> table) {
+        table.put("Videos you post to your Story ask Facebook for its high upload quality instead of standard. Applies to the next Story you post.",
+                "V\u00eddeos que voc\u00ea posta no seu Story pedem ao Facebook a qualidade de envio alta em vez da padr\u00e3o. Vale a partir do pr\u00f3ximo Story que voc\u00ea postar.");
         table.put("Videos, reels and music wait for your tap instead of playing by themselves. Facebook's own Autoplay setting shows Off while this is on.",
                 "V\u00eddeos, reels e m\u00fasicas esperam o seu toque, em vez de tocar sozinhos. A configura\u00e7\u00e3o Reprodu\u00e7\u00e3o autom\u00e1tica do pr\u00f3prio Facebook mostra Desativada enquanto isto estiver ligado.");
         table.put("Videos, reels and stories jump past the quiet stretches in their sound, so talks and how-tos get to the point sooner.",
@@ -5476,11 +5478,11 @@ final class L10nTablePt_rBR {
                 "Com Bloquear o Facebook ativado, ele vai bloquear assim que voc\u00ea sair.");
         table.put("With Lock Facebook on, it will lock once you've been away for %1$s.",
                 "Com Bloquear o Facebook ativado, ele vai bloquear depois que voc\u00ea passar %1$s fora.");
-        table.put("With Opening pause on, Facebook will wait %1$s before it opens.",
-                "Com a Pausa ao abrir ligada, o Facebook vai esperar %1$s antes de abrir.");
     }
 
     private static void fill44(Map<String, String> table) {
+        table.put("With Opening pause on, Facebook will wait %1$s before it opens.",
+                "Com a Pausa ao abrir ligada, o Facebook vai esperar %1$s antes de abrir.");
         table.put("With Pinch to zoom on, a video you zoom keeps playing, stories included. To zoom a story on a still frame, hold it first and then pinch. With Stay zoomed on too, press and hold the zoom to pause the video, and again to play it.",
                 "Com Pin\u00e7ar para dar zoom ativado, um v\u00eddeo em que voc\u00ea d\u00e1 zoom continua tocando, inclusive nos stories. Para dar zoom num story parado, toque e segure primeiro e depois fa\u00e7a a pin\u00e7a. Com Manter o zoom ativado tamb\u00e9m, toque e segure o zoom para pausar o v\u00eddeo, e de novo para dar play.");
         table.put("With Pinch to zoom on, double tap a photo on a profile to zoom in where you tapped, and double tap again to put it back. A single tap still opens the photo, a moment later.",
@@ -5599,11 +5601,11 @@ final class L10nTablePt_rBR {
                 "Sua lista de itens ocultos do menu de tr\u00eas pontos ter\u00e1 %1$d itens.");
         table.put("Your list of Marketplace sellers to hide will be empty.",
                 "Sua lista de vendedores do Marketplace a ocultar ficar\u00e1 vazia.");
-        table.put("Your list of Marketplace sellers to hide will hold %1$d seller.",
-                "Sua lista de vendedores do Marketplace a ocultar ter\u00e1 %1$d vendedor.");
     }
 
     private static void fill45(Map<String, String> table) {
+        table.put("Your list of Marketplace sellers to hide will hold %1$d seller.",
+                "Sua lista de vendedores do Marketplace a ocultar ter\u00e1 %1$d vendedor.");
         table.put("Your list of Marketplace sellers to hide will hold %1$d sellers.",
                 "Sua lista de vendedores do Marketplace a ocultar ter\u00e1 %1$d vendedores.");
         table.put("Your list of Menu tiles to hide will be empty.",

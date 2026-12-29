@@ -4131,3 +4131,5 @@ With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel s
 Reactions to leave out of previews	Reazioni da escludere dalle anteprime
 None picked. Every reaction shows in the previews.	Nessuna scelta. Tutte le reazioni compaiono nelle anteprime.
 Left out: %s	Escluse: %s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	Attiva prima %1$s.

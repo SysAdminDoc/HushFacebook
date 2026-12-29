@@ -4131,3 +4131,5 @@ With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel s
 Reactions to leave out of previews	Reaksi yang tidak ditampilkan di pratinjau
 None picked. Every reaction shows in the previews.	Belum ada yang dipilih. Semua reaksi tampil di pratinjau.
 Left out: %s	Tidak ditampilkan: %s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	Nyalakan %1$s dulu.

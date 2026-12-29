@@ -3229,3 +3229,5 @@ With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel s
 Reactions to leave out of previews	التفاعلات المستبعدة من المعاينات
 None picked. Every reaction shows in the previews.	لم يتم اختيار شيء. تظهر كل التفاعلات في المعاينات.
 Left out: %s	مستبعدة: %s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	شغّل %1$s أولًا.

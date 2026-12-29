@@ -138,12 +138,28 @@ final class ValueRows {
      * through String.format with the chosen entry, so a summary with a percent sign in it, like
      * the text size row's "130% of the size", threw as the row was drawn and closed Facebook.
      */
-    abstract static class PlainSummaryList extends ListPreference {
+    abstract static class PlainSummaryList extends ListPreference implements RestingRows.Resting {
         @Nullable
         private CharSequence summary;
+        /** The switches this row works under, when it greys out while one is off. */
+        @Nullable
+        private BooleanSetting[] waits;
 
         PlainSummaryList(Context context) {
             super(context);
+        }
+
+        /** Shows [line], and while greyed out the first of [parents] that's off to turn on after it. */
+        void show(String line, BooleanSetting... parents) {
+            waits = parents;
+            setSummary(isEnabled() ? line : line + " " + L10n.f("Turn on %1$s to use this.",
+                    L10n.isolate(SwitchLabels.title(SettingsRows.firstOff(parents)))));
+        }
+
+        @Nullable
+        @Override
+        public BooleanSetting waitsOn() {
+            return isEnabled() || waits == null ? null : SettingsRows.firstOff(waits);
         }
 
         @Override
@@ -1463,11 +1479,7 @@ final class ValueRows {
             for (FeedsSubtab candidate : FeedsSubtab.values()) {
                 if (candidate.name().equals(getValue())) feed = candidate;
             }
-            String summary = homeFeedSummary(feed);
-            if (!isEnabled()) {
-                summary += " " + L10n.f("Turn on %1$s to use this.", L10n.isolate(SwitchLabels.title(Settings.FOLLOWING_FEED_HOME)));
-            }
-            setSummary(summary);
+            show(homeFeedSummary(feed), Settings.FOLLOWING_FEED_HOME);
         }
 
         @Override
@@ -1615,11 +1627,7 @@ final class ValueRows {
             for (AppLock.After candidate : AppLock.After.values()) {
                 if (candidate.name().equals(getValue())) after = candidate;
             }
-            String summary = lockAfterSummary(after);
-            if (!isEnabled()) {
-                summary += " " + L10n.f("Turn on %1$s to use this.", L10n.isolate(SwitchLabels.title(Settings.APP_LOCK)));
-            }
-            setSummary(summary);
+            show(lockAfterSummary(after), Settings.APP_LOCK);
         }
 
         /** It's greyed out while Lock Facebook is off, and its summary then says so. */
@@ -1672,11 +1680,7 @@ final class ValueRows {
             for (SeenPosts.Keep candidate : SeenPosts.Keep.values()) {
                 if (candidate.name().equals(getValue())) keep = candidate;
             }
-            String summary = seenKeepSummary(keep);
-            if (!isEnabled()) {
-                summary += " " + L10n.f("Turn on %1$s to use this.", L10n.isolate(SwitchLabels.title(Settings.HIDE_SEEN_POSTS)));
-            }
-            setSummary(summary);
+            show(seenKeepSummary(keep), Settings.HIDE_SEEN_POSTS);
         }
 
         @Override
@@ -1722,11 +1726,7 @@ final class ValueRows {
             for (OpeningPause.Length candidate : OpeningPause.Length.values()) {
                 if (candidate.name().equals(getValue())) length = candidate;
             }
-            String summary = pauseLengthSummary(length);
-            if (!isEnabled()) {
-                summary += " " + L10n.f("Turn on %1$s to use this.", L10n.isolate(SwitchLabels.title(Settings.OPENING_PAUSE)));
-            }
-            setSummary(summary);
+            show(pauseLengthSummary(length), Settings.OPENING_PAUSE);
         }
 
         @Override
@@ -1780,12 +1780,7 @@ final class ValueRows {
         void showSummary() {
             // The list's constructor can set a value before this row has its summary.
             if (summaryOf == null) return;
-            String summary = summaryOf.apply(getValue());
-            if (!isEnabled()) {
-                summary += " " + L10n.f("Turn on %1$s to use this.",
-                        L10n.isolate(SwitchLabels.title(SettingsRows.firstOff(parents))));
-            }
-            setSummary(summary);
+            show(summaryOf.apply(getValue()), parents);
         }
 
         @Override

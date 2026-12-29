@@ -1620,6 +1620,9 @@ final class SettingsNavigation extends BaseAdapter {
         if (sectionId != null && !ownPages()) bindHeader(row, item, sectionId);
         if (item == suspended) bindSuspended(row);
         NewRowDots.paint(row, fresh(item), palette().accent);
+        // A greyed-out row names the switch to turn on first, once per card (HushGram's 2026-12-28
+        // settings). A search shows each row's whole line, so a word of it is found.
+        boolean resting = query.isEmpty() && RestingRows.paint(row, item, restingAbove(position));
         // The red "!" and last line on a switch Meta can see, painted on the row only, so search
         // still reads the switch's own summary.
         MetaSees.paint(row, item, palette());
@@ -1627,7 +1630,9 @@ final class SettingsNavigation extends BaseAdapter {
         // found by a word of it shows that word, and so does a greyed-out switch, whose line says why.
         // A row with a picture of what it changes keeps its "?" for the picture, out of a search.
         String pictureKey = query.isEmpty() ? item.getKey() : null;
-        if (item instanceof TwoStatePreference) {
+        if (resting && item instanceof SettingsRows.Toggle) {
+            DescriptionInfo.bindResting(row, ((SettingsRows.Toggle) item).description(), pictureKey, page::show);
+        } else if (item instanceof TwoStatePreference) {
             DescriptionInfo.bind(row, query.isEmpty() && item.isEnabled() ? item.getSummary() : null,
                     item.getSummary(), pictureKey, page::show);
         } else if (SettingPictures.has(pictureKey)) {
@@ -1647,6 +1652,17 @@ final class SettingsNavigation extends BaseAdapter {
         }
         if (item == screen.getPreference(0)) styleBuildDetails(row);
         return row;
+    }
+
+    /** Whether a row above [position] in its card is greyed out for the same switch, so it said why. */
+    private boolean restingAbove(int position) {
+        BooleanSetting waits = RestingRows.waitsOn(getItem(position));
+        if (waits == null) return false;
+        Object group = group(getItem(position));
+        for (int at = position - 1; at >= 0 && group(getItem(at)) == group; at--) {
+            if (RestingRows.waitsOn(getItem(at)) == waits) return true;
+        }
+        return false;
     }
 
     private void bindHeader(View row, Preference item, String id) {

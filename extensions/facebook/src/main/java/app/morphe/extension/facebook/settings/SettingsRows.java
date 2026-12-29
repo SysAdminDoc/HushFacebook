@@ -592,7 +592,7 @@ final class SettingsRows {
     }
 
     /** A switch row, which a screen reader calls a switch and reads as on or off. */
-    static final class Toggle extends SwitchPreference {
+    static final class Toggle extends SwitchPreference implements RestingRows.Resting {
         /** The switches this one works under, if any, and the summary it shows while one is off. */
         @Nullable private BooleanSetting[] needs;
         @Nullable private CharSequence plain;
@@ -623,6 +623,18 @@ final class SettingsRows {
             if (needs == null) return;
             String note = L10n.f("Turn on %1$s to use this.", L10n.isolate(SwitchLabels.title(firstOff(needs))));
             setSummary(isEnabled() ? plain : plain + " " + note);
+        }
+
+        @Nullable
+        @Override
+        public BooleanSetting waitsOn() {
+            return isEnabled() || needs == null ? null : firstOff(needs);
+        }
+
+        /** Its own description, without the line a greyed-out row adds to it for search. */
+        @Nullable
+        CharSequence description() {
+            return needs == null ? getSummary() : plain;
         }
 
         @Override

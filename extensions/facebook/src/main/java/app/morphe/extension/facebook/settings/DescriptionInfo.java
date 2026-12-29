@@ -66,20 +66,34 @@ final class DescriptionInfo {
      * rests: the picture is how a user learns what turning its parent on would give. A search
      * passes no [key], so the rows it finds show as Android drew them.
      */
-    @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
     static void bind(View row, @Nullable CharSequence description, @Nullable CharSequence sheet,
             @Nullable String key, Shower shower) {
+        bind(row, description, sheet, key, false, shower);
+    }
+
+    /**
+     * A greyed-out switch whose line under the title names the switch to turn on first: its own
+     * description goes behind its "?", so the row is two lines, not five (HushGram's
+     * DescriptionInfo.java, 2026-12-28).
+     */
+    static void bindResting(View row, @Nullable CharSequence sheet, @Nullable String key, Shower shower) {
+        bind(row, null, sheet, key, true, shower);
+    }
+
+    @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
+    private static void bind(View row, @Nullable CharSequence description, @Nullable CharSequence sheet,
+            @Nullable String key, boolean resting, Shower shower) {
         TextView title = row.findViewById(android.R.id.title);
         TextView summary = row.findViewById(android.R.id.summary);
         if (title == null || summary == null) return;
         boolean behind = wanted(row.getContext(), description);
-        boolean pictured = pictured(row.getContext(), key);
+        boolean pictured = pictured(row.getContext(), key) || resting && helped(row.getContext(), sheet);
         if (!behind && !pictured) return;
         // A switch Meta can see keeps its red line in view, so only the description goes behind the "?".
         if (behind && !MetaSees.keepOnlyLine(summary)) summary.setVisibility(View.GONE);
-        // As tall as the title's letters, so a larger font size grows it along with them.
-        int size = Math.max(dp(title, 18), Math.round(title.getTextSize() * 1.1f));
-        Mark mark = new Mark(ScreenColors.current().summary, ScreenColors.current().card, size);
+        // A little under the title's letters, so a larger font size grows it along with them.
+        int size = Math.max(dp(title, 16), Math.round(title.getTextSize() * 0.9f));
+        Mark mark = new Mark(ScreenColors.current().hint, size);
         // The "?" goes to the title's far end, in a column of its own just before the switch, so the
         // marks of a card line up instead of trailing each name.
         ViewGroup.LayoutParams place = title.getLayoutParams();
@@ -124,6 +138,16 @@ final class DescriptionInfo {
      */
     static boolean pictured(Context context, @Nullable String key) {
         if (!SettingPictures.has(key)) return false;
+        AccessibilityManager accessibility = context.getSystemService(AccessibilityManager.class);
+        return accessibility == null || !accessibility.isTouchExplorationEnabled();
+    }
+
+    /**
+     * Whether a greyed-out row's [sheet] gets a "?" of its own. A screen reader exploring by touch
+     * keeps the row's whole line instead, as with the descriptions.
+     */
+    static boolean helped(Context context, @Nullable CharSequence sheet) {
+        if (TextUtils.isEmpty(sheet)) return false;
         AccessibilityManager accessibility = context.getSystemService(AccessibilityManager.class);
         return accessibility == null || !accessibility.isTouchExplorationEnabled();
     }
@@ -240,29 +264,22 @@ final class DescriptionInfo {
     }
 
     /**
-     * A small neutral badge with a "?" in it (HushGram's DescriptionInfo.java): a disc of [color]
-     * (the summary grey) at a fifth over [surface], the card, and the "?" in [color], so it reads as
-     * help to open and not as a button that competes with the switch.
+     * A plain "?" in [color], the hint grey (HushGram's DescriptionInfo.java, 2026-12-28): no disc
+     * behind it, so a page of switches doesn't grow a second column of badges beside them. The hint
+     * grey reads at 4.5:1 or better on the cards in every look.
      */
     static final class Mark extends Drawable {
-        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        /** The "?" it shows. */
+        static final String GLYPH = "?";
+        final int color;
         private final Paint letter = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        Mark(int color, int surface, int size) {
-            ring.setStyle(Paint.Style.FILL);
-            ring.setColor(over(surface, color, 0.2f));
+        Mark(int color, int size) {
+            this.color = color;
             letter.setColor(color);
             letter.setTextAlign(Paint.Align.CENTER);
-            letter.setTextSize(size * 0.62f);
+            letter.setTextSize(size * 0.95f);
             letter.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        }
-
-        /** [top] at [amount] over the opaque [base]. */
-        static int over(int base, int top, float amount) {
-            int red = Math.round(android.graphics.Color.red(base) * (1 - amount) + android.graphics.Color.red(top) * amount);
-            int green = Math.round(android.graphics.Color.green(base) * (1 - amount) + android.graphics.Color.green(top) * amount);
-            int blue = Math.round(android.graphics.Color.blue(base) * (1 - amount) + android.graphics.Color.blue(top) * amount);
-            return android.graphics.Color.rgb(red, green, blue);
         }
 
         @Override
@@ -270,21 +287,18 @@ final class DescriptionInfo {
             Rect bounds = getBounds();
             float x = bounds.exactCenterX();
             float y = bounds.exactCenterY();
-            canvas.drawCircle(x, y, bounds.width() / 2f, ring);
             Paint.FontMetrics metrics = letter.getFontMetrics();
-            canvas.drawText("?", x, y - (metrics.ascent + metrics.descent) / 2, letter);
+            canvas.drawText(GLYPH, x, y - (metrics.ascent + metrics.descent) / 2, letter);
         }
 
         @Override
         public void setAlpha(int alpha) {
-            ring.setAlpha(alpha);
             letter.setAlpha(alpha);
             invalidateSelf();
         }
 
         @Override
         public void setColorFilter(@Nullable ColorFilter filter) {
-            ring.setColorFilter(filter);
             letter.setColorFilter(filter);
             invalidateSelf();
         }

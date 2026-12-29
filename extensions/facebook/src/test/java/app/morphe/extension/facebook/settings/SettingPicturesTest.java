@@ -61,6 +61,7 @@ import app.morphe.extension.facebook.settings.pictures.PicturePair;
 import app.morphe.extension.facebook.settings.pictures.Sketches;
 import app.morphe.extension.facebook.theme.TonePalette;
 import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.PauseForTests;
 import app.morphe.extension.shared.settings.Setting;
 
@@ -161,6 +162,8 @@ public class SettingPicturesTest {
             if (key == null || row.getTitle() == null) continue;
             if (!SettingPictures.has(key)) {
                 if (!(row instanceof TwoStatePreference) || TextUtils.isEmpty(row.getSummary())) continue;
+                // A greyed-out switch says what to turn on first and keeps its description behind its ?.
+                if (RestingRows.waitsOn(row) != null) continue;
                 TextView name = render(adapter, position).findViewById(android.R.id.title);
                 assertFalse(row.getTitle() + " has no picture, so no ? with the lines shown", badged(name));
                 plain++;
@@ -172,7 +175,12 @@ public class SettingPicturesTest {
             TextView name = view.findViewById(android.R.id.title);
             TextView summary = view.findViewById(android.R.id.summary);
             assertTrue(row.getTitle() + " has its ?", badged(name));
-            if (!TextUtils.isEmpty(row.getSummary())) {
+            BooleanSetting waits = RestingRows.waitsOn(row);
+            if (waits != null && row instanceof TwoStatePreference) {
+                // Greyed out: it says what to turn on first, unless a row above it in its card already did.
+                assertTrue(row.getTitle() + " says why it rests, or a row above it does", summary.getVisibility() != View.VISIBLE
+                        || summary.getText().toString().startsWith(RestingRows.line(waits)));
+            } else if (!TextUtils.isEmpty(row.getSummary())) {
                 assertEquals(row.getTitle() + " keeps its line under the title", View.VISIBLE, summary.getVisibility());
             }
             assertFalse("the start of the title is the row's", DescriptionInfo.onMark(name, 1));
@@ -180,8 +188,10 @@ public class SettingPicturesTest {
             ShadowLooper.idleMainLooper();
             AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
             assertNotNull(row.getTitle() + "'s ? opens the sheet", sheet);
-            assertSheet(sheet, row.getTitle().toString(),
-                    row instanceof TwoStatePreference ? row.getSummary().toString() : null);
+            // A greyed-out switch's row already says what to turn on, so its sheet holds the description alone.
+            CharSequence text = row instanceof SettingsRows.Toggle && RestingRows.waitsOn(row) != null
+                    ? ((SettingsRows.Toggle) row).description() : row.getSummary();
+            assertSheet(sheet, row.getTitle().toString(), row instanceof TwoStatePreference ? text.toString() : null);
             sheet.dismiss();
             ShadowAlertDialog.reset();
             opened.add(key);

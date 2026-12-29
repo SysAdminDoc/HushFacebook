@@ -42,7 +42,9 @@ import org.robolectric.shadows.ShadowLooper;
 
 import java.util.EnumSet;
 
+import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
@@ -182,6 +184,40 @@ public class SettingsCardsTest {
         assertTrue("a section is more than one card, or none: " + cards, cards >= page.sections().size());
     }
 
+    /**
+     * With Pinch to zoom off, the first switch under it says to turn it on first and keeps its
+     * description behind a plain "?"; the next ones in its card don't say it again. A search still
+     * lists the whole line (HushGram's 2026-12-28 settings).
+     */
+    @Test public void greyedOutRowsSayWhyOnceACard() {
+        Settings.PINCH_TO_ZOOM.save(false);
+        try {
+            dialog.dismiss();
+            dialog = SettingsL10nTest.show(controller.get());
+            page = SettingsL10nTest.pageOf(dialog);
+            tap("section_" + page.navigation.sectionId(sectionHolding(Settings.PINCH_TO_ZOOM_KEEP.key)));
+            String why = L10n.f("Turn on %1$s first.", L10n.isolate(SwitchLabels.title(Settings.PINCH_TO_ZOOM)));
+            View first = render(position(Settings.PINCH_TO_ZOOM_KEEP.key));
+            TextView line = first.findViewById(android.R.id.summary);
+            assertEquals(View.VISIBLE, line.getVisibility());
+            assertEquals(why, line.getText().toString());
+            Drawable end = ((TextView) first.findViewById(android.R.id.title)).getCompoundDrawablesRelative()[2];
+            if (end instanceof DescriptionInfo.Beside) end = ((DescriptionInfo.Beside) end).second;
+            assertTrue("the description has no \"?\" to sit behind: " + end, end instanceof DescriptionInfo.Mark);
+            assertEquals("the \"?\" isn't plain hint grey", ScreenColors.current().hint, ((DescriptionInfo.Mark) end).color);
+            for (BooleanSetting next : new BooleanSetting[]{Settings.PINCH_TO_ZOOM_DOUBLE_TAP, Settings.PINCH_TO_ZOOM_DIM,
+                    Settings.PINCH_TO_ZOOM_REELS}) {
+                TextView again = render(position(next.key)).findViewById(android.R.id.summary);
+                assertTrue(next.key + " says why again: " + again.getText(),
+                        again.getVisibility() != View.VISIBLE || again.getText().length() == 0);
+            }
+            assertTrue("search lost the line", String.valueOf(page.findPreference(Settings.PINCH_TO_ZOOM_DIM.key)
+                    .getSummary()).endsWith(L10n.f("Turn on %1$s to use this.", L10n.isolate(SwitchLabels.title(Settings.PINCH_TO_ZOOM)))));
+        } finally {
+            Settings.PINCH_TO_ZOOM.resetToDefault();
+        }
+    }
+
     /** A switch is its name, its "?" and the switch: no leading icon, so the names line up at the card's text edge. */
     @Test public void aSwitchLeadsWithItsNameNotAnIcon() {
         String key = "section_" + page.navigation.sectionId(sectionHolding(Settings.TAP_TO_PLAY.key));
@@ -207,9 +243,9 @@ public class SettingsCardsTest {
             assertEquals(name, 0f, title.getLetterSpacing(), 0.0001f);
             assertFalse(name + " is in capitals", title.isAllCaps());
             assertEquals(name, dp(ScreenColors.CARD_SIDE_DP + 4), row.getPaddingStart());
-            assertEquals(name, dp(20), row.getPaddingTop());
+            assertEquals(name, dp(ScreenColors.LABEL_ABOVE_DP), row.getPaddingTop());
             assertEquals(name, dp(ScreenColors.CARD_SIDE_DP + 4), row.getPaddingEnd());
-            assertEquals(name, dp(8), row.getPaddingBottom());
+            assertEquals(name, dp(ScreenColors.LABEL_BELOW_DP), row.getPaddingBottom());
             assertEquals(name + " keeps a row's height", 0, row.getMinimumHeight());
             // A category's row is its title alone; a subheading's title sits in a box of its own.
             View box = (View) title.getParent();

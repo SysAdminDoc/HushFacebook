@@ -4131,3 +4131,5 @@ With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel s
 Reactions to leave out of previews	Реакции, изключени от прегледите
 None picked. Every reaction shows in the previews.	Нищо не е избрано. Всички реакции се показват в прегледите.
 Left out: %s	Изключени: %s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	Първо включи „%1$s“.

@@ -4131,3 +4131,5 @@ With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel s
 Reactions to leave out of previews	ความรู้สึกที่ไม่แสดงในตัวอย่าง
 None picked. Every reaction shows in the previews.	ยังไม่ได้เลือก ความรู้สึกทั้งหมดแสดงในตัวอย่าง
 Left out: %s	ไม่แสดง: %s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	เปิด %1$s ก่อน

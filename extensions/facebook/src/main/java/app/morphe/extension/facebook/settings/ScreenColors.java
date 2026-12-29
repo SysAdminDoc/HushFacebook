@@ -547,8 +547,11 @@ final class ScreenColors {
         if (summary != null) summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 13 : SUMMARY_SP);
     }
 
-    /** A card row's least height on a section's page; the main page's section buttons are 52. */
-    static final int ROW_DP = 56;
+    /**
+     * A card row's least height on a section's page, the same rhythm as the main page's section
+     * buttons (HushGram's ScreenColors.java, 2026-12-28).
+     */
+    static final int ROW_DP = 52;
     static final int LINK_ROW_DP = 52;
 
     /** The room over a note's text, so it clears the tabs' hairline above it. */
@@ -558,7 +561,13 @@ final class ScreenColors {
     static final int TITLE_SP = 17;
     static final int SUMMARY_SP = 14;
     /** Section and group labels: sentence case in the summary grey, a weight above the rows. */
-    static final int LABEL_SP = 14;
+    static final int LABEL_SP = 15;
+    /**
+     * A label's room over it and under it, before the card's own 6 dp edge (HushGram's
+     * ScreenColors.java, 2026-12-28), so it sits with the card it names.
+     */
+    static final int LABEL_ABOVE_DP = 14;
+    static final int LABEL_BELOW_DP = 4;
 
     /**
      * A section title over the cards it names: sentence case in the summary grey, so the rows and
@@ -568,7 +577,7 @@ final class ScreenColors {
         TextView title = row.findViewById(android.R.id.title);
         paintLabel(title);
         int side = CARD_SIDE_DP + 4;
-        row.setPaddingRelative(dp(row, side), dp(row, 20), dp(row, side), dp(row, 8));
+        row.setPaddingRelative(dp(row, side), dp(row, LABEL_ABOVE_DP), dp(row, side), dp(row, LABEL_BELOW_DP));
         // A label isn't a touch target: without the row height and the 16 dp Android's row puts
         // around its text, it sits as close over its card as a group's name on the main page does.
         // Only headings take this row, so a recycled one is always a heading again.
@@ -619,7 +628,7 @@ final class ScreenColors {
         paintLabel(row.findViewById(android.R.id.title));
         row.setBackground(null);
         int side = CARD_SIDE_DP + 4;
-        row.setPaddingRelative(dp(row, side), dp(row, 20), dp(row, side), dp(row, 8));
+        row.setPaddingRelative(dp(row, side), dp(row, LABEL_ABOVE_DP), dp(row, side), dp(row, LABEL_BELOW_DP));
         row.setMinimumHeight(0);
     }
 
