@@ -1079,6 +1079,19 @@ final class FeedPages {
             Utils.showToastShort(SeenPosts.clearedMessage());
             return true;
         });
+        // Home's end note names this switch; this row lets the seen posts back for one visit
+        // without turning it off, which would empty the list.
+        Row visit = new Row(context);
+        visit.setTitle(L10n.t("Show seen posts until Facebook restarts"));
+        visit.setSummary(showingSummary());
+        visit.setPersistent(false);
+        visit.actsAtOnce = true;
+        visit.setOnPreferenceClickListener(p -> {
+            boolean showing = SeenPosts.toggleShowingThisVisit();
+            visit.setSummary(showingSummary());
+            Utils.showToastShort(showing ? showingSummary() : L10n.t("Seen posts are hidden again."));
+            return true;
+        });
         // The keep time follows the switch and is greyed out until it's on. Forget seen posts
         // works either way, so a list is never out of reach.
         onceMore.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
@@ -1087,12 +1100,14 @@ final class FeedPages {
             swiped.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue() && Settings.SEEN_POSTS_IN_REELS.savedValue());
         }
         keep.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
+        visit.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
         seen.setOnPreferenceChangeListener((preference, value) -> {
             boolean now = Boolean.TRUE.equals(value);
             onceMore.setEnabled(now);
             if (inReels != null) inReels.setEnabled(now);
             if (swiped != null) swiped.setEnabled(now && Settings.SEEN_POSTS_IN_REELS.savedValue());
             keep.setEnabled(now);
+            visit.setEnabled(now);
             // Off forgets the list. The file goes on a background thread.
             if (!now) SeenPosts.clear();
             return true;
@@ -1102,7 +1117,15 @@ final class FeedPages {
         if (inReels != null) feed.addPreference(inReels);
         if (swiped != null) feed.addPreference(swiped);
         feed.addPreference(keep);
+        feed.addPreference(visit);
         feed.addPreference(forget);
+    }
+
+    /** What Show seen posts until Facebook restarts says it does, on or off. */
+    private static String showingSummary() {
+        return SeenPosts.showingThisVisit()
+                ? L10n.t("Seen posts show on Home until Facebook restarts. Pull Home down to load them.")
+                : L10n.t("Lets the posts you've seen back on Home for now. The switch and the list stay as they are.");
     }
 
     /** Whether this build can leave a post's song out of its subtitle (#533), counted in with Keep post dates by a test. */

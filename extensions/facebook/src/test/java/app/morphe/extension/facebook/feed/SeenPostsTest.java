@@ -145,6 +145,20 @@ public class SeenPostsTest {
         assertEquals("a post with no id it can be remembered by gets no row", 1, bare.size());
     }
 
+    /** Show seen posts until Facebook restarts lets a remembered post back while it's on, and keeps the list. */
+    @Test
+    public void showingSeenPostsForTheVisitLetsThemBackAndKeepsTheList() {
+        Story post = new Story("visit-cache");
+        String id = SeenPosts.idOf(post);
+        SeenPosts.remember(id, now.get());
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(post));
+        assertTrue(SeenPosts.toggleShowingThisVisit());
+        assertNull("shown for the visit", SeenPosts.hideReason(post));
+        assertEquals("the list kept it", 1, SeenPosts.size());
+        assertFalse(SeenPosts.toggleShowingThisVisit());
+        assertEquals("hidden again", SeenPosts.REASON, SeenPosts.hideReason(post));
+    }
+
     /** #754: the row uses its own card models, never the GraphQLStory passed to the feed guard. */
     @Test
     public void watchedReelsLeaveOnlyTheirOwnCardsOutOfTheNextHomeShelf() throws IOException {

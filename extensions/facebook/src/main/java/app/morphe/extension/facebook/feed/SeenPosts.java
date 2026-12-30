@@ -319,6 +319,23 @@ public final class SeenPosts {
         }
     }
 
+    /**
+     * Set by Show seen posts until Facebook restarts: Home's seen check hides nothing until the
+     * process ends. Posts are still remembered, and the saved switch and the list stay as they are.
+     */
+    private static volatile boolean showingThisVisit;
+
+    /** Turns Home's seen check off until Facebook restarts, or back on. Answers whether it's off now. */
+    public static boolean toggleShowingThisVisit() {
+        showingThisVisit = !showingThisVisit;
+        return showingThisVisit;
+    }
+
+    /** Whether Home's seen check is off until Facebook restarts. */
+    public static boolean showingThisVisit() {
+        return showingThisVisit;
+    }
+
     /** Puts [id] on the list as seen {@link #AGAIN} at [now], in place of its cache id [cache]. */
     static void markRead(String id, @Nullable String cache, long now) {
         synchronized (STORE) {
@@ -349,7 +366,7 @@ public final class SeenPosts {
                 forgetWhileOff();
                 return null;
             }
-            if (!Settings.HIDE_SEEN_POSTS.get()) return null;
+            if (!Settings.HIDE_SEEN_POSTS.get() || showingThisVisit) return null;
             if (!isPost(unit)) return null;
             boolean once = Settings.SEEN_POSTS_COME_BACK_ONCE.get();
             String cache = idOf(unit);
@@ -1014,6 +1031,7 @@ public final class SeenPosts {
 
     /** Forgets what's in memory, so the next use reads the file again. For tests. */
     static void resetForTests() {
+        showingThisVisit = false;
         synchronized (STORE) {
             STORE.clear();
             loaded = false;
