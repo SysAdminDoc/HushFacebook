@@ -346,6 +346,32 @@ public class SeenPostsTest {
         assertNull("a dwell isn't playback", SeenPosts.hideReason(video("other-post", "123456789")));
     }
 
+    /** #783: only a full watch moved a returned reel on, so one swiped past came back every load. */
+    @Test
+    public void aReelBackForItsOneReturnStaysOutAfterAQuickLook() {
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        ResumePlaybackForTests.install();
+        RecentlyWatchedForTests.install();
+        Settings.RECENTLY_WATCHED.save(false);
+        try {
+            String video = "123456782";
+            SeenPosts.watched(video, SeenPosts.videoGeneration());
+            ArrayList<?> cards = new ArrayList<>(List.of(video));
+            assertSame("its one return", cards, SeenPosts.reelCards(cards, Object::toString));
+            Params params = new Params(video, 30_000);
+            params.reel = true;
+            Player player = new Player(params);
+            ResumePlayback.started(player, Trigger.BY_USER);
+            player.position = 600;
+            RecentlyWatchedForTests.runChecks();
+            assertTrue("then it stays out", SeenPosts.reelCards(cards, Object::toString).isEmpty());
+        } finally {
+            Settings.RECENTLY_WATCHED.resetToDefault();
+            RecentlyWatchedForTests.forget();
+            ResumePlaybackForTests.forget();
+        }
+    }
+
     /** #790: the guard hid it by its cache id, so no dwell came to give it its story id. */
     @Test
     public void aPostSeenBeforeItsStoryIdCouldBeReadStaysHiddenUnderANewCacheId() {

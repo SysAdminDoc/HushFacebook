@@ -465,6 +465,26 @@ public final class SeenPosts {
         }
     }
 
+    /**
+     * Whether [videoId] is back for its one return under Let each post come back once, so a short
+     * look at it counts as the second one, as a feed post's second dwell does (#783). Before the list
+     * is read it's false, so a player's start never reads the file. Never throws.
+     */
+    public static boolean backForItsReturn(@Nullable String videoId) {
+        try {
+            if (videoId == null || videoId.isEmpty()) return false;
+            String key = playbackKey(videoId);
+            synchronized (STORE) {
+                if (!loaded) return false;
+                Seen seen = STORE.get(key);
+                return seen != null && seen.stage == BACK;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "watched video", failure);
+            return false;
+        }
+    }
+
     /** A playback check must begin and finish with hiding on, with no Forget in between. */
     public static long videoGeneration() {
         long current = generation;

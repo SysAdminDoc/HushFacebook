@@ -107,6 +107,21 @@ public class RecentlyWatchedTest {
         assertTrue("a check waited on a switch that's off", RecentlyWatchedForTests.CHECKS.isEmpty());
     }
 
+    /** One early look used to decide the whole view, so a slow start never counted. */
+    @Test
+    public void aStartThatBuffersStillCountsOnceItPlaysOn() {
+        Player player = started("2233445566", true, 0);
+        player.position = 1_000;
+        assertTrue(RecentlyWatchedForTests.runNextCheck());
+        assertTrue("not far enough yet", entries().isEmpty());
+        playedTo(player, 4_000);
+        assertEquals("kept at a later look", 1, entries().size());
+        Player paused = started("3344556677", true, 0);
+        playedTo(paused, 0);
+        assertEquals("a pause still never counts", 1, entries().size());
+        assertTrue("and stops looking", RecentlyWatchedForTests.CHECKS.isEmpty());
+    }
+
     @Test
     public void aReelThatPlaysOnIsKept() {
         Player player = started("2233445566", true, 0);

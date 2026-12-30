@@ -44,6 +44,14 @@ public final class RecentlyWatchedForTests {
         return RuntimeEnvironment.getApplication().getSharedPreferences(FILE, Context.MODE_PRIVATE);
     }
 
+    /** Runs the oldest watch check waiting, leaving any it starts for later. False when none waits. */
+    public static boolean runNextCheck() {
+        Runnable check = CHECKS.poll();
+        if (check == null) return false;
+        check.run();
+        return true;
+    }
+
     /** Runs every watch check started so far. */
     public static void runChecks() {
         Runnable check;

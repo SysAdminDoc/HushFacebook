@@ -100,9 +100,17 @@ public final class RecentlyWatched {
     static final int MIN_PLAYED_MS = 2_000;
 
     /**
-     * With Hide seen posts' swiped reels switch on, how long after a start a reel's player has to
-     * still have it for Hide seen posts to count it (#783), so a reel looked at and swiped past
-     * counts. Recently watched keeps its own check.
+     * How many times the watch check looks, {@link #WATCHED_AFTER_MS} apart, while the player still
+     * has the video and hasn't played on far enough yet. A start that buffers, or a video at half
+     * speed, still counts once it plays on, where one early look used to decide the whole view.
+     */
+    static final int WATCH_CHECKS = 4;
+
+    /**
+     * With Hide seen posts' swiped reels switch on, or for a reel back for its one return under Let
+     * each post come back once, how long after a start a reel's player has to still have it for Hide
+     * seen posts to count it (#783), so a reel looked at and swiped past counts. Recently watched
+     * keeps its own check.
      */
     static final long ON_SCREEN_MS = 1_000;
 
@@ -325,9 +333,11 @@ public final class RecentlyWatched {
             BooleanSupplier screen = observedGeneration < 0 ? () -> false : WatchedThumbs.sameScreen();
             long seen = facts.live ? -1 : seenGeneration;
             timer.after(WATCHED_AFTER_MS, () -> stillPlaying(held, kind, videoId, length, startedAt,
-                    observedGeneration, seen, screen));
-            // A reel looked at and swiped past counts for Hide seen posts with its swiped reels switch (#783).
-            if (facts.reel && seen >= 0 && SeenPosts.swipedReelsOn()) {
+                    observedGeneration, seen, screen, 1));
+            // A reel looked at and swiped past counts for Hide seen posts with its swiped reels switch
+            // (#783). A reel back for its one return under Let each post come back once gets the same
+            // look, so a quick look ends its return the way a feed post's second dwell does.
+            if (facts.reel && seen >= 0 && (SeenPosts.swipedReelsOn() || SeenPosts.backForItsReturn(videoId))) {
                 timer.after(ON_SCREEN_MS, () -> stillOnScreen(held, videoId, startedAt, seen));
             }
         } catch (Throwable failure) {
@@ -338,12 +348,19 @@ public final class RecentlyWatched {
     /**
      * The check after a start: the player still has [videoId] and has played on since [startedAt],
      * or wrapped around to an earlier point the way a looping reel does. A position the patch
-     * can't read counts as played on. Never throws.
+     * can't read counts as played on. A player still on [videoId] but short of the mark is looked at
+     * again, up to {@link #WATCH_CHECKS} looks in all, and this is look number [check]. Never throws.
      */
     static void stillPlaying(WeakReference<Object> held, String kind, String videoId, int length, int startedAt,
-                             long observedGeneration, long seenGeneration, BooleanSupplier screen) {
+                             long observedGeneration, long seenGeneration, BooleanSupplier screen, int check) {
         try {
-            if (!playedOn(held, videoId, startedAt)) return;
+            if (!playedOn(held, videoId, startedAt)) {
+                if (check < WATCH_CHECKS && stillHas(held, videoId)) {
+                    timer.after(WATCHED_AFTER_MS, () -> stillPlaying(held, kind, videoId, length, startedAt,
+                            observedGeneration, seenGeneration, screen, check + 1));
+                }
+                return;
+            }
             if (seenGeneration >= 0) SeenPosts.watched(videoId, seenGeneration);
             synchronized (LIST_LOCK) {
                 if (generation != observedGeneration || !keeping()) return;
@@ -397,6 +414,14 @@ public final class RecentlyWatched {
      */
     static boolean playedOn(WeakReference<Object> held, String videoId, int startedAt) {
         return playedOnBy(held, videoId, startedAt, MIN_PLAYED_MS);
+    }
+
+    /** Whether the player in [held] is still there and still has [videoId]. */
+    private static boolean stillHas(WeakReference<Object> held, String videoId) {
+        Object player = held.get();
+        if (player == null) return false;
+        ResumePlayback.Facts facts = ResumePlayback.facts(player);
+        return facts != null && videoId.equals(facts.videoId);
     }
 
     /** {@link #playedOn} with [minimum] in place of {@link #MIN_PLAYED_MS}. */
