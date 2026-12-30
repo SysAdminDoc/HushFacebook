@@ -2,6 +2,12 @@
 
 Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are in the [changelog archive](docs/changelog-archive.md).
 
+## Unreleased
+
+### Changed
+
+* **Tooling:** Help's INSTALL_FAILED_DUPLICATE_PERMISSION section now says that patched Facebook, a Facebook copy under another package name and Lite patched with `Clone install in Lite` all declare the same renamed permissions, so they need the same signing key.
+
 ## 0.30.0 (2026-12-29)
 
 * Hushfacebook v0.30.0 has 145 patches. 140 are for Facebook 591.1.0.61.56, and 589.0.0.103.55 still works too. The other 5 are for Facebook Lite, which moves to 545.0.0.8.109 on 32-bit phones and 544.0.0.11.106 on 64-bit ones, since Meta hasn't put out 545 for 64-bit phones. You need Morphe Manager 2.13.0 or newer now, so update Manager first, then patch with the same signing key and your settings carry over.

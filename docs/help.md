@@ -40,6 +40,8 @@ Android only installs an update signed with the same key as the app it replaces,
 
 Messenger, Facebook Lite, Meta Business Suite and Workplace declare two permissions under the same names as Facebook, and Android lets only one signing key own each name. `Install beside Meta's apps` renames Facebook's two, and it's on by default. If you patched without it, patch again with it, install over the top and then install the other app.
 
+`Install beside Meta's apps` gives those two permissions Hushfacebook's own names, and every install that renames them declares the same ones: patched Facebook, a Facebook copy under another package name and Lite patched with `Clone install in Lite`. So those have to be signed with the same key. Manager signs everything it patches with one key, so this only shows up when one of them came from another phone, another Manager install or the command line. Patch that one again in the Manager you used for the others and it installs.
+
 ## Android blocks apps from unverified developers
 
 Google has started checking that apps on certified Android phones come from a developer registered with it. Since [September 30, 2026](https://developer.android.com/developer-verification/guides) the check runs in Brazil, Indonesia, Singapore and Thailand on Android 7 or newer, and only for apps installed from the stores Google lists: Google Play and six phone makers' own stores, Samsung's Galaxy Store and Xiaomi's GetApps among them. Manager isn't on that list, so a patched Facebook still installs as before, even in those four countries. Google plans to check every app on certified phones everywhere in 2027.
