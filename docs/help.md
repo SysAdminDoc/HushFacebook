@@ -66,7 +66,7 @@ Android ties facebook.com links to Meta's signature, so it may stop sending them
 
 ## Instagram links open the wrong Instagram
 
-Facebook sends its Instagram links, a story's profile link included, to the app Android opens instagram.com links in. A copy of Instagram under another package name gets them once Android picks it. If Android still picks the official app or a browser, choose your copy under **Instagram links open in** in Links and sharing. That list only shows installed apps that take Instagram links. A copy that can't open a profile by username gets the profile's web address instead. It comes with Restore screens on re-signed builds, which is on by default.
+Facebook sends its Instagram links to the app Android opens instagram.com links in. That covers a story's profile link, a story's Instagram link sticker or post and links that `Open links in your browser` sends out of Facebook. A copy of Instagram under another package name gets them once Android picks it. If Android still picks the official app or a browser, choose your copy under **Instagram links open in** in Links and sharing. That list only shows installed apps that take Instagram links. A copy that can't open a profile by username gets the profile's web address instead. It comes with Restore screens on re-signed builds, which is on by default.
 
 ## A second Facebook beside the first
 

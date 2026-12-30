@@ -34,10 +34,12 @@ import app.morphe.extension.shared.settings.HushfacebookPause;
  * <p>Facebook opens an Instagram profile, post or story link in Instagram's own package,
  * {@code com.instagram.android}: a profile from a story by {@code instagram://user?username=} aimed
  * at that package (588 {@code LX/0Kxh}), the story viewer's profile link as
- * {@code https://instagram.com/_u/} (588 {@code LX/0azn}), and feed links as instagram.com addresses,
- * all kept to Meta's apps by Facebook's family scope. A patched or cloned Instagram under another
- * package never gets them, even when Android opens instagram.com links in it. Every one of those
- * launches goes through the family scope filter first, and the filter asks {@link #open} before
+ * {@code https://instagram.com/_u/} (588 {@code LX/0azn}), a story's Open in Instagram as
+ * Instagram's own launch intent with the link as its data (591 {@code LX/03qc}), and feed links as
+ * instagram.com addresses. A patched or cloned Instagram under another package never gets them,
+ * even when Android opens instagram.com links in it. Those launches go out through different
+ * intent scopes (the story's Open in Instagram through the external intent handler's, which never
+ * reaches the family filter), and every scope's activity resolver asks {@link #open} before
  * anything else. For an Instagram link it answers an intent for the Instagram picked under Links and
  * sharing, or with no pick for the app Android opens instagram.com links in, when either is an app
  * other than Instagram's own and other than a browser. The intent carries the link and nothing else,
@@ -75,15 +77,17 @@ public final class InstagramApp {
     private static final Pattern USERNAME = Pattern.compile("[A-Za-z0-9._]{1,30}");
 
     /**
-     * The hook, first thing in Facebook's family scope filter: {@code intent} is the launch Facebook
-     * asks about, from {@code context}. The intent to start instead, or null to leave it to Facebook.
+     * The hook, first thing in every one of Facebook's intent scopes' activity resolvers:
+     * {@code intent} is the launch Facebook asks about, from {@code context}. The intent to start
+     * instead, or null to leave it to Facebook. It runs for every activity Facebook starts, so
+     * anything that isn't an Instagram link is turned away before any lookup.
      */
     @Nullable
     public static Intent open(@Nullable Context context, @Nullable Intent intent) {
         try {
-            if (context == null || intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return null;
+            if (context == null || intent == null) return null;
             Uri link = intent.getData();
-            if (link == null || !forInstagram(intent, link)) return null;
+            if (link == null || !opensALink(intent) || !forInstagram(intent, link)) return null;
             HookStatus.invoked(FamilyNames.RESTORE_TRUST);
             HookStatus.bound(FamilyNames.RESTORE_TRUST, PICKS);
             if (!Utils.settingsReady() || HushfacebookPause.isPaused()) return null;
@@ -112,16 +116,35 @@ public final class InstagramApp {
     }
 
     /**
-     * Whether Facebook is opening an Instagram link: an instagram.com or instagr.am address, an
-     * instagram:// link, or any link aimed at Instagram's own package.
+     * Whether {@code intent} opens its link: a view, or Instagram's own launch intent with the link
+     * as its data, which is how a story's Open in Instagram sends it (591 {@code LX/03qc}). A share,
+     * or a launch of any other app, isn't a link to open.
+     */
+    static boolean opensALink(Intent intent) {
+        String action = intent.getAction();
+        if (Intent.ACTION_VIEW.equals(action)) return true;
+        return Intent.ACTION_MAIN.equals(action) && OFFICIAL.equals(target(intent));
+    }
+
+    /** The package {@code intent} is aimed at, by its component first, or null when Android picks. */
+    @Nullable
+    static String target(Intent intent) {
+        if (intent.getComponent() != null) return intent.getComponent().getPackageName();
+        return intent.getPackage();
+    }
+
+    /**
+     * Whether Facebook is opening an Instagram link: any link aimed at Instagram's own package, or,
+     * aimed at no app, an instagram.com or instagr.am address or an instagram:// link. A link aimed
+     * at any other app, Facebook's own browser or its Instagram account pages included, stays there.
      */
     static boolean forInstagram(Intent intent, Uri link) {
+        String target = target(intent);
+        if (target != null) return OFFICIAL.equals(target);
         String scheme = link.getScheme();
         if (SCHEME.equalsIgnoreCase(scheme)) return true;
         boolean web = "https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme);
-        if (web && OFFICIAL.equals(FamilyLinkHandoff.appFor(link.getHost()))) return true;
-        if (OFFICIAL.equals(intent.getPackage())) return true;
-        return intent.getComponent() != null && OFFICIAL.equals(intent.getComponent().getPackageName());
+        return web && OFFICIAL.equals(FamilyLinkHandoff.appFor(link.getHost()));
     }
 
     /**

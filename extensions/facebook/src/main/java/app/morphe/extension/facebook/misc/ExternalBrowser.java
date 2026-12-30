@@ -15,6 +15,8 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import app.morphe.extension.facebook.coexist.FamilySignatureTrust;
+import app.morphe.extension.facebook.coexist.InstagramApp;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -162,7 +164,11 @@ public final class ExternalBrowser {
         view.addCategory(Intent.CATEGORY_BROWSABLE);
         // The in-app browser closes, thus the link needs a task of its own to live in.
         view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        OpenScreen.start(from, view);
+        // An Instagram link goes to the Instagram picked under Links and sharing, a copy under
+        // another package included, the same as one Facebook opens itself (#679). This launch goes
+        // straight to Android, past Facebook's scopes, so it asks here.
+        Intent instagram = FamilySignatureTrust.restoreTrustInBuild() ? InstagramApp.open(from, view) : null;
+        OpenScreen.start(from, instagram != null ? instagram : view);
     }
 
     /**

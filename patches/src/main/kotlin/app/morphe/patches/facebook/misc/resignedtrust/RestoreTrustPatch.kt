@@ -89,10 +89,11 @@ val restoreTrustPatch = patch(
         }
 
         // Instagram links go to the Instagram Android or settings pick, a clone included (#679). It
-        // goes in after the handoff above, at the filter's first instruction, and a build where it
-        // can't keeps the rest of the fix.
+        // goes in after the handoff above, at the first instruction of every intent scope's
+        // activity resolver, since a story's Open in Instagram goes out through a scope other than
+        // the family's. A build where any resolver can't take it keeps the rest of the fix.
         try {
-            FamilyScopeFilterFingerprint.method.pickInstagramApp()
+            pickInstagramAppIn(scopeActivityResolvers(FamilyScopeFilterFingerprint.method))
         } catch (missing: Exception) {
             val why = if (missing is PatchException) missing.message else "${missing::class.java.name}: ${missing.message}"
             patchLog.warning("Restore screens on re-signed builds: $why. Instagram links go to Instagram's own app.")

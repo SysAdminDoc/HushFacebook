@@ -8,14 +8,18 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -30,8 +34,9 @@ import org.junit.Test
 /**
  * Facebook's family scope filter on each declared build asks the extension before it answers its
  * null refusal, with the intent and target list it was given, and keeps its fail-open answer after
- * it; a filter shaped so the call can't be placed is refused with a reason (#287). Before all that,
- * at its first instruction, it asks which Instagram an Instagram link goes to (#679).
+ * it; a filter shaped so the call can't be placed is refused with a reason (#287). Every intent
+ * scope's activity resolver, the family's among them, asks at its first instruction which Instagram
+ * an Instagram link goes to (#679).
  */
 class FamilyLinkHandoffFixtureTest {
     @Before
@@ -93,54 +98,111 @@ class FamilyLinkHandoffFixtureTest {
     }
 
     /**
-     * #679: the filter asks which Instagram first, with its context and intent, and runs as it was on
-     * a null answer, the #287 handoff at its refusal included. Nothing in the stock filter jumps back
-     * to its first instruction or dispatches on a switch, so the call at index 0 runs once, for
-     * every launch, and a return there skips only this filter.
+     * #679: every intent scope's activity resolver asks which Instagram first, with its context and
+     * intent, and runs as it was on a null answer. A story's Instagram link goes out through
+     * Facebook's external intent handler, whose scope (accessible by any app, on 591) never reaches
+     * the family filter, so the pick sits where each scope resolves an activity, the family's own
+     * included. The family filter keeps only the #287 handoff at its refusal, and no scope's service
+     * resolver asks. Nothing in a stock resolver jumps back to its first instruction or dispatches on
+     * a switch, so the call at index 0 runs once per launch, and a return there skips only that
+     * resolver.
      */
     @Test
-    fun `each declared build's scope filter asks which Instagram first`() {
+    fun `every scope's activity resolver asks which Instagram first`() {
         val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 forgetTheMatch()
-                val context = PatchContexts.of(FixtureDex.classesHolding(bundle, FAMILY_SCOPE_DROP))
-                val method = with(context) { FamilyScopeFilterFingerprint.method }
                 val where = bundle.name
-                val stock = method.implementation!!.instructions.toList()
-                val landings = stock.mapNotNull { (it as? BuilderOffsetInstruction)?.target?.location?.index }
-                assertFalse("$where: something branches onto the filter's first instruction", 0 in landings)
-                assertTrue("$where: the filter dispatches on a switch", stock.none {
-                    it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH
-                })
-                val base = method.implementation!!.registerCount - 5
-                val (at, _) = method.familyScopeRefusal()
+                val holding = FixtureDex.classesHolding(bundle, FAMILY_SCOPE_DROP)
+                val base = holding.single().superclass!!
+                val parents = HashMap<String, String?>()
+                FixtureDex.forEach(bundle) { dex -> dex.classes.forEach { parents[it.type] = it.superclass } }
+                fun under(type: String): Boolean {
+                    var at: String? = parents[type]
+                    while (at != null) {
+                        if (at == base) return true
+                        at = parents[at]
+                    }
+                    return false
+                }
+                val tree = parents.keys.filter(::under).toSet() + base
+                val context = PatchContexts.of(FixtureDex.classes(bundle, tree).values.toList())
+                val filter = with(context) { FamilyScopeFilterFingerprint.method }
+                val family = mutableClassDefBy(filter.definingClass)
 
-                // In the patch's order: the handoff at the refusal, then the pick at the top.
-                method.handOffDroppedFamilyLinks()
-                method.pickInstagramApp()
-                val body = method.implementation!!.instructions.toList()
-                val call = body[0]
-                assertEquals(where, Opcode.INVOKE_STATIC, call.opcode)
-                assertEquals(where, INSTAGRAM_APP_PICK, (call as ReferenceInstruction).reference.toString())
-                assertEquals("$where: the context", base + 1, (call as FiveRegisterInstruction).registerC)
-                assertEquals("$where: the intent", base + 2, call.registerD)
-                assertEquals(where, Opcode.MOVE_RESULT_OBJECT, body[1].opcode)
-                assertEquals(where, 0, (body[1] as OneRegisterInstruction).registerA)
-                assertEquals(where, Opcode.IF_EQZ, body[2].opcode)
-                assertEquals(where, 0, (body[2] as OneRegisterInstruction).registerA)
-                assertEquals("$where: a null answer runs the filter from its own first instruction", 4,
-                    (body[2] as BuilderOffsetInstruction).target.location.index)
-                assertEquals(where, Opcode.RETURN_OBJECT, body[3].opcode)
-                assertEquals(where, 0, (body[3] as OneRegisterInstruction).registerA)
+                // The family's activity resolver: of its methods handing the filter a target list,
+                // the one whose list is built from ResolveInfo.activityInfo.
+                val shape = listOf("Landroid/content/Context;", "Landroid/content/Intent;", "Ljava/lang/String;")
+                fun resolverShaped(method: Method) = method.implementation != null &&
+                    method.parameterTypes.map { it.toString() } == shape && method.returnType == "Landroid/content/Intent;"
+                fun calls(method: Method) = method.implementation!!.instructions.mapNotNull {
+                    (it as? ReferenceInstruction)?.reference as? MethodReference
+                }
+                val handing = family.methods.filter { method ->
+                    resolverShaped(method) && calls(method).any { it.definingClass == filter.definingClass && it.name == filter.name }
+                }
+                // 591's resolver calls the lookup reading activityInfo; 589's calls a wrapper around it.
+                fun lookupReads(callee: MethodReference, depth: Int): String? {
+                    if (callee.definingClass !in tree) return null
+                    val body = mutableClassDefBy(callee.definingClass).methods.firstOrNull {
+                        it.name == callee.name && it.parameterTypes.map { type -> type.toString() } == callee.parameterTypes.map { type -> type.toString() }
+                    }?.takeIf { it.implementation != null } ?: return null
+                    val read = body.implementation!!.instructions.mapNotNull {
+                        ((it as? ReferenceInstruction)?.reference as? FieldReference)?.takeIf { field -> field.definingClass == "Landroid/content/pm/ResolveInfo;" }?.name
+                    }
+                    return read.firstOrNull { it == "activityInfo" || it == "serviceInfo" }
+                        ?: if (depth > 0) calls(body).firstNotNullOfOrNull { lookupReads(it, depth - 1) } else null
+                }
+                val activities = handing.single { method -> calls(method).any { lookupReads(it, 1) == "activityInfo" } }
+                val services = handing.single { it !== activities }
+                val expected = tree.flatMap { type -> mutableClassDefBy(type).methods.filter { it.name == activities.name && resolverShaped(it) } }
+                assertTrue("$where: only ${expected.size} scopes resolve activities", expected.size >= 6)
+                val stock = expected.associate { it.definingClass to it.implementation!!.instructions.toList() }
+                val serviceStock = services.implementation!!.instructions.toList()
+                val filterStock = filter.implementation!!.instructions.toList()
+
+                // In the patch's order: the handoff at the refusal, then the pick in every resolver.
+                val (at, _) = filter.familyScopeRefusal()
+                filter.handOffDroppedFamilyLinks()
+                val resolvers = scopeActivityResolvers(filter)
+                assertEquals("$where: the resolvers found", expected.map { "${it.definingClass}->${it.name}" }.toSet(),
+                    resolvers.map { "${it.definingClass}->${it.name}" }.toSet())
+                resolvers.forEach { it.pickInstagramApp() }
+
+                for (method in resolvers) {
+                    val before = stock.getValue(method.definingClass)
+                    val owner = "$where ${method.definingClass}"
+                    val landings = before.mapNotNull { (it as? BuilderOffsetInstruction)?.target?.location?.index }
+                    assertFalse("$owner: something branches onto the resolver's first instruction", 0 in landings)
+                    assertTrue("$owner: the resolver dispatches on a switch", before.none {
+                        it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH
+                    })
+                    val self = method.implementation!!.registerCount - 4
+                    val body = method.implementation!!.instructions.toList()
+                    val call = body[0]
+                    assertEquals(owner, Opcode.INVOKE_STATIC, call.opcode)
+                    assertEquals(owner, INSTAGRAM_APP_PICK, (call as ReferenceInstruction).reference.toString())
+                    assertEquals("$owner: the context", self + 1, (call as FiveRegisterInstruction).registerC)
+                    assertEquals("$owner: the intent", self + 2, call.registerD)
+                    assertEquals(owner, Opcode.MOVE_RESULT_OBJECT, body[1].opcode)
+                    assertEquals(owner, 0, (body[1] as OneRegisterInstruction).registerA)
+                    assertEquals(owner, Opcode.IF_EQZ, body[2].opcode)
+                    assertEquals(owner, 0, (body[2] as OneRegisterInstruction).registerA)
+                    assertEquals("$owner: a null answer runs the resolver from its own first instruction", 4,
+                        (body[2] as BuilderOffsetInstruction).target.location.index)
+                    assertEquals(owner, Opcode.RETURN_OBJECT, body[3].opcode)
+                    assertEquals(owner, 0, (body[3] as OneRegisterInstruction).registerA)
+                    assertEquals("$owner: the resolver stays as it was", before.filter { it.opcode != Opcode.NOP }.map { kind(it.opcode) },
+                        body.drop(4).filter { it.opcode != Opcode.NOP }.map { kind(it.opcode) })
+                }
+                assertEquals("$where: the family's service resolver asked", serviceStock.map { it.opcode },
+                    services.implementation!!.instructions.map { it.opcode })
+                val filterBody = filter.implementation!!.instructions.toList()
+                assertEquals("$where: the filter took more than the handoff", filterStock.size + 2, filterBody.size)
                 assertEquals("$where: the handoff still asks at the refusal", FAMILY_LINK_HANDOFF,
-                    (body[at + 4] as ReferenceInstruction).reference.toString())
-                val kept = body.drop(4).filter { it.opcode != Opcode.NOP }.map { kind(it.opcode) }
-                val refusalKept = stock.take(at).count { it.opcode != Opcode.NOP }
-                val expected = stock.filter { it.opcode != Opcode.NOP }.map { kind(it.opcode) }.toMutableList()
-                    .apply { addAll(refusalKept, listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT)) }
-                assertEquals("$where: the filter stays as it was", expected, kept)
+                    (filterBody[at] as ReferenceInstruction).reference.toString())
                 checked += version
             }
         }

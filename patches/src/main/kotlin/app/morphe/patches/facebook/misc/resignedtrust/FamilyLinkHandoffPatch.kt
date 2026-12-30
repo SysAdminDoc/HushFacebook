@@ -7,14 +7,21 @@ package app.morphe.patches.facebook.misc.resignedtrust
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.requireLocals
+import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal const val FAMILY_LINK_HANDOFF = "Lapp/morphe/extension/facebook/coexist/FamilyLinkHandoff;->" +
@@ -79,32 +86,113 @@ internal const val INSTAGRAM_APP_PICK = "Lapp/morphe/extension/facebook/coexist/
 
 private const val PICK = "Instagram app pick"
 
+private const val SCOPE_CONTEXT = "Landroid/content/Context;"
+private const val SCOPE_INTENT = "Landroid/content/Intent;"
+private val RESOLVER_PARAMETERS = listOf(SCOPE_CONTEXT, SCOPE_INTENT, "Ljava/lang/String;")
+
 /**
- * The family scope filter asks the extension first which Instagram an Instagram link goes to
- * (#679). Facebook aims every Instagram link at Instagram's own package, and every one of those
- * launches comes through this filter: a story's profile link (588 `LX/0Kxh`, `instagram://user`
- * by package, and `LX/0azn` from the story viewer, `instagram.com/_u/`) as well as feed links. The
- * extension answers an intent for the Instagram picked in settings, or the one Android opens
- * instagram.com links in, and null for anything else. Its answer is returned as the filter's own;
- * null runs the filter as it was, the #287 handoff at its refusal included.
+ * Every intent scope's activity resolver, the methods [pickInstagramApp] goes in (#679).
+ *
+ * Facebook launches an activity through one of its intent scopes (internal, same key, family,
+ * trusted app, external, third party, accessible by any app, in-app browser), each a subclass of
+ * the base the family scope extends. Every scope resolves an activity launch in its own copy of
+ * one (Context, Intent, String) method and a service launch in another of the same shape. The
+ * family's activity resolver is the one of its methods that hands [filter] the targets read from
+ * `ResolveInfo.activityInfo`, and the rest of the scopes' are the methods of that name and shape
+ * in the base's subclasses. The family filter alone wasn't enough: a story's Open in Instagram
+ * (591 `LX/03qc`) launches Instagram's own app with the link through Facebook's external intent
+ * handler, whose scope is accessible by any app, and never reaches the family filter. A scope that
+ * inherits its resolver runs its parent's, which is hooked; the services' resolvers are left alone.
+ * Fewer than two found means the shape moved, and that's refused with the reason.
+ */
+internal fun scopeActivityResolvers(filter: Method): List<MutableMethod> {
+    val family = classDefBy(filter.definingClass)
+    val base = family.superclass
+    if (base == null || base == "Ljava/lang/Object;") {
+        throw PatchException("$PICK: the family scope ${family.type} extends no scope base.")
+    }
+    val handing = family.methods.filter { method ->
+        method.resolverShaped() && method.callees().any { it.definingClass == filter.definingClass && it.name == filter.name }
+    }
+    val activities = handing.filter { method -> method.callees().any(::readsActivityInfo) }
+    val resolver = activities.singleOrNull()
+        ?: throw PatchException("$PICK: ${activities.size} of the family scope's methods resolve activities through its filter, not one.")
+
+    val found = mutableListOf<MutableMethod>()
+    val seen = mutableSetOf(base)
+    val queue = ArrayDeque(listOf(base))
+    while (queue.isNotEmpty()) {
+        val parent = queue.removeFirst()
+        if (classDefBy(parent).methods.any { it.name == resolver.name && it.resolverShaped() }) {
+            mutableClassDefBy(parent).methods.filterTo(found) { it.name == resolver.name && it.resolverShaped() }
+        }
+        val children = mutableListOf<String>()
+        // A subclass names its superclass, so only the classes naming this one are read (the reference index).
+        classDefForEachReferencing(types = listOf(parent)) { if (it.superclass == parent) children += it.type }
+        children.filter(seen::add).forEach(queue::addLast)
+    }
+    if (found.size < 2) {
+        throw PatchException("$PICK: found ${found.size} scope activity resolvers named ${resolver.name} under $base.")
+    }
+    return found
+}
+
+/** A scope resolver's shape: an instance method with code, taking a context, an intent and a string and answering an intent. */
+private fun Method.resolverShaped() = implementation != null && !AccessFlags.STATIC.isSet(accessFlags) &&
+    returnType == SCOPE_INTENT && parameterTypes.map { it.toString() } == RESOLVER_PARAMETERS
+
+/** The methods this method calls. */
+private fun Method.callees(): List<MethodReference> = implementation?.instructions?.mapNotNull {
+    (it as? ReferenceInstruction)?.reference as? MethodReference
+} ?: emptyList()
+
+/**
+ * Whether [callee], a method of the app, reads `ResolveInfo.activityInfo`, which only an activity
+ * lookup does, itself or through the app's methods it calls, at most [depth] calls down. 591 reads
+ * it in the lookup the resolver calls; 589's resolver calls a wrapper around that lookup. A method
+ * reading `ResolveInfo.serviceInfo` is a service lookup and isn't followed.
+ */
+private fun readsActivityInfo(callee: MethodReference, depth: Int = 2): Boolean {
+    val owner = classDefByOrNull(callee.definingClass) ?: return false
+    val method = owner.methods.firstOrNull {
+        it.name == callee.name && it.returnType == callee.returnType &&
+            it.parameterTypes.map { type -> type.toString() } == callee.parameterTypes.map { type -> type.toString() }
+    } ?: return false
+    val read = method.implementation?.instructions?.mapNotNull { instruction ->
+        ((instruction as? ReferenceInstruction)?.reference as? FieldReference)
+            ?.takeIf { it.definingClass == "Landroid/content/pm/ResolveInfo;" }?.name
+    } ?: return false
+    if ("serviceInfo" in read) return false
+    if ("activityInfo" in read) return true
+    return depth > 0 && method.callees().any { readsActivityInfo(it, depth - 1) }
+}
+
+/**
+ * Hooks each of [resolvers] with [pickInstagramApp], after checking every one can take it, so a
+ * build where one can't keeps all of them as they were.
+ */
+internal fun pickInstagramAppIn(resolvers: List<MutableMethod>) {
+    resolvers.forEach { it.instagramPickContext() }
+    resolvers.forEach { it.pickInstagramApp() }
+}
+
+/**
+ * The resolver asks the extension first which Instagram an Instagram link goes to (#679).
+ * Facebook aims every Instagram link at Instagram's own package: a story's profile link (588
+ * `LX/0Kxh`, `instagram://user` by package, and `LX/0azn` from the story viewer,
+ * `instagram.com/_u/`), a story's Open in Instagram (591 `LX/03qc`, Instagram's launch intent with
+ * the link as its data) and feed links. The extension answers an intent for the Instagram picked
+ * in settings, or the one Android opens instagram.com links in, and null for anything else. Its
+ * answer is returned as the resolver's own; null runs the resolver as it was, the family filter's
+ * #287 handoff included.
  *
  * The call goes in at index 0, where no local holds anything yet and nothing branches, so v0 is
  * free once the method has a local. The context and intent are the first two parameters, after
- * `this` on an instance filter; `invoke-static` takes 4-bit registers, so both must be v15 or lower.
+ * `this` on an instance method; `invoke-static` takes 4-bit registers, so both must be v15 or lower.
  */
 internal fun MutableMethod.pickInstagramApp() {
-    val types = parameterTypes.map { it.toString() }
-    if (types.take(2) != listOf("Landroid/content/Context;", "Landroid/content/Intent;") ||
-        returnType.toString() != "Landroid/content/Intent;"
-    ) {
-        throw PatchException("$PICK: the scope filter doesn't take a context and an intent and answer an intent.")
-    }
-    requireLocals(PICK, 1)
-    val context = localRegisterCount() + if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
+    val context = instagramPickContext()
     val intent = context + 1
-    if (intent > 15) {
-        throw PatchException("$PICK: the scope filter's context and intent sit in v$context and v$intent, which the call can't name.")
-    }
     addInstructions(
         0,
         """
@@ -115,4 +203,18 @@ internal fun MutableMethod.pickInstagramApp() {
         """,
         ExternalLabel("filter", getInstruction(0)),
     )
+}
+
+/** The register holding the context [pickInstagramApp] hands over, the intent one above it; refuses a method that can't take the call. */
+private fun MutableMethod.instagramPickContext(): Int {
+    val types = parameterTypes.map { it.toString() }
+    if (types.take(2) != listOf(SCOPE_CONTEXT, SCOPE_INTENT) || returnType.toString() != SCOPE_INTENT) {
+        throw PatchException("$PICK: $definingClass->$name doesn't take a context and an intent and answer an intent.")
+    }
+    requireLocals(PICK, 1)
+    val context = localRegisterCount() + if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
+    if (context + 1 > 15) {
+        throw PatchException("$PICK: $definingClass->$name has its context and intent in v$context and v${context + 1}, which the call can't name.")
+    }
+    return context
 }

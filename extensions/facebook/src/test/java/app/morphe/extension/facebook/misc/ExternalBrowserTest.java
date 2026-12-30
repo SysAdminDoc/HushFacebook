@@ -16,6 +16,9 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 
@@ -30,6 +33,7 @@ import org.robolectric.shadows.ShadowPackageManager;
 
 import java.lang.reflect.Method;
 
+import app.morphe.extension.facebook.coexist.FamilySignatureTrust;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
@@ -95,6 +99,49 @@ public class ExternalBrowserTest {
         Intent started = shadowOf(browser).getNextStartedActivity();
         assertEquals("https://example.org/", started.getDataString());
         assertTrue(started.hasCategory(Intent.CATEGORY_BROWSABLE));
+    }
+
+    /**
+     * #679: an Instagram link the in-app browser hands out goes to the Instagram picked under Links
+     * and sharing, as the links Facebook starts itself do, rather than to the app Android picks.
+     */
+    @Test
+    public void anInstagramLinkGoesToThePickedInstagram() {
+        Activity browser = browserWith("https://lm.facebook.com/l.php?u=https%3A%2F%2Fwww.instagram.com%2Fp%2FABC123%2F&h=AT0x");
+        String clone = "com.instagram.android.hush";
+        PackageInfo info = new PackageInfo();
+        info.packageName = clone;
+        info.applicationInfo = new ApplicationInfo();
+        info.applicationInfo.packageName = clone;
+        info.applicationInfo.enabled = true;
+        ActivityInfo links = new ActivityInfo();
+        links.packageName = clone;
+        links.name = "com.instagram.url.UrlHandlerActivity";
+        links.exported = true;
+        links.enabled = true;
+        links.applicationInfo = info.applicationInfo;
+        ShadowPackageManager packages = shadowOf(browser.getPackageManager());
+        packages.installPackage(info);
+        packages.addOrUpdateActivity(links);
+        IntentFilter instagram = new IntentFilter(Intent.ACTION_VIEW);
+        instagram.addCategory(Intent.CATEGORY_DEFAULT);
+        instagram.addCategory(Intent.CATEGORY_BROWSABLE);
+        instagram.addDataScheme("https");
+        instagram.addDataAuthority("www.instagram.com", null);
+        packages.addIntentFilterForActivity(new ComponentName(clone, links.name), instagram);
+        Settings.INSTAGRAM_APP.save(clone);
+        FamilySignatureTrust.restoreTrustForTests = true;
+        try {
+            assertTrue(ExternalBrowser.redirect(browser, browser.getIntent()));
+            Intent started = shadowOf(browser).getNextStartedActivity();
+            assertEquals("the link went to the app Android picks", new ComponentName(clone, links.name), started.getComponent());
+            assertEquals("https://www.instagram.com/p/ABC123/", started.getDataString());
+            assertTrue("the link needs a task of its own", (started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+        } finally {
+            FamilySignatureTrust.restoreTrustForTests = null;
+            Settings.INSTAGRAM_APP.resetToDefault();
+            packages.removePackage(clone);
+        }
     }
 
     /** A browser as every browser declares itself: http and https, in lower case, with no host. */

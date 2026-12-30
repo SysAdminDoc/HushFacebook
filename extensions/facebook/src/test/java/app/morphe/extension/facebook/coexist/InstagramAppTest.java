@@ -233,6 +233,44 @@ public class InstagramAppTest {
         }
     }
 
+    /** What Android's getLaunchIntentForPackage answers for Instagram's own app. */
+    private static Intent instagramsLaunch() {
+        Intent launch = new Intent(Intent.ACTION_MAIN);
+        launch.addCategory(Intent.CATEGORY_LAUNCHER);
+        launch.setClassName(OFFICIAL, "com.instagram.mainactivity.InstagramMainActivity");
+        launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return launch;
+    }
+
+    /**
+     * #679, a story's link to an Instagram post or profile (591's story viewer, story text and photo
+     * links): Facebook takes Instagram's own launch intent from Android, a MAIN naming its launcher
+     * activity, puts the link on it and starts that. It goes to the pick as a link-only VIEW too. A
+     * launch with no link still opens Instagram's own app, and a link Facebook aims at another app,
+     * its own browser included, stays where Facebook sent it.
+     */
+    @Test
+    public void aStorysLaunchOfInstagramWithTheLinkOpensInThePick() {
+        installInstagram(OFFICIAL, "Instagram");
+        installInstagram(CLONE, "HushGram");
+        Settings.INSTAGRAM_APP.save(CLONE);
+        String post = "https://www.instagram.com/p/ABC123/?autologin=1&utm_source=storyviewer";
+        Intent launch = instagramsLaunch().setData(Uri.parse(post));
+        launch.putExtra("autologin", "1");
+        Intent handoff = InstagramApp.open(app(), launch);
+        assertNotNull("the story's launch of Instagram's own app kept its link", handoff);
+        assertEquals(links(CLONE), handoff.getComponent());
+        assertEquals(Intent.ACTION_VIEW, handoff.getAction());
+        assertEquals(Uri.parse(post), handoff.getData());
+        assertNull("Facebook's extras went with it", handoff.getExtras());
+        assertEquals("only the new-task flag carries over", Intent.FLAG_ACTIVITY_NEW_TASK, handoff.getFlags());
+
+        assertNull("a plain launch of Instagram was taken over", InstagramApp.open(app(), instagramsLaunch()));
+        Intent ownBrowser = new Intent(Intent.ACTION_VIEW, Uri.parse(post))
+                .setClassName(SELF, "com.facebook.browser.lite.BrowserLiteActivity");
+        assertNull("a link for Facebook's own browser was taken over", InstagramApp.open(app(), ownBrowser));
+    }
+
     @Test
     public void instagramsOwnAsThePickOrAsTheOnlyOneLeavesTheLinkToFacebook() {
         installInstagram(OFFICIAL, "Instagram");
