@@ -304,6 +304,18 @@ function Invoke-Adb {
                         [int]$arguments[4] -lt [int]$Matches[2] -or [int]$arguments[4] -ge [int]$Matches[4]) {
                     throw 'The tap is not inside the one search field holding the query. No tap was sent.'
                 }
+            } elseif ($inputSearchOpen -and $arguments[2] -eq 'tap') {
+                # Keyboard on a second tap opens Search with the keyboard down: one tap, inside the one
+                # search field, brings it up the way a person would.
+                if ($script:auditSearchOpenTaps -ge 1) { throw 'The search field already got its opening tap. No tap was sent.' }
+                $field = Select-AuditSearchField $fresh
+                if ($arguments.Count -ne 5 -or $arguments[3] -notmatch '^\d+$' -or $arguments[4] -notmatch '^\d+$' -or
+                        $null -eq $field -or $field.bounds -notmatch '^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$' -or
+                        [int]$arguments[3] -lt [int]$Matches[1] -or [int]$arguments[3] -ge [int]$Matches[3] -or
+                        [int]$arguments[4] -lt [int]$Matches[2] -or [int]$arguments[4] -ge [int]$Matches[4]) {
+                    throw 'The tap is not inside the one search field. No tap was sent.'
+                }
+                $script:auditSearchOpenTaps++
             } elseif ($arguments[2] -eq 'tap') {
                 if ($inputNodeLabel -cnotin @('Comment', 'Settings and privacy', 'Settings', 'Notifications', 'Feeds')) {
                     throw 'No permitted navigation node was selected. No tap was sent.'
@@ -413,8 +425,13 @@ function Test-AuditDestination([string]$Route, [object[]]$Nodes) {
     # or layout fails closed instead of counting a successful intent dispatch as a visit.
     switch -CaseSensitive ($Route) {
         'fb://feed' {
+            # Hide the top bar takes the logo away, and a warm app restores the feed scrolled past
+            # the composer, so the selected Home tab over a list counts too (all-on S22 walk, 2026-12-29).
             return ($labels -ccontains "What's on your mind?" -and $labels -ccontains 'Go to profile') -or
-                @($own | Where-Object { $_.'content-desc' -ceq 'Facebook logo' }).Count -gt 0
+                @($own | Where-Object { $_.'content-desc' -ceq 'Facebook logo' }).Count -gt 0 -or
+                (@($own | Where-Object { $_.class -ceq 'android.app.ActionBar$Tab' -and $_.selected -ceq 'true' -and
+                    $_.'content-desc' -cmatch '^Home, tab \d+ of \d+$' }).Count -eq 1 -and
+                 @($own | Where-Object { $_.'resource-id' -ceq 'android:id/list' }).Count -gt 0)
         }
         'fb://notifications' {
             # The link opens a page whose title isn't a node and which a warm app restores scrolled
@@ -663,6 +680,15 @@ function Select-AuditQueryField([object[]]$Nodes) {
     $fields = @($Nodes | Where-Object { $_.package -ceq $Package -and $_.class -ceq 'android.widget.EditText' })
     if ($fields.Count -ne 1 -or $fields[0].text -cne $AuditQuery -or
             $fields[0].bounds -notmatch '^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$' -or
+            [int]$Matches[3] -le [int]$Matches[1] -or [int]$Matches[4] -le [int]$Matches[2]) { return $null }
+    return $fields[0]
+}
+
+# The one search field Search opens on, empty, as Test-AuditDestination proves it, or $null.
+function Select-AuditSearchField([object[]]$Nodes) {
+    $fields = @($Nodes | Where-Object { $_.package -ceq $Package -and $_.class -ceq 'android.widget.EditText' -and
+        ($_.text -cmatch '^Search(?:\s|$)' -or $_.'content-desc' -cmatch '^Search(?:\s|$)') })
+    if ($fields.Count -ne 1 -or $fields[0].bounds -notmatch '^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$' -or
             [int]$Matches[3] -le [int]$Matches[1] -or [int]$Matches[4] -le [int]$Matches[2]) { return $null }
     return $fields[0]
 }
@@ -1360,7 +1386,7 @@ function Select-AuditPowerBaseline($Main) {
     $Serial = $PowerStockSerial
     $LeaseTokenFile = $PowerStockLeaseTokenFile
     $identityVerified = $false
-    $inputReel = $false; $inputWindow = $null; $inputQuery = $false; $inputNodeLabel = $null
+    $inputReel = $false; $inputWindow = $null; $inputQuery = $false; $inputNodeLabel = $null; $inputSearchOpen = $false
     try {
         if (((Invoke-Adb get-state) -join '') -ne 'device') { return Paused "the stock AVD $Serial is not ready" }
         $name = @((Invoke-Adb emu avd name) | Where-Object { $_ -and $_ -cne 'OK' }) -join ''
@@ -1467,7 +1493,7 @@ function Invoke-AuditPowerRun($Device, [string]$Name, $Route) {
     $Entry = $Device.Entry
     $identityVerified = $true
     $swipeX = $Device.SwipeX; $swipeFrom = $Device.SwipeFrom; $swipeTo = $Device.SwipeTo
-    $inputReel = $false; $inputWindow = $null; $inputQuery = $false; $inputNodeLabel = $null
+    $inputReel = $false; $inputWindow = $null; $inputQuery = $false; $inputNodeLabel = $null; $inputSearchOpen = $false
     Write-Step "power: the $Name run on $($Device.Identity) ($Serial), $($Route.Feed + $Route.Reels + $Route.Idle) seconds of route"
     $runClock = [Diagnostics.Stopwatch]::StartNew()
     Invoke-Adb shell input keyevent KEYCODE_WAKEUP | Out-Null
@@ -1798,6 +1824,24 @@ try {
                 $routeStep = $null
                 Start-Sleep -Seconds 1
             } elseif ($step -eq 'query') {
+                if ($routeStep -ceq 'fb://search' -and -not (Test-AuditKeyboard)) {
+                    # Keyboard on a second tap (all-on) opens Search with the keyboard down.
+                    $openField = Select-AuditSearchField @(Get-UiNodes)
+                    if ($openField -and $openField.bounds -match '^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$') {
+                        $openX = [int](([int]$Matches[1] + [int]$Matches[3]) / 2)
+                        $openY = [int](([int]$Matches[2] + [int]$Matches[4]) / 2)
+                        $inputWindow = $routeWindow
+                        $inputSearchOpen = $true
+                        $script:auditSearchOpenTaps = 0
+                        try {
+                            Invoke-Adb shell input tap $openX $openY | Out-Null
+                            Start-Sleep -Milliseconds 1500
+                            $summary.Add("Walk: Search opened with the keyboard down at step $stepNumber. One tap in the field brought it up.")
+                        } catch {
+                            $summary.Add("Walk: the search field's opening tap at step $stepNumber was refused ($($_.Exception.Message)).")
+                        } finally { $inputWindow = $null; $inputSearchOpen = $false }
+                    }
+                }
                 if ($routeStep -cne 'fb://search' -or -not (Test-AuditKeyboard)) {
                     $summary.Add("Walk: no open search field to type in at step $stepNumber. Nothing typed.")
                     if ($OptionalVisit -cnotcontains $step) { $problems.Add("Required step $stepNumber had no open search field: $step") }
@@ -1842,6 +1886,8 @@ try {
                     $summary.Add("Walk: step $stepNumber ($step) $(if ($routeVerified) { 'was proved' } else { 'was still not proved' }) after $($script:auditRouteBacks) Back(s), each followed by the link again.")
                 }
                 if (-not $routeVerified) {
+                    # What was on screen instead, for whoever reads the failed walk.
+                    Save-Screenshot (Join-Path $OutDir ('walk-{0:00}-{1}-not-proved.png' -f $stepNumber, ($step -replace '[^A-Za-z0-9]+', '-').Trim('-')))
                     $summary.Add("Walk: destination not proved at step $stepNumber ($step). No input sent.")
                     if ($OptionalVisit -cnotcontains $step) { $problems.Add("Required destination not reached at step ${stepNumber}: $step") }
                     continue
