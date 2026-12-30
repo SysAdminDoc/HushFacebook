@@ -7,6 +7,12 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ### Changed
 
 * **Tooling:** Help's INSTALL_FAILED_DUPLICATE_PERMISSION section now says that patched Facebook, a Facebook copy under another package name and Lite patched with `Clone install in Lite` all declare the same renamed permissions, so they need the same signing key.
+* **Tooling:** Releases go through the shared Hush release driver alone. `scripts/release/release.ps1` and its contract tests are gone, and the walk and register check receipt refusals they covered now run in `test-device-audit.ps1`.
+
+### Fixed
+
+* **Tooling:** Manager's description of a release names both Facebook Lite builds when the 32-bit and 64-bit ones differ, as 545 and 544 do now. 0.30.0's description named only 545, which 64-bit phones can't get. (#771)
+* **Tooling:** When a Facebook popup takes the focus in the middle of the phone walk, the walk sends one Back to close it and carries on. It used to stop there without sending any input. A popup from any other app still stops the walk.
 
 ## 0.30.0 (2026-12-29)
 
@@ -145,6 +151,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * Turning on `Hide the Follow link on posts` no longer turns on `Hide the Subscribe link on posts` too after the next restart. It happened to anyone who hadn't touched the Subscribe switch since the two were split apart. (#434)
 * `Hide the reaction preview on posts` takes the reaction faces off the top of a post's comments too. It took the count there and left the faces. Their space stays, so a tap there still opens the list of reactions. (#721)
 * **Tooling:** The phone walk tries again when the computer can't reach the phone's connection service for a moment. One such miss used to fail the whole walk.
+* **Tooling:** The phone walk finds Home by its selected tab when `Hide the top bar` takes the Facebook logo away, and opens Search with one tap when `Keyboard on a second tap` keeps the keyboard down. It also sets `Sound delay` to 40 ms for the walk, so the delay's hook runs whatever the phone had set.
 
 ## 0.29.0 (2026-12-22)
 
