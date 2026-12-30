@@ -3,8 +3,8 @@
     Runs the release text tests in tools/ for the pre-push gate.
 .DESCRIPTION
     tools/release_text.py writes the CHANGELOG cut, the version bump, the GitHub notes and the
-    index for scripts/release/release.ps1, and tools/test_release_text.py holds it to that. The
-    gate runs this when either moves, or when the release stages do.
+    index for a release, and tools/test_release_text.py holds it to that. The gate runs this when
+    either moves.
 #>
 [CmdletBinding()]
 param([string]$Root)

@@ -209,7 +209,7 @@ function Get-ApkPatchBuild {
 }
 
 # The receipt a -Serial run of verify-injected-registers.ps1 leaves, as an ordered dictionary ready
-# for ConvertTo-Json. release/release.ps1's publish stage holds it to the bundle it ships
+# for ConvertTo-Json. The release driver holds it to the bundle it ships
 # (Test-VerifierReceipt in walk-receipt.ps1): a static FAIL or any verifier message the patched
 # build raises and Meta's doesn't, or the other way round, makes the run a FAIL, and the messages
 # go in it word for word, since each names the method that failed.

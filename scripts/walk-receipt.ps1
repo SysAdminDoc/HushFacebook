@@ -4,8 +4,8 @@
 
 .DESCRIPTION
     Dot-sourced by device-audit.ps1, which writes walk-receipt.json beside summary.txt at the end
-    of every run, and by release/release.ps1, whose publish stage refuses a bundle without a
-    receipt that backs it. Nothing goes out until an APK patched from the bundle being published
+    of every run, and by the release driver, which refuses to publish a bundle without a receipt
+    that backs it. Nothing goes out until an APK patched from the bundle being published
     has been walked end to end on a release phone or an emulator and came back PASS.
 
     The receipt doesn't name the bundle by a path somebody typed. It carries the patch build

@@ -79,8 +79,8 @@
 
     A release's run. The receipt (New-VerifierReceipt) says which phone verified the APK, the patch
     build identity read out of the APK's own dex, both halves' results and every verifier message
-    that differs, and it's written PASS or FAIL. release/release.ps1 -Stage publish takes it as
-    -Verifier and refuses a bundle it doesn't back.
+    that differs, and it's written PASS or FAIL. The release driver refuses to publish a bundle
+    it doesn't back.
 #>
 [CmdletBinding()]
 param(

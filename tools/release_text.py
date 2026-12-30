@@ -8,9 +8,8 @@
   py -3.13 tools/release_text.py index --version 0.9.0 --created 2026-10-09T17:03:42
         --bundle-summary FILE --readme-summary FILE --runtime N --patch N [--device-line TEXT] [--bundle FILE]
 
-Each command checks its inputs and writes nothing when a check fails. scripts/release/release.ps1
-runs them in order, and each one can also run alone. The shared Hush release driver
-(with its Hushfacebook profile) runs cut, guide, github-notes and
+Each command checks its inputs and writes nothing when a check fails, and each one can run alone.
+The shared Hush release driver (with its Hushfacebook profile) runs cut, guide, github-notes and
 index, and moves the version in gradle.properties and the badge itself.
 
 cut          Renames "## Unreleased" to "## X.Y.Z (date)" and puts the summary first as a
@@ -579,7 +578,7 @@ def index(root: Path, version: str, created: str, bundle_summary: str, readme_su
         if not shipped.is_file() and bundle_file:
             fail(f"there's no bundle at {bundle_file} to read the signer from")
         if not shipped.is_file():
-            fail(f"there's no {shipped.name} in build/release-assets/{version} to read the signer from. Run -Stage bundle first.")
+            fail(f"there's no {shipped.name} in build/release-assets/{version} to read the signer from. Name the bundle with --bundle.")
         signer = bundle_signer(shipped)
         if signer != public_key:
             fail(f"{shipped.name} {'carries no signature Manager can read' if signer is None else 'is signed by another key'}, and Manager refuses it "

@@ -354,7 +354,7 @@ class IndexTest(Repo):
     SIG = base64.b64encode(bytes(range(64))).decode("ascii")
 
     def stage(self, comment: bytes, version="0.2.0"):
-        """The bundle -Stage bundle leaves in build/release-assets, with this zip comment."""
+        """A bundle staged in build/release-assets, with this zip comment."""
         folder = self.root / "build" / "release-assets" / version
         folder.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(folder / f"patches-{version}.mpp", "w") as bundle:

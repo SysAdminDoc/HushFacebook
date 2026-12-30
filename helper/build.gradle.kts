@@ -62,7 +62,7 @@ val repoVersion = rootProject.version.toString()
 val versionParts = repoVersion.split('.').map { it.toInt() }
 
 // The release key stays out of git: helper/keystore.properties (gitignored) names it. Without that
-// file the release APK comes out unsigned, and release.ps1 won't ship it.
+// file the release APK comes out unsigned, and a release won't ship it.
 val keystoreProps = Properties().apply {
     val propsFile = file("keystore.properties")
     if (propsFile.isFile) propsFile.inputStream().use { load(it) }

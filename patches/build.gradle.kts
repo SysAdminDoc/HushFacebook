@@ -1484,7 +1484,7 @@ tasks {
     }
     // Hush Unpacker (helper/), which Android 9 and 10 users run on Facebook's Android 9+ build before
     // patching it, goes out beside the bundle, signed with the key helper/keystore.properties names.
-    // A checkout without that file (the release's rebuild worktree) builds the bundle alone.
+    // A checkout without that file builds the bundle alone.
     if (rootProject.file("helper/keystore.properties").isFile) {
         val signedHelper = rootProject.layout.projectDirectory.file("helper/build/outputs/apk/release/helper-release.apk")
         val releaseHelper = layout.buildDirectory.file("release/hush-unpacker-${project.version}.apk")

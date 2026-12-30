@@ -16,8 +16,8 @@
     tests nothing.
 
     The rest runs only for a release push (a tag, patches-bundle.json changed on main, a pushed
-    "chore(release): prepare" commit, which is the source push scripts/release/release.ps1 asks
-    for, or a push made at release priority), for a push made with HUSHFACEBOOK_FULL_GATE=1, or
+    "chore(release): prepare" commit, which is the source push a release makes, or a push made
+    at release priority), for a push made with HUSHFACEBOOK_FULL_GATE=1, or
     for a run by hand with -ChangedPaths or -PushedRefs. Then only what changed is checked: runtime
     tests when extension or patch sources, or the root files those tests read, move, and the
     release facts when a published file moves. A change to the patch sources also has the bundle
@@ -503,9 +503,8 @@ try {
         $_ -in $runtimeTestInputs -or $_ -in $toolingClasspathInputs
     }).Count -gt 0
     $touchesScripts = @($paths | Where-Object { $_ -like 'scripts/*' }).Count -gt 0
-    # tools/ holds release_text.py, which every text step of release.ps1 runs, and its tests. A
-    # push of only tools/ ran no check at all, so it runs those tests and the release stage
-    # contracts that hold what release.ps1 hands it.
+    # tools/ holds release_text.py, which writes a release's text, and its tests. A push of only
+    # tools/ ran no check at all, so it runs those tests and the contract tests with them.
     $touchesTools = @($paths | Where-Object { $_ -like 'tools/*' }).Count -gt 0
     # The contract tests read two files outside scripts/ that nothing else checks: the catalog,
     # held to the builds, signers and dependencies the release scripts expect, and the Gradle file
@@ -518,9 +517,7 @@ try {
         $_ -eq 'gradle/tooling-scopes.txt' -or
         $_ -like 'assets/*' -or $_ -eq 'README.md'
     }).Count -gt 0
-    $touchesReleaseText = $touchesTools -or @($paths | Where-Object {
-        $_ -like 'scripts/release/*' -or $_ -eq 'scripts/test-release-text.ps1'
-    }).Count -gt 0
+    $touchesReleaseText = $touchesTools -or @($paths | Where-Object { $_ -eq 'scripts/test-release-text.ps1' }).Count -gt 0
     # The phone smoke check's report reading, which its suite exercises on hand-written reports.
     $phoneSmokePaths = @(
         'scripts/phone-smoke.ps1',
@@ -745,7 +742,7 @@ try {
             'The Facebook-family source ledger does not keep its rules.')
     }
     if ($touchesReleaseText) {
-        $suites += , @('scripts/test-release-text.ps1', 'the release text or the release stages changed, running the tests in tools/',
+        $suites += , @('scripts/test-release-text.ps1', 'the release text changed, running the tests in tools/',
             'The release text tests did not pass.')
     }
     if ($touchesPhoneSmoke) {
