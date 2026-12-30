@@ -23,6 +23,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.w3c.dom.Document
+import org.w3c.dom.Element
+import org.xml.sax.InputSource
+import java.io.StringReader
+import javax.xml.parsers.DocumentBuilderFactory
+import app.morphe.patches.facebook.misc.externalbrowser.openLinksExternallyPatch
 
 /**
  * The code every build puts at the top of the signers method, on methods shaped like the builds'
@@ -120,4 +126,46 @@ class RestoreTrustShapesTest {
         assertNull("a named patch can be deselected", ownSignersPatch.name)
         assertTrue(settingsPatch.dependencies.any { it === ownSignersPatch })
     }
+
+    /**
+     * Facebook's `<queries>` names Instagram and Threads by package only, so Android hid a copy of
+     * Instagram under another package and `Instagram links open in` never listed it (#679, the S22's
+     * package table on 591). Both patches that hand Instagram links to the pick ask about the apps
+     * that take instagram.com links, in the queries Facebook already has, once per host.
+     */
+    @Test
+    fun `facebook asks android about every app that takes instagram links`() {
+        val document = manifest(
+            """
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.facebook.katana">
+                <queries><package android:name="com.instagram.android"/></queries>
+                <application/>
+            </manifest>
+            """,
+        )
+        askAboutInstagramLinkApps(document)
+        askAboutInstagramLinkApps(document)
+
+        assertEquals(1, document.getElementsByTagName("queries").length)
+        val intents = document.getElementsByTagName("intent").let { list -> (0 until list.length).map { list.item(it) as Element } }
+        assertEquals(listOf("https://instagram.com", "https://www.instagram.com"), intents.map { intent ->
+            assertEquals("android.intent.action.VIEW", (intent.getElementsByTagName("action").item(0) as Element).getAttribute("android:name"))
+            val data = intent.getElementsByTagName("data")
+            assertEquals("a query intent carries one data element", 1, data.length)
+            (data.item(0) as Element).let { it.getAttribute("android:scheme") + "://" + it.getAttribute("android:host") }
+        })
+        assertEquals("com.instagram.android", (document.getElementsByTagName("package").item(0) as Element).getAttribute("android:name"))
+
+        val bare = manifest("""<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application/></manifest>""")
+        askAboutInstagramLinkApps(bare)
+        val queries = bare.getElementsByTagName("queries").item(0) as Element
+        assertEquals("a new queries element goes before the application", "application", (queries.nextSibling as Element).tagName)
+        assertEquals(2, queries.getElementsByTagName("intent").length)
+
+        assertTrue(restoreTrustPatch.dependencies.any { it === instagramLinkAppsPatch })
+        assertTrue(openLinksExternallyPatch.dependencies.any { it === instagramLinkAppsPatch })
+    }
+
+    private fun manifest(text: String): Document =
+        DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(InputSource(StringReader(text.trimIndent())))
 }

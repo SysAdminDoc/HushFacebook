@@ -66,6 +66,8 @@ val restoreTrustPatch = patch(
     compatibleWith(*AppCompatibilities.facebook())
 
     dependsOn(facebookExtensionPatch)
+    // Without it Android hides a copy of Instagram from Facebook, so the pick below finds none (#679).
+    dependsOn(instagramLinkAppsPatch)
 
     execute {
         // The Debug logging test of a same-key Messenger's link. A build without its anchors, or

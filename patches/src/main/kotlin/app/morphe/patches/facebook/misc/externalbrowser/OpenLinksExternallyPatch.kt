@@ -28,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patches.facebook.misc.settings.settingsPatch
+import app.morphe.patches.facebook.misc.resignedtrust.instagramLinkAppsPatch
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/facebook/misc/ExternalBrowser;"
 
@@ -68,6 +69,8 @@ val openLinksExternallyPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
     dependsOn(facebookExtensionPatch)
+    // Instagram links it sends out go to a copy of Instagram only if Facebook can see one (#679).
+    dependsOn(instagramLinkAppsPatch)
 
     // Each hook goes in after the superclass call. At that point the activity is a valid Activity
     // for the extension, and the browser is not built yet. The extension returns false when the

@@ -9,12 +9,15 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.executeResources
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -23,6 +26,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import org.w3c.dom.Document
+import org.w3c.dom.Element
 
 internal const val FAMILY_LINK_HANDOFF = "Lapp/morphe/extension/facebook/coexist/FamilyLinkHandoff;->" +
     "publicLink(Landroid/content/Intent;Ljava/util/List;)Landroid/content/Intent;"
@@ -85,6 +90,52 @@ internal const val INSTAGRAM_APP_PICK = "Lapp/morphe/extension/facebook/coexist/
     "open(Landroid/content/Context;Landroid/content/Intent;)Landroid/content/Intent;"
 
 private const val PICK = "Instagram app pick"
+
+/** The hosts Facebook asks Android about so it can see the apps that take Instagram links (#679). */
+internal val INSTAGRAM_LINK_HOSTS = listOf("instagram.com", "www.instagram.com")
+
+/**
+ * Lets Facebook see every app that takes Instagram links. Android hides from an app the other apps
+ * its manifest doesn't ask about, and Facebook asks about Instagram and Threads only by their
+ * package names, so `Instagram links open in` could never list a copy of Instagram under another
+ * package, and no link could open in one (#679, seen on the S22). Visibility is per app, so one
+ * `<intent>` per host is enough, each with the one `<data>` a query intent may carry. A host
+ * already asked about isn't added again, so two patches can both call this.
+ */
+internal fun askAboutInstagramLinkApps(document: Document) {
+    val manifest = document.documentElement
+    fun Element.childElements(tag: String) =
+        (0 until childNodes.length).mapNotNull { childNodes.item(it) as? Element }.filter { it.tagName == tag }
+    val application = manifest.childElements("application").firstOrNull()
+        ?: throw PatchException("$PICK: AndroidManifest.xml has no application element")
+    val queries = manifest.childElements("queries").firstOrNull()
+        ?: document.createElement("queries").also { manifest.insertBefore(it, application) }
+    val asked = queries.childElements("intent")
+        .filter { intent -> intent.childElements("action").any { it.getAttribute("android:name") == VIEW_ACTION } }
+        .flatMap { intent -> intent.childElements("data") }
+        .filter { it.getAttribute("android:scheme") == "https" }
+        .map { it.getAttribute("android:host") }
+        .toSet()
+    for (host in INSTAGRAM_LINK_HOSTS) {
+        if (host in asked) continue
+        queries.appendChild(document.createElement("intent").apply {
+            appendChild(document.createElement("action").apply { setAttribute("android:name", VIEW_ACTION) })
+            appendChild(document.createElement("data").apply {
+                setAttribute("android:scheme", "https")
+                setAttribute("android:host", host)
+            })
+        })
+    }
+}
+
+private const val VIEW_ACTION = "android.intent.action.VIEW"
+
+/** Asks about the apps that take Instagram links ([askAboutInstagramLinkApps]) in Facebook's manifest. */
+internal val instagramLinkAppsPatch = patch {
+    executeResources {
+        document("AndroidManifest.xml").use { askAboutInstagramLinkApps(it) }
+    }
+}
 
 private const val SCOPE_CONTEXT = "Landroid/content/Context;"
 private const val SCOPE_INTENT = "Landroid/content/Intent;"
