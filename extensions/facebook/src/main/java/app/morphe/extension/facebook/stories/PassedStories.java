@@ -100,11 +100,25 @@ final class PassedStories {
      * the switch on. Never throws.
      */
     static boolean listed(String bucketId, long expiresSeconds) {
+        return listed(bucketId, expiresSeconds, true);
+    }
+
+    /**
+     * {@link #listed}'s answer for the feed guard's Stories between posts, without noting the time,
+     * which belongs to the tray tile that comes into view later. A unit the feed fetched ahead can
+     * carry a story posted after the tray listed that tile, and noting its time let the tile's view
+     * keep a story nobody saw. The feed's own view brings its time ({@link #shownInFeed}).
+     */
+    static boolean listedInFeed(String bucketId, long expiresSeconds) {
+        return listed(bucketId, expiresSeconds, false);
+    }
+
+    private static boolean listed(String bucketId, long expiresSeconds, boolean forTile) {
         try {
             if (expiresSeconds <= 0) return false;
             List<String> stories = topicStories(bucketId);
             synchronized (PassedStories.class) {
-                noteExpires(bucketId, expiresSeconds);
+                if (forTile) noteExpires(bucketId, expiresSeconds);
                 if (stories == null ? thisVisit.contains(bucketId) : anyThisVisit(stories)) return false;
             }
             SeenBuckets kept = store();

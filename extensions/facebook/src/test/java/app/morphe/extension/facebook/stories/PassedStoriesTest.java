@@ -166,6 +166,19 @@ public class PassedStoriesTest {
         return null;
     }
 
+    /** A feed unit fetched ahead with a newer story gave the tray's older tile that story's time. */
+    @Test
+    public void theFeedAskingAboutAStoryLeavesTheTraysTileItsOwnTime() {
+        Tree listed = postedHoursAgo("b1", 3);
+        kept(Collections.singletonList(listed));
+        Tree newer = postedHoursAgo("b1", 0.5);
+        assertFalse(SuggestedStories.passedInFeed(newer, TREES));
+        scrollPast("b1", 1);
+        nextVisit();
+        List<Tree> tray = Collections.singletonList(newer);
+        assertEquals("the story posted since stays", tray, kept(tray));
+    }
+
     @Test
     public void aStoryScrolledPastLeavesFromTheNextVisit() {
         Tree passed = postedHoursAgo("b1", 3);

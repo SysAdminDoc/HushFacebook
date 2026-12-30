@@ -1098,6 +1098,15 @@ public final class SuggestedStories {
      * story tile and a bucket whose id or time can't be read stay. Never throws.
      */
     static boolean passed(Object bucket, Buckets access) {
+        return passed(bucket, access, true);
+    }
+
+    /** {@link #passed} for the feed guard: the same answer, leaving the tray's tiles their own times. */
+    static boolean passedInFeed(Object bucket, Buckets access) {
+        return passed(bucket, access, false);
+    }
+
+    private static boolean passed(Object bucket, Buckets access, boolean tray) {
         Object id;
         Object expires;
         try {
@@ -1116,7 +1125,8 @@ public final class SuggestedStories {
         }
         if (!(id instanceof String) || !(expires instanceof Long)) return false;
         HookStatus.bound(FamilyNames.SUGGESTED_STORIES, "tray bucket#" + EXPIRATION_FIELD);
-        return PassedStories.listed((String) id, (Long) expires);
+        return tray ? PassedStories.listed((String) id, (Long) expires)
+                : PassedStories.listedInFeed((String) id, (Long) expires);
     }
 
     /** {@link #watched}'s answer, or null for the Add to story tile and a flag it can't read. */

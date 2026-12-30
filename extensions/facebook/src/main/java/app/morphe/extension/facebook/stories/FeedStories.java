@@ -143,7 +143,7 @@ public final class FeedStories {
             boolean stays = false;
             for (Object bucket : buckets) {
                 String leaving = seen && SuggestedStories.watched(bucket, TREES) ? SuggestedStories.SEEN
-                        : passed && SuggestedStories.passed(bucket, TREES) ? PassedStories.PASSED : null;
+                        : passed && SuggestedStories.passedInFeed(bucket, TREES) ? PassedStories.PASSED : null;
                 FeedFilterCounters.sawKind(ROUTE, leaving != null ? leaving : KEPT);
                 if (leaving == null) {
                     stays = true;
