@@ -727,6 +727,24 @@ function Start-Facebook {
     Start-Sleep -Seconds ($SettleSeconds * 2)
 }
 
+# Values walk families need besides their switch, which the all-on profile (switches only) leaves as
+# the phone had them. Audio delay moves the audio clock by the Sound delay row's milliseconds and
+# counts nothing at 0: the 0.29.0 baseline walk ran on an S22 that still had a delay set, and the
+# 0.30.0 walks on one a later device pass had put back to 0. Restore-AuditState puts before.json back.
+$WalkValues = [ordered]@{ hushfacebook_audio_delay_ms = '40' }
+
+# [Applied], the backup applied.json holds, with each of $WalkValues in it.
+function Set-AuditWalkValues([string]$Applied) {
+    $text = $Applied
+    foreach ($key in $WalkValues.Keys) {
+        $pattern = '("' + [regex]::Escape($key) + '"\s*:\s*)"[^"\\]*"'
+        $found = [regex]::Matches($text, $pattern).Count
+        if ($found -ne 1) { throw "The applied settings name $key $found times, not once, so the walk's value for it wasn't set." }
+        $text = [regex]::Replace($text, $pattern, ('${1}"' + $WalkValues[$key] + '"'))
+    }
+    return $text
+}
+
 function Send-Profile([string]$Json) {
     $local = Join-Path $OutDir 'settings.json'
     [IO.File]::WriteAllText($local, $Json)
@@ -1597,6 +1615,38 @@ function Restore-AuditPower {
     if ($failures.Count) { throw ($failures -join '; ') }
 }
 
+# A run of the route with Hushfacebook paused by its marker file, which comes off again after.
+function Invoke-AuditPausedPowerRun($Device, [string]$Name, $Route) {
+    $script:powerMarkerMade = $true
+    Invoke-Adb shell touch $PowerMarker | Out-Null
+    if (-not (Test-AuditPowerMarker $Device)) { throw "The pause marker $PowerMarker could not be made on $Serial." }
+    $run = Invoke-AuditPowerRun $Device $Name $Route
+    Invoke-Adb shell rm -f $PowerMarker | Out-Null
+    if (Test-AuditPowerMarker $Device) { throw "The pause marker $PowerMarker would not come off $Serial." }
+    $script:powerMarkerMade = $false
+    if ($run.hushfacebook -cne 'paused (marker_file)') {
+        throw "The $Name ran $($run.hushfacebook), not paused by the marker, so it measured nothing to compare."
+    }
+    return $run
+}
+
+# The paused runs before and after the patched one as a single baseline, each count their mean.
+# A phone warms up over half an hour of video and the same work then costs it more CPU time, so a
+# baseline that always ran first counted the warming against the patched run (the 0.30.0 bundle
+# measured +20.5% and +26.6% on two walks that way). The mean sits at the patched run's place in time.
+function Join-AuditPowerRuns($Before, $After) {
+    $joined = [ordered]@{}
+    foreach ($key in @($Before.Keys)) { $joined[$key] = $Before[$key] }
+    foreach ($field in @('cpuMs', 'wakeups', 'alarms', 'frames', 'jankyFrames', 'feedSwipes', 'reelSwipes', 'seconds')) {
+        $joined[$field] = [long][Math]::Round(([double]$Before[$field] + [double]$After[$field]) / 2, [MidpointRounding]::AwayFromZero)
+    }
+    $joined.processes = [Math]::Max([long]$Before.processes, [long]$After.processes)
+    $joined.processesLost = [long]$Before.processesLost + [long]$After.processesLost
+    $joined.jankyShare = if ($joined.frames -gt 0) { [Math]::Round($joined.jankyFrames / [double]$joined.frames, 4) } else { $null }
+    $joined.cpuMsEach = @([long]$Before.cpuMs, [long]$After.cpuMs)
+    return $joined
+}
+
 function Invoke-AuditPowerStep {
     $share = Get-AuditPowerShare $powerExpectations
     $route = @{ Feed = $PowerFeedSeconds; Reels = $PowerReelsSeconds; Idle = $PowerIdleSeconds }
@@ -1617,19 +1667,13 @@ function Invoke-AuditPowerStep {
         if ($choice.Kind -ceq 'stock') {
             $baselineRun = Invoke-AuditPowerRun $choice.Device 'baseline' $route
         } else {
-            $script:powerMarkerMade = $true
-            Invoke-Adb shell touch $PowerMarker | Out-Null
-            if (-not (Test-AuditPowerMarker $main)) { throw "The pause marker $PowerMarker could not be made on $Serial." }
-            $baselineRun = Invoke-AuditPowerRun $main 'baseline' $route
-            Invoke-Adb shell rm -f $PowerMarker | Out-Null
-            if (Test-AuditPowerMarker $main) { throw "The pause marker $PowerMarker would not come off $Serial." }
-            $script:powerMarkerMade = $false
-            if ($baselineRun.hushfacebook -cne 'paused (marker_file)') {
-                throw "The baseline ran $($baselineRun.hushfacebook), not paused by the marker, so it measured nothing to compare."
-            }
+            $baselineRun = Invoke-AuditPausedPowerRun $main 'baseline' $route
         }
         $patchedRun = Invoke-AuditPowerRun $main 'patched' $route
         if ($patchedRun.hushfacebook -cne 'running') { throw "The patched run ran $($patchedRun.hushfacebook), not running." }
+        if ($choice.Kind -ceq 'paused') {
+            $baselineRun = Join-AuditPowerRuns $baselineRun (Invoke-AuditPausedPowerRun $main 'baseline-after' $route)
+        }
         $power = New-WalkPower -Baseline $choice.Kind -BaselineReason $choice.Reason -FeedSeconds $route.Feed -ReelsSeconds $route.Reels `
             -IdleSeconds $route.Idle -FullRoute $full -CpuShareAllowed $share -BaselineRun $baselineRun -PatchedRun $patchedRun
         [IO.File]::WriteAllText((Join-Path $OutDir 'power.json'), ($power | ConvertTo-Json -Depth 4) + "`n")
@@ -1649,6 +1693,8 @@ function Format-AuditPowerSummary($Power) {
     $change = if ($null -eq $Power.cpuShare) { 'no share: the baseline used no CPU' }
         else { [string]::Format($PowerCulture, '{0:+0.0;-0.0;0.0}%', $Power.cpuShare * 100) }
     $allowed = [string]::Format($PowerCulture, '{0:0.##}%', $Power.cpuShareAllowed * 100)
+    $each = @($base.cpuMsEach)
+    $baseCpu = if ($each.Count -eq 2) { "$($base.cpuMs) ms (the mean of $($each[0]) before and $($each[1]) after)" } else { "$($base.cpuMs) ms" }
     function Jank($Run) {
         if ($null -eq $Run.jankyShare) { return "no frames" }
         return [string]::Format($PowerCulture, '{0:0.0}% of {1}', $Run.jankyShare * 100, $Run.frames)
@@ -1656,7 +1702,7 @@ function Format-AuditPowerSummary($Power) {
     return @(
         "Power baseline: $($Power.baseline), $($Power.baselineReason)",
         "Power route: $($Power.feedSeconds) s feed, $($Power.reelsSeconds) s Reels, $($Power.idleSeconds) s idle$(if (-not $Power.fullRoute) { ' (short, not held to the threshold)' })",
-        "Power CPU: baseline $($base.cpuMs) ms, patched $($patched.cpuMs) ms ($change, $allowed allowed): $($Power.result)",
+        "Power CPU: baseline $baseCpu, patched $($patched.cpuMs) ms ($change, $allowed allowed): $($Power.result)",
         "Power wakeups: baseline $($base.wakeups), patched $($patched.wakeups); alarms $($base.alarms) and $($patched.alarms)",
         "Power janky frames: baseline $(Jank $base), patched $(Jank $patched)")
 }
@@ -1748,6 +1794,9 @@ try {
     $summary.Add("Profile all-on: $import")
     Invoke-Adb pull "$AuditDir/before.json" (Join-Path $OutDir 'before.json') | Out-Null
     if ($import -cnotmatch '\Aapplied [0-9]+\z') { throw "The profile was not applied: $import" }
+    Invoke-Adb pull "$AuditDir/applied.json" (Join-Path $OutDir 'applied.json') | Out-Null
+    $valued = Send-Profile (Set-AuditWalkValues ([IO.File]::ReadAllText((Join-Path $OutDir 'applied.json'))))
+    if ($valued -cnotmatch '\Aapplied [0-9]+\z') { throw "The walk's values were not applied: $valued" }
     Invoke-Adb pull "$AuditDir/applied.json" (Join-Path $OutDir 'applied.json') | Out-Null
     $startedEpoch = [long]((Invoke-Adb shell date +%s) -join '').Trim()
     Start-Facebook
