@@ -438,6 +438,21 @@ internal fun Method.ownPackageCallLoads(packageName: String): List<Int> {
     }
 }
 
+internal const val GET_SHARED_PREFERENCES =
+    "Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;"
+
+/** A preferences file opened by name, with the argument the name goes in. */
+private val PREFERENCES_NAME_ARGUMENTS = mapOf(GET_SHARED_PREFERENCES to 1)
+
+/**
+ * Where [this] loads [packageName] only to name a preferences file it opens: the index of each
+ * const-string whose value nothing but getSharedPreferences' file name reads. Facebook Lite opens
+ * its device ID file that way while the rest of Lite opens the same file by the running app's name
+ * (#798).
+ */
+internal fun Method.preferencesNameLoads(packageName: String): List<Int> =
+    packageLoadsReadOnlyBy(packageName) { instruction, register -> passesOnlyAs(instruction, register, PREFERENCES_NAME_ARGUMENTS) }
+
 /**
  * The instructions of the catch blocks guarding any of [calls], from each handler's start to the
  * first return, throw or goto. 585's AppInfoCore hands the package it asked about to its "Package

@@ -6,6 +6,7 @@ package app.morphe.patches.facebooklite
 
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.facebooklite.coexist.LITE_CLONE_PREFERENCES
 import app.morphe.patches.facebooklite.links.LITE_LINKS
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -41,6 +42,7 @@ class LiteHooksTest {
         declares(LITE_SETTINGS_ENTRY, "onNewIntent", "(Landroid/app/Activity;Landroid/content/Intent;)V")
         declares(LITE_LINKS, "onCreate", "(Landroid/app/Activity;Landroid/os/Bundle;)Z")
         declares(LITE_LINKS, "onNewIntent", "(Landroid/app/Activity;Landroid/content/Intent;)Z")
+        declares(LITE_CLONE_PREFERENCES, "moveOnce", "(Landroid/content/Context;)V")
     }
 
     @Test

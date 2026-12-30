@@ -5,6 +5,8 @@
 package app.morphe.patches.facebooklite.coexist
 
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByStrings
@@ -28,20 +30,25 @@ import app.morphe.patches.facebook.coexist.ownAuthorities
 import app.morphe.patches.facebook.coexist.ownAuthority
 import app.morphe.patches.facebook.coexist.ownPackageCallLoads
 import app.morphe.patches.facebook.coexist.ownPackageNameAnswers
+import app.morphe.patches.facebook.coexist.preferencesNameLoads
 import app.morphe.patches.facebook.coexist.putAppName
 import app.morphe.patches.facebook.coexist.remoteViewsPackageLoads
 import app.morphe.patches.facebook.coexist.renameForClone
 import app.morphe.patches.facebook.coexist.renameSharedPermissions
 import app.morphe.patches.facebook.coexist.renamed
+import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebooklite.liteExtensionPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.executeResources
 import app.morphe.util.finalizeResources
 import app.morphe.util.readOnly
+import app.morphe.util.readsAfter
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 
 /*
  * A second Facebook Lite under another package name (D#55), the way Clone install under another
@@ -58,9 +65,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
  * - Lite's package name where it only names this app to Android (setPackage on the intents for its
  *   own receivers, its own application info, RemoteViews, Firebase's launch intent and resource
  *   lookups) or a getPackageName() override answers it, the places Facebook's clone found;
+ * - Lite's package name where it only names a preferences file Lite opens (#798). Lite keeps its
+ *   device ID in a file it opens by "com.facebook.lite", while chat login and Lite's settings store
+ *   open the file named after the running app. In Lite that's one file, and in the copy it has to
+ *   be one too, or chat login reads no device ID and Messages never loads. Right before the copy
+ *   opens it, the extension moves over once what a copy patched before this kept under Lite's name;
  * - Meta's shared FB_APP_COMMUNICATION permission, renamed as the manifest's is.
  * Lite's name stays where it means the Lite app rather than the running one: Meta's tables of its
- * apps, its push service's map, its preferences file and the stores it checks itself against.
+ * apps, its push service's map and the stores it checks itself against.
  */
 
 internal const val LITE_CLONE_PATCH_NAME = "Clone install in Lite"
@@ -83,7 +95,27 @@ internal fun String.movedUnder(clone: String): String {
 }
 
 /** What the code half rewrote, for the tests and the patch log. */
-internal data class LiteCloneCode(val authorities: Int, val packageNames: Int, val permissions: Int)
+internal data class LiteCloneCode(val authorities: Int, val packageNames: Int, val permissions: Int, val preferenceFiles: Int)
+
+/** The extension's half of the device ID file's move (#798). */
+internal const val LITE_CLONE_PREFERENCES = "Lapp/morphe/extension/facebooklite/coexist/LiteClonePreferences;"
+private const val MOVE_ONCE = "$LITE_CLONE_PREFERENCES->moveOnce(Landroid/content/Context;)V"
+
+/**
+ * Each preferences file [this] opens by Lite's own name ([preferencesNameLoads]), as the index of
+ * the name's load and of the getSharedPreferences call it goes to. A call something jumps to is
+ * left out, since the jump would pass the move put in front of it.
+ */
+internal fun Method.litePreferencesFiles(): Map<Int, Int> {
+    val loads = preferencesNameLoads(LITE)
+    if (loads.isEmpty()) return emptyMap()
+    val code = implementation!!.instructions.toList()
+    val targets = branchTargets(code)
+    return loads.mapNotNull { at ->
+        val call = readsAfter(at, (code[at] as OneRegisterInstruction).registerA).singleOrNull() ?: return@mapNotNull null
+        (at to call).takeIf { call !in targets }
+    }.toMap()
+}
 
 /**
  * Where [this] loads a literal that means Lite itself, and the clone's name for it: each of Lite's
@@ -99,23 +131,27 @@ internal fun Method.liteCloneLoads(authorities: Set<String>, clone: String): Map
             literal in SHARED_LITERALS -> loads[at] = renamed(literal)
         }
     }
-    (remoteViewsPackageLoads(LITE) + ownPackageCallLoads(LITE) + ownPackageNameAnswers(LITE)).forEach { loads[it] = clone }
+    (remoteViewsPackageLoads(LITE) + ownPackageCallLoads(LITE) + ownPackageNameAnswers(LITE) + litePreferencesFiles().keys)
+        .forEach { loads[it] = clone }
     return loads
 }
 
 /**
  * Rewrites each load in [loads] to load its new value into the same register, with the same opcode.
- * Answers what it rewrote, by what the old literal was.
+ * Answers what it rewrote, by what the old literal was, counting the loads in [preferenceFiles]
+ * apart.
  */
-private fun MutableMethod.reload(loads: Map<Int, String>): LiteCloneCode {
-    var counted = LiteCloneCode(0, 0, 0)
+private fun MutableMethod.reload(loads: Map<Int, String>, preferenceFiles: Set<Int>): LiteCloneCode {
+    var counted = LiteCloneCode(0, 0, 0, 0)
     loads.forEach { (at, value) ->
         val load = implementation!!.instructions[at]
         val register = (load as OneRegisterInstruction).registerA
         if (register > 255) fail("$definingClass->$name loads one of Lite's names into v$register")
-        counted = when (load.loadedString()) {
-            LITE -> counted.copy(packageNames = counted.packageNames + 1)
-            in SHARED_LITERALS -> counted.copy(permissions = counted.permissions + 1)
+        val literal = load.loadedString()
+        counted = when {
+            literal == LITE && at in preferenceFiles -> counted.copy(preferenceFiles = counted.preferenceFiles + 1)
+            literal == LITE -> counted.copy(packageNames = counted.packageNames + 1)
+            literal in SHARED_LITERALS -> counted.copy(permissions = counted.permissions + 1)
             else -> counted.copy(authorities = counted.authorities + 1)
         }
         val opcode = if (load.opcode == Opcode.CONST_STRING_JUMBO) "const-string/jumbo" else "const-string"
@@ -124,8 +160,22 @@ private fun MutableMethod.reload(loads: Map<Int, String>): LiteCloneCode {
     return counted
 }
 
+/**
+ * Puts the extension's move ([MOVE_ONCE]) right in front of the getSharedPreferences call at
+ * [call], with the context the call opens the file from.
+ */
+private fun MutableMethod.moveBefore(call: Int) {
+    val context = when (val opens = getInstruction(call)) {
+        is FiveRegisterInstruction -> opens.registerC
+        is RegisterRangeInstruction -> opens.startRegister
+        else -> fail("$definingClass->$name opens a preferences file in a way this patch doesn't know")
+    }
+    addInstruction(call, "invoke-static/range { v$context .. v$context }, $MOVE_ONCE")
+}
+
 private operator fun LiteCloneCode.plus(other: LiteCloneCode) = LiteCloneCode(
     authorities + other.authorities, packageNames + other.packageNames, permissions + other.permissions,
+    preferenceFiles + other.preferenceFiles,
 )
 
 /**
@@ -142,10 +192,13 @@ internal fun rewriteLiteNames(authorities: Set<String>, clone: String): LiteClon
         .filter { owner -> owner.methods.any { it.liteCloneLoads(authorities, clone).isNotEmpty() } }
         .map { it.type }
         .distinct()
-    var counted = LiteCloneCode(0, 0, 0)
+    var counted = LiteCloneCode(0, 0, 0, 0)
     for (type in owners) {
         for (method in mutableClassDefBy(type).methods.filter { it.readOnly().liteCloneLoads(authorities, clone).isNotEmpty() }) {
-            counted += method.reload(method.liteCloneLoads(authorities, clone))
+            // Found before the reload, which takes Lite's name out of the file's load.
+            val preferenceFiles = method.litePreferencesFiles()
+            counted += method.reload(method.liteCloneLoads(authorities, clone), preferenceFiles.keys)
+            preferenceFiles.values.sortedDescending().forEach { method.moveBefore(it) }
         }
     }
     return counted
@@ -229,8 +282,9 @@ val liteCloneInstallPatch = patch(
             )
         }
         patchLog.info(
-            "$LITE_CLONE_PATCH_NAME: ${code.authorities} provider names, ${code.packageNames} package names and " +
-                "${code.permissions} shared permission names in Lite's code now name the copy.",
+            "$LITE_CLONE_PATCH_NAME: ${code.authorities} provider names, ${code.packageNames} package names, " +
+                "${code.preferenceFiles} preference file names and ${code.permissions} shared permission names in " +
+                "Lite's code now name the copy.",
         )
         liteCloneRequest = LiteCloneRequest(target, label)
     }

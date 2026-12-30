@@ -19,7 +19,11 @@ import app.morphe.patches.facebook.coexist.renamed
 import app.morphe.patches.facebooklite.liteClasses
 import app.morphe.patches.facebooklite.liteExtensionClasses
 import app.morphe.patches.shared.compat.AppCompatibilities
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.reandroid.apk.ApkModule
 import com.reandroid.apk.ApkModuleXmlDecoder
 import org.junit.Assert.assertEquals
@@ -37,7 +41,9 @@ import javax.xml.parsers.DocumentBuilderFactory
  * the clone, with nothing left that the Lite Meta signed would also claim, and every literal of
  * Lite's code that names one of its own providers, its own package where only this app can be
  * meant, or Meta's shared permission names the clone instead. Lite's name in Meta's app tables
- * stays. Reads the storeless Lite fixtures from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
+ * stays. The device ID file Lite opens by its own name opens under the clone's, the file chat login
+ * reads, after the old file's keys move over (#798). Reads the storeless Lite fixtures from
+ * HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class LiteCloneInstallFixtureTest {
     private val lite = AppCompatibilities.FACEBOOK_LITE_PACKAGE
@@ -131,8 +137,48 @@ class LiteCloneInstallFixtureTest {
             }
             assertTrue("$name: Lite's own receivers' intents name the clone", ownIntents.isNotEmpty())
             assertTrue("$name: Meta's app tables keep Lite's name", loads.any { it.third == lite })
+
+            // #798: the device ID file Lite opens by its own name has to be the one chat login reads by the running app's.
+            val byLiteName = loads.filter { (method, at, literal) -> literal == lite && method.opensPreferencesAt(at) != null }
+            assertEquals("$name: preferences files Lite still opens by its own name", emptyList<Int>(), byLiteName.map { it.second })
+            val byCloneName = loads.mapNotNull { (method, at, literal) ->
+                if (literal != clone) return@mapNotNull null
+                method.opensPreferencesAt(at)?.let { call -> method.implementation!!.instructions.toList() to call }
+            }
+            assertEquals("$name: the device ID file under the clone's name", 1, byCloneName.size)
+            val (code, call) = byCloneName.single()
+            val move = code[call - 1]
+            assertEquals("$name: the old file's keys move first", MOVE_ONCE, (move as ReferenceInstruction).reference.toString())
+            assertEquals(
+                "$name: with the context the file opens from",
+                (code[call] as FiveRegisterInstruction).registerC,
+                (move as RegisterRangeInstruction).startRegister,
+            )
             checked += name
         }
         assertEquals("both declared ABIs", 2, checked.size)
+    }
+
+    /**
+     * The index of the getSharedPreferences call that takes what the const-string at [at] loads as
+     * its file name, before anything writes that register again, or null.
+     */
+    private fun Method.opensPreferencesAt(at: Int): Int? {
+        val code = implementation?.instructions?.toList() ?: return null
+        val register = (code[at] as OneRegisterInstruction).registerA
+        for (index in at + 1 until code.size) {
+            val instruction = code[index]
+            if ((instruction as? ReferenceInstruction)?.reference?.toString() == GET_SHARED_PREFERENCES) {
+                if ((instruction as FiveRegisterInstruction).registerD == register) return index
+            }
+            if (instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA == register) return null
+        }
+        return null
+    }
+
+    private companion object {
+        const val GET_SHARED_PREFERENCES =
+            "Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;"
+        const val MOVE_ONCE = "Lapp/morphe/extension/facebooklite/coexist/LiteClonePreferences;->moveOnce(Landroid/content/Context;)V"
     }
 }

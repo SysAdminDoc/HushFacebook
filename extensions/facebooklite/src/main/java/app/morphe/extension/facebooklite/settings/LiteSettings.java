@@ -16,8 +16,8 @@ import java.util.Map;
  * switch answers its default, which keeps a patch doing what it did before the switch existed.
  */
 public final class LiteSettings {
-    /** Lite's own preference file for these switches, apart from Lite's files. */
-    static final String FILE = "hushfacebook_lite";
+    /** Lite's own preference file for these switches and the extension's marks, apart from Lite's files. */
+    public static final String FILE = "hushfacebook_lite";
 
     /** One switch: its key in {@link #FILE}, the value it starts at, and its row on the page. */
     public enum Toggle {
