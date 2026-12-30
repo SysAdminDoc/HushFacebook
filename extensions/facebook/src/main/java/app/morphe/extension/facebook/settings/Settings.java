@@ -2519,6 +2519,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hold_reactor_picture", FALSE);
 
     /**
+     * Hold a profile picture to see it bigger's second switch (#796): a plain tap on a person's
+     * picture in a reaction list opens it big too, while a tap on the name or anywhere else on the
+     * row still opens the profile. Off by default, so a tap keeps opening the profile. Asked as
+     * each finger lifts.
+     */
+    public static final BooleanSetting TAP_REACTOR_PICTURE =
+            new BooleanSetting("hushfacebook_tap_reactor_picture", FALSE, Setting.parent(HOLD_REACTOR_PICTURE));
+
+    /**
      * A post's three-dot menu gets a Block row with the name of the one person who posted it,
      * which opens Facebook's own block sheet for that person, as the comment Block button does
      * ({@link app.morphe.extension.facebook.comments.PostBlock}, #714). Pages, posts by more than

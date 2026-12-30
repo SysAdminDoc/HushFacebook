@@ -2862,6 +2862,8 @@ Block button on reaction lists	Кнопка блокировки в списка
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	В списке людей, отреагировавших на публикацию, кнопка в каждой строке, например «Добавить в друзья» или «Написать», заменяется кнопкой «Заблокировать». Одно нажатие открывает экран блокировки Facebook.
 Hold a profile picture to see it bigger	Удерживайте фото профиля, чтобы увидеть его крупнее
 In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	В списке людей, отреагировавших на публикацию, удерживайте фото человека, чтобы увидеть его крупно. Нажатие или «Назад» закрывает его, а обычное нажатие по-прежнему открывает профиль. Пока это включено, список загружает фото побольше.
+Open the picture with a tap	Открывать фото касанием
+With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Если включено «Удерживайте фото профиля, чтобы увидеть его крупнее», одно касание фото человека тоже открывает его крупно. Касание имени или другого места в строке по-прежнему открывает профиль.
 Couldn't open Block for this person.	Не открылось «Заблокировать» для этого человека.
 this person	этого человека
 Most viewed on profile Reels	Самые просматриваемые Reels в профиле

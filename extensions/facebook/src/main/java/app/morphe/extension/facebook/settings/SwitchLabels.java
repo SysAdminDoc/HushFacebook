@@ -248,6 +248,7 @@ final class SwitchLabels {
         if (setting == Settings.COMMENT_BLOCK_BUTTON) return L10n.t("Block button on comments");
         if (setting == Settings.REACTOR_BLOCK_BUTTON) return L10n.t("Block button on reaction lists");
         if (setting == Settings.HOLD_REACTOR_PICTURE) return L10n.t("Hold a profile picture to see it bigger");
+        if (setting == Settings.TAP_REACTOR_PICTURE) return L10n.t("Open the picture with a tap");
         if (setting == Settings.POST_MENU_BLOCK) return L10n.t("Block in a post's menu");
         if (setting == Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS) return L10n.t("Hide related groups");
         if (setting == Settings.HIDE_SHOP_LINK_COMMENTS) return L10n.t("Hide comments with shop links");

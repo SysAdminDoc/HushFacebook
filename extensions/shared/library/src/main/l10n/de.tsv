@@ -2810,6 +2810,8 @@ Block button on reaction lists	Blockieren-Button in Reaktionslisten
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	In der Liste der Personen, die auf einen Beitrag reagiert haben, wird die Schaltfläche in jeder Zeile, etwa Freund hinzufügen oder Nachricht, zu Blockieren. Ein Tippen öffnet den Blockieren-Bildschirm von Facebook.
 Hold a profile picture to see it bigger	Profilbild gedrückt halten, um es größer zu sehen
 In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Halte in der Liste der Personen, die auf einen Beitrag reagiert haben, das Bild einer Person gedrückt, um es groß zu sehen. Ein Tippen oder Zurück schließt es, und ein normales Tippen öffnet weiterhin das Profil. Solange das an ist, lädt die Liste größere Bilder.
+Open the picture with a tap	Bild mit einem Tippen öffnen
+With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Wenn „Profilbild gedrückt halten, um es größer zu sehen“ an ist, öffnet auch ein einfaches Tippen auf das Bild einer Person es groß. Ein Tippen auf den Namen oder woanders in der Zeile öffnet weiterhin das Profil.
 Couldn't open Block for this person.	Blockieren war für diese Person nicht möglich.
 this person	diese Person
 Most viewed on profile Reels	Meistgesehen in Profil-Reels

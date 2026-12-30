@@ -59,7 +59,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 /**
  * Hold a profile picture to see it bigger (#796): in the list of people who reacted to a post, a
  * finger held still on a person's picture shows that picture big over a dark screen, and a tap or
- * Back closes it. A plain tap still opens the person's profile.
+ * Back closes it. A plain tap still opens the person's profile, unless Open the picture with a tap
+ * is on too: then a tap that lifts before the platform's long press, on the picture itself, opens
+ * it big the same way, and the row hears a cancel instead of the lift, so no profile opens. A tap on
+ * the name or anywhere else on the row finds no picture under it and reaches Facebook whole.
  *
  * <p>Facebook asks for the list's pictures at 40 dp ({@code reactors_profile_image_size}), too small
  * to see anyone by, so while the switch is on {@link #imageSize} asks for a bigger size of the same
@@ -282,6 +285,13 @@ public final class ReactorPictures {
                     if (Math.abs(event.getRawX() - downX) > slop || Math.abs(event.getRawY() - downY) > slop) stop();
                     return false;
                 case MotionEvent.ACTION_UP:
+                    // Still timing means the finger never left the spot and the hold hasn't fired.
+                    boolean tap = timing && tapOpens()
+                            && isTap(downTime, event.getEventTime(), ViewConfiguration.getLongPressTimeout());
+                    stop();
+                    boolean held = keep;
+                    keep = false;
+                    return held || (tap && tapped());
                 case MotionEvent.ACTION_CANCEL:
                     stop();
                     boolean kept = keep;
@@ -302,28 +312,65 @@ public final class ReactorPictures {
             if (!timing) return;
             timing = false;
             try {
-                View decor = window.peekDecorView();
-                if (!on() || decor == null || !decor.isAttachedToWindow() || !decor.hasWindowFocus()) return;
-                int x = (int) downX;
-                int y = (int) downY;
-                View list = listAt(window, x, y);
-                if (list == null) return;
-                Picture picture = pictureAt(list, x, y);
-                if (picture == null) return;
-                MotionEvent cancel = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(),
-                        MotionEvent.ACTION_CANCEL, downX, downY, 0);
-                try {
-                    inner.dispatchTouchEvent(cancel);
-                } finally {
-                    cancel.recycle();
-                }
-                keep = true;
-                show(decor, picture);
-                HookStatus.counted(FAMILY, SHOWN);
+                if (open()) keep = true;
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, LIST_HOOK, failure);
             }
         }
+
+        /**
+         * A tap with Open the picture with a tap on: true when it landed on a picture, which then
+         * opens big while the row hears a cancel instead of the lift, so it opens no profile. A tap
+         * on the name or anywhere else on the row is left to Facebook whole.
+         */
+        private boolean tapped() {
+            try {
+                return open();
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, LIST_HOOK, failure);
+                return false;
+            }
+        }
+
+        /**
+         * Shows the picture under the finger's first spot big, after cancelling the press for
+         * Facebook, when the list is still on screen with its window in front. False when there's
+         * no picture there.
+         */
+        private boolean open() {
+            View decor = window.peekDecorView();
+            if (!on() || decor == null || !decor.isAttachedToWindow() || !decor.hasWindowFocus()) return false;
+            int x = (int) downX;
+            int y = (int) downY;
+            View list = listAt(window, x, y);
+            if (list == null) return false;
+            Picture picture = pictureAt(list, x, y);
+            if (picture == null) return false;
+            MotionEvent cancel = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(),
+                    MotionEvent.ACTION_CANCEL, downX, downY, 0);
+            try {
+                inner.dispatchTouchEvent(cancel);
+            } finally {
+                cancel.recycle();
+            }
+            show(decor, picture);
+            HookStatus.counted(FAMILY, SHOWN);
+            return true;
+        }
+    }
+
+    /** Whether a plain tap on a picture opens it too, with the hold's switch and its own on. */
+    static boolean tapOpens() {
+        return on() && Settings.TAP_REACTOR_PICTURE.get();
+    }
+
+    /**
+     * Whether a finger that went down at [downTime] and lifted at [upTime], without moving, was a
+     * tap: it lifted before [longPress], when Facebook's own long press would have begun.
+     */
+    static boolean isTap(long downTime, long upTime, long longPress) {
+        long held = upTime - downTime;
+        return held >= 0 && held < longPress;
     }
 
     /** The reaction list on screen in [window] that holds the screen point ([x], [y]), or null. */

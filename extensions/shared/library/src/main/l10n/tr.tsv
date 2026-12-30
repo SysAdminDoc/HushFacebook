@@ -2810,6 +2810,8 @@ Block button on reaction lists	Tepki listelerinde Engelle düğmesi
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Bir gönderiye tepki verenler listesinde her satırdaki düğme, örneğin Arkadaş ekle veya Mesaj, Engelle olur. Bir dokunuş Facebook'un kendi engelleme ekranını açar.
 Hold a profile picture to see it bigger	Profil resmini büyük görmek için basılı tut
 In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Bir gönderiye tepki verenler listesinde, birinin resmini büyük görmek için basılı tut. Bir dokunuş veya Geri onu kapatır, normal bir dokunuş ise yine profilini açar. Bu açıkken liste daha büyük resimler yükler.
+Open the picture with a tap	Resmi dokunarak aç
+With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Profil resmini büyük görmek için basılı tut açıkken bir kişinin resmine tek dokunuş da onu büyük açar. Adına veya satırın başka bir yerine dokunmak yine profilini açar.
 Couldn't open Block for this person.	Bu kişi için Engelle açılamadı.
 this person	bu kişi
 Most viewed on profile Reels	Profil Reels'te en çok izlenenler

@@ -4,6 +4,10 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+### Added
+
+* New `Open the picture with a tap` switch in Comments and writing, right under `Hold a profile picture to see it bigger`, off by default. With both on, one tap on someone's picture in the list of people who reacted to a post opens it big, no hold needed. A tap on their name or anywhere else on the row still opens their profile, and holding still works too. Checked in tests, not yet on a phone. (#796)
+
 ### Changed
 
 * **Tooling:** Help's INSTALL_FAILED_DUPLICATE_PERMISSION section now says that patched Facebook, a Facebook copy under another package name and Lite patched with `Clone install in Lite` all declare the same renamed permissions, so they need the same signing key.

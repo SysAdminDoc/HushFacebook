@@ -506,6 +506,7 @@ public final class SettingsBackup {
             Settings.COMMENT_BLOCK_BUTTON,
             Settings.REACTOR_BLOCK_BUTTON,
             Settings.HOLD_REACTOR_PICTURE,
+            Settings.TAP_REACTOR_PICTURE,
             Settings.POST_MENU_BLOCK,
             Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS,
             Settings.HIDE_SHOP_LINK_COMMENTS,
