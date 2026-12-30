@@ -743,6 +743,17 @@ public class SeenPostsTest {
         assertTrue(SeenPosts.playedReel(video("after", "5000001")));
     }
 
+    /** #783: the video started last keeps its pass while it could still be playing, and no longer. */
+    @Test
+    public void theVideoStartedLastKeepsItsPassOnlyWhileItCouldStillBePlaying() {
+        Settings.SEEN_POSTS_IN_REELS.save(true);
+        SeenPosts.watched("5100000", SeenPosts.videoGeneration());
+        SeenPosts.playing("5100000");
+        assertFalse("a page pulled it from under you", SeenPosts.playedReel(video("now", "5100000")));
+        now.addAndGet(SeenPosts.PLAYING_KEEP_MS);
+        assertTrue("the last one watched came back", SeenPosts.playedReel(video("later", "5100000")));
+    }
+
     @Test
     public void seeingAPostAgainMakesItTheNewest() {
         SeenPosts.remember("a", now.get());

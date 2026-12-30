@@ -216,6 +216,14 @@ public final class SeenPosts {
     @Nullable private static volatile CacheIdReader cacheIdReader;
     /** The playback key of the video started last, which {@link #playedReel} leaves alone. */
     @Nullable private static volatile String playingVideo;
+    /** When {@link #playingVideo} started, on {@link #clock}. */
+    private static volatile long playingSince;
+    /**
+     * How long the video started last keeps its pass on the Reels pages. Long enough for any reel
+     * still playing, so a page can't pull it from under you, but no longer: kept until another
+     * started, the last one watched came back at the top of the next visit to Reels (#783).
+     */
+    static final long PLAYING_KEEP_MS = 10 * 60_000L;
     private static final String REELS_PAGES = "reels pages";
 
     private SeenPosts() {
@@ -442,7 +450,7 @@ public final class SeenPosts {
         try {
             if (story == null) return false;
             String video = videoKey(story);
-            if (video == null || video.equals(playingVideo)) return false;
+            if (video == null || playingNow(video)) return false;
             HookStatus.bound(FAMILY, REELS_PAGES);
             long keep = Settings.SEEN_POSTS_KEEP.get().days * DAY_MS;
             int verdict = judge(video, null, clock.getAsLong(), keep, Settings.SEEN_POSTS_COME_BACK_ONCE.get());
@@ -456,13 +464,23 @@ public final class SeenPosts {
         }
     }
 
-    /** A player started [videoId] while the list was kept. It stays on the Reels pages until another starts. */
+    /**
+     * A player started [videoId] while the list was kept. It stays on the Reels pages until another
+     * starts or {@link #PLAYING_KEEP_MS} goes by.
+     */
     public static void playing(@Nullable String videoId) {
         try {
-            if (videoId != null && !videoId.isEmpty()) playingVideo = playbackKey(videoId);
+            if (videoId == null || videoId.isEmpty()) return;
+            playingSince = clock.getAsLong();
+            playingVideo = playbackKey(videoId);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "watched video", failure);
         }
+    }
+
+    /** Whether [video] is the one started last, within {@link #PLAYING_KEEP_MS}. */
+    private static boolean playingNow(String video) {
+        return video.equals(playingVideo) && clock.getAsLong() - playingSince < PLAYING_KEEP_MS;
     }
 
     /**
@@ -928,6 +946,7 @@ public final class SeenPosts {
         flushing = false;
         forgotten = false;
         playingVideo = null;
+        playingSince = 0;
         inBuildForTests = null;
         fileForTests = null;
         laterForTests = null;
