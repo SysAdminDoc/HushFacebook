@@ -743,6 +743,23 @@ public class SeenPostsTest {
         assertTrue(SeenPosts.playedReel(video("after", "5000001")));
     }
 
+    /** #783: the report names the surface, Home's Reels row or the Reels pages, apart from the feed. */
+    @Test
+    public void eachVideoSurfaceCountsUnderItsOwnName() {
+        Settings.SEEN_POSTS_IN_REELS.save(true);
+        SeenPosts.watched("5200000", SeenPosts.videoGeneration());
+        assertTrue(SeenPosts.playedReel(video("pages", "5200000")));
+        ArrayList<?> cards = new ArrayList<>(List.of("5200000"));
+        assertTrue(SeenPosts.reelCards(cards, Object::toString).isEmpty());
+        SeenPosts.notWatched(SeenPosts.videoGeneration());
+        String line = statusLine();
+        assertTrue(line, line.contains(SeenPosts.WATCHED + " 1"));
+        assertTrue(line, line.contains(SeenPosts.PAGES_HIDDEN + " 1"));
+        assertTrue(line, line.contains(SeenPosts.ROW_HIDDEN + " 1"));
+        assertTrue(line, line.contains(SeenPosts.NOT_PLAYED_ON + " 1"));
+        assertFalse("the feed's count stays the feed's", line.contains(SeenPosts.HIDDEN));
+    }
+
     /** #783: the video started last keeps its pass while it could still be playing, and no longer. */
     @Test
     public void theVideoStartedLastKeepsItsPassOnlyWhileItCouldStillBePlaying() {

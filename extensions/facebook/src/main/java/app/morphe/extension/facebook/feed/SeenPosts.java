@@ -126,6 +126,17 @@ public final class SeenPosts {
     static final String REACTED = "Seen posts you reacted to";
     /** Counted when a post seen once is let back into the feed under Let each post come back once. */
     static final String LET_BACK = "Seen posts let back once";
+    /**
+     * The video side, each surface under a name of its own so a report says where a watched reel
+     * was dropped or let through (#783), not only that something was: a video that played on and
+     * is new to the store, Home's sideways Reels row, the Reels viewer's later pages, a watched reel
+     * let back once in either, and a start whose checks never saw it play on.
+     */
+    static final String WATCHED = "Watched videos remembered";
+    static final String ROW_HIDDEN = "Watched reels hidden from Home's Reels row";
+    static final String PAGES_HIDDEN = "Watched reels hidden from Reels pages";
+    static final String REELS_LET_BACK = "Watched reels let back once";
+    static final String NOT_PLAYED_ON = "Video starts not counted as watched";
 
     /**
      * A story's feedback, and the two fields of it that say you reacted: {@code does_viewer_like},
@@ -391,10 +402,10 @@ public final class SeenPosts {
                 }
                 if (id != null && !id.isEmpty()) {
                     int verdict = judge(playbackKey(id), null, now, keep, once);
-                    if (verdict == SHOW_ONCE_MORE) HookStatus.counted(FAMILY, LET_BACK);
+                    if (verdict == SHOW_ONCE_MORE) HookStatus.counted(FAMILY, REELS_LET_BACK);
                     if (verdict == HIDE) {
                         if (shown == null) shown = new ArrayList<>(cards.subList(0, index));
-                        HookStatus.counted(FAMILY, HIDDEN);
+                        HookStatus.counted(FAMILY, ROW_HIDDEN);
                         continue;
                     }
                 }
@@ -454,9 +465,9 @@ public final class SeenPosts {
             HookStatus.bound(FAMILY, REELS_PAGES);
             long keep = Settings.SEEN_POSTS_KEEP.get().days * DAY_MS;
             int verdict = judge(video, null, clock.getAsLong(), keep, Settings.SEEN_POSTS_COME_BACK_ONCE.get());
-            if (verdict == SHOW_ONCE_MORE) HookStatus.counted(FAMILY, LET_BACK);
+            if (verdict == SHOW_ONCE_MORE) HookStatus.counted(FAMILY, REELS_LET_BACK);
             if (verdict != HIDE) return false;
-            HookStatus.counted(FAMILY, HIDDEN);
+            HookStatus.counted(FAMILY, PAGES_HIDDEN);
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, REELS_PAGES, failure);
@@ -516,8 +527,20 @@ public final class SeenPosts {
             String id = playbackKey(videoId);
             synchronized (STORE) {
                 if (observedGeneration != generation) return;
-                if (remember(id, clock.getAsLong())) HookStatus.counted(FAMILY, REMEMBERED);
+                if (remember(id, clock.getAsLong())) HookStatus.counted(FAMILY, WATCHED);
             }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "watched video", failure);
+        }
+    }
+
+    /**
+     * A start that every playback check looked at and never saw play on far enough, so it isn't
+     * watched. Counted only while the list is kept, as {@link #watched} would have been. Never throws.
+     */
+    public static void notWatched(long observedGeneration) {
+        try {
+            if (observedGeneration >= 0 && observedGeneration == videoGeneration()) HookStatus.counted(FAMILY, NOT_PLAYED_ON);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "watched video", failure);
         }

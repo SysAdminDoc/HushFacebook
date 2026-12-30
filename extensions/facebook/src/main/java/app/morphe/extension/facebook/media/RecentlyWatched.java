@@ -358,6 +358,8 @@ public final class RecentlyWatched {
                 if (check < WATCH_CHECKS && stillHas(held, videoId)) {
                     timer.after(WATCHED_AFTER_MS, () -> stillPlaying(held, kind, videoId, length, startedAt,
                             observedGeneration, seenGeneration, screen, check + 1));
+                } else {
+                    SeenPosts.notWatched(seenGeneration);
                 }
                 return;
             }

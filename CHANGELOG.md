@@ -17,6 +17,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * **Tooling:** The README's checksum list drops 589's two builds, and its Help list links the signature check and GmsCore notification sections. The patch list says `GmsCore support` is for any phone with MicroG, and no longer names Android 6.0 in Lite's home screen icon note, since a patched Lite can't install there yet.
 * **Tooling:** The seen posts list hashes ids with one SHA-256 per thread and a lookup table for the hex, so checking a post costs less on a long scroll. The ids it writes are the same as before.
 * **Tooling:** The feed guard reads each post's type name once and every rule shares it. It used to read it again for each rule, up to six times per post.
+* **Tooling:** The diagnostic report counts watched videos by where they went: remembered, hidden from Home's Reels row, hidden from the Reels pages, let back once, and starts that never played on long enough to count. They used to share the post counts, so a report couldn't tell which surface let a watched reel through (#783, #737).
 * **Tooling:** Releases go through the shared Hush release driver alone. `scripts/release/release.ps1` and its contract tests are gone, and the walk and register check receipt refusals they covered now run in `test-device-audit.ps1`.
 
 ### Fixed
