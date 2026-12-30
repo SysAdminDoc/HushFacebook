@@ -49,6 +49,7 @@ import org.robolectric.shadows.ShadowToast;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -86,6 +87,7 @@ import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.feed.PostSources;
 import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.feed.PostWordsTest;
+import app.morphe.extension.facebook.feed.SeenPostsForTests;
 import app.morphe.extension.facebook.feed.WordsCorpus;
 import app.morphe.extension.facebook.media.PlaybackQuality;
 import app.morphe.extension.facebook.media.SurfaceQuality;
@@ -476,6 +478,27 @@ public class SettingsBackupTest {
         assertFalse(Settings.SHOW_REEL_DOWNLOAD_BUTTON.savedValue());
         Settings.DOWNLOAD_REELS.save(true);
         assertFalse("enabling downloads forgot the saved sidebar choice", Settings.SHOW_REEL_DOWNLOAD_BUTTON.get());
+    }
+
+    /** A file that turns Hide seen posts off forgets the list as its row does, before any hook finds it off. */
+    @Test
+    public void aFileThatTurnsSeenPostsOffForgetsTheList() throws Exception {
+        File store = File.createTempFile("seen-posts", ".txt");
+        SeenPostsForTests.useStore(store);
+        try {
+            Settings.HIDE_SEEN_POSTS.save(false);
+            String off = SettingsBackup.create();
+            Settings.HIDE_SEEN_POSTS.save(true);
+            SeenPostsForTests.remember("a post");
+            SettingsBackup.apply(SettingsBackup.parse(off));
+            Settings.HIDE_SEEN_POSTS.save(true);
+            assertEquals("turned back on before any hook ran, the old list is gone", 0, SeenPostsForTests.size());
+        } finally {
+            Settings.HIDE_SEEN_POSTS.resetToDefault();
+            SeenPostsForTests.forgetStore();
+            //noinspection ResultOfMethodCallIgnored
+            store.delete();
+        }
     }
 
     /** A file that turns Take breaks on starts the break count as its switch does, with no row tapped. */

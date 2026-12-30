@@ -3536,6 +3536,9 @@ public final class SettingsBackup {
                 // A file's switches go in without their rows, whose change listener is what starts
                 // or ends the break count while the screen under the settings stays resumed.
                 BreakTimer.switched();
+                // And what turns Hide seen posts off forgets the list, as its row going off does. Only
+                // a hook finding it off did that, so turning it back on first kept the old list.
+                if (Boolean.FALSE.equals(changes.get(Settings.HIDE_SEEN_POSTS))) SeenPosts.clear();
                 return changes.size();
             } catch (Setting.BatchFailed failed) {
                 throw new ApplyFailed(failed.restored, failed);
