@@ -334,14 +334,36 @@ def catalog_targets(root: Path) -> tuple[int, list[tuple[str, dict]]]:
     return len(facebooks), ordered
 
 
-def lite_target(root: Path) -> str | None:
-    """The newest Facebook Lite build the catalog declares, or None while it has no Lite patch (#92)."""
+def lite_target(root: Path) -> dict[str, str]:
+    """The newest Facebook Lite build the catalog declares for each ABI, empty while it has no Lite patch (#92).
+
+    Meta can put a Lite build out for one ABI alone (545 came for armeabi-v7a only, #771), so the
+    newest version differs per ABI then. A target that lists no version codes counts for both."""
     data = json.loads(read(root / "patches-list.json"))
     patches = data["patches"] if isinstance(data, dict) else data
-    versions = {target["version"] for patch in patches for app in patch.get("compatibility") or []
-                if app.get("packageName") == LITE_PACKAGE
-                for target in app.get("targets") or [] if target.get("version") and not target.get("experimental")}
-    return max(versions, key=version_key) if versions else None
+    newest: dict[str, str] = {}
+    for patch in patches:
+        for app in patch.get("compatibility") or []:
+            if app.get("packageName") != LITE_PACKAGE:
+                continue
+            for target in app.get("targets") or []:
+                version = target.get("version")
+                if not version or target.get("experimental"):
+                    continue
+                for abi in target.get("versionCodes") or ("ARM64_V8A", "ARMEABI_V7A"):
+                    if abi not in newest or version_key(version) > version_key(newest[abi]):
+                        newest[abi] = version
+    return newest
+
+
+def lite_sentence(newest: dict[str, str]) -> str:
+    """The index's Facebook Lite sentence: one build, or the 32-bit and 64-bit builds when they differ."""
+    # "Facebook Lite <build>" stays out of facts_in, which reads "Facebook <build>" as the target.
+    v7, v8 = newest.get("ARMEABI_V7A"), newest.get("ARM64_V8A")
+    if v7 and v8 and v7 != v8:
+        builds = f" works too, on {v7} for 32-bit phones and {v8} for 64-bit ones."
+        return f" Facebook Lite ({LITE_PACKAGE}){builds}"
+    return f" Facebook Lite {max(newest.values(), key=version_key)} ({LITE_PACKAGE}) works too."
 
 
 def manager_floor(root: Path) -> str:
@@ -573,9 +595,7 @@ def index(root: Path, version: str, created: str, bundle_summary: str, readme_su
     first += f", and {spoken(older)} still work{'s' if len(older) == 1 else ''}." if older else "."
     lite = lite_target(root)
     if lite:
-        # "Facebook Lite <build>" stays out of facts_in, which reads "Facebook <build>" as the target.
-        first += (f" Facebook Lite {lite} ({LITE_PACKAGE}) works too. Run its APK through Hush Unpacker, then patch "
-                  "the APK it makes.")
+        first += lite_sentence(lite) + " Run its APK through Hush Unpacker, then patch the APK it makes."
     patch_line = f"Patch the arm64-v8a bundle of Facebook {newest}"
     if "ARM64_V8A" in codes:
         patch_line += f", build {codes['ARM64_V8A']}"

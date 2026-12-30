@@ -311,6 +311,19 @@ class IndexTest(Repo):
         self.assertTrue(description.startswith("Hushfacebook v0.2.0 targets Facebook 581.0.0.45.58 (com.facebook.katana)."))
         self.assertIn("All 3 patches applied to Facebook 581.0.0.45.58", description)
 
+    def test_names_both_lite_builds_when_meta_split_them_by_abi(self):
+        catalog = patch_list(target("581.0.0.45.58", 475215365))
+        lite = [{"name": "Facebook Lite", "packageName": "com.facebook.lite", "targets": [
+            {"version": "545.0.0.8.109", "experimental": False, "versionCodes": {"ARMEABI_V7A": 518102752}},
+            {"version": "544.0.0.11.106", "experimental": False, "versionCodes": {"ARM64_V8A": 518102723}},
+        ]}]
+        catalog["patches"].append({"name": "Lite only", "compatibility": lite})
+        write(self.root / "patches-list.json", json.dumps(catalog, indent=2))
+        self.index()
+        description = json.loads(self.text("patches-bundle.json"))["description"]
+        self.assertIn("(com.facebook.katana). Facebook Lite (com.facebook.lite) works too, on 545.0.0.8.109 for "
+                      "32-bit phones and 544.0.0.11.106 for 64-bit ones. Run its APK through Hush Unpacker", description)
+
     def test_refuses_a_summary_that_names_another_count_or_build(self):
         self.refused(lambda: self.index(summary="It brings 90 patches."), "name 3 patches and Facebook 581.0.0.45.58 alone")
         self.refused(lambda: self.index(summary="Built for Facebook 580.0.0.51.74 first."), "Facebook 580.0.0.51.74")
