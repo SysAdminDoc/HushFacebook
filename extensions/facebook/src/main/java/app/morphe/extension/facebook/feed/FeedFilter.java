@@ -103,14 +103,15 @@ public final class FeedFilter {
 
     /**
      * Facebook's own promotions and prompts between posts that have no model class on every build,
-     * found by the GraphQL type name instead of by class like {@link #SUGGESTED_UNITS}: two more
-     * kinds of Quick Promotion (the Vibes one has a class on 580 and 581 only), the social list
-     * prompt, people to invite to a group, and a row of suggested shows. They go with the suggested
-     * posts switch. The shows row is only a name in the type tables of 577, 580 and 581, and no feed
-     * has served one yet, so it's an extra until a diagnostic report shows one.
+     * found by the GraphQL type name instead of by class like {@link #SUGGESTED_UNITS}: one more
+     * kind of Quick Promotion, the social list prompt, people to invite to a group, and a row of
+     * suggested shows. They go with the suggested posts switch. The Vibes promotion is the Meta AI
+     * card switch's alone ({@link #VIBES_PROMOTION_UNIT_TYPE}), as its summary says. The shows row
+     * is only a name in the type tables of 577, 580 and 581, and no feed has served one yet, so it's
+     * an extra until a diagnostic report shows one.
      */
     static final String[] SUGGESTED_TYPES = {
-            "ClientTriggeredQPFeedUnit", "VibesRifuQuickPromotionFeedUnit", "SocialListPromptFeedUnit",
+            "ClientTriggeredQPFeedUnit", "SocialListPromptFeedUnit",
             "PaginatedGroupsPeopleYouMayInviteFeedUnit", "SuggestedShowsFeedUnit",
     };
 

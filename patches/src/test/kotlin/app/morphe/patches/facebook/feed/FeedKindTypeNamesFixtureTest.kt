@@ -25,8 +25,8 @@ import java.io.File
  * `(String, ...)I` table, so a name still in that table is one the feed can still serve. A name a
  * shared model answers with a literal of its own counts too: on 581 friend requests left the table,
  * and `LX/40I;->getTypeName()` answers it (read 2026-10-06, the table is `LX/2Y0`). The names match
- * FeedFilter's MEMORIES_TYPES, FRIEND_REQUESTS_TYPE, FRIENDS_LOCATIONS_TYPE, SUGGESTED_TYPES and
- * MULTI_ADS_TYPE. SuggestedShowsFeedUnit is in the table on all three (581 `LX/2Y0;->A1d`, read
+ * FeedFilter's MEMORIES_TYPES, FRIEND_REQUESTS_TYPE, FRIENDS_LOCATIONS_TYPE, SUGGESTED_TYPES,
+ * VIBES_PROMOTION_UNIT_TYPE and MULTI_ADS_TYPE. SuggestedShowsFeedUnit is in the table on all three (581 `LX/2Y0;->A1d`, read
  * 2026-10-07).
  *
  * The story categories the "Suggested for you" switch takes, FeedFilter's SUGGESTED_CATEGORIES, are
