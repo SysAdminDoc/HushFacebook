@@ -33,7 +33,7 @@ import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
- * The bottom of Home's hint (#258, Discussion #371): once the feed guard has hidden ten suggestions
+ * The bottom of Home's hint (#258, Discussion #371, #790): once the feed guard has hidden ten suggestions
  * in a row since the last post it kept, the end of Home's list on screen (or Facebook's bottom marker
  * coming into view) says why Home ends, once. Fewer, a kept post since, other kinds of hidden posts,
  * rows above the end, the marker leaving view, paused, or before the settings are ready, it says
@@ -100,6 +100,15 @@ public class FeedEndHintTest {
         assertEquals("Home ends here. Suggested posts past it are hidden.", reachTheBottom());
         String line = statusLine();
         assertTrue(line, line.contains(FeedEndHint.SHOWN + " 1"));
+    }
+
+    @Test
+    public void seenPostsHiddenInARowSayHomeRanOutOfNewOnes() {
+        // #790: Hide seen posts emptied Home and the feed looked stuck with nothing said.
+        for (int i = 0; i < FeedEndHint.SHOWN_AFTER; i++) FeedEndHint.hid(HiddenTally.Kind.SEEN);
+        assertEquals("Home ends here. Posts past it are ones you've seen.", reachTheBottom());
+        assertEquals("Home ends here. Suggested and seen posts past it are hidden.",
+                FeedEndHint.message(FeedEndHint.SHOWN_AFTER, 4));
     }
 
     @Test

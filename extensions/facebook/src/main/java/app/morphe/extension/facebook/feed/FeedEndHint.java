@@ -18,15 +18,17 @@ import app.morphe.extension.shared.settings.Setting;
 
 /**
  * Says why Home stopped, once per start, when the bottom of Home comes into view and everything the
- * feed brought since the last post it kept was a suggestion Hush hid (#258, Discussion #371).
+ * feed brought since the last post it kept was a suggestion or a seen post Hush hid (#258, Discussion
+ * #371). The toast names which: suggestions, posts you've seen, or both, so a Home emptied by
+ * Hide seen posts doesn't read as a feed that stopped loading (#790).
  *
  * <p>Once friends' posts run out, Facebook keeps Home going with suggestions ("You're all caught up
  * with friends", then posts from Pages and people you don't follow). With those hidden, each page it
  * fetches past that point comes out empty, and the feed looks stuck on the card or the spinner. People
  * took it for a feed that stopped loading. The feed guard reports each edge it judges here: a kept one
- * starts the count over, a hidden suggestion adds one, and anything else hidden leaves it. When the end
- * of Home's list is on screen with at least {@link #SHOWN_AFTER} suggestions in a row hidden, a toast
- * says so.
+ * starts the count over, a hidden suggestion or seen post adds one, and anything else hidden (ads
+ * among them) leaves it. When the end of Home's list is on screen with at least {@link #SHOWN_AFTER}
+ * of those in a row hidden, a toast says so.
  *
  * <p>Two things report the end. {@link TailFetch} sees the list's last row on screen on every swipe
  * there, and that's the one that counts in practice: Facebook's own marker at the very bottom of Home
@@ -38,7 +40,7 @@ import app.morphe.extension.shared.settings.Setting;
  * nothing shows.
  */
 public final class FeedEndHint {
-    /** How many suggestions in a row the feed guard has to hide before the bottom of Home says so. */
+    /** How many suggestions or seen posts in a row the guard has to hide before the bottom of Home says so. */
     static final int SHOWN_AFTER = 10;
 
     /** Counted under the patch's name the time the bottom of Home says Hush hid what came after. */
@@ -50,8 +52,11 @@ public final class FeedEndHint {
 
     private static final String LIST_END = "end of Home's list";
 
-    /** Suggestions the feed guard hid since the last edge it kept. */
+    /** Suggestions and seen posts the feed guard hid since the last edge it kept. */
     private static final AtomicLong STREAK = new AtomicLong();
+
+    /** The seen posts among {@link #STREAK}, so the toast can say which switch emptied Home. */
+    private static final AtomicLong SEEN = new AtomicLong();
 
     private static final AtomicBoolean SAID = new AtomicBoolean();
 
@@ -61,11 +66,17 @@ public final class FeedEndHint {
     /** The feed guard kept an edge: Home has something to show below it. */
     static void kept() {
         STREAK.set(0);
+        SEEN.set(0);
     }
 
     /** The feed guard hid an edge of this kind. */
     static void hid(@Nullable HiddenTally.Kind kind) {
-        if (kind == HiddenTally.Kind.SUGGESTED) STREAK.incrementAndGet();
+        if (kind == HiddenTally.Kind.SEEN) {
+            SEEN.incrementAndGet();
+            STREAK.incrementAndGet();
+        } else if (kind == HiddenTally.Kind.SUGGESTED) {
+            STREAK.incrementAndGet();
+        }
     }
 
     /**
@@ -98,20 +109,27 @@ public final class FeedEndHint {
         if (SAID.get() || Setting.isPaused() || !Utils.settingsReady()) return;
         long hidden = STREAK.get();
         if (hidden < SHOWN_AFTER || !SAID.compareAndSet(false, true)) return;
+        long seen = SEEN.get();
         Logger.printDebug(() -> "Home's end (" + hook + ") in view after " + hidden
-                + " suggestions hidden in a row, saying why it stops");
+                + " suggestions and seen posts hidden in a row (" + seen + " seen), saying why it stops");
         HookStatus.bound(FAMILY, hook);
         HookStatus.counted(FAMILY, SHOWN);
-        Utils.showToastLong(message());
+        Utils.showToastLong(message(hidden, seen));
     }
 
-    /** No count: Facebook can judge one edge twice, and a wrong number would mislead more than none. */
-    static String message() {
-        return L10n.t("Home ends here. Suggested posts past it are hidden.");
+    /**
+     * Names the switch that emptied Home, with no count: Facebook can judge one edge twice, and a
+     * wrong number would mislead more than none.
+     */
+    static String message(long hidden, long seen) {
+        if (seen <= 0) return L10n.t("Home ends here. Suggested posts past it are hidden.");
+        if (seen >= hidden) return L10n.t("Home ends here. Posts past it are ones you've seen.");
+        return L10n.t("Home ends here. Suggested and seen posts past it are hidden.");
     }
 
     static void resetForTests() {
         STREAK.set(0);
+        SEEN.set(0);
         SAID.set(false);
     }
 }

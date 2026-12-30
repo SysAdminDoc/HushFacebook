@@ -322,6 +322,8 @@ Only reels from accounts I follow	只看我关注的账号的 Reels
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Reels 标签页只显示你关注的人和公共主页的 Reels，从 Facebook 加载的下一批开始。标签页可能需要更久才能填满。默认关闭。
 Filters ran out of reels, so these aren't filtered.	筛选器已无可用 Reels，这些未经筛选。
 Home ends here. Suggested posts past it are hidden.	主页到此为止。之后的推荐帖子已隐藏。
+Home ends here. Posts past it are ones you've seen.	主页到此为止。之后的帖子你都看过了。
+Home ends here. Suggested and seen posts past it are hidden.	主页到此为止。之后的推荐帖子和看过的帖子已隐藏。
 Download quality	下载画质
 Choose quality on each save	每次保存时选择画质
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Reels 的下载按钮和视频的“下载到手机”会先列出画质，保存你选的那一个。下载画质设置保持不变。
