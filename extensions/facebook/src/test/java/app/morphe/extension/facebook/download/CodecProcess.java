@@ -63,8 +63,14 @@ public final class CodecProcess implements AutoCloseable {
             }
             // The outer Windows command line contains no codec arguments to quote a second time.
             publish(owned.control, "command", String.join("\0", command));
-            owned.launcher = new ProcessBuilder(launcherCommand(owned.control))
-                    .redirectErrorStream(true).redirectOutput(output.toFile()).start();
+            ProcessBuilder launcher = new ProcessBuilder(launcherCommand(owned.control))
+                    .redirectErrorStream(true).redirectOutput(output.toFile());
+            // A JVM option variable (a build's core cap) makes the launcher and every java tool it
+            // starts print "Picked up ..." into the output the tests compare.
+            for (String banner : new String[]{"JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS"}) {
+                launcher.environment().remove(banner);
+            }
+            owned.launcher = launcher.start();
             // Process.pid() is absent from the Android boot API used to compile these tests.
             owned.pid = Math.toIntExact((Long) Process.class.getMethod("pid").invoke(owned.launcher));
             if (owned.job != null) owned.job.assign(owned.pid);
