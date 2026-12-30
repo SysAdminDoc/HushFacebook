@@ -436,6 +436,24 @@ public class FeedFilterTest {
         }
     }
 
+    /** A unit that counts each read of its type name. */
+    public static final class CountedTypeUnit {
+        int reads;
+
+        public String getTypeName() {
+            reads++;
+            return "Story";
+        }
+    }
+
+    /** Every rule that goes by the type name shares one read of it per edge. */
+    @Test
+    public void anEdgeReadsItsTypeNameOnce() {
+        CountedTypeUnit unit = new CountedTypeUnit();
+        assertFalse(FeedFilter.hideEdge(Category.ORGANIC, unit, true, true));
+        assertEquals(1, unit.reads);
+    }
+
     /**
      * A carousel of several ads goes with the sponsored posts switch by its type name, even on an
      * edge Facebook doesn't file as SPONSORED. The suggested posts patch alone keeps it, and so does

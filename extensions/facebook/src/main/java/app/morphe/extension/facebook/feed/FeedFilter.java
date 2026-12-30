@@ -508,8 +508,9 @@ public final class FeedFilter {
             // GraphQL type name and what Facebook's recommendation and GenAI flags read, never the
             // post itself. Built only when debug logging is on, and the flags and the showcase type
             // only read with the patch that fills their accessor.
+            TypeOnce unitType = new TypeOnce(feedUnit);
             Logger.printDebug(() -> {
-                String type = typeName(feedUnit);
+                String type = unitType.get();
                 String id = SeenPosts.shortId(feedUnit);
                 return "Feed edge: " + categoryName + " " + type + " ifr="
                         + (suggestedPatched ? recommendationFlag(feedUnit, recommendationAccessor) : "none")
@@ -537,13 +538,13 @@ public final class FeedFilter {
             if (sponsoredPatched && hiddenCategory(category)) {
                 reason = categoryName;
             } else if (sponsoredPatched && withFriendsOnly(Settings.HIDE_SPONSORED_POSTS)
-                    && MULTI_ADS_TYPE.equals(typeName(feedUnit))) {
+                    && MULTI_ADS_TYPE.equals(unitType.get())) {
                 reason = MULTI_ADS_TYPE;
             }
             if (reason == null) kind = HiddenTally.Kind.REELS;
             judging = reelsPatched ? FamilyNames.FEED_REELS : null;
             if (reason == null && reelsPatched && withFriendsOnly(Settings.HIDE_FEED_REELS)) {
-                reason = isReelsCategory(categoryName) ? categoryName : showcaseReason(feedUnit, showcaseAccessor);
+                reason = isReelsCategory(categoryName) ? categoryName : showcaseReason(unitType.get(), feedUnit, showcaseAccessor);
             }
             if (reason == null) kind = HiddenTally.Kind.SUGGESTED;
             judging = suggestedPatched ? FamilyNames.SUGGESTED_POSTS : null;
@@ -568,7 +569,7 @@ public final class FeedFilter {
                 if (reason == null && (suggestedPosts || withFriendsOnly(Settings.HIDE_PEOPLE_YOU_MAY_KNOW)
                         || suggestedGroups || storiesYouMightLike || Settings.HIDE_FEED_MEMORIES.get()
                         || Settings.HIDE_FEED_FRIEND_REQUESTS.get() || Settings.HIDE_FRIENDS_LOCATIONS.get())) {
-                    String type = typeName(feedUnit);
+                    String type = unitType.get();
                     reason = suggestedTypeReason(type);
                     if (cardType(reason)) kind = HiddenTally.Kind.CARDS;
                     if (reason == null && storiesYouMightLike && DISCOVER_UNIT_TYPE.equals(type)) {
@@ -585,18 +586,18 @@ public final class FeedFilter {
             if (reason == null) kind = HiddenTally.Kind.STORIES;
             judging = trayPatched ? FamilyNames.STORIES_TRAY : null;
             if (reason == null && trayPatched && Settings.HIDE_STORIES_BETWEEN_POSTS.get()) {
-                reason = storiesRowReason(typeName(feedUnit));
+                reason = storiesRowReason(unitType.get());
             }
             if (reason == null) {
                 // Hide seen stories and Hide stories you scrolled past, for the Stories between posts (#737).
-                String type = typeName(feedUnit);
+                String type = unitType.get();
                 if (storiesRowReason(type) != null) reason = FeedStories.hideReason(feedUnit, type);
             }
             if (reason == null) kind = HiddenTally.Kind.AI;
             judging = aiPatched ? FamilyNames.AI_DETECTED_POSTS : null;
             boolean metaAi = aiPatched && Settings.HIDE_META_AI_FEED_UNITS.get();
             if (reason == null && metaAi) {
-                String type = typeName(feedUnit);
+                String type = unitType.get();
                 if (META_AI_UNIT_TYPE.equals(type) || VIBES_PROMOTION_UNIT_TYPE.equals(type)) reason = type;
             }
             if (reason == null && aiPatched && attachmentsAccessor != null && styleFinder != null
@@ -650,7 +651,7 @@ public final class FeedFilter {
                 reason = repostReason(feedUnit, attachedAccessor);
             }
             // Last of the filters: a type picked by name, which also writes the type down for its list.
-            if (reason == null && wordsPatched) reason = FeedTypeNames.reason(typeName(feedUnit));
+            if (reason == null && wordsPatched) reason = FeedTypeNames.reason(unitType.get());
             judging = null;
             // A post the person hid that a pull to refresh brought back as a new edge (#444).
             if (reason == null) reason = HiddenPosts.hideReason(feedUnit);
@@ -1142,9 +1143,10 @@ public final class FeedFilter {
      * unit of another type or one this can't read, answers null and stays. Every showcase unit it
      * reads is counted on the reels route under the type it read. Any other unit never reaches the
      * accessor: the patch fills it for the one class that answers the showcase type name.
+     * [unitTypeName] is the edge's {@link #typeName}, read once for every rule.
      */
-    private static String showcaseReason(Object feedUnit, StoryFlag.Accessor accessor) {
-        if (!ShowcaseType.UNIT_TYPE.equals(typeName(feedUnit))) return null;
+    private static String showcaseReason(@Nullable String unitTypeName, Object feedUnit, StoryFlag.Accessor accessor) {
+        if (!ShowcaseType.UNIT_TYPE.equals(unitTypeName)) return null;
         String type = ShowcaseType.read(feedUnit, accessor);
         FeedFilterCounters.sawList(REELS_ROUTE, 1);
         FeedFilterCounters.sawKind(REELS_ROUTE, type);
@@ -1245,6 +1247,29 @@ public final class FeedFilter {
             if (type.isInstance(feedUnit)) return type.getSimpleName();
         }
         return null;
+    }
+
+    /**
+     * One edge's {@link #typeName}, read the first time a rule asks and kept for the rest of the
+     * edge. Each read is two reflective calls into the model, and the rules ask for it up to six
+     * times. For the one thread judging the edge.
+     */
+    private static final class TypeOnce {
+        private final Object feedUnit;
+        private boolean read;
+        @Nullable private String name;
+
+        TypeOnce(Object feedUnit) {
+            this.feedUnit = feedUnit;
+        }
+
+        @Nullable String get() {
+            if (!read) {
+                name = typeName(feedUnit);
+                read = true;
+            }
+            return name;
+        }
     }
 
     /**
