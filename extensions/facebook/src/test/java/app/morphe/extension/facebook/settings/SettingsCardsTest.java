@@ -43,6 +43,7 @@ import org.robolectric.shadows.ShadowLooper;
 
 import java.util.EnumSet;
 
+import app.morphe.extension.facebook.feed.HiddenTallyForTests;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.BooleanSetting;
@@ -67,6 +68,8 @@ public class SettingsCardsTest {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
         PauseForTests.resume();
+        // Feed tests earlier in the same JVM leave counts in the static tally.
+        HiddenTallyForTests.clear();
         // Sections open in place under their rows here, which is what these cards are about.
         Settings.CATEGORY_OWN_PAGE.save(false);
         controller = Robolectric.buildActivity(Activity.class).setup().visible();
