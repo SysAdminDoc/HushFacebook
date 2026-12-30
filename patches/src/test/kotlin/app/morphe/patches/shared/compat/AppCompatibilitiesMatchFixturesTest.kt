@@ -60,10 +60,8 @@ class AppCompatibilitiesMatchFixturesTest {
     @Test
     fun `every declared target carries the version code and floor of its vendor build`() {
         val targets = AppCompatibilities.facebook().single().targets
-        // The newest stable build first, and the one before it, which the next one's declaring drops.
-        assertEquals("the declared versions",
-            listOf(AppCompatibilities.FACEBOOK_TARGET_VERSION, AppCompatibilities.FACEBOOK_PREVIOUS_VERSION),
-            targets.map { it.version })
+        // Only the newest stable build: the next one replaces it rather than joining it.
+        assertEquals("the declared versions", listOf(AppCompatibilities.FACEBOOK_TARGET_VERSION), targets.map { it.version })
         var checked = 0
         for (target in targets) {
             val version = checkNotNull(target.version)

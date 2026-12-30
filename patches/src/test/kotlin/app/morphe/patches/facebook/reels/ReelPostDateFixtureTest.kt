@@ -50,7 +50,7 @@ class ReelPostDateFixtureTest {
     private fun Method.code() = implementation!!.instructions.toList()
 
     /** How many ways jump to the reel footer's ticker label: 589 builds one ticker for two attribution kinds. */
-    private val tickerJumps = mapOf("589.0.0.103.55" to 1, "591.1.0.61.56" to 1)
+    private val tickerJumps = mapOf("591.1.0.61.56" to 1)
 
     /** The reel footer's builder in [bundle], the one method reading the reason-alone flag. */
     private fun footerOf(bundle: File): Method =

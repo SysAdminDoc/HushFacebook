@@ -45,7 +45,7 @@ class ReactColourFixtureTest {
      * to 589 it's a ForegroundColorSpan subclass declaring no method; 590's (`LX/08i3`) is a
      * CharacterStyle whose updateDrawState hands an int field of its own to Paint.setColor.
      */
-    private val ownDrawState = mapOf("589.0.0.103.55" to false, "591.1.0.61.56" to true)
+    private val ownDrawState = mapOf("591.1.0.61.56" to true)
 
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 

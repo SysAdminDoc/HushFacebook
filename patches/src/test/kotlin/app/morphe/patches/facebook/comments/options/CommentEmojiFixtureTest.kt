@@ -40,9 +40,6 @@ class CommentEmojiFixtureTest {
 
     /** Each fixture's opener, where its hook goes, the register the box is read into, and the box's field. */
     private val openerSites = mapOf(
-        "facebook-589.0.0.103.55-arm64-v8a.apkm" to "LX/09xA;->Bl3@430/v0, box LX/08I7;->A05:Landroid/view/View;",
-        "facebook-589.0.0.103.55-armeabi-v7a.apkm" to "LX/09xA;->Bl3@430/v0, box LX/08I7;->A05:Landroid/view/View;",
-        "facebook-589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm" to "LX/09yc;->BlE@430/v0, box LX/08Ja;->A05:Landroid/view/View;",
         // 590 read 2026-12-13, armv7 the same as arm64.
         "facebook-591.1.0.61.56-arm64-v8a.apkm" to "LX/08nE;->A00@5/v0, box LX/08nE;->A08:Landroid/view/View;",
         "facebook-591.1.0.61.56-armeabi-v7a.apkm" to "LX/08nE;->A00@5/v0, box LX/08nE;->A08:Landroid/view/View;",

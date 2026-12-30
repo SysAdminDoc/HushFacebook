@@ -93,7 +93,7 @@ class PictureInPictureFixtureTest {
         get() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     /** Builds whose Reels surface gate reads its answer straight off the settings, with no lambda cases. */
-    private val caselessGate = setOf("586.0.0.52.53", "589.0.0.103.55", "591.1.0.61.56")
+    private val caselessGate = setOf("586.0.0.52.53", "591.1.0.61.56")
 
     /** Builds whose Watch topic feed asks its flag through a static outside Facebook's reader: 591 arm64 `LX/01Br;->A1a`. */
     private val outlinedFlagBuilds = setOf("591.1.0.61.56")

@@ -26,7 +26,7 @@ import java.lang.reflect.Modifier;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
 public class DisablePlayStoreUpdatesPatchTest {
-    private static final int FACEBOOK_589 = 707827137;
+    private static final int FACEBOOK_591 = 708120120;
     private static final long MAJOR = 5L << 32;
 
     private static PackageInfo withCode(long code) {
@@ -45,9 +45,9 @@ public class DisablePlayStoreUpdatesPatchTest {
 
     @Test
     public void everyOtherCodeReadsAsItIs() {
-        assertEquals(FACEBOOK_589, DisablePlayStoreUpdatesPatch.getVersionCode(withCode(FACEBOOK_589)));
-        assertEquals(FACEBOOK_589, DisablePlayStoreUpdatesPatch.getVersionCodeLong(withCode(FACEBOOK_589)));
-        assertEquals(MAJOR | FACEBOOK_589, DisablePlayStoreUpdatesPatch.getVersionCodeLong(withCode(MAJOR | FACEBOOK_589)));
+        assertEquals(FACEBOOK_591, DisablePlayStoreUpdatesPatch.getVersionCode(withCode(FACEBOOK_591)));
+        assertEquals(FACEBOOK_591, DisablePlayStoreUpdatesPatch.getVersionCodeLong(withCode(FACEBOOK_591)));
+        assertEquals(MAJOR | FACEBOOK_591, DisablePlayStoreUpdatesPatch.getVersionCodeLong(withCode(MAJOR | FACEBOOK_591)));
         assertEquals(Integer.MAX_VALUE - 1,
                 DisablePlayStoreUpdatesPatch.getVersionCode(withCode(Integer.MAX_VALUE - 1)));
     }

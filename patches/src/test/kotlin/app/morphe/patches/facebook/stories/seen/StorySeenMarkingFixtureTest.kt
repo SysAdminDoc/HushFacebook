@@ -69,7 +69,6 @@ class StorySeenMarkingFixtureTest {
      * 590 (arm64 `LX/0C8s;->A0J`, read 2026-12-12) copied it into a local first thing, 591 doesn't.
      */
     private val movesOnCopy = mapOf(
-        "589.0.0.103.55" to false,
         "591.1.0.61.56" to false,
     )
 

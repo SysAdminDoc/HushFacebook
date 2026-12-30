@@ -53,14 +53,15 @@ class MenuSubpagesFixtureTest {
      */
     private val pageChangeCounts = emptyMap<String, Int>()
 
-    /** Builds whose Menu makes the stack's WeakReference through a static factory: 589 arm64 `LX/03fh;->A14`. */
-    private val weakFactoryBuilds = setOf("589.0.0.103.55")
+    /** Builds whose Menu makes the stack's WeakReference through a static factory: 589 arm64 `LX/03fh;->A14`. None of the declared builds does since 589 left. */
+    private val weakFactoryBuilds = emptySet<String>()
 
     /**
      * Builds whose push and pop make the page update through a static factory: 589 arm64
      * `LX/0Amp;->A0X`, which takes the empty array alone and loads the literal itself.
+     * None of the declared builds does since 589 left.
      */
-    private val updateFactoryBuilds = setOf("589.0.0.103.55")
+    private val updateFactoryBuilds = emptySet<String>()
 
     private fun pageChangeCount(bundle: String): Int =
         pageChangeCounts.entries.singleOrNull { bundle.contains("-${it.key}-") }?.value ?: 2

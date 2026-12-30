@@ -42,22 +42,13 @@ class CaptionBackdropFixtureTest {
     private data class Place(val host: String, val builder: String, val style: String, val background: String, val text: String)
 
     /** Each declared build's places, by ABI, read from the dex with the probe. */
-    private val expected = mapOf(
-        // 588, read 2026-11-18: the builder method is `A02` on its class, its line limit `LX/0458;->A01:I`.
-        // Its caption's text goes into `A0A` right after the builder is made (read 2026-11-23, #490).
-        "589.0.0.103.55" to mapOf("arm64-v8a" to Place("LX/09EN;", "LX/03qj;", "LX/01TY;", "LX/02Jq;", "LX/03qj;->A0A:Ljava/lang/CharSequence;")),
-    )
+    private val expected = emptyMap<String, Map<String, Place>>()
 
     /**
      * Each declared build's class holding the caption's builder method, by ABI, read from the dex with
      * the probe.
      */
     private val expectedHost = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to "LX/09EN;",
-            "armeabi-v7a" to "LX/09EN;",
-            "arm64-v8a-minapi28-storeless" to "LX/09Fp;",
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to "LX/09So;",
             "armeabi-v7a" to "LX/09So;",

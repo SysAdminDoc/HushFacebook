@@ -75,7 +75,7 @@ class ShareSheetGroupsFixtureTest {
          * Per build, the new-group entries in the sheet's body: the row and the header's icon through
          * 590, the row alone on 591, where neither the icon nor its MobileConfig flag is left.
          */
-        val BODY_ENTRIES = mapOf("589.0.0.103.55" to 2, "591.1.0.61.56" to 1)
+        val BODY_ENTRIES = mapOf("591.1.0.61.56" to 1)
     }
 
     /** The code offset of each instruction in [code]. */

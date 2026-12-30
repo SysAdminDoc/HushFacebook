@@ -47,12 +47,6 @@ class TranslatePostsFixtureTest {
      * whether it runs past its lines (a yes/no) and to pick how the post opens (a number).
      */
     private val wholeTextPlaces = mapOf(
-        // Read 2026-12-02: `LX/03pV;->A00` and `LX/03ps;->A08` show it, `LX/02uC;->A0A` and `LX/10dk;->A00` measure it.
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to (2 to listOf("Ljava/lang/Integer;", "Z")),
-            "armeabi-v7a" to (2 to listOf("Ljava/lang/Integer;", "Z")),
-            "arm64-v8a-minapi28-storeless" to (2 to listOf("Ljava/lang/Integer;", "Z")),
-        ),
         // Read 2026-12-13 (arm64): `LX/03AO;->A09`, `LX/03oS;->A00` and `LX/03oZ;->A08` show it, and only
         // `LX/0zxX;->A00` measures it, answering a yes/no.
         "591.1.0.61.56" to mapOf(

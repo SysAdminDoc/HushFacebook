@@ -35,11 +35,6 @@ import java.io.File
 class KeepPostDatesFixtureTest {
     /** Where each declared build keeps the choice, by ABI: the subtitle's class and the choice's register. */
     private val expected = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to ("LX/03wl;" to 13),
-            "armeabi-v7a" to ("LX/03wl;" to 13),
-            "arm64-v8a-minapi28-storeless" to ("LX/03yK;" to 13),
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to ("LX/03ud;" to 13),
             "armeabi-v7a" to ("LX/03ud;" to 13),

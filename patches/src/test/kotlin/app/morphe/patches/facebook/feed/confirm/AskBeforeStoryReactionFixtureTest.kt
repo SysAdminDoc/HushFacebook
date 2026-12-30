@@ -68,7 +68,6 @@ class AskBeforeStoryReactionFixtureTest {
      * (`LX/0C8R;->KLl`) does.
      */
     private val barTails = mapOf(
-        "589.0.0.103.55" to (listOf("Z", "Z") to "Z"),
         "591.1.0.61.56" to (listOf("Z", "Z") to "Z"),
     )
     private val voidBar = emptyList<String>() to "V"

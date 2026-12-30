@@ -41,7 +41,6 @@ class FriendListFixtureTest {
      * itself, per build: 590 (arm64 `LX/0hfe;->A0s`, read 2026-12-12) asks for `LX/03E5;`.
      */
     private val readsBaseList = mapOf(
-        "589.0.0.103.55" to false,
         "591.1.0.61.56" to true,
     )
 

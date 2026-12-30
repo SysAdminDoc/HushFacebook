@@ -56,11 +56,6 @@ class AdBreakFixtureTest {
      * executor at the same index.
      */
     private val videoQuery = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to ("LX/02Oi;" to 557),
-            "armeabi-v7a" to ("LX/02Oi;" to 557),
-            "arm64-v8a-minapi28-storeless" to ("LX/02PT;" to 559),
-        ),
         // 591's fetch (arm64 `LX/0U6p;->A05`) sends the video query through `LX/07vH;->A04`, as 590's did under other names.
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to ("LX/02FD;" to 499),
@@ -70,7 +65,7 @@ class AdBreakFixtureTest {
     )
 
     /** How many methods build the Reels ads' own video ad query: 589's idle state (`LX/06Nk;->A0E`), 591's `LX/08oe;->A02`. */
-    private val reelsQueries = mapOf("589.0.0.103.55" to 1, "591.1.0.61.56" to 1)
+    private val reelsQueries = mapOf("591.1.0.61.56" to 1)
 
     /**
      * The banner calls held in the fetch itself: none where a banner helper answers the future (589),
@@ -78,7 +73,7 @@ class AdBreakFixtureTest {
      * (`LX/01Gu;->A0A`, declaring TrustedListenableFutureTask) and the task's own future, asked when a
      * flag is off (`LX/085C;->BOw`).
      */
-    private val bannerHoldsInFetch = mapOf("589.0.0.103.55" to 0, "591.1.0.61.56" to 2)
+    private val bannerHoldsInFetch = mapOf("591.1.0.61.56" to 2)
 
     @Before
     @After

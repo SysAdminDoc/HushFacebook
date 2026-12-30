@@ -47,11 +47,6 @@ class ReelsAdPoolTest {
      * letter on, to A0U and A0W.
      */
     private val expected = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to ("LX/06wm;" to listOf("A0T", "A0V")),
-            "armeabi-v7a" to ("LX/06wm;" to listOf("A0T", "A0V")),
-            "arm64-v8a-minapi28-storeless" to ("LX/06xa;" to listOf("A0S", "A0U")),
-        ),
         // 591, dex probe 2026-12-21, the same on both ABIs.
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to ("LX/06jo;" to listOf("A0S", "A0U")),
@@ -129,11 +124,6 @@ class ReelsAdPoolTest {
      * share the two class names and override the same vend, A0W.
      */
     private val rowPool = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to Triple("LX/063A;", "LX/038r;", setOf("A0V")),
-            "armeabi-v7a" to Triple("LX/063A;", "LX/038r;", setOf("A0V")),
-            "arm64-v8a-minapi28-storeless" to Triple("LX/064B;", "LX/039Y;", setOf("A0U")),
-        ),
         // 591, dex probe 2026-12-21, the same on both ABIs.
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to Triple("LX/05xD;", "LX/038k;", setOf("A0U")),

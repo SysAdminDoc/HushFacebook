@@ -90,7 +90,6 @@ class HoldReelFor2xFixtureTest {
      * arm64-v8a, LX/08rx;->A0Z on the Android 9 build; 589 the same on all three).
      */
     private val fixedHoldSpeedBuilds = setOf(
-        "589.0.0.103.55-arm64-v8a", "589.0.0.103.55-armeabi-v7a", "589.0.0.103.55-arm64-v8a-minapi28-storeless",
         "591.1.0.61.56-arm64-v8a", "591.1.0.61.56-armeabi-v7a", "591.1.0.61.56-arm64-v8a-minapi28-storeless",
     )
 
@@ -104,17 +103,18 @@ class HoldReelFor2xFixtureTest {
      * Android 9 build does: 587 dropped LX/05dZ;->A00 and read the flag in LX/05iD;->A1D. 588 has
      * the check back (LX/05xv;->A00); 589 drops it again and reads LX/06GO;->A01 in LX/06Du;->A0L.
      * 590 has the check back (arm64 LX/05s1;->A00, read 2026-12-13).
+     * None of the declared builds does since 589 left.
      */
-    private val inlinedHoldNux = setOf("589.0.0.103.55-arm64-v8a", "589.0.0.103.55-armeabi-v7a")
+    private val inlinedHoldNux = emptySet<String>()
 
     /**
      * The Android 9 builds whose release listeners ask the flags themselves, as the phone builds' do,
      * instead of handing their work to the reel lock gesture (588's `LX/0C5r;->A03`).
      */
-    private val selfReleasingAndroid9 = setOf("589.0.0.103.55", "591.1.0.61.56")
+    private val selfReleasingAndroid9 = setOf("591.1.0.61.56")
 
-    /** Builds whose feed video hold makes its state update through a static taking the array alone (589: LX/0Ame;->A0T; 590 makes it in the lambda again, read 2026-12-13). */
-    private val arrayFactoryHolds = setOf("589.0.0.103.55")
+    /** Builds whose feed video hold makes its state update through a static taking the array alone (589: LX/0Ame;->A0T; 590 makes it in the lambda again, read 2026-12-13). None of the declared builds does since 589 left. */
+    private val arrayFactoryHolds = emptySet<String>()
 
     /** The ten instructions before [taken] in [code], as their opcodes with what they reference or load, registers left out. */
     private fun readShape(code: List<Instruction>, taken: Int): List<String> = code.subList(maxOf(0, taken - 10), taken).map {

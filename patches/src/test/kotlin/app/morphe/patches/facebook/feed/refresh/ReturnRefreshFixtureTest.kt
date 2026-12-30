@@ -67,13 +67,8 @@ class ReturnRefreshFixtureTest {
      * pause worker `LX/08eu;` the executor's only other caller).
      */
     private val relayShapes = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to emptyList<String>(),
-            "armeabi-v7a" to emptyList(),
-            "arm64-v8a-minapi28-storeless" to emptyList(),
-        ),
         "591.1.0.61.56" to mapOf(
-            "arm64-v8a" to emptyList(),
+            "arm64-v8a" to emptyList<String>(),
             "armeabi-v7a" to emptyList(),
             "arm64-v8a-minapi28-storeless" to emptyList(),
         ),
@@ -84,13 +79,13 @@ class ReturnRefreshFixtureTest {
      * rather than logging it itself. 590's lambda (arm64 `LX/0Nnx;`) does it inline in a case of its
      * invoke rather than in a method of its own.
      */
-    private val backInLambda = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to true)
+    private val backInLambda = mapOf("591.1.0.61.56" to true)
 
     /**
      * Per build, whether the hot-start check asks the warm-start check through an interface its class
      * implements (589, and 590's arm64 `LX/02iE;->A0G` through `LX/03Vg;->JXH`).
      */
-    private val checkThroughInterface = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to true)
+    private val checkThroughInterface = mapOf("591.1.0.61.56" to true)
 
     private fun versionOf(name: String) = backInLambda.keys.firstOrNull { name.contains("-$it-") } ?: throw AssertionError("$name has no pin")
 

@@ -38,8 +38,8 @@ class ReelsTabBarHiddenFixtureTest {
     private fun List<Instruction>.opcodes() = map { if (it.opcode == Opcode.GOTO_16 || it.opcode == Opcode.GOTO_32) Opcode.GOTO else it.opcode }
         .filter { it != Opcode.NOP }
 
-    /** The builds whose restyle keeps its TabTag parameter past v15 (589 `LX/02Mi;->A04`, in v16). */
-    private val tabCopyBuilds = setOf("589.0.0.103.55")
+    /** The builds whose restyle keeps its TabTag parameter past v15 (589 `LX/02Mi;->A04`, in v16). None of the declared builds does since 589 left. */
+    private val tabCopyBuilds = emptySet<String>()
 
     private fun Instruction.call(): String = ((this as ReferenceInstruction).reference as MethodReference).toString()
 

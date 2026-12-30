@@ -54,11 +54,6 @@ class PostActionButtonsFixtureTest {
      * Per build, the register of the list the row collects its items in, past v15 on 588.
      */
     private val collected = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to 16,
-            "armeabi-v7a" to 16,
-            "arm64-v8a-minapi28-storeless" to 16,
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to 18,
             "armeabi-v7a" to 18,
@@ -67,7 +62,7 @@ class PostActionButtonsFixtureTest {
     )
 
     /** Per build, whether the row's list holds (type, item) pairs; 590's (`LX/03rQ;->A03`) holds the items themselves. */
-    private val collectsPairs = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to false)
+    private val collectsPairs = mapOf("591.1.0.61.56" to false)
 
     private fun holds(method: com.android.tools.smali.dexlib2.iface.Method, string: String) =
         method.implementation?.instructions?.any {

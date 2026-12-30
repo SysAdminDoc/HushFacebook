@@ -68,7 +68,7 @@ class ReelAnchorsFixtureTest {
      * picks over the plain query's, and 587's `$2` (arm64 LX/0CT7;) hands a lambda the plain or XAR
      * query beside the MFC `$1` (LX/0WKq;), with no query name of its own (#464).
      */
-    private val hotCommentRunnables = mapOf("586.0.0.52.53" to 2, "589.0.0.103.55" to 2, "591.1.0.61.56" to 2)
+    private val hotCommentRunnables = mapOf("586.0.0.52.53" to 2, "591.1.0.61.56" to 2)
 
     /** One pass over the bundle for everything but the Follow getter's readers. */
     private fun scan(bundle: File): Found {
@@ -192,12 +192,8 @@ class ReelAnchorsFixtureTest {
                         "586.0.0.52.53 arm64-v8a" to "LX/0A3w;:134:A18 LX/0A3h;:198:A0Q",
                         "586.0.0.52.53 armeabi-v7a" to "LX/0A3w;:134:A18 LX/0A3h;:198:A0Q",
                         "586.0.0.52.53 arm64-v8a-minapi28-storeless" to "LX/0A5H;:52:A0A LX/0A4q;:118:invoke",
-                        // 589 keeps both flags in one lambda class, as 583, 584 and 588 did, its Android 9
-                        // build in one lambda's invoke.
-                        "589.0.0.103.55 arm64-v8a" to "LX/06su;:68:A0Y LX/06su;:69:A0X",
-                        "589.0.0.103.55 armeabi-v7a" to "LX/06su;:68:A0Y LX/06su;:69:A0X",
-                        "589.0.0.103.55 arm64-v8a-minapi28-storeless" to "LX/06ta;:58:invoke LX/06ta;:59:invoke",
-                        // 591 too (read 2026-12-21, armv7 the same as arm64).
+                        // 591 keeps both flags in one lambda class, as 583, 584, 588 and 589 did (read 2026-12-21,
+                        // armv7 the same as arm64).
                         "591.1.0.61.56 arm64-v8a" to "LX/0AEO;:53:A0M LX/0AEO;:54:A0L",
                         "591.1.0.61.56 armeabi-v7a" to "LX/0AEO;:53:A0M LX/0AEO;:54:A0L",
                         "591.1.0.61.56 arm64-v8a-minapi28-storeless" to "LX/0AVx;:126:invoke LX/0AVx;:127:invoke",

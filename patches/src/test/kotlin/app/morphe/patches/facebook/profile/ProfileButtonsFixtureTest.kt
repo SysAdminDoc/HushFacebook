@@ -111,7 +111,6 @@ class ProfileButtonsFixtureTest {
     /** The view extensions key read by hand, 2026-12-29: 591 arm64 LX/01In;->A08 and 589 arm64 LX/01HJ;->A09. */
     private val knownExtensionsKey = mapOf(
         "facebook-591.1.0.61.56-arm64-v8a.apkm" to 0x85,
-        "facebook-589.0.0.103.55-arm64-v8a.apkm" to 0x85,
     )
 
     @Test

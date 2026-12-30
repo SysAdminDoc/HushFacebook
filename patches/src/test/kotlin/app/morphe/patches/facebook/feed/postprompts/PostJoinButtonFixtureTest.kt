@@ -108,10 +108,6 @@ class PostJoinButtonFixtureTest {
      * 702 in v20 (jumping to 759, read 2026-12-21). Another build is held to the shape alone.
      */
     private val reelJoinGates = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to "LX/0VGl;->render@688/v22",
-            "armeabi-v7a" to "LX/0VGl;->render@688/v22",
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to "LX/0Uy5;->render@702/v20",
             "armeabi-v7a" to "LX/0Uy5;->render@702/v20",

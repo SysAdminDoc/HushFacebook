@@ -38,7 +38,6 @@ class SearchResultsFixtureTest {
      * has one register less.
      */
     private val expected = mapOf(
-        "589.0.0.103.55" to Triple(12, 3, 1),
         "591.1.0.61.56" to Triple(12, 3, 1),
     )
 

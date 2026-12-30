@@ -43,26 +43,6 @@ class OwnFontFixtureTest {
      * still cover every one.
      */
     private val metaFamilies = mapOf(
-        // 589 keeps 588's ten on all three builds, OPTIMISTIC_VARIABLE_APP_LITE's name in its own
-        // constructor (arm64 2026-12-02, the other two 2026-12-05).
-        "589.0.0.103.55-arm64-v8a" to sortedSetOf(
-            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
-            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
-            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
-            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
-        ),
-        "589.0.0.103.55-armeabi-v7a" to sortedSetOf(
-            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
-            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
-            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
-            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
-        ),
-        "589.0.0.103.55-arm64-v8a-minapi28-storeless" to sortedSetOf(
-            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
-            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
-            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
-            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
-        ),
         // 590 keeps the same ten (arm64 LX/05sg;-><clinit>, 2026-12-12).
         "591.1.0.61.56-arm64-v8a" to sortedSetOf(
             "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
@@ -89,10 +69,6 @@ class OwnFontFixtureTest {
      * that takes the family, which the patch hooks, so OPTIMISTIC_MONO's keep Meta's face.
      */
     private val axisFamilies = mapOf(
-        "589.0.0.103.55-arm64-v8a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
-        "589.0.0.103.55-armeabi-v7a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
-        "589.0.0.103.55-arm64-v8a-minapi28-storeless" to
-            listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
         "591.1.0.61.56-arm64-v8a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
         "591.1.0.61.56-armeabi-v7a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
         "591.1.0.61.56-arm64-v8a-minapi28-storeless" to
@@ -104,7 +80,6 @@ class OwnFontFixtureTest {
      * (LX/05bN;->A04) from the font file maker (LX/05bN;->A05), each taking the family.
      */
     private val builderMakerCount = mapOf(
-        "589.0.0.103.55-arm64-v8a" to 2, "589.0.0.103.55-armeabi-v7a" to 2, "589.0.0.103.55-arm64-v8a-minapi28-storeless" to 1,
         // 590 keeps one maker taking the family (LX/05Rk;->A08) and makes the badge view's builder
         // inline in its constructor (LX/10J5;-><init>), for one constant of the family (2026-12-12).
         "591.1.0.61.56-arm64-v8a" to 3, "591.1.0.61.56-armeabi-v7a" to 3, "591.1.0.61.56-arm64-v8a-minapi28-storeless" to 2,
@@ -112,7 +87,6 @@ class OwnFontFixtureTest {
 
     /** How many of those makers take no family but make their builder inline for a constant of it. */
     private val inlineMakerCount = mapOf(
-        "589.0.0.103.55-arm64-v8a" to 0, "589.0.0.103.55-armeabi-v7a" to 0, "589.0.0.103.55-arm64-v8a-minapi28-storeless" to 0,
         "591.1.0.61.56-arm64-v8a" to 1, "591.1.0.61.56-armeabi-v7a" to 1, "591.1.0.61.56-arm64-v8a-minapi28-storeless" to 1,
     )
 
@@ -143,7 +117,7 @@ class OwnFontFixtureTest {
     }
 
     /** Whether a declared build still builds that Roboto itself, by version. */
-    private val buildsRoboto = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to false)
+    private val buildsRoboto = mapOf("591.1.0.61.56" to false)
 
     /** Kept name. What a comment's time is drawn by. */
     private val timestampPlugin = "Lcom/facebook/feedback/comments/plugins/commentufi/timestamp/TimestampPlugin;"

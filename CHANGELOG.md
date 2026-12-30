@@ -11,6 +11,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Changed
 
+* Only Facebook 591.1.0.61.56 is supported now. 589.0.0.103.55 isn't declared any more, so Manager calls a 589 APK unsupported. Grab 591 (build 708120120, or 708120119 on a 32-bit phone) and patch that. From here on a new Facebook version replaces the old one rather than sitting beside it.
 * **Tooling:** Help's INSTALL_FAILED_DUPLICATE_PERMISSION section now says that patched Facebook, a Facebook copy under another package name and Lite patched with `Clone install in Lite` all declare the same renamed permissions, so they need the same signing key.
 * **Tooling:** Help has a section for missing notifications with `GmsCore support`. It names the MicroG the build talks to, what to install or pick in Manager, and the diagnostic report line that tells you which.
 * **Tooling:** Releases go through the shared Hush release driver alone. `scripts/release/release.ps1` and its contract tests are gone, and the walk and register check receipt refusals they covered now run in `test-device-audit.ps1`.

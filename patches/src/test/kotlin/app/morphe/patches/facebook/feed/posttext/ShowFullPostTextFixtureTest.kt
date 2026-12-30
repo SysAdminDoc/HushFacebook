@@ -187,14 +187,6 @@ class ShowFullPostTextFixtureTest {
             "armeabi-v7a" to Place("LX/041q;", 5, 2, "LX/02za;", "LX/040k;"),
             "arm64-v8a-minapi28-storeless" to Place("LX/042d;", 5, 0, "LX/030M;", "LX/041X;"),
         ),
-        // 588, read 2026-11-18 from the dex: the same names on both ABIs, the cut's answer in v4 as on 587.
-        // 589, read 2026-12-05: the same names on both ABIs, the story cast into v2 and the cut kept in
-        // v4, and the Android 9 build the same registers under its own names.
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to Place("LX/03qJ;", 4, 2, "LX/02qW;", "LX/03nn;"),
-            "armeabi-v7a" to Place("LX/03qJ;", 4, 2, "LX/02qW;", "LX/03nn;"),
-            "arm64-v8a-minapi28-storeless" to Place("LX/03rt;", 4, 2, "LX/02rH;", "LX/03pN;"),
-        ),
         // 591, read 2026-12-21: the cut in v4 and the story in v2 as on 589, the same names on both ABIs.
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to Place("LX/03o9;", 4, 2, "LX/036x;", "LX/03mo;"),
@@ -209,11 +201,6 @@ class ShowFullPostTextFixtureTest {
             "arm64-v8a-minapi28-storeless" to "LX/09bQ;"),
         "586.0.0.52.53" to mapOf("arm64-v8a" to "LX/09Dk;", "armeabi-v7a" to "LX/09Dk;",
             "arm64-v8a-minapi28-storeless" to "LX/09FO;"),
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to "LX/09DQ;",
-            "armeabi-v7a" to "LX/09DQ;",
-            "arm64-v8a-minapi28-storeless" to "LX/09Es;",
-        ),
         "591.1.0.61.56" to mapOf("arm64-v8a" to "LX/09X5;", "armeabi-v7a" to "LX/09X5;", "arm64-v8a-minapi28-storeless" to "LX/09oh;"),
     )
 

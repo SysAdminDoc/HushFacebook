@@ -51,8 +51,6 @@ class LinkBoxFallbackFixtureTest {
      * unboxes one of them with a static null-safe (Number, int) call that answers the int for null.
      */
     private val unboxingsByVersion = mapOf(
-        // 589, both ABIs: the footer calls intValue and one render the static null-safe call, as on 588.
-        "589.0.0.103.55" to listOf("intValue", "static (Number, int)"),
         // 591 (arm64, 2026-12-21, from this test's output), as 589. 590 called intValue in both.
         "591.1.0.61.56" to listOf("intValue", "static (Number, int)"),
         // 588, both ABIs: the footer (arm64 `LX/082r;->A00`) calls intValue, and one render
@@ -60,8 +58,6 @@ class LinkBoxFallbackFixtureTest {
         "586.0.0.52.53" to listOf("intValue", "intValue"),
     )
     private val unboxingsAndroid9 = mapOf(
-        // 589's (`LX/08OR;->A00` and `LX/0ZFw;->render`), as 588's.
-        "589.0.0.103.55" to listOf("intValue", "static (Number, int)"),
         "591.1.0.61.56" to listOf("intValue", "intValue"),
         "586.0.0.52.53" to listOf("intValue", "static (Number, int)"),
     )

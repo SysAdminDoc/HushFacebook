@@ -41,11 +41,6 @@ class ReactorNamesFixtureTest {
      * builder (`A01`), read 2026-11-20, so there the shape is told apart from that builder alone.
      */
     private val soleBooleanChecks = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to emptySet<String>(),
-            "armeabi-v7a" to emptySet<String>(),
-            "arm64-v8a-minapi28-storeless" to emptySet<String>(),
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to emptySet<String>(),
             "armeabi-v7a" to emptySet<String>(),

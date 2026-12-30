@@ -58,11 +58,6 @@ class SettingsRowFixtureTest {
     private val loggerCount = mapOf(
         "585.0.0.47.54" to mapOf("arm64-v8a" to 0, "armeabi-v7a" to 0, "arm64-v8a-minapi28-storeless" to 0),
         "586.0.0.52.53" to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2, "arm64-v8a-minapi28-storeless" to 0),
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to 0,
-            "armeabi-v7a" to 0,
-            "arm64-v8a-minapi28-storeless" to 2,
-        ),
         "591.1.0.61.56" to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2, "arm64-v8a-minapi28-storeless" to 0),
     )
 
@@ -72,11 +67,6 @@ class SettingsRowFixtureTest {
      * Android 9 build reads the id in no lambda: only the tap class and the row item touch it.
      */
     private val inlinedLogCalls = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to 2,
-            "armeabi-v7a" to 2,
-            "arm64-v8a-minapi28-storeless" to 0,
-        ),
         // Its Android 9 build's lambda hands the id to `LX/0CB6;->A02` and `A01` (read 2026-12-22).
         "591.1.0.61.56" to mapOf("arm64-v8a" to 0, "armeabi-v7a" to 0, "arm64-v8a-minapi28-storeless" to 2),
     )

@@ -42,21 +42,10 @@ import java.io.File
  */
 class SubtitlePiecesFixtureTest {
     /** Where one build keeps them: the song lookup and the time text field. */
-    private val expected = mapOf(
-        // 588, read 2026-11-20: StoryAttributionPlugin->A01 logs the song's impression after asking
-        // A00, and LX/02oy;->A02 and LX/02xj;->A00 read the time from LX/02xl;->A0B.
-        // 589 (build 707827137, read 2026-12-05): A01 asks a string table for the impression's name, and
-        // two methods read the time from LX/03i8;->A0B.
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to (
-                "Lcom/facebook/feed/plugins/header/subtitle/impl/storyattribution/StoryAttributionPlugin;->A00(LX/04jX;)LX/04qj;" to
-                    "LX/03i8;->A0B:Ljava/lang/CharSequence;"
-                ),
-        ),
-    )
+    private val expected = emptyMap<String, Map<String, Pair<String, String>>>()
 
-    /** The builds whose song text asks a string table for the impression's name rather than holding it. */
-    private val songTableBuilds = setOf("589.0.0.103.55")
+    /** The builds whose song text asks a string table for the impression's name rather than holding it. None of the declared builds does since 589 left. */
+    private val songTableBuilds = emptySet<String>()
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 

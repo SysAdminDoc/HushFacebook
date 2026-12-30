@@ -53,7 +53,6 @@ class MessengerCardFixtureTest {
      * check still owed.
      */
     private val upsellText = mapOf(
-        "589.0.0.103.55" to 0x7f143f65,
         "591.1.0.61.56" to 0x7f1440cc,
     )
 

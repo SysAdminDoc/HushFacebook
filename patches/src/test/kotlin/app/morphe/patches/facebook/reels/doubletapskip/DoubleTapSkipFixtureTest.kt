@@ -58,8 +58,9 @@ class DoubleTapSkipFixtureTest {
     /**
      * Builds whose skip label sits on a helper the gesture view holds behind a Lazy, not on the
      * view: 589 arm64 `LX/0A2J;` (A02), cast in the overlay arm `LX/0AS1;->invoke`.
+     * None of the declared builds does since 589 left.
      */
-    private val labelHelperBuilds = setOf("589.0.0.103.55")
+    private val labelHelperBuilds = emptySet<String>()
 
     /** Builds without a skip of Facebook's, where the extension does it. */
     private val ownSkipBuilds = setOf("591.1.0.61.56")

@@ -40,7 +40,6 @@ class StoriesTrayCirclesFixtureTest {
      * answer it), where 589's `LX/03fG;->A0Z` is static and answers the wrapper's own class.
      */
     private val instanceFactoriesOnly = mapOf(
-        "589.0.0.103.55" to false,
         "591.1.0.61.56" to true,
     )
 

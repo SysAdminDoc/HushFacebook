@@ -38,9 +38,6 @@ class TrayPlaceholdersFixtureTest {
      * dex dumps of these bundles (the Android 9 build wasn't dumped, so only its shape is checked).
      */
     private val dumped = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to listOf("LX/021o;", "A07", "A08", "LX/024q;->A0D"),
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to listOf("LX/01wr;", "A08", "A0A", "LX/022u;->A0D"),
             "armeabi-v7a" to listOf("LX/01wr;", "A08", "A0A", "LX/022u;->A0D"),
@@ -92,12 +89,6 @@ class TrayPlaceholdersFixtureTest {
             assertEquals("$name: the controller", controller, list.method.definingClass)
             assertEquals("$name: the builders", listName to tailName, list.method.name to tail.method.name)
             assertEquals("$name: the has-next-page field", field, list.field)
-        }
-        if (version == "589.0.0.103.55" && name.contains("arm64")) {
-            // 589's list builder skips the gray tiles by jumping back to its build (a real patch run
-            // of 0.28.0's main warned "the gray tiles' test doesn't skip them" and left them in).
-            assertEquals("$name: the list builder tests v21", 21, list.register)
-            assertTrue("$name: and skips back", target(body(list.method), list.index) < list.index)
         }
         // The tail builder takes the placeholders off the end before it adds a page, which is how
         // the tile class is known to be the gray tile apart from the shape the patch reads.

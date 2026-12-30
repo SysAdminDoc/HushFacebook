@@ -43,9 +43,9 @@ internal object AppCompatibilities {
     const val META_ROTATED_SIGNER_SHA256 = "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27"
 
     /**
-     * The newest stable Facebook release, the one the README and a device build name. Every patch
-     * here declares it beside [FACEBOOK_PREVIOUS_VERSION], was applied to both and read against
-     * both. The next stable build joins in the same way, and the older of the two then goes.
+     * The newest stable Facebook release, the one the README and a device build name, and the only
+     * version declared. Every patch here was applied to it and read against it. The next stable
+     * build replaces it in the same change, so no older version stays declared beside it.
      */
     const val FACEBOOK_TARGET_VERSION = "591.1.0.61.56"
 
@@ -68,22 +68,6 @@ internal object AppCompatibilities {
      */
     const val FACEBOOK_V7A_TARGET_VERSION_CODE = 708120119
 
-    /**
-     * The stable release before [FACEBOOK_TARGET_VERSION], still declared so a phone on it can
-     * patch without updating Facebook first. The declaring of the next stable build drops it.
-     */
-    const val FACEBOOK_PREVIOUS_VERSION = "589.0.0.103.55"
-
-    /** The version code of the arm64-v8a build of [FACEBOOK_PREVIOUS_VERSION] (120-480dpi, Android 11+). */
-    const val FACEBOOK_PREVIOUS_VERSION_CODE = 707827137
-
-    /**
-     * The version code of the armeabi-v7a build of [FACEBOOK_PREVIOUS_VERSION] (320dpi, Android
-     * 11+). Up to 588 a 32-bit build's obfuscated names shared nothing with the arm64 build's apart
-     * from kept names; 589's share them, but its code still differs.
-     */
-    const val FACEBOOK_V7A_PREVIOUS_VERSION_CODE = 707827136
-
     /** Facebook's own floor on every declared build, Android 11. */
     const val FACEBOOK_TARGET_MIN_SDK = 30
 
@@ -100,14 +84,6 @@ internal object AppCompatibilities {
                     versionCodes = mapOf(
                         SupportedAbi.ARM64_V8A to FACEBOOK_TARGET_VERSION_CODE,
                         SupportedAbi.ARMEABI_V7A to FACEBOOK_V7A_TARGET_VERSION_CODE,
-                    ),
-                    minSdk = FACEBOOK_TARGET_MIN_SDK,
-                ),
-                AppTarget(
-                    version = FACEBOOK_PREVIOUS_VERSION,
-                    versionCodes = mapOf(
-                        SupportedAbi.ARM64_V8A to FACEBOOK_PREVIOUS_VERSION_CODE,
-                        SupportedAbi.ARMEABI_V7A to FACEBOOK_V7A_PREVIOUS_VERSION_CODE,
                     ),
                     minSdk = FACEBOOK_TARGET_MIN_SDK,
                 ),

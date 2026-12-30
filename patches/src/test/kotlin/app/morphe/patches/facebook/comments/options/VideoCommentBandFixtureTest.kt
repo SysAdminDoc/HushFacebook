@@ -88,11 +88,6 @@ class VideoCommentBandFixtureTest {
      * 590 once on its arm64 root (read 2026-12-13 from this test).
      */
     private val configOverwrites = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to 3,
-            "armeabi-v7a" to 3,
-            "arm64-v8a-minapi28-storeless" to 0,
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to 1,
             "armeabi-v7a" to 1,

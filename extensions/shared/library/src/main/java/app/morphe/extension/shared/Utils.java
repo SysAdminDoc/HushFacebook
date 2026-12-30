@@ -166,7 +166,7 @@ public class Utils {
     }
 
     /**
-     * The host's version code, such as 707827137 for Facebook 589.0.0.103.55, or -1 when the package
+     * The host's version code, such as 708120120 for Facebook 591.1.0.61.56, or -1 when the package
      * manager can't say. Facebook ships several builds under one version name, and the code is what
      * tells them apart in a report.
      */

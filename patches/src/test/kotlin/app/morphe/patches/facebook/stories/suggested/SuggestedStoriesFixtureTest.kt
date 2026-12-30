@@ -46,7 +46,6 @@ class SuggestedStoriesFixtureTest {
      * of 586's builds lay it out the same way, as 585's did.
      */
     private val expected = mapOf(
-        "589.0.0.103.55" to (7 to 4),
         "591.1.0.61.56" to (7 to 4),
     )
 
@@ -56,11 +55,6 @@ class SuggestedStoriesFixtureTest {
      * 586 they share both, on 587 neither, and on 588 both again.
      */
     private val expectedType = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to ("HBj" to "LX/02J6;"),
-            "armeabi-v7a" to ("HBj" to "LX/02J6;"),
-            "arm64-v8a-minapi28-storeless" to ("HBz" to "LX/02Jr;"),
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to ("HNv" to "LX/02Wt;"),
             "armeabi-v7a" to ("HNv" to "LX/02Wt;"),
@@ -73,11 +67,6 @@ class SuggestedStoriesFixtureTest {
      * build and then by ABI (issues #313 and #317).
      */
     private val expectedOwner = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to Triple("Ek1", "HBY", "LX/03Xk;"),
-            "armeabi-v7a" to Triple("Ek1", "HBY", "LX/03Xk;"),
-            "arm64-v8a-minapi28-storeless" to Triple("EkD", "HBo", "LX/03ZN;"),
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to Triple("Er7", "HNk", "LX/03Up;"),
             "armeabi-v7a" to Triple("Er7", "HNk", "LX/03Up;"),
@@ -90,11 +79,6 @@ class SuggestedStoriesFixtureTest {
      * stories looks a bucket watched on this phone up by, with getId() (#218).
      */
     private val expectedExpires = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to "Dic",
-            "armeabi-v7a" to "Dic",
-            "arm64-v8a-minapi28-storeless" to "Dit",
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to "DoD",
             "armeabi-v7a" to "DoD",
@@ -107,11 +91,6 @@ class SuggestedStoriesFixtureTest {
      * (issues #313 and #317). 586's Android 9 build gives it one register more.
      */
     private val expectedParser = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to (7 to 5),
-            "armeabi-v7a" to (7 to 5),
-            "arm64-v8a-minapi28-storeless" to (8 to 6),
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to (7 to 5),
             "armeabi-v7a" to (7 to 5),
@@ -121,11 +100,6 @@ class SuggestedStoriesFixtureTest {
 
     /** The query builders that set skip_srtt_item_list, per build and then by ABI (issue #21). */
     private val expectedSkips = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to setOf("LX/029L;->A03", "LX/029L;->A08"),
-            "armeabi-v7a" to setOf("LX/029L;->A03", "LX/029L;->A08"),
-            "arm64-v8a-minapi28-storeless" to setOf("LX/02A6;->A03", "LX/02A6;->A09"),
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to setOf("LX/029c;->A03", "LX/029c;->A08"),
             "armeabi-v7a" to setOf("LX/029c;->A03", "LX/029c;->A08"),

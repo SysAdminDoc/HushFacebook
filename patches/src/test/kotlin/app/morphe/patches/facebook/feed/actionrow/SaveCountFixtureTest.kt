@@ -29,7 +29,7 @@ class SaveCountFixtureTest {
     private val versions = Fixtures.versions()
 
     /** The builds whose Save plugin reads a count; the others have none. */
-    private val counts = mapOf("589.0.0.103.55" to false, "591.1.0.61.56" to true)
+    private val counts = mapOf("591.1.0.61.56" to true)
 
     private fun Method.signature() = "$name${parameterTypes.joinToString("", "(", ")")}$returnType"
 
@@ -37,7 +37,7 @@ class SaveCountFixtureTest {
         (instruction as? ReferenceInstruction)?.reference?.toString()
 
     @Test
-    fun `591 builds ask the extension for Save's count and 589 builds have none`() {
+    fun `a build whose Save plugin keeps a count asks the extension for it`() {
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

@@ -50,7 +50,6 @@ class HeldInsertsFixtureTest {
      * batch's only insert, with an if-ne against a 1.
      */
     private val siteCounts = mapOf(
-        "589.0.0.103.55" to 1,
         "591.1.0.61.56" to 3,
     )
 

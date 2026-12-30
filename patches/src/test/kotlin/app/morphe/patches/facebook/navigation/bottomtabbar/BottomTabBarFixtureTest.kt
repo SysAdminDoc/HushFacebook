@@ -44,7 +44,6 @@ class BottomTabBarFixtureTest {
 
     /** How many places read the override, per build: two up to 585, and on 586 one method every place asks (`LX/02Cc;->A05()Z` on arm64). */
     private val expectedReads = mapOf(
-        "589.0.0.103.55" to 1,
         "591.1.0.61.56" to 1,
     )
 

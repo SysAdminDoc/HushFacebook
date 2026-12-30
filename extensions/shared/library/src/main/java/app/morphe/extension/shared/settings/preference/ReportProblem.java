@@ -112,7 +112,7 @@ public final class ReportProblem {
                 Build.VERSION.SDK_INT, switchesOn);
     }
 
-    /** "Hushfacebook 0.11.1 on Facebook 589.0.0.103.55 (707827137)". */
+    /** "Hushfacebook 0.11.1 on Facebook 591.1.0.61.56 (708120120)". */
     public static String versionsLine(Facts facts) {
         String code = facts.appVersionCode > 0 ? " (" + facts.appVersionCode + ")" : "";
         return facts.hushName + " " + orUnknown(facts.hushVersion) + " on " + facts.appName + " "

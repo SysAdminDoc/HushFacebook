@@ -59,7 +59,6 @@ class AskBeforeLikeFixtureTest {
      * reaction: 589's (`LX/056b;->KKX`) is the listener method every reaction listener shares, View first.
      */
     private val senderArguments = mapOf(
-        "589.0.0.103.55" to listOf("View", "tray", "logger", "reaction"),
         "591.1.0.61.56" to listOf("View", "tray", "logger", "reaction"),
     )
 
@@ -72,7 +71,7 @@ class AskBeforeLikeFixtureTest {
     )
 
     /** Builds whose comment sheet arm sends through the reaction mutate listener, not a comment-returning call. */
-    private val sheetListenerSends = setOf("589.0.0.103.55", "591.1.0.61.56")
+    private val sheetListenerSends = setOf("591.1.0.61.56")
     private val markers = mapOf(
         POST_FOOTER to LITHO_FOOTER_TRACE,
         POST_PLUGIN to PLUGIN_FOOTER_TRACE,

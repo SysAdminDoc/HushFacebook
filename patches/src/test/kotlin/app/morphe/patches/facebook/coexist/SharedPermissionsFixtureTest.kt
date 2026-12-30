@@ -745,10 +745,10 @@ class SharedPermissionsFixtureTest {
         const val APP_MANAGER = "com.facebook.appmanager"
 
         /** Components FB_APP_COMMUNICATION guards, where a build differs from 583's 47. */
-        val APP_COMMUNICATION_GUARDS = mapOf("589.0.0.103.55" to 48, "591.1.0.61.56" to 50)
+        val APP_COMMUNICATION_GUARDS = mapOf("591.1.0.61.56" to 50)
 
         /** Loads of an own authority per build, counted off the fixtures with a separate dex scan. */
-        val AUTHORITY_LOADS = mapOf("589.0.0.103.55" to 13, "591.1.0.61.56" to 13)
+        val AUTHORITY_LOADS = mapOf("591.1.0.61.56" to 13)
 
         /**
          * Own authority suffixes Facebook puts after BuildConstants' name, per build, from a dex probe
@@ -757,12 +757,6 @@ class SharedPermissionsFixtureTest {
          * the attribution id pattern.
          */
         val BUILT_AUTHORITIES = mapOf(
-            "589.0.0.103.55" to sortedSetOf(
-                ".liteprovider.FirstPartyUserValuesLiteProvider", ".provider.CacheProvider",
-                ".provider.ContactsConnectionsProvider", ".provider.DeferredDeeplinkProvider",
-                ".provider.FirstPartyUserValuesProvider", ".provider.ThreadsTixuDeferredDeeplinkProvider",
-                ".provider.UserValuesProvider", "content://%s.provider.AttributionIdProvider",
-            ),
             "591.1.0.61.56" to sortedSetOf(
                 ".liteprovider.FirstPartyUserValuesLiteProvider", ".provider.CacheProvider",
                 ".provider.ContactsConnectionsProvider", ".provider.DeferredDeeplinkProvider",
@@ -781,11 +775,6 @@ class SharedPermissionsFixtureTest {
          * BuildConstants.
          */
         val OTHER_PREFIX_AUTHORITIES = mapOf(
-            "589.0.0.103.55" to sortedSetOf(
-                ".contacts", ".experiments", ".hatch.chat.files", ".hatch.files", ".identity.feo2.api", ".messages",
-                ".provider.AccessLibraryContentProvider", ".provider.PhotosProvider", ".provider.PlatformProvider",
-                ".provider.phoneid", ".securefileprovider", ".tam-attachment", ".threads_properties",
-            ),
             "591.1.0.61.56" to sortedSetOf(
                 ".contacts", ".experiments", ".hatch.chat.files", ".hatch.files", ".identity.feo2.api", ".messages",
                 ".provider.AccessLibraryContentProvider", ".provider.PhotosProvider", ".provider.PlatformProvider",
@@ -807,11 +796,6 @@ class SharedPermissionsFixtureTest {
          * spell the package out in 13 more loads across six templates (2026-12-21).
          */
         val REMOTE_VIEWS_LOADS = mapOf(
-            "589.0.0.103.55" to mapOf(
-                "arm64-v8a" to 1,
-                "armeabi-v7a" to 1,
-                "arm64-v8a-minapi28-storeless" to 1,
-            ),
             "591.1.0.61.56" to mapOf(
                 "arm64-v8a" to 14,
                 "armeabi-v7a" to 14,
@@ -826,11 +810,6 @@ class SharedPermissionsFixtureTest {
          * (2026-11-20).
          */
         val REMOTE_VIEWS_HELPER_CALLERS = mapOf(
-            "589.0.0.103.55" to mapOf(
-                "arm64-v8a" to 26,
-                "armeabi-v7a" to 26,
-                "arm64-v8a-minapi28-storeless" to 19,
-            ),
             "591.1.0.61.56" to mapOf(
                 "arm64-v8a" to 13,
                 "armeabi-v7a" to 13,
@@ -848,11 +827,6 @@ class SharedPermissionsFixtureTest {
          * 588's Android 9 build outlines it too, into `LX/003P;->A00` (2026-11-20).
          */
         val LITERAL_LOADERS = mapOf(
-            "589.0.0.103.55" to mapOf(
-                "arm64-v8a" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
-                "armeabi-v7a" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
-                "arm64-v8a-minapi28-storeless" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
-            ),
             "591.1.0.61.56" to mapOf(
                 "arm64-v8a" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
                 "armeabi-v7a" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
@@ -862,11 +836,6 @@ class SharedPermissionsFixtureTest {
 
         /** Methods calling the format's helper, per build and fixture bundle (587, read 2026-11-13; 588 Android 9, 2026-11-20). */
         val FORMAT_HELPER_CALLERS = mapOf(
-            "589.0.0.103.55" to mapOf(
-                "arm64-v8a" to 4,
-                "armeabi-v7a" to 4,
-                "arm64-v8a-minapi28-storeless" to 4,
-            ),
             "591.1.0.61.56" to mapOf(
                 "arm64-v8a" to 4,
                 "armeabi-v7a" to 4,
@@ -887,11 +856,6 @@ class SharedPermissionsFixtureTest {
          * (2026-11-20).
          */
         val OWN_PACKAGE_CALL_LOADS = mapOf(
-            "589.0.0.103.55" to mapOf(
-                "arm64-v8a" to 19,
-                "armeabi-v7a" to 19,
-                "arm64-v8a-minapi28-storeless" to 18,
-            ),
             // 590's phone builds route one fewer here and one more RemoteViews load (arm64, read 2026-12-13).
             "591.1.0.61.56" to mapOf(
                 "arm64-v8a" to 18,
@@ -901,14 +865,14 @@ class SharedPermissionsFixtureTest {
         )
 
         /** Of those, the ones in Firebase's notification code. */
-        val FIREBASE_LOADS = mapOf("589.0.0.103.55" to 9, "591.1.0.61.56" to 9)
+        val FIREBASE_LOADS = mapOf("591.1.0.61.56" to 9)
 
         /**
          * getPackageName() overrides answering Facebook's package for the running app, per build: the
          * in-app browser's renderer connection (arm64 585 LX/0BpS, 2026-11-02). Meta's app table, the
          * other override loading it, answers from a switch and keeps it.
          */
-        val OWN_PACKAGE_NAME_ANSWERS = mapOf("589.0.0.103.55" to 1, "591.1.0.61.56" to 1)
+        val OWN_PACKAGE_NAME_ANSWERS = mapOf("591.1.0.61.56" to 1)
 
         /** The in-app browser's renderer service, named next to the package it runs in. */
         const val SANDBOXED_PROCESS_SERVICE = "com.facebook.browser.helium.content.SandboxedProcessService"
@@ -952,20 +916,6 @@ class SharedPermissionsFixtureTest {
          * ABIs, and its Android 9 build keeps all five under its own (2026-12-05).
          */
         val STOCK_OWNERS = mapOf(
-            "589.0.0.103.55" to mapOf(
-                "arm64-v8a" to listOf(
-                    "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@137:",
-                    "LX/0QBw;->A00@576:", "LX/0QHW;->A00@42:", "LX/0yCj;->A00@24:", "LX/0Nyc;->openForumShareLink\$${FORUM_LINK}@58:",
-                ),
-                "armeabi-v7a" to listOf(
-                    "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@137:",
-                    "LX/0QBw;->A00@576:", "LX/0QHW;->A00@42:", "LX/0yCj;->A00@24:", "LX/0Nyc;->openForumShareLink\$${FORUM_LINK}@58:",
-                ),
-                "arm64-v8a-minapi28-storeless" to listOf(
-                    "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@137:",
-                    "LX/0hF7;->A00@573:", "LX/0PaT;->A00@42:", "LX/0Q9H;->A00@26:", "LX/0kuY;->openForumShareLink\$${FORUM_LINK}@58:",
-                ),
-            ),
             // 590's phone builds left four of 589's five (2026-12-13), without the Meta app picker. 591's have
             // all five again, the picker's load going into its setPackage through a move (2026-12-21).
             "591.1.0.61.56" to mapOf(
@@ -997,11 +947,6 @@ class SharedPermissionsFixtureTest {
          * hint out again (2026-11-13).
          */
         val SETS_REAL_FACEBOOK = mapOf(
-            "589.0.0.103.55" to mapOf(
-                "arm64-v8a" to 1,
-                "armeabi-v7a" to 1,
-                "arm64-v8a-minapi28-storeless" to 1,
-            ),
             "591.1.0.61.56" to mapOf(
                 "arm64-v8a" to 1,
                 "armeabi-v7a" to 1,

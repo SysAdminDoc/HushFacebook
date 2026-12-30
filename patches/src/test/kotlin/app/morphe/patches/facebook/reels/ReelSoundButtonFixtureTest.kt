@@ -161,10 +161,6 @@ class ReelSoundButtonFixtureTest {
      * (read 2026-12-21) null-checks it after working out the buttons beside it.
      */
     private val FOOTER_TAKERS = mapOf<String, Map<String, Opcode?>>(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to Opcode.INVOKE_VIRTUAL,
-            "armeabi-v7a" to Opcode.INVOKE_VIRTUAL,
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to null,
             "armeabi-v7a" to null,

@@ -45,8 +45,8 @@ import java.io.File
  * Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class PreSearchSectionsFixtureTest {
-    /** The bundles whose first page builder answers its list as an Object: 589's Android 9 build. */
-    private val objectAnswers = setOf("facebook-589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm")
+    /** The bundles whose first page builder answers its list as an Object: 589's Android 9 build. None of the declared builds does since 589 left. */
+    private val objectAnswers = emptySet<String>()
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
@@ -235,11 +235,6 @@ class PreSearchSectionsFixtureTest {
      * the one loop body too (2026-11-20).
      */
     private val querySites = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to listOf(1),
-            "armeabi-v7a" to listOf(1),
-            "arm64-v8a-minapi28-storeless" to listOf(1),
-        ),
         // 590, read by the fixture run 2026-12-13.
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to listOf(1),

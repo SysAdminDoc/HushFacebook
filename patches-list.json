@@ -16,8 +16,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -37,14 +36,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -73,8 +64,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -94,14 +84,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -120,8 +102,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -141,14 +122,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -167,8 +140,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -188,14 +160,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -214,8 +178,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -235,14 +198,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -261,8 +216,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -282,14 +236,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -308,8 +254,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -329,14 +274,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -355,8 +292,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -376,14 +312,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -402,8 +330,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -423,14 +350,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -449,8 +368,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -470,14 +388,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -495,8 +405,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -516,14 +425,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -541,8 +442,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -562,14 +462,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -588,8 +480,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -609,14 +500,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -635,8 +518,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -656,14 +538,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -681,8 +555,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -702,14 +575,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -728,8 +593,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -749,14 +613,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -775,8 +631,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -796,14 +651,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -886,8 +733,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -907,14 +753,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -952,8 +790,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -973,14 +810,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -998,8 +827,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1019,14 +847,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1045,8 +865,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1066,14 +885,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1091,8 +902,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1112,14 +922,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1138,8 +940,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1159,14 +960,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1185,8 +978,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1206,14 +998,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1232,8 +1016,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1253,14 +1036,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1279,8 +1054,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1300,14 +1074,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1326,8 +1092,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1347,14 +1112,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1373,8 +1130,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1394,14 +1150,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1420,8 +1168,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1441,14 +1188,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1467,8 +1206,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1488,14 +1226,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1514,8 +1244,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1535,14 +1264,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1561,8 +1282,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1582,14 +1302,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1651,8 +1363,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1672,14 +1383,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1698,8 +1401,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1719,14 +1421,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1745,8 +1439,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1766,14 +1459,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1791,8 +1476,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1812,14 +1496,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1838,8 +1514,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1859,14 +1534,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1885,8 +1552,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1906,14 +1572,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1945,8 +1603,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -1966,14 +1623,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -1992,8 +1641,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2013,14 +1661,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2039,8 +1679,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2060,14 +1699,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2085,8 +1716,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2106,14 +1736,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2131,8 +1753,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2152,14 +1773,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2178,8 +1791,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2199,14 +1811,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2225,8 +1829,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2246,14 +1849,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2272,8 +1867,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2293,14 +1887,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2318,8 +1904,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2339,14 +1924,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2365,8 +1942,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2386,14 +1962,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2411,8 +1979,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2432,14 +1999,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2458,8 +2017,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2479,14 +2037,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2505,8 +2055,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2526,14 +2075,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2552,8 +2093,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2573,14 +2113,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2599,8 +2131,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2620,14 +2151,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2646,8 +2169,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2667,14 +2189,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2693,8 +2207,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2714,14 +2227,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2740,8 +2245,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2761,14 +2265,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2787,8 +2283,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2808,14 +2303,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2878,8 +2365,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2899,14 +2385,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2925,8 +2403,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2946,14 +2423,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -2972,8 +2441,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -2993,14 +2461,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3019,8 +2479,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3040,14 +2499,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3066,8 +2517,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3087,14 +2537,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3113,8 +2555,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3134,14 +2575,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3160,8 +2593,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3181,14 +2613,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3207,8 +2631,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3228,14 +2651,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3254,8 +2669,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3275,14 +2689,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3300,8 +2706,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3321,14 +2726,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3346,8 +2743,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3367,14 +2763,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3393,8 +2781,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3414,14 +2801,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3440,8 +2819,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3461,14 +2839,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3487,8 +2857,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3508,14 +2877,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3534,8 +2895,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3555,14 +2915,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3581,8 +2933,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3602,14 +2953,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3628,8 +2971,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3649,14 +2991,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3674,8 +3008,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3695,14 +3028,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3720,8 +3045,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3741,14 +3065,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3823,8 +3139,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3844,14 +3159,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3870,8 +3177,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3891,14 +3197,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3917,8 +3215,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3938,14 +3235,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -3963,8 +3252,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -3984,14 +3272,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4010,8 +3290,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4031,14 +3310,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4057,8 +3328,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4078,14 +3348,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4104,8 +3366,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4125,14 +3386,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4150,8 +3403,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4171,14 +3423,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4200,8 +3444,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4221,14 +3464,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4247,8 +3482,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4268,14 +3502,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4294,8 +3520,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4315,14 +3540,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4340,8 +3557,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4361,14 +3577,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4387,8 +3595,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4408,14 +3615,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4435,8 +3634,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4456,14 +3654,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4482,8 +3672,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4503,14 +3692,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4529,8 +3710,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4550,14 +3730,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4619,8 +3791,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4640,14 +3811,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4666,8 +3829,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4687,14 +3849,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4713,8 +3867,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4734,14 +3887,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4760,8 +3905,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4781,14 +3925,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4807,8 +3943,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4828,14 +3963,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4854,8 +3981,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4875,14 +4001,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4901,8 +4019,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4922,14 +4039,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4948,8 +4057,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -4969,14 +4077,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -4995,8 +4095,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5016,14 +4115,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5042,8 +4133,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5063,14 +4153,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5089,8 +4171,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5110,14 +4191,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5136,8 +4209,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5157,14 +4229,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5183,8 +4247,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5204,14 +4267,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5230,8 +4285,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5251,14 +4305,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5277,8 +4323,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5298,14 +4343,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5324,8 +4361,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5345,14 +4381,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5371,8 +4399,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5392,14 +4419,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5418,8 +4437,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5439,14 +4457,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5464,8 +4474,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5485,14 +4494,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5511,8 +4512,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5532,14 +4532,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5558,8 +4550,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5579,14 +4570,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5605,8 +4588,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5626,14 +4608,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5651,8 +4625,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5672,14 +4645,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5698,8 +4663,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5719,14 +4683,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5745,8 +4701,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5766,14 +4721,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5792,8 +4739,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5813,14 +4759,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5839,8 +4777,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5860,14 +4797,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5886,8 +4815,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5907,14 +4835,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5932,8 +4852,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5953,14 +4872,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -5978,8 +4889,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -5999,14 +4909,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6025,8 +4927,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6046,14 +4947,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6072,8 +4965,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6093,14 +4985,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6118,8 +5002,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6139,14 +5022,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6164,8 +5039,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6185,14 +5059,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6211,8 +5077,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6232,14 +5097,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6258,8 +5115,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6279,14 +5135,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6304,8 +5152,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6325,14 +5172,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6351,8 +5190,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6372,14 +5210,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6397,8 +5227,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6418,14 +5247,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6443,8 +5264,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6464,14 +5284,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6490,8 +5302,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6511,14 +5322,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6537,8 +5340,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6558,14 +5360,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6583,8 +5377,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6604,14 +5397,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6629,8 +5414,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6650,14 +5434,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6675,8 +5451,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6696,14 +5471,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6722,8 +5489,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6743,14 +5509,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6769,8 +5527,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6790,14 +5547,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]
@@ -6860,8 +5609,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
-          "591.1.0.61.56",
-          "589.0.0.103.55"
+          "591.1.0.61.56"
         ]
       },
       "compatibility": [
@@ -6881,14 +5629,6 @@
               "versionCodes": {
                 "ARM64_V8A": 708120120,
                 "ARMEABI_V7A": 708120119
-              }
-            },
-            {
-              "version": "589.0.0.103.55",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 707827137,
-                "ARMEABI_V7A": 707827136
               }
             }
           ]

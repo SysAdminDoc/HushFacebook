@@ -69,10 +69,10 @@ class DefaultPlaybackQualityFixtureTest {
     private val OBJECT_COPIES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
     /** The builds whose method holding the custom-quality trace calls the evaluator's setter instead of inlining it. */
-    private val callsSetter = setOf("586.0.0.52.53", "589.0.0.103.55", "591.1.0.61.56")
+    private val callsSetter = setOf("586.0.0.52.53", "591.1.0.61.56")
 
     /** Of those, the builds whose Android 9 build calls the setter too rather than inlining it. */
-    private val android9CallsSetter = setOf("589.0.0.103.55", "591.1.0.61.56")
+    private val android9CallsSetter = setOf("591.1.0.61.56")
 
     private fun declaredBundles(): Map<String, List<File>> {
         val versions = Fixtures.versions()

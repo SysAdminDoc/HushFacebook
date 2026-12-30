@@ -484,10 +484,6 @@ class ReelHashtagsFixtureTest {
                 val siblingText = held[1]
                 assertNotNull("$name: the wrap's label is one of the sibling's parameters", siblingLabel)
                 assertNotNull("$name: the wrap's caption is one of the sibling's parameters", siblingText)
-                if (version == "589.0.0.103.55") {
-                    assertEquals("$name: the label, then the caption, in the parameters the builder takes them in",
-                        listOf(labelParameter, textParameter), held)
-                }
                 val registers = parameterRegistersOf(sibling)
                 val text = registers[siblingText!!]
                 val label = registers[siblingLabel!!]

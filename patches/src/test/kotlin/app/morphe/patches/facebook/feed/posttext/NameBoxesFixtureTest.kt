@@ -66,44 +66,13 @@ class NameBoxesFixtureTest {
     )
 
     /** Each declared build's places, by ABI, read from the dex with the probe. */
-    private val expected = mapOf(
-        // 588, read 2026-11-18: `LX/03rh;->render` names two builders "profile_name", `LX/0BF0;` hands its
-        // title to a container in two methods (`render` and `A0A`), the title an open story shows
-        // (`LX/0BEu;`, StoryViewerTitleComponent) wraps its name in one style in `render`, and
-        // `LX/08yM;->A1B` makes the header's `LX/03GS;` props as a `LX/09BT;` or a `LX/02pb;`. Read
-        // 2026-11-20 (#533): `A0B` and `A0D` read the props' name line count into v11 and v8, and the
-        // header keeps its look (DEFAULT, ON_MEDIA and the rest) in `A02`. Feed posts build their names in
-        // `LX/02uV;->A04` instead (props in p2, the header in p1, its look in `A03`): the name goes into the
-        // builder at 58 and the line count into v10 at 74, and with tracing on the same happens in case 1
-        // of `LX/03Gn;->invoke` (the setter `A1s` at 70, the line count at 85). Read 2026-11-23 (#490): the
-        // reel header's `render` makes the list v10 at 471 for the column (`LX/02gk;`, style v27, at 498)
-        // that takes the name (`A0B` at 479) and the date line under it, and the feed header's `A05` does
-        // the same with v2 at 61, `A04` at 69 and the column at 84 (style v11). Read 2026-11-24 (#490): a
-        // group reel's author line is `LX/0X81;` (FbShortsViewerVideoGroupAuthorKComponent), whose `render`
-        // makes the picture's `LX/02gk;` at 220 and the names' at 642 (style v97, list v105 = v10: the group's
-        // name row added at 347 and the row under it at 631). Read 2026-12-03 (#649): the author line cuts
-        // the name with `LX/0Akp;->A02` to 16 letters at 1220 and to 20 at 1225, the limit in v2 both times.
-        // 589 (build 707827137, read 2026-12-05): both headers take their name block's list from the outlined
-        // `new ArrayList()` (`LX/0000;->A0v`): the reel header's `LX/09EJ;->render` into v10 at 454 (column at
-        // 480, style v27), the feed header's `LX/03g9;->A05` into v2 at 59 (column at 81, style v11). The author
-        // line (`LX/09DM;->A18`) cuts the name at 1146 and 1151, the limit in v2 (#649).
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to Hosts(
-                "LX/03pr;", 2, setOf("LX/0BOj;", "LX/0BOm;"), 3, "LX/09EJ;", "LX/03By;", setOf("LX/09EK;", "LX/034J;"),
-                setOf("A08/p1", "A0A/p2"), setOf("A08/v11", "A0A/v8"), "LX/09EJ;->A02:LX/0382;",
-                "LX/03g9;->A04/p2/p1", setOf("LX/03g9;->A04@57/v0", "LX/04Pn;->invoke@70/v3"),
-                setOf("LX/03g9;->A04@73/v10", "LX/04Pn;->invoke@85/v0"), "LX/03g9;->A03:LX/0382;",
-                setOf("LX/09EJ;->render@480/v27, list LX/09EJ;->render@454/v10", "LX/03g9;->A05@81/v11, list LX/03g9;->A05@59/v2"),
-                "LX/0VGl;->render@685/v97", setOf("LX/09DM;->A18@1146/v2", "LX/09DM;->A18@1151/v2"),
-            ),
-        ),
-    )
+    private val expected = emptyMap<String, Map<String, Hosts>>()
 
     /** The builds whose shown open story title wraps its name twice (590 arm64 `LX/0CP3;->render` at 353 and 409). */
     private val twoWrapBuilds = setOf("591.1.0.61.56")
 
-    /** The builds whose headers take their name blocks' lists from Redex's outlined `new ArrayList()`. */
-    private val factoryListBuilds = setOf("589.0.0.103.55")
+    /** The builds whose headers take their name blocks' lists from Redex's outlined `new ArrayList()`. None of the declared builds does since 589 left. */
+    private val factoryListBuilds = emptySet<String>()
 
     /** Builds where only one of the two headers takes its list from the outlined `new ArrayList()` (590, read 2026-12-13). */
     private val oneFactoryListBuilds = setOf("591.1.0.61.56")

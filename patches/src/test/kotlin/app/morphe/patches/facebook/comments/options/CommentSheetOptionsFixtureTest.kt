@@ -91,18 +91,16 @@ import java.io.File
 private const val LIKE_PLUGIN = "com.facebook.feedback.comments.plugins.commentufi.like.LikePlugin"
 
 /** The update a tap on View replies sends, where a build numbers it other than 1 (587 arm64 2). */
-private val EXPAND_NUMBERS = mapOf("589.0.0.103.55" to 2, "591.1.0.61.56" to 2)
+private val EXPAND_NUMBERS = mapOf("591.1.0.61.56" to 2)
 
 /**
  * The bundles, by file name past "facebook-", whose reply sender calls a factory taking the Object[]
  * alone, which sets the number itself: 589's Android 9 build (`LX/07eJ;->A0Q` making `LX/03jF;`), as
  * 589's 707827143 probe build did on arm64 (`LX/0Amd;->A0Z`). 589's 707827137 and 707827136 hand the
  * number over. Both 590 phone builds took it alone too (`LX/0KnV;->invoke` calling `LX/0Aix;->A0T`,
- * read 2026-12-13), and 591's hand it over again.
+ * read 2026-12-13), and 591's hand it over again, so no declared build takes it alone.
  */
-private val EXPAND_INLINED = setOf(
-    "589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm",
-)
+private val EXPAND_INLINED = emptySet<String>()
 
 /** Whether the bundle [name] is one of [EXPAND_INLINED]. */
 private fun expandInlined(name: String) = name.removePrefix("facebook-") in EXPAND_INLINED
@@ -116,8 +114,9 @@ private val SENDER_FACTORIES = emptySet<String>()
 /**
  * The bundles whose View replies row loads its arrow in a helper the render calls (589 arm64 `LX/0Cei;->A08`).
  * 589's Android 9 build loads it in the render itself, as 588 does, so this names the phone bundles' files.
+ * None of the declared builds does since 589 left.
  */
-private val ARROW_HELPERS = setOf("facebook-589.0.0.103.55-arm64-v8a.apkm", "facebook-589.0.0.103.55-armeabi-v7a.apkm")
+private val ARROW_HELPERS = emptySet<String>()
 
 /** What only the instruction right after a call may be, so nothing goes in front of one. */
 private val RESULT_MOVES = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT)
@@ -378,7 +377,7 @@ class CommentSheetOptionsFixtureTest {
 
     /** [builder] of [plugin] asks [call] first and returns nothing on a yes, its own code following. */
     /** Whether each build makes the thumbs-down in a case of a switch (589 inlined 588's plugin builder). */
-    private val dislikeInSwitch = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to true)
+    private val dislikeInSwitch = mapOf("591.1.0.61.56" to true)
 
     /** 589: the hook takes the case's label, a yes answers nothing, a no runs the case as it was. */
     private fun dislikeCase(bundle: File, build: DislikeBuild) {

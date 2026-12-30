@@ -65,11 +65,6 @@ class EmojiProviderFixtureTest {
      * a holder is set; 586's Android 9 build had none, and 588's has the same check (2026-11-20).
      */
     private val otherReaders = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to listOf("LX/01Ye;->A0A(Ljava/lang/Object;)V"),
-            "armeabi-v7a" to listOf("LX/01Ye;->A0A(Ljava/lang/Object;)V"),
-            "arm64-v8a-minapi28-storeless" to listOf("LX/01ZP;->A0A(Ljava/lang/Object;)V"),
-        ),
         // Dex probe, 2026-12-21: the same check, reading the downloaded font's holder.
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to listOf("LX/01bL;->A09(Ljava/lang/Object;)V"),

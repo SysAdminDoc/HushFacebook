@@ -50,11 +50,6 @@ class LightReelsTabBarsFixtureTest {
      * the status bar at 179 and 183 and the top bar at 246), and the helper still reads the answer.
      */
     private val darkPaints = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to (setOf(DarkPaint.TOP_BAR) to true),
-            "armeabi-v7a" to (setOf(DarkPaint.TOP_BAR) to true),
-            "arm64-v8a-minapi28-storeless" to (setOf(DarkPaint.TOP_BAR) to true),
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to (setOf(DarkPaint.TOP_BAR, DarkPaint.STATUS_BAR) to true),
             "armeabi-v7a" to (setOf(DarkPaint.TOP_BAR, DarkPaint.STATUS_BAR) to true),

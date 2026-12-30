@@ -22,7 +22,7 @@ Each row in the [patch table](docs/patches.md) says how its switch starts. The a
 
 This project has no connection to Meta or to the Morphe project. Neither endorses it, and neither wrote it.
 
-The latest release is [v0.30.0](https://github.com/SysAdminDoc/Hushfacebook/releases/tag/v0.30.0), with 140 patches. It includes all changes since v0.29.0, among them Hushfacebook v0.30.0 has 145 patches. 140 are for Facebook 591.1.0.61.56, and 589.0.0.103.55 still works too. The other 5 are for Facebook Lite, which moves to 545.0.0.8.109 on 32-bit phones and 544.0.0.11.106 on 64-bit ones, since Meta hasn't put out 545 for 64-bit phones. You need Morphe Manager 2.13.0 or newer now, so update Manager first, then patch with the same signing key and your settings carry over, as the [changelog](CHANGELOG.md) describes.
+The latest release is [v0.30.0](https://github.com/SysAdminDoc/Hushfacebook/releases/tag/v0.30.0), with 140 patches. Those are for Facebook 591.1.0.61.56, and 5 more are for Facebook Lite, which moves to 545.0.0.8.109 on 32-bit phones and 544.0.0.11.106 on 64-bit ones, since Meta hasn't put out 545 for 64-bit phones. You need Morphe Manager 2.13.0 or newer now, so update Manager first, then patch with the same signing key and your settings carry over, as the [changelog](CHANGELOG.md) describes.
 
 [Add to Morphe](https://morphe.software/add-source?github=SysAdminDoc%2FHushfacebook) | [Download a release](https://github.com/SysAdminDoc/Hushfacebook/releases/latest) | [Browse the patches](docs/patches.md)
 
@@ -33,7 +33,7 @@ The latest release is [v0.30.0](https://github.com/SysAdminDoc/Hushfacebook/rele
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.13.0 or newer.
 2. Add Hushfacebook as a patch source: https://morphe.software/add-source?github=SysAdminDoc%2FHushfacebook
-3. Download Facebook 591.1.0.61.56 from [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/). Take the bundle labelled (arm64-v8a) (160-640dpi) (Android 11+), build 708120120, or on a phone with only a 32-bit processor the one labelled (arm-v7a) (320dpi) (Android 11+), build 708120119. Both are .apkm files. If you're still on 589.0.0.103.55, its builds 707827137 and 707827136 work too. Take the 64-bit one whenever your phone can run it. The 32-bit one only has images for 320 dpi screens, so on a sharper screen some icons look soft. For a phone older than Android 11, see [Older phones and 32-bit phones](#older-phones-and-32-bit-phones).
+3. Download Facebook 591.1.0.61.56 from [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/). Take the bundle labelled (arm64-v8a) (160-640dpi) (Android 11+), build 708120120, or on a phone with only a 32-bit processor the one labelled (arm-v7a) (320dpi) (Android 11+), build 708120119. Both are .apkm files. Older Facebook versions aren't supported, so update to 591 first. Take the 64-bit one whenever your phone can run it. The 32-bit one only has images for 320 dpi screens, so on a sharper screen some icons look soft. For a phone older than Android 11, see [Older phones and 32-bit phones](#older-phones-and-32-bit-phones).
 4. In Morphe Manager, tap **Select other apps**, then **Open APK file**, and pick that file. Android may ask for file access the first time.
 5. Patch with the default selection and install. If Meta's own Facebook is on the phone, Android makes you uninstall it first, as [Package conflict](docs/help.md#package-conflict) explains.
 
@@ -198,13 +198,13 @@ A few rows hand a link to another app instead of going online themselves. **Send
 | Field | Value |
 |---|---|
 | Package | `com.facebook.katana` |
-| Version | `591.1.0.61.56`, and `589.0.0.103.55` before it |
-| 64-bit phones | build `708120120` of 591, the (arm64-v8a) (160-640dpi) (Android 11+) bundle, or `707827137` of 589, the (arm64-v8a) (120-480dpi) (Android 11+) one |
-| 32-bit phones | build `708120119` of 591 or `707827136` of 589, the (arm-v7a) (320dpi) (Android 11+) bundle |
+| Version | `591.1.0.61.56` |
+| 64-bit phones | build `708120120`, the (arm64-v8a) (160-640dpi) (Android 11+) bundle |
+| 32-bit phones | build `708120119`, the (arm-v7a) (320dpi) (Android 11+) bundle |
 | Minimum Android version | Android 11 |
 | Download | [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/) |
 
-There are 140 patches for `com.facebook.katana`, and a release only goes out once every one of them has applied to each of those builds. Older Facebook versions like 588 and 587 aren't supported any more, so update Facebook before you patch. When a newer stable Facebook comes out, Hushfacebook moves to it and keeps the one before for a while, the way 589 stays beside 591 now. On a 64-bit phone with Android 9 or 10, take build `708120118` of 591 instead, the (arm64-v8a) (640dpi) (Android 9.0+) bundle, or `707827135` of 589. Meta keeps most of that build's code in a compressed archive the patcher can't read, so Hush Unpacker (`helper/`) unpacks it on the phone first. All 140 patches apply to what it makes from either one. Users on Android 10 have patched 589's this way, and a copy patched from it loads Home and Reels with the patches working on Android 16. Releases after 0.21.0 attach it as `hush-unpacker-<version>.apk`. On a PC, `scripts/superpack-unpack.ps1` does the same over adb, and with `-Desktop` it doesn't need a phone or emulator at all. Both refuse a file Meta didn't sign before running anything inside it, so take Facebook from a site that keeps Meta's signature.
+There are 140 patches for `com.facebook.katana`, and a release only goes out once every one of them has applied to each of those builds. Only the newest stable Facebook is supported. Older versions like 589 and 588 aren't, so update Facebook before you patch. When a newer stable Facebook comes out, Hushfacebook moves to it and drops the old one in the same step. On a 64-bit phone with Android 9 or 10, take build `708120118` of 591 instead, the (arm64-v8a) (640dpi) (Android 9.0+) bundle. Meta keeps most of that build's code in a compressed archive the patcher can't read, so Hush Unpacker (`helper/`) unpacks it on the phone first. All 140 patches apply to what it makes. Users on Android 10 have patched 589's Android 9 build this way, and a copy patched from it loaded Home and Reels with the patches working on Android 16. Releases after 0.21.0 attach it as `hush-unpacker-<version>.apk`. On a PC, `scripts/superpack-unpack.ps1` does the same over adb, and with `-Desktop` it doesn't need a phone or emulator at all. Both refuse a file Meta didn't sign before running anything inside it, so take Facebook from a site that keeps Meta's signature.
 
 SHA-256 of the .apkm files the patches are checked against:
 

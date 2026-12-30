@@ -30,7 +30,7 @@ import java.io.File
 class SearchTabFlagFixtureTest {
     private companion object {
         /** The flag, 589's as probed on 2026-12-12 and 591's on 2026-12-21 (both ABIs carry the same MobileConfig ids). */
-        val FLAGS = mapOf("589.0.0.103.55" to 0x101001e01250156L, "591.1.0.61.56" to 0x101001e0125014fL)
+        val FLAGS = mapOf("591.1.0.61.56" to 0x101001e0125014fL)
 
         /**
          * Methods reading it, probed with a whole-app scan on 589 and 590 arm64: the tab list builder,

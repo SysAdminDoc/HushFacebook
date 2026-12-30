@@ -36,12 +36,6 @@ import java.io.File
 class TrayPagingFixtureTest {
     /** The tile handler, its tile method and the placeholder tile's leaving method, per build and then by the bundle's ABI. */
     private val expected = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to listOf("LX/02mh;", "Jtf", "LX/04K7;->KgF"),
-            "armeabi-v7a" to listOf("LX/02mh;", "Jtf", "LX/04K7;->KgF"),
-            // The leaving method keeps no string here: the story tile LX/03sm; names it.
-            "arm64-v8a-minapi28-storeless" to listOf("LX/02nS;", "Jty", "LX/04Lg;->Kga"),
-        ),
         "591.1.0.61.56" to mapOf(
             "arm64-v8a" to listOf("LX/02fi;", "KB3", "LX/0465;->Kyr"),
             "armeabi-v7a" to listOf("LX/02fi;", "KB3", "LX/0465;->Kyr"),
@@ -51,7 +45,6 @@ class TrayPagingFixtureTest {
 
     /** The placeholder-load flag the handler reads, per build (587's was 0x101029600042008, 586's 0x101029900041fab). */
     private val flagKeys = mapOf(
-        "589.0.0.103.55" to 0x101028d00042055L,
         "591.1.0.61.56" to 0x101028900042078L,
     )
 

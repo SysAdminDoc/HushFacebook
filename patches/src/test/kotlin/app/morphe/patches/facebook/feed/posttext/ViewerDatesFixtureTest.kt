@@ -44,23 +44,7 @@ class ViewerDatesFixtureTest {
     private data class Found(val dates: Set<String>, val call: String, val maker: String)
 
     /** Each declared build's places, by ABI, read from the dex with the probe. */
-    private val expected = mapOf(
-        // 588, read 2026-11-23: `LX/09Og;->A10` (the caption builder's only caller) makes the date as a
-        // `LX/0HGL;` of the session and the time in v0/v1 and adds v8 to its column's list at 1477 and 1733.
-        // It copies its context p1 into v3 as it starts. The open story's title wraps its name with
-        // `LX/04eM;->A0R`, handed a value `LX/02H2;->A01` makes from the context.
-        // 589 (build 707827137, read 2026-12-05): `LX/09DQ;->A13` adds the date v8 at 1418 and 1662 (time in
-        // v1/v2, context copied into v3). The open story's title wraps its name with `LX/07cr;->A0S`, handed
-        // a value `LX/02LR;->A00` makes from the context, as on 588. Build 707827143 of the same version
-        // handed its wrap the context itself and made the value inside.
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to Found(
-                setOf("LX/09DQ;->A13@1418/v8, scratch v1, context v3", "LX/09DQ;->A13@1662/v8, scratch v1, context v3"),
-                "LX/07cr;->A0S(LX/01Gu;LX/01TY;LX/02LV;)LX/01Ox;",
-                "LX/02LR;->A00(LX/01Pn;)LX/02LV;",
-            ),
-        ),
-    )
+    private val expected = emptyMap<String, Map<String, Found>>()
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
