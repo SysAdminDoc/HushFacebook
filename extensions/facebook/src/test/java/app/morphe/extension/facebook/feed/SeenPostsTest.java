@@ -11,6 +11,11 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+
 import com.facebook.graphql.model.GraphQLMedia;
 import com.facebook.graphql.model.GraphQLStory;
 import com.facebook.graphservice.tree.TreeJNI;
@@ -21,6 +26,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import java.io.File;
@@ -114,6 +120,29 @@ public class SeenPostsTest {
         attachment.with("media", video);
         story.with("attachments", List.of(attachment));
         return story;
+    }
+
+    /** #790: a post that went by too fast to count as seen can be put on the list from its menu. */
+    @Test
+    public void markAsReadInAPostsMenuHidesItOnTheNextLoad() {
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        Context context = RuntimeEnvironment.getApplication();
+        Story post = new Story("menu-cache");
+        post.with("id", "menu-post");
+        Menu menu = WhoSharedForTests.facebooksMenu(context);
+        SeenPosts.addMenuRow(menu, new View(context), post, WhoSharedForTests.ICON);
+        assertEquals(2, menu.size());
+        MenuItem row = menu.getItem(1);
+        assertEquals("Mark as read", row.getTitle().toString());
+        assertNull("never seen, so it shows", SeenPosts.hideReason(post));
+        assertTrue(menu.performIdentifierAction(row.getItemId(), 0));
+        assertEquals("hidden from the next load, no return even with come back once on",
+                SeenPosts.REASON, SeenPosts.hideReason(post));
+        assertTrue(statusLine(), statusLine().contains(SeenPosts.MARKED + " 1"));
+
+        Menu bare = WhoSharedForTests.facebooksMenu(context);
+        SeenPosts.addMenuRow(bare, new View(context), new Story(null), WhoSharedForTests.ICON);
+        assertEquals("a post with no id it can be remembered by gets no row", 1, bare.size());
     }
 
     /** #754: the row uses its own card models, never the GraphQLStory passed to the feed guard. */

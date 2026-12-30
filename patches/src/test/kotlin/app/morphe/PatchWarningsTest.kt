@@ -36,6 +36,7 @@ class PatchWarningsTest {
         "facebook/chats/OpenMessengerFromTopBarPatch.kt" to 8,
         "facebook/coexist/CloneInstallPatch.kt" to 1,
         "facebook/coexist/ClonedPackage.kt" to 1,
+        "facebook/comments/DefaultCommentOrderPatch.kt" to 2,
         "facebook/comments/options/CommentEmoji.kt" to 1,
         "facebook/comments/options/CommentFilter.kt" to 1,
         "facebook/comments/options/CommentKeyboard.kt" to 2,
@@ -75,7 +76,7 @@ class PatchWarningsTest {
         "facebook/feed/profilepictures/HideProfilePicturesPatch.kt" to 5,
         "facebook/feed/reels/HideFeedReelsPatch.kt" to 1,
         "facebook/feed/refresh/BlockReturnRefreshPatch.kt" to 1,
-        "facebook/feed/seen/HideSeenPostsPatch.kt" to 1,
+        "facebook/feed/seen/HideSeenPostsPatch.kt" to 3,
         "facebook/feed/suggested/HideSuggestedPostsPatch.kt" to 28,
         "facebook/feed/words/HidePostsByWordsPatch.kt" to 4,
         "facebook/feed/words/PostPlacesPatch.kt" to 3,
@@ -163,6 +164,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(375, listed.values.sum())
+        assertEquals(379, listed.values.sum())
     }
 }

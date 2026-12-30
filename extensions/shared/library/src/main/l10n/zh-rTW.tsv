@@ -4152,3 +4152,5 @@ Reaction face size	心情圖示大小
 How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	貼文下方、留言頂端和留言上的心情圖示大小，以 Facebook 大小的百分比表示，範圍 %1$s 到 %2$s。留空則使用 %3$s。變更會在之後顯示的貼文上生效.
 Reaction faces show at %1$s percent of Facebook's size.	心情圖示以 Facebook 大小的百分之 %1$s 顯示.
 Full-screen videos and reels lose the count under their Like icon too.	全螢幕影片與 Reels 的「讚」圖示下方的數字也會消失。
+Mark as read	標為已讀
+Marked as read. Home won't show it again.	已標為已讀。首頁不會再顯示它。

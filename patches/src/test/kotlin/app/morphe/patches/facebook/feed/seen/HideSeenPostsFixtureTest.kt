@@ -7,6 +7,8 @@ package app.morphe.patches.facebook.feed.seen
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patches.facebook.downloads.video.VideoFeedStoryMenuFingerprint
+import app.morphe.patches.facebook.downloads.video.postMenuSlice
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -26,7 +28,9 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import java.io.File
 
@@ -40,6 +44,13 @@ import java.io.File
  */
 class HideSeenPostsFixtureTest {
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
+
+    /** Mark as read finds the post menu through a fingerprint that keeps its match between contexts. */
+    @Before
+    @After
+    fun forgetTheLastMatch() {
+        VideoFeedStoryMenuFingerprint.clearMatch()
+    }
 
     /**
      * The feed guard is what keeps a remembered post out, so the patch brings it. Picked on its own
@@ -79,12 +90,23 @@ class HideSeenPostsFixtureTest {
 
                 val shelf = FixtureDex.classesHolding(bundle, REELS_SHELF_TRACE).single()
                 val click = FixtureDex.classesHolding(bundle, "reelsIfuClickEvent").single()
+                val postMenu = postMenuSlice(bundle)
                 val context = PatchContexts.of(
-                    listOf(holder, runnerHolder, shelf, click, ExtensionDex.classDef(SETTINGS_STATUS),
-                        ExtensionDex.classDef(SEEN_POSTS)).distinctBy { it.type },
+                    (listOf(holder, runnerHolder, shelf, click, ExtensionDex.classDef(SETTINGS_STATUS),
+                        ExtensionDex.classDef(SEEN_POSTS)) + postMenu.classes).distinctBy { it.type },
                 )
+                forgetTheLastMatch()
                 val warnings = PatchLogCapture.warnings { hideSeenPostsPatch.execute(context) }
                 assertEquals("$name: a part of the patch stood down", emptyList<String>(), warnings)
+
+                // #790: Mark as read, through a helper right after Facebook fills a post menu.
+                val creator = context.mutableClassDefBy(postMenu.site.definingClass)
+                val menuHelper = creator.methods.single { it.name == MARK_AS_READ_MENU_HELPER }
+                val addRow = menuHelper.code().single { it.opcode == Opcode.INVOKE_STATIC_RANGE }
+                assertEquals("$name: the extension's row", ADD_MARK_AS_READ, (addRow as ReferenceInstruction).reference.toString())
+                assertTrue("$name: the extension has no $ADD_MARK_AS_READ", ExtensionDex.classDef(SEEN_POSTS).methods.any {
+                    "$SEEN_POSTS->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == ADD_MARK_AS_READ
+                })
 
                 // #754: filter only the render copy, after the native minimum count. The card's
                 // video comes from the same field and readers that open it when it's tapped.
@@ -140,7 +162,7 @@ class HideSeenPostsFixtureTest {
     /**
      * A build whose Home Reels row has another shape still remembers and hides posts. The row's half
      * refused the whole patch before (589's and 591's Android 9 builds, 2026-12-22). Played by a
-     * build with no tap handler to read a reel's video from.
+     * build with no tap handler to read a reel's video from, and no post menu for Mark as read.
      */
     @Test
     fun `a Home Reels row the patch can't read keeps its reels and leaves the rest of the patch in`() {
@@ -156,9 +178,11 @@ class HideSeenPostsFixtureTest {
             val classes = listOf(holder, runnerHolder, shelf, ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(SEEN_POSTS))
             assertTrue("$name: the tap handler is in a class the patch needs anyway", classes.none { it.type == click.type })
             val context = PatchContexts.of(classes.distinctBy { it.type })
+            forgetTheLastMatch()
             val warnings = PatchLogCapture.warnings { hideSeenPostsPatch.execute(context) }
-            assertEquals("$name: $warnings", 1, warnings.size)
-            assertTrue("$name: the log doesn't say what stays: $warnings", "Home's Reels row" in warnings.single())
+            assertEquals("$name: $warnings", 2, warnings.size)
+            assertTrue("$name: the log doesn't say what stays: $warnings", warnings.any { "Home's Reels row" in it })
+            assertTrue("$name: no post menu stood down the whole patch: $warnings", warnings.any { "Mark as read" in it })
             assertEquals("$name: the row changed", shelf.methods.single { it.name == "render" }.code().map { it.opcode },
                 context.mutableClassDefBy(shelf.type).methods.single { it.name == "render" }.code().map { it.opcode })
             val runner = context.mutableClassDefBy(runnerHolder.type).methods.single { isDwellRunner(it, seen) }.code()

@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* With `Hide posts you've already seen` on, a post's three-dot menu has `Mark as read`. Tap it on a post that keeps coming back and Home won't show it again, even with `Let each post come back once` on. It only goes on the list on your phone, nothing is sent to Facebook. Checked in tests, not yet on a phone.
 * New `Open the picture with a tap` switch in Comments and writing, right under `Hold a profile picture to see it bigger`, off by default. With both on, one tap on someone's picture in the list of people who reacted to a post opens it big, no hold needed. A tap on their name or anywhere else on the row still opens their profile, and holding still works too. Checked in tests, not yet on a phone. (#796)
 * New `Comment order in post menus` switch in Comments and writing, under `Default comment order`'s order list, off by default. Some accounts never get an order label at the top of comments, because Facebook only draws one when it offers more than one order. With this on, a post's three-dot menu gets `Comment order` with Most relevant, Newest and Oldest, and the post's comments open in the order you pick until Facebook restarts, even with `Default comment order` off. A later pick in the post's own comments replaces it. Checked in tests, not yet on a phone. (#794)
 

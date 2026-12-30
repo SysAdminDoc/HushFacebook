@@ -14,6 +14,11 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.comments.options.reachableFrom
+import app.morphe.patches.facebook.downloads.video.MENU
+import app.morphe.patches.facebook.downloads.video.VIEW
+import app.morphe.patches.facebook.downloads.video.callAfterMenuFill
+import app.morphe.patches.facebook.downloads.video.postMenu
+import app.morphe.patches.facebook.downloads.video.postMenuHelper
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.confirm.methodsHolding
 import app.morphe.patches.facebook.feed.holdsString
@@ -60,6 +65,12 @@ internal const val DWELL_TRACE = "VPVDLOGGING.ViewportLoggingHandler.logFeedUnit
 internal const val SEEN_POSTS = "Lapp/morphe/extension/facebook/feed/SeenPosts;"
 internal const val SEEN = "$SEEN_POSTS->seen(Ljava/lang/Object;)V"
 
+/** The extension call that adds Mark as read to a post's menu once Facebook has filled it. */
+internal const val ADD_MARK_AS_READ = "$SEEN_POSTS->addMenuRow(${MENU}${VIEW}Ljava/lang/Object;I)V"
+
+/** The helper this patch adds to the class that builds every post menu, beside the other patches'. */
+internal const val MARK_AS_READ_MENU_HELPER = "hushfacebookMarkAsReadMenuItem"
+
 /**
  * Posts you've already scrolled past can stay out of the feed on later loads. Facebook's viewport
  * logger decides a post was seen: when a post leaves the screen, a runnable works out how long it
@@ -98,7 +109,25 @@ val hideSeenPostsPatch = patch(
             // A range call takes any register, where a plain one only reaches v0 to v15.
             "invoke-static/range { v${gate.unitRegister} .. v${gate.unitRegister} }, $SEEN",
         )
+        addMarkAsReadToPostMenu()
         enableStatus("seenPosts")
+    }
+}
+
+/**
+ * Mark as read in a post's three-dot menu (#790), added where Download any video adds its row
+ * ([postMenu]). The extension asks the switch first. A build missing a part of the menu keeps its
+ * menus as they were, with a warning, rather than failing the patch.
+ */
+internal fun addMarkAsReadToPostMenu() {
+    try {
+        val menu = postMenu()
+        callAfterMenuFill(menu, postMenuHelper(menu, MARK_AS_READ_MENU_HELPER, ADD_MARK_AS_READ, emptyList()))
+    } catch (failure: PatchException) {
+        patchLog.warning("$PATCH: ${failure.message}. Mark as read in post menus does nothing in this build")
+    } catch (failure: IllegalStateException) {
+        // postMenu() checks what it reads with check(), which throws this.
+        patchLog.warning("$PATCH: ${failure.message}. Mark as read in post menus does nothing in this build")
     }
 }
 

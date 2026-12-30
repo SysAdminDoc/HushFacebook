@@ -7,6 +7,9 @@ package app.morphe.extension.facebook.feed;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
 
 import androidx.annotation.Nullable;
 
@@ -137,6 +140,12 @@ public final class SeenPosts {
     static final String PAGES_HIDDEN = "Watched reels hidden from Reels pages";
     static final String REELS_LET_BACK = "Watched reels let back once";
     static final String NOT_PLAYED_ON = "Video starts not counted as watched";
+
+    /** Counted each time a post's Mark as read row puts a post on the list. */
+    static final String MARKED = "Posts marked as read";
+
+    /** The member the report names once a post's menu has been through the hook. */
+    static final String MENU_ROW = "post menu Mark as read";
 
     /**
      * A story's feedback, and the two fields of it that say you reacted: {@code does_viewer_like},
@@ -275,6 +284,52 @@ public final class SeenPosts {
             if (remember(id, cache, clock.getAsLong())) HookStatus.counted(FAMILY, REMEMBERED);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "seen state", failure);
+        }
+    }
+
+    /**
+     * Injection point, right after Facebook fills a post's three-dot menu, where Download any video
+     * adds its row: Mark as read, for a post that keeps coming back because it went by too fast for
+     * Facebook to count it as seen (#790). A tap puts the post on the list as seen for good, so the
+     * next load hides it even with Let each post come back once on. Nothing goes to Facebook. Only a
+     * post with an id it can be remembered by gets the row, and only with the switch on. There's no
+     * Mark as unread: the post is on screen, so Facebook's own seen count would put it back. [icon]
+     * is Download any video's, which the shared helper hands every item, and isn't used. Never
+     * throws: this runs inside Facebook's menu code.
+     */
+    public static void addMenuRow(Menu menu, View anchor, Object item, int icon) {
+        try {
+            if (menu == null || item == null || !inBuild() || !Utils.settingsReady()) return;
+            if (!Settings.HIDE_SEEN_POSTS.get()) return;
+            HookStatus.bound(FAMILY, MENU_ROW);
+            if (!isPost(item)) return;
+            String cache = idOf(item);
+            String id = dwellKey(item, cache, null);
+            if (id == null) return;
+            MenuItem entry = menu.add(L10n.t("Mark as read"));
+            if (entry == null) return;
+            entry.setOnMenuItemClickListener(tapped -> {
+                markRead(id, cache, clock.getAsLong());
+                HookStatus.counted(FAMILY, MARKED);
+                Utils.showToastShort(L10n.t("Marked as read. Home won't show it again."));
+                return true;
+            });
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, MENU_ROW, failure);
+        }
+    }
+
+    /** Puts [id] on the list as seen {@link #AGAIN} at [now], in place of its cache id [cache]. */
+    static void markRead(String id, @Nullable String cache, long now) {
+        synchronized (STORE) {
+            loadLocked();
+            STORE.remove(id);
+            if (cache != null && !cache.equals(id)) STORE.remove(cache);
+            STORE.put(id, new Seen(now, AGAIN));
+            trimLocked();
+            dirty = true;
+            forgotten = false;
+            scheduleWriteLocked();
         }
     }
 
