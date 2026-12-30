@@ -44,6 +44,11 @@ public final class FeedStories {
     static final String NO_BUCKETS = "buckets not read";
     /** A bucket neither switch takes out, which keeps its unit. */
     static final String KEPT = "kept";
+    /**
+     * A row of several people that came into view, which notes nobody as scrolled past (#737). The
+     * count says whether an account gets such rows at all.
+     */
+    static final String SEVERAL_PEOPLE = "row of several people in view, nobody noted";
 
     static final int STORY_BUCKETS = "story_buckets".hashCode();
     static final int STORY_BUCKET = "story_bucket".hashCode();
@@ -169,6 +174,7 @@ public final class FeedStories {
         try {
             if (unit == null || !inBuild() || !PassedStories.on()) return;
             List<Object> people = buckets(unit);
+            if (people.size() > 1) FeedFilterCounters.sawKind(ROUTE, SEVERAL_PEOPLE);
             if (people.size() != 1) return;
             Object bucket = people.get(0);
             Object id = TREES.id(bucket);

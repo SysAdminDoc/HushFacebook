@@ -198,6 +198,8 @@ public class FeedStoriesTest {
         nextVisit();
         assertFalse(hidden(unit(VIEWER, offscreen)));
         assertFalse(PassedStories.listed("right", (Long) FeedStories.TREES.expires(offscreen)));
+        String report = String.join("\n", FeedFilterCounters.report());
+        assertTrue("the report says such a row came by (#737)", report.contains(FeedStories.SEVERAL_PEOPLE));
     }
 
     @Test
