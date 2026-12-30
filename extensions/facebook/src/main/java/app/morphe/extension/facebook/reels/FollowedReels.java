@@ -8,10 +8,10 @@ import android.os.SystemClock;
 
 import androidx.annotation.Nullable;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -169,10 +169,19 @@ public final class FollowedReels {
 
     /** How many of the reels players lately opened on are still known, by id and by model. */
     static final int OPENED_REELS_KNOWN = 8;
-    /** The ids of the reels players lately opened on, newest last. Read and written under {@link #VIEWERS}. */
-    private static final ArrayDeque<String> OPENED_IDS = new ArrayDeque<>();
-    /** The models of those reels, for one whose id can't be read. Weak, and under {@link #VIEWERS}. */
-    private static final Set<Object> OPENED_MODELS = Collections.newSetFromMap(new WeakHashMap<>());
+    /**
+     * How long a reel a player opened on stays known by its id and model. Facebook hands it on in a
+     * new item moments after its first page (#565, #715). Kept for the whole run, a reel opened once
+     * skipped every rule on a later page of any viewer, a watched one included.
+     */
+    static final long OPENED_KEEP_MS = 30_000;
+    /**
+     * The ids of the reels players lately opened on, newest last, with when each became known. Read
+     * and written under {@link #VIEWERS}.
+     */
+    private static final LinkedHashMap<String, Long> OPENED_IDS = new LinkedHashMap<>();
+    /** The models of those reels, for one whose id can't be read, and when. Weak, and under {@link #VIEWERS}. */
+    private static final Map<Object, Long> OPENED_MODELS = new WeakHashMap<>();
     /** The reel model's id field, as Facebook's tree reads it. */
     private static final int ID_FIELD = "id".hashCode();
 
@@ -302,30 +311,37 @@ public final class FollowedReels {
     private static String keepIdentity(Object first, String modelClassName) {
         Object model = modelOf(first, modelClassName);
         String id = idOf(model);
+        long at = now();
         synchronized (VIEWERS) {
             KEPT.add(first);
-            if (model != null) OPENED_MODELS.add(model);
+            if (model != null) OPENED_MODELS.put(model, at);
             if (id != null) {
                 OPENED_IDS.remove(id);
-                OPENED_IDS.addLast(id);
-                while (OPENED_IDS.size() > OPENED_REELS_KNOWN) OPENED_IDS.removeFirst();
+                OPENED_IDS.put(id, at);
+                while (OPENED_IDS.size() > OPENED_REELS_KNOWN) OPENED_IDS.remove(OPENED_IDS.keySet().iterator().next());
             }
         }
         return id != null ? "its id" : model != null ? "its model" : "its item alone";
     }
 
-    /** Whether [item] holds a reel a player lately opened on, whatever item it came in. Never throws. */
+    /**
+     * Whether [item] holds a reel a player opened on within {@link #OPENED_KEEP_MS}, whatever item it
+     * came in. Never throws.
+     */
     private static boolean openedOn(@Nullable Object item, String modelClassName) {
         if (item == null) return false;
         knowLaunched(modelClassName);
+        long now = now();
         synchronized (VIEWERS) {
+            OPENED_IDS.values().removeIf(at -> now - at > OPENED_KEEP_MS);
+            OPENED_MODELS.values().removeIf(at -> now - at > OPENED_KEEP_MS);
             if (OPENED_IDS.isEmpty() && OPENED_MODELS.isEmpty()) return false;
         }
         Object model = modelOf(item, modelClassName);
         if (model == null) return false;
         String id = idOf(model);
         synchronized (VIEWERS) {
-            return OPENED_MODELS.contains(model) || (id != null && OPENED_IDS.contains(id));
+            return OPENED_MODELS.containsKey(model) || (id != null && OPENED_IDS.containsKey(id));
         }
     }
 

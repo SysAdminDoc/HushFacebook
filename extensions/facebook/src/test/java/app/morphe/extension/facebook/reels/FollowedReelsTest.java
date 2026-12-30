@@ -378,6 +378,24 @@ public class FollowedReelsTest {
         assertTrue(FollowedReelsForTests.followedOnly(page(FollowedReelsForTests.reel(FollowStatus.CAN_SUBSCRIBE))).isEmpty());
     }
 
+    /** A reel opened once was known for the whole run, so every later page kept it whatever the rules said. */
+    @Test
+    public void aReelOpenedOnceIsJudgedAgainOnceItsOpeningIsLongPast() {
+        Settings.FOLLOWED_REELS_ONLY.save(true);
+        long[] clock = {1_000L};
+        FollowedReels.clockForTests = () -> clock[0];
+        FeedVideoAlone.feedVideoTapped();
+        Model tapped = new Model(FollowStatus.CAN_SUBSCRIBE);
+        Item opened = new Item(tapped);
+        assertEquals(page(opened), new ArrayList<>(FollowedReelsForTests.followedOnly(page(opened))));
+        Item soon = new Item(new Holder(tapped));
+        assertEquals("handed on moments later, it stays", page(soon),
+                new ArrayList<>(FollowedReelsForTests.followedOnly(page(soon))));
+        clock[0] += FollowedReels.OPENED_KEEP_MS + 1;
+        Item later = new Item(new Holder(tapped));
+        assertTrue("long after, the rules judge it", FollowedReelsForTests.followedOnly(page(later)).isEmpty());
+    }
+
     /** A slow player can get its first section after the tap expired, then a fresh item for that reel (#565). */
     @Test
     public void theFirstReelOfALateViewerSurvivesRewrapping() {
