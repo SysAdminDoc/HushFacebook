@@ -4,7 +4,14 @@
  */
 package app.morphe.extension.facebook.comments;
 
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.os.SystemClock;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
 
 import androidx.annotation.Nullable;
 
@@ -20,9 +27,13 @@ import java.util.concurrent.atomic.AtomicLong;
 import kotlin.jvm.functions.Function1;
 
 import app.morphe.extension.facebook.download.PostDetails;
+import app.morphe.extension.facebook.reels.PostTextSelect;
 import app.morphe.extension.facebook.settings.FamilyNames;
+import app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.settings.SettingsStatus;
+import app.morphe.extension.facebook.settings.ShimmerTitle;
+import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.DiagnosticCategory;
@@ -60,6 +71,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * menu offers All comments, {@link #sortMenu} picks it there the way a tap on that row does, by
  * whichever token that menu names the row by ({@link CommentOrder#rowIn}). A post whose menu
  * doesn't offer it, or that has no menu, stays in Facebook's order.
+ *
+ * <p>Some accounts get no order label on their comments at all (#794): Facebook's answer offers
+ * them one order or none, and the sheet draws its sort header only when the answer offers more
+ * than one, so there's nothing in the sheet to pick. With Comment order in post menus on, {@link
+ * #addPostMenuRow} puts Comment order in a post's three-dot menu, and what's picked there is what
+ * that post's next requests ask for, Default comment order on or off, until Facebook restarts or a
+ * pick in the post's comments replaces it.
  *
  * <p>It fails open: with the patch not in the build, the switch off, Hushfacebook paused, the
  * settings not ready yet, Facebook's order chosen, or a failure in here, the request is Facebook's
@@ -110,7 +128,23 @@ public final class DefaultCommentOrder {
     /** Counted each time a post that kept All comments came back in another order and it was picked again. */
     static final String PICKED_AGAIN = "All comments picked again";
 
+    /** Counted each time an order is picked in a post's three-dot menu. */
+    static final String PICKED_IN_POST_MENU = "Order picked in a post's menu";
+
+    /** What the post menu row's hook status lines name it. */
+    static final String POST_MENU_ROW = "post menu row";
+
+    /**
+     * The orders a post's menu offers: the ones a request asks for up front. All comments waits
+     * for the answer's own menu to offer it (#110), which an account with no order label never
+     * gets, so it isn't one of them.
+     */
+    static final CommentOrder[] POST_MENU_ORDERS = {CommentOrder.MOST_RELEVANT, CommentOrder.NEWEST, CommentOrder.OLDEST};
+
+    private static final String GRAPHQL_STORY = "com.facebook.graphql.model.GraphQLStory";
+
     // Facebook's trees are read by the hash of each field's GraphQL name.
+    private static final int FEEDBACK = "feedback".hashCode();
     private static final int ID = "id".hashCode();
     private static final int RENDERING = "comment_rendering_instance".hashCode();
     private static final int SELECTED = "selected_intent".hashCode();
@@ -152,6 +186,15 @@ public final class DefaultCommentOrder {
 
     /** Feedback id to the order picked for that post, least recently used first. */
     private static final Map<String, String> picks = Collections.synchronizedMap(
+            new LinkedHashMap<String, String>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+                    return size() > REMEMBERED_POSTS;
+                }
+            });
+
+    /** Feedback id to the order picked in that post's three-dot menu (#794), least recently used first. */
+    private static final Map<String, String> menuPicks = Collections.synchronizedMap(
             new LinkedHashMap<String, String>(16, 0.75f, true) {
                 @Override
                 protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
@@ -254,8 +297,16 @@ public final class DefaultCommentOrder {
             if (named) {
                 // A request naming an order no pick kept for the post, as a sheet's own refresh to
                 // show hidden comments may (#546), says which, so a report shows what it asked for.
-                if (!token.equals(picks.get(feedbackId))) log("a request named " + describe(token) + " itself.");
+                if (!token.equals(picks.get(feedbackId)) && !token.equals(menuPicks.get(feedbackId))) {
+                    log("a request named " + describe(token) + " itself.");
+                }
                 return token;
+            }
+            // An order picked in the post's three-dot menu (#794), Default comment order on or off.
+            String menuPick = menuPicks.get(feedbackId);
+            if (menuPick != null && isEmpty(focusedCommentId) && postMenuOn()) {
+                log("asked for the order picked in the post's menu, " + describe(menuPick) + ".");
+                return menuPick;
             }
             CommentOrder order = chosen();
             if (order == null) return token;
@@ -349,6 +400,8 @@ public final class DefaultCommentOrder {
         pending.remove();
         if (isEmpty(feedbackId) || !pick.token.equals(token) || now() - pick.at > PICK_WINDOW_MS) return;
         String before = picks.put(feedbackId, token);
+        // The newest pick wins: one in the post's comments replaces one in the post's three-dot menu.
+        menuPicks.remove(feedbackId);
         answered.put(feedbackId, Boolean.FALSE);
         if (!token.equals(before)) {
             String how = Boolean.TRUE.equals(picking.get()) ? "which its menu offered" : "picked in a post's comments";
@@ -445,6 +498,111 @@ public final class DefaultCommentOrder {
         }
     }
 
+    /** Whether Comment order in post menus is on: the patch in this build, the settings ready, the switch on. */
+    static boolean postMenuOn() {
+        return inBuild() && Utils.settingsReady() && Settings.COMMENT_ORDER_IN_POST_MENU.get();
+    }
+
+    /**
+     * Injection point, right after Facebook fills a post's three-dot menu (#794). Adds Comment order
+     * when the switch is on and [item], what the menu is for, is a post with a feedback id. [anchor]
+     * is the view the menu opened from. [icon] is Download any video's icon, which the shared helper
+     * hands every row, and isn't used here. Never throws: it runs inside Facebook's menu code.
+     */
+    public static void addPostMenuRow(@Nullable Menu menu, @Nullable View anchor, @Nullable Object item, int icon) {
+        try {
+            if (menu == null || !postMenuOn()) return;
+            HookStatus.invoked(FamilyNames.DEFAULT_COMMENT_ORDER);
+            HookStatus.bound(FamilyNames.DEFAULT_COMMENT_ORDER, POST_MENU_ROW);
+            String feedbackId = isPost(item) ? string(tree(item, FEEDBACK), ID) : null;
+            if (isEmpty(feedbackId)) return;
+            MenuItem row = menu.add(L10n.t("Comment order"));
+            if (row == null) return;
+            Context context = anchor == null ? null : anchor.getContext();
+            row.setOnMenuItemClickListener(tapped -> {
+                openPostMenuList(context, feedbackId);
+                return true;
+            });
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.DEFAULT_COMMENT_ORDER, POST_MENU_ROW, failure);
+        }
+    }
+
+    /**
+     * A tap on Comment order in a post's menu: the orders a request can ask for up front, the one
+     * picked for [feedbackId] checked, in Facebook's dark or light look. Never throws: it runs inside
+     * Facebook's menu dispatch.
+     */
+    static void openPostMenuList(@Nullable Context context, String feedbackId) {
+        try {
+            // A menu can stay open while the switch goes off. The tap then does nothing.
+            if (!postMenuOn()) return;
+            Activity activity = activityOf(context);
+            if (activity == null || activity.isFinishing()) {
+                log("found no screen to show a post's comment orders on.");
+                return;
+            }
+            String now = menuPicks.get(feedbackId);
+            if (now == null) now = picks.get(feedbackId);
+            String[] labels = new String[POST_MENU_ORDERS.length];
+            int checked = -1;
+            for (int i = 0; i < POST_MENU_ORDERS.length; i++) {
+                labels[i] = HushfacebookPreferenceFragment.commentOrderLabel(POST_MENU_ORDERS[i]);
+                if (POST_MENU_ORDERS[i].token.equals(now)) checked = i;
+            }
+            AlertDialog dialog = new AlertDialog.Builder(activity, PostTextSelect.dark(activity)
+                    ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                    : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+                    .setTitle(L10n.t(activity, "Comment order"))
+                    .setSingleChoiceItems(labels, checked, (box, which) -> {
+                        box.dismiss();
+                        chooseForPost(feedbackId, POST_MENU_ORDERS[which]);
+                    })
+                    .create();
+            dialog.show();
+            ShimmerTitle.wearTitleOf(dialog);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.DEFAULT_COMMENT_ORDER, POST_MENU_ROW, failure);
+        }
+    }
+
+    /**
+     * [order] picked in the menu of the post with [feedbackId]: that post's next requests that name
+     * no order ask for it, until Facebook restarts or a pick in its comments' own menu replaces it.
+     * A toast names the order. Never throws.
+     */
+    static void chooseForPost(String feedbackId, CommentOrder order) {
+        try {
+            if (!postMenuOn() || isEmpty(feedbackId) || order.token == null) return;
+            menuPicks.put(feedbackId, order.token);
+            HookStatus.counted(FamilyNames.DEFAULT_COMMENT_ORDER, PICKED_IN_POST_MENU);
+            log("kept " + describe(order) + ", picked in a post's menu, for that post until Facebook restarts.");
+            Utils.showToastShort(L10n.t("Comment order") + ": "
+                    + HushfacebookPreferenceFragment.commentOrderLabel(order));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.DEFAULT_COMMENT_ORDER, "comment order picked in a post's menu", failure);
+        }
+    }
+
+    private static boolean isPost(@Nullable Object item) {
+        if (item == null) return false;
+        for (Class<?> type = item.getClass(); type != null; type = type.getSuperclass()) {
+            if (type.getName().equals(GRAPHQL_STORY)) return true;
+        }
+        return false;
+    }
+
+    /** The activity a view's context wraps, or null. The depth guards against a wrapper that wraps itself. */
+    @Nullable
+    private static Activity activityOf(@Nullable Context context) {
+        for (int depth = 0; context != null && depth < 20; depth++) {
+            if (context instanceof Activity) return (Activity) context;
+            if (!(context instanceof ContextWrapper)) return null;
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        return null;
+    }
+
     /** The tokens of the orders the answer's menu offers, in its order. */
     private static List<String> tokens(Object rendering) {
         List<String> tokens = new ArrayList<>();
@@ -507,6 +665,7 @@ public final class DefaultCommentOrder {
     /** Forgets the picks, the pending one, the posts and page left for their menus and the line count, as a new process would. */
     static void forget() {
         picks.clear();
+        menuPicks.clear();
         pending.remove();
         awaiting.clear();
         pageLeftAt.set(0L);

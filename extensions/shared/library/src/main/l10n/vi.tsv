@@ -498,6 +498,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	Thứ tự bình luận mặc định
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	Dùng thứ tự bên dưới. Lựa chọn trên một bài viết có hiệu lực đến khi khởi động lại. Liên kết đến bình luận vẫn theo thứ tự của Facebook.
+Comment order in post menus	Thứ tự bình luận trong menu bài viết
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	Thêm Thứ tự bình luận vào menu ba chấm của bài viết, cho những tài khoản mà phần bình luận không có thứ tự để chọn. Thứ tự bạn chọn ở đó sẽ được dùng khi mở bình luận của bài viết đó đến khi khởi động lại.
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	Ẩn tóm tắt bình luận của Meta AI
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row

@@ -473,6 +473,7 @@ public final class SettingsBackup {
             Settings.HIDE_2X_LOCK_HINT,
             Settings.HIDE_2X_POPUPS,
             Settings.DEFAULT_COMMENT_ORDER,
+            Settings.COMMENT_ORDER_IN_POST_MENU,
             Settings.HIDE_META_AI_SUMMARIES,
             Settings.LIKE_ONLY,
             Settings.VIEW_ONLY_COMMENTS,

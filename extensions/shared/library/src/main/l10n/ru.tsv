@@ -504,6 +504,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	Порядок комментариев по умолчанию
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	Использовать порядок, выбранный ниже. Выбор для отдельной публикации действует до перезапуска. Ссылки на комментарии сохраняют порядок Facebook.
+Comment order in post menus	Порядок комментариев в меню публикаций
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	Добавляет «Порядок комментариев» в меню с тремя точками у публикации, для аккаунтов, у которых в комментариях нет выбора порядка. Выбранный там порядок сохраняется для комментариев этой публикации до перезапуска.
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	Скрывать сводки комментариев от Meta AI
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row

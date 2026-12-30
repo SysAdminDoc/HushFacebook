@@ -1448,6 +1448,9 @@ final class FeedPages {
             comments.addPreference(toggle(context, Settings.DEFAULT_COMMENT_ORDER,
                     L10n.t("Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.")));
             comments.addPreference(commentOrderRow(context));
+            comments.addPreference(toggle(context, Settings.COMMENT_ORDER_IN_POST_MENU,
+                    L10n.t("Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. "
+                            + "The order you pick there is how that post's comments open until restart.")));
         }
         if (summaries) {
             comments.addPreference(toggle(context, Settings.HIDE_META_AI_SUMMARIES,

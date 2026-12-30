@@ -12,17 +12,25 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Looper;
+import android.view.Menu;
+import android.view.View;
+import android.widget.PopupMenu;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 
+import com.facebook.graphql.model.GraphQLStory;
 import com.facebook.graphservice.tree.TreeJNI;
 
 import java.time.Duration;
@@ -87,6 +95,7 @@ public class DefaultCommentOrderTest {
         PauseForTests.resume();
         Settings.DEFAULT_COMMENT_ORDER.resetToDefault();
         Settings.COMMENT_ORDER.resetToDefault();
+        Settings.COMMENT_ORDER_IN_POST_MENU.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
         HookStatus.clear();
         LogBufferManager.clearLogBuffer();
@@ -109,6 +118,41 @@ public class DefaultCommentOrderTest {
     private static String pick(String token, String post) {
         DefaultCommentOrder.picked(token);
         return DefaultCommentOrder.requestedOrder(token, post, null);
+    }
+
+    /**
+     * Comment order in post menus (#794): an account whose comments come with no order label gets
+     * Comment order in a post's three-dot menu. What's picked there is what that post's comments
+     * ask for next, with Default comment order off too, while other posts and a link to one comment
+     * keep Facebook's choice and a request naming its own order keeps it.
+     */
+    @Test
+    public void anOrderPickedInAPostsMenuIsWhatThatPostsCommentsAskFor() {
+        Settings.DEFAULT_COMMENT_ORDER.save(false);
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        GraphQLStory post = new GraphQLStory();
+        post.with("feedback", new TreeJNI().with("id", POST));
+        Menu menu = new PopupMenu(activity, new View(activity)).getMenu();
+        DefaultCommentOrder.addPostMenuRow(menu, new View(activity), post, 0);
+        assertEquals("off, the menu is Facebook's", 0, menu.size());
+
+        Settings.COMMENT_ORDER_IN_POST_MENU.save(true);
+        DefaultCommentOrder.addPostMenuRow(menu, new View(activity), post, 0);
+        assertEquals(1, menu.size());
+        assertEquals("Comment order", String.valueOf(menu.getItem(0).getTitle()));
+        assertTrue(menu.performIdentifierAction(menu.getItem(0).getItemId(), 0));
+        AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull("the row opens the list of orders", list);
+        List<String> labels = new ArrayList<>();
+        for (CharSequence label : shadowOf(list).getItems()) labels.add(String.valueOf(label));
+        assertEquals(Arrays.asList("Most relevant", "Newest", "Oldest"), labels);
+        shadowOf(list).clickOnItem(labels.indexOf("Newest"));
+
+        assertEquals(NEWEST, DefaultCommentOrder.requestedOrder(null, POST, null));
+        assertEquals("and again on a refresh", NEWEST, DefaultCommentOrder.requestedOrder("", POST, null));
+        assertNull("another post keeps Facebook's choice", DefaultCommentOrder.requestedOrder(null, OTHER_POST, null));
+        assertNull("a link to one comment keeps Facebook's order", DefaultCommentOrder.requestedOrder(null, POST, COMMENT));
+        assertEquals("a request naming its own keeps it", RELEVANT, DefaultCommentOrder.requestedOrder(RELEVANT, POST, null));
     }
 
     @Test

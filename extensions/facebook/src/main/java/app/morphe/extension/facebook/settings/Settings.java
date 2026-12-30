@@ -2240,6 +2240,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_default_comment_order", FALSE);
 
     /**
+     * A post's three-dot menu gets Comment order, a list of Most relevant, Newest and Oldest, and
+     * the one picked there is what that post's comments ask for until Facebook restarts (#794),
+     * whether {@link #DEFAULT_COMMENT_ORDER} is on or not. It's for accounts whose comments come
+     * with no order label at the top: Facebook draws one only when its answer offers more than one
+     * order. Off by default.
+     */
+    public static final BooleanSetting COMMENT_ORDER_IN_POST_MENU =
+            new BooleanSetting("hushfacebook_comment_order_in_post_menu", FALSE);
+
+    /**
      * Comment sheets open without Meta AI's summary of the comments at the top, and posts come
      * without the summary Facebook adds under their buttons
      * ({@link app.morphe.extension.facebook.comments.MetaAiSummaries}). Off by default. A change

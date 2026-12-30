@@ -498,6 +498,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	ลำดับความคิดเห็นเริ่มต้น
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	ใช้ลำดับด้านล่างนี้ ตัวเลือกที่เลือกไว้ในโพสต์จะมีผลจนกว่าจะรีสตาร์ท ลิงก์ที่ไปยังความคิดเห็นจะยังคงใช้ลำดับของ Facebook
+Comment order in post menus	ลำดับความคิดเห็นในเมนูโพสต์
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	เพิ่มลำดับความคิดเห็นลงในเมนูสามจุดของโพสต์ สำหรับบัญชีที่ความคิดเห็นไม่มีลำดับให้เลือก ลำดับที่คุณเลือกตรงนั้นจะใช้เปิดความคิดเห็นของโพสต์นั้นจนกว่าจะเริ่มใหม่
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	ซ่อนสรุปความคิดเห็นโดย Meta AI
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row

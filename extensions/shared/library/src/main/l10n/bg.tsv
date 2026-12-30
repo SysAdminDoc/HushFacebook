@@ -498,6 +498,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	Ред на коментарите по подразбиране
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	Използва се редът по-долу. Изборът, направен в публикация, важи до рестартиране. Връзките към коментари запазват реда на Facebook.
+Comment order in post menus	Ред на коментарите в менютата на публикации
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	Добавя „Ред на коментарите“ в менюто с три точки на публикация, за профили, чиито коментари не показват ред за избор. Редът, избран там, определя как се отварят коментарите на тази публикация до рестартиране.
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	Скриване на обобщенията на коментарите от Meta AI
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row

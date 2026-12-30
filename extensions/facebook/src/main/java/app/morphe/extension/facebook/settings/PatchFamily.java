@@ -234,7 +234,7 @@ public enum PatchFamily {
             Settings.HOLD_REEL_FOR_2X, Settings.HOLD_REEL_RIGHT_EDGE, Settings.HOLD_REEL_LOCK, Settings.HOLD_FEED_VIDEO_FOR_2X,
             Settings.HOLD_STORY_FOR_2X, Settings.HIDE_2X_LOCK_HINT, Settings.HIDE_2X_POPUPS),
     DEFAULT_COMMENT_ORDER(FamilyNames.DEFAULT_COMMENT_ORDER, "defaultCommentOrder", null,
-            Settings.DEFAULT_COMMENT_ORDER),
+            Settings.DEFAULT_COMMENT_ORDER, Settings.COMMENT_ORDER_IN_POST_MENU),
     META_AI_SUMMARIES(FamilyNames.META_AI_SUMMARIES, "metaAiSummaries", null,
             Settings.HIDE_META_AI_SUMMARIES),
     COMMENT_SHEET_OPTIONS(FamilyNames.COMMENT_SHEET_OPTIONS, "commentSheetOptions", null,

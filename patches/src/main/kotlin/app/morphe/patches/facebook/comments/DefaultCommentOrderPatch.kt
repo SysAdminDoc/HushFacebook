@@ -12,10 +12,17 @@ import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.downloads.video.MENU
+import app.morphe.patches.facebook.downloads.video.VIEW
+import app.morphe.patches.facebook.downloads.video.callAfterMenuFill
+import app.morphe.patches.facebook.downloads.video.postMenu
+import app.morphe.patches.facebook.downloads.video.postMenuHelper
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsNaming
+import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
@@ -90,7 +97,34 @@ val defaultCommentOrderPatch = patch(
         } ?: throw PatchException("$PATCH: ${header.definingClass} has no constructor ${header.parameterTypes}")
         headerConstructor.tellTheMenu()
         hookPostPage()
+        addCommentOrderToPostMenu()
         enableStatus("defaultCommentOrder")
+    }
+}
+
+/** The extension's Comment order row for a post's three-dot menu (#794). */
+internal const val ADD_COMMENT_ORDER_ITEM =
+    "$EXTENSION_PACKAGE/comments/DefaultCommentOrder;->addPostMenuRow(${MENU}${VIEW}Ljava/lang/Object;I)V"
+
+/** The helper this patch adds to the class that builds every post menu, beside the download patches'. */
+internal const val COMMENT_ORDER_MENU_HELPER = "hushfacebookCommentOrderMenuItem"
+
+/**
+ * Comment order in a post's three-dot menu (#794), added where Download any video adds its row
+ * ([postMenu]). Some accounts get one order or none in each answer, and the sheet draws its sort
+ * header only for more than one, so there's nothing in the sheet to pick in. The extension asks
+ * its switch first. A build missing a part of the menu keeps its menus as they were, with a
+ * warning, rather than failing Default comment order.
+ */
+internal fun addCommentOrderToPostMenu() {
+    try {
+        val menu = postMenu()
+        callAfterMenuFill(menu, postMenuHelper(menu, COMMENT_ORDER_MENU_HELPER, ADD_COMMENT_ORDER_ITEM, emptyList()))
+    } catch (failure: PatchException) {
+        patchLog.warning("$PATCH: ${failure.message}. Comment order in post menus does nothing in this build")
+    } catch (failure: IllegalStateException) {
+        // postMenu() checks what it reads with check(), which throws this.
+        patchLog.warning("$PATCH: ${failure.message}. Comment order in post menus does nothing in this build")
     }
 }
 

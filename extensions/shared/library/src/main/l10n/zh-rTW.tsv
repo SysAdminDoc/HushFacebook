@@ -502,6 +502,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	預設留言排序
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	使用下方的排序方式。在貼文中另選的排序會保留至重新啟動為止。留言連結仍使用 Facebook 原有排序。
+Comment order in post menus	貼文選單中的留言排序
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	在貼文的三點選單中加入留言排序，適用於留言沒有排序可選的帳號。在那裡選擇的排序會用來開啟該貼文的留言，直到重新啟動為止。
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	隱藏 Meta AI 留言摘要
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row

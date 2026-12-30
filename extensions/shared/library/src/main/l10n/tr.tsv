@@ -498,6 +498,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	Varsayılan yorum sırası
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	Aşağıdaki sırayı kullanır. Gönderide seçilen sıra yeniden başlatmaya kadar geçerlidir. Yorum bağlantıları Facebook sırasını korur.
+Comment order in post menus	Gönderi menülerinde yorum sırası
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	Yorumlarında seçilecek bir sıra görünmeyen hesaplar için bir gönderinin üç nokta menüsüne Yorum sırası ekler. Orada seçilen sıra, yeniden başlatmaya kadar o gönderinin yorumlarının açılış sırasıdır.
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	Meta AI yorum özetlerini gizle
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row

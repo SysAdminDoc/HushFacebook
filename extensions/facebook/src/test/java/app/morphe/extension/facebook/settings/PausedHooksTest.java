@@ -1326,10 +1326,12 @@ public class PausedHooksTest {
         // Material You: a server colour in dark mode takes the palette's (D#527).
         probes.put(PatchFamily.MATERIAL_YOU_THEME, Collections.singletonList(MaterialYouForTests::recolours));
         // A request for a post's comments that names no order asks for the chosen one, and with
-        // All comments chosen, the menu its answer draws is picked in.
+        // All comments chosen, the menu its answer draws is picked in, and a post's three-dot menu
+        // gets Comment order (#794).
         probes.put(PatchFamily.DEFAULT_COMMENT_ORDER, Arrays.asList(
                 DefaultCommentOrderForTests::asksForTheChosenOrder,
-                DefaultCommentOrderForTests::picksInTheMenu));
+                DefaultCommentOrderForTests::picksInTheMenu,
+                DefaultCommentOrderForTests::addsAPostMenuRow));
         // A comment sheet's summary and the one under a post get a no from their sockets' checks.
         probes.put(PatchFamily.META_AI_SUMMARIES, Arrays.asList(
                 () -> MetaAiSummaries.holds(MetaAiSummaries.SHEET_SUMMARY),

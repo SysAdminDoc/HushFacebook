@@ -1675,8 +1675,11 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         });
     }
 
-    /** What the list and its summary call [order]: the name Facebook's own sort menu gives it. */
-    static String commentOrderLabel(CommentOrder order) {
+    /**
+     * What the list, its summary and a post menu's Comment order list call [order]: the name
+     * Facebook's own sort menu gives it.
+     */
+    public static String commentOrderLabel(CommentOrder order) {
         switch (order) {
             case MOST_RELEVANT:
                 return L10n.t("Most relevant");

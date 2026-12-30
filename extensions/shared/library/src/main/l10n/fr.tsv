@@ -498,6 +498,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	Ordre des commentaires par défaut
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	Utiliser l'ordre ci-dessous. Un choix fait sur une publication dure jusqu'au redémarrage. Les liens vers des commentaires gardent l'ordre de Facebook.
+Comment order in post menus	Ordre des commentaires dans les menus des publications
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	Ajoute Ordre des commentaires au menu à trois points d'une publication, pour les comptes dont les commentaires n'affichent aucun ordre à choisir. L'ordre choisi là est celui dans lequel s'ouvrent les commentaires de cette publication jusqu'au redémarrage.
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	Masquer les résumés de commentaires de Meta AI
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row

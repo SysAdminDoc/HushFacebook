@@ -7,8 +7,17 @@ package app.morphe.patches.facebook.comments
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patches.facebook.downloads.video.GRAPHQL_STORY
+import app.morphe.patches.facebook.downloads.video.GRAPHQL_STORY_ATTACHMENT
+import app.morphe.patches.facebook.downloads.video.MENU
+import app.morphe.patches.facebook.downloads.video.PLAYER_ORIGIN
+import app.morphe.patches.facebook.downloads.video.VIEW
+import app.morphe.patches.facebook.downloads.video.VideoFeedStoryMenuFingerprint
+import app.morphe.patches.facebook.downloads.video.fillsPostMenu
+import app.morphe.patches.facebook.downloads.video.opensPostMenu
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.feed.isStringTableCall
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
@@ -21,9 +30,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.util.MethodUtil
 import java.io.File
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 /**
@@ -33,11 +46,15 @@ import org.junit.Test
  * the order-change request from a copy of the sheet's FeedbackParams; one sort menu header is
  * built by the comment section's renderer and filed under its key; the three tokens the extension
  * asks for are in the build; and the patch, run on those classes, asks the extension first in the
- * constructor and tells it first in the handler and the header. Reads the fixture bundles from
- * HUSHFACEBOOK_FIXTURE_DIR and skips without it.
+ * constructor and tells it first in the handler and the header, and hands a post's three-dot menu
+ * to the extension's Comment order row right after Facebook fills it (#794). Reads the fixture
+ * bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class DefaultCommentOrderFixtureTest {
     private val feedbackParams = "Lcom/facebook/ufiservices/flyout/params/FeedbackParams;"
+
+    /** The string only the video feed's menu holds, which every post menu is filled beside. */
+    private val videoMenuHelper = "VideoFeedStoryMenuHelper"
 
     /** Facebook's names for Most relevant, Newest and All comments, which DefaultCommentOrderTest pins too. */
     private val tokens = listOf(
@@ -70,6 +87,47 @@ class DefaultCommentOrderFixtureTest {
             }
         val models = FixtureDex.classes(bundle, getters.map { it.definingClass }.toSet()).values
         return Getters(interfaceGetters(models, getters), holders + models)
+    }
+
+    /** The post menu's classes, sliced as See who shared's test slices them, and where Facebook fills a post menu. */
+    private class PostMenuSlice(val classes: List<ClassDef>, val site: Method, val callIndex: Int, val props: String)
+
+    private fun postMenuSlice(bundle: File): PostMenuSlice {
+        val name = bundle.name
+        val menus = FixtureDex.methodsWhere(bundle, { dex -> dex.stringSection.any { it == videoMenuHelper } }) { method ->
+            val parameters = method.parameters()
+            method.returnType == "V" && parameters.size >= 3 && parameters[0] == MENU && parameters[1] == VIEW &&
+                parameters.last() == PLAYER_ORIGIN && holdsString(method, videoMenuHelper)
+        }
+        assertEquals("$name: the video feed's menu", 1, menus.size)
+        val videoMenu = menus.single()
+        val signature = videoMenu.parameters()
+        val base = FixtureDex.classes(bundle, setOf(videoMenu.definingClass)).getValue(videoMenu.definingClass).superclass!!
+        val baseClass = FixtureDex.classes(bundle, setOf(base)).getValue(base)
+        val owners = setOf(base) + baseClass.interfaces
+        fun fills(instruction: Instruction) = fillsPostMenu(instruction, baseClass, videoMenu.name, signature)
+        val sites = FixtureDex.methodsWhere(bundle, { dex ->
+            dex.methodSection.any { it.definingClass in owners && it.name == videoMenu.name }
+        }) { method -> opensPostMenu(method, signature) && method.implementation?.instructions?.any(::fills) == true }
+        assertEquals("$name: one place fills a post menu", 1, sites.size)
+        val site = sites.single()
+        val tables = videoMenu.body().filter(::isStringTableCall)
+            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass }.toSet()
+        val types = setOf(videoMenu.definingClass, base, site.definingClass, signature[2], GRAPHQL_STORY,
+            GRAPHQL_STORY_ATTACHMENT) + tables
+        val classes = FixtureDex.classes(bundle, types)
+        assertEquals("$name: post menu classes read", types, classes.keys)
+        val called = videoMenu.body().mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass } +
+            videoMenu.body().filter { it.opcode == Opcode.NEW_INSTANCE }
+                .map { ((it as ReferenceInstruction).reference as TypeReference).type }
+        val helpers = FixtureDex.classes(bundle, called.toSet() - types)
+        return PostMenuSlice(classes.values + helpers.values, site, site.body().indexOfFirst(::fills), signature[2])
+    }
+
+    @Before
+    @After
+    fun forgetTheLastMatch() {
+        VideoFeedStoryMenuFingerprint.clearMatch()
     }
 
     private fun makesFeedbackParams(method: Method): Boolean = method.body().any {
@@ -190,8 +248,23 @@ class DefaultCommentOrderFixtureTest {
                     .forEach { owners[it.type] = it }
                 owners[headerClass.type] = headerClass
                 owners[pageOwner.type] = pageOwner
+                forgetTheLastMatch()
+                val postMenu = postMenuSlice(bundle)
+                postMenu.classes.forEach { owners.putIfAbsent(it.type, it) }
                 val context = PatchContexts.of(owners.values + ExtensionDex.classDef(SETTINGS_STATUS))
                 defaultCommentOrderPatch.execute(context)
+
+                // ---- Comment order in post menus (#794): a helper right after Facebook fills a post menu
+                val creator = context.mutableClassDefBy(postMenu.site.definingClass)
+                val menuHelper = creator.methods.single { it.name == COMMENT_ORDER_MENU_HELPER }
+                assertEquals("$name: the menu helper takes the menu, the view and the props",
+                    listOf(MENU, VIEW, postMenu.props), menuHelper.parameters())
+                val patchedSite = creator.methods.single { MethodUtil.methodSignaturesMatch(it, postMenu.site) }.body()
+                assertEquals("$name: the post menu calls the helper right after Facebook fills it", COMMENT_ORDER_MENU_HELPER,
+                    ((patchedSite[postMenu.callIndex + 1] as ReferenceInstruction).reference as MethodReference).name)
+                val addRow = menuHelper.body().single { it.opcode == Opcode.INVOKE_STATIC_RANGE }
+                assertEquals("$name: the extension's row", ADD_COMMENT_ORDER_ITEM,
+                    (addRow as ReferenceInstruction).reference.toString())
 
                 val patchedPage = context.mutableClassDefBy(pageOwner.type).methods.single {
                     it.name == pageBuilder.name && it.parameters() == pageBuilder.parameters()

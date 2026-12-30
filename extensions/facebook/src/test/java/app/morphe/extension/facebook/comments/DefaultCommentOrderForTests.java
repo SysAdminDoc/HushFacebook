@@ -4,7 +4,15 @@
  */
 package app.morphe.extension.facebook.comments;
 
+import android.content.Context;
+import android.view.Menu;
+import android.view.View;
+import android.widget.PopupMenu;
+
+import com.facebook.graphql.model.GraphQLStory;
 import com.facebook.graphservice.tree.TreeJNI;
+
+import org.robolectric.RuntimeEnvironment;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -92,6 +100,22 @@ public final class DefaultCommentOrderForTests {
             DefaultCommentOrder.inBuildForTests = before;
             DefaultCommentOrder.orderForTests = chosen;
             DefaultCommentOrder.mainForTests = main;
+        }
+    }
+
+    /** Fills a post's three-dot menu, with the patch in the build, and says whether Comment order was added (#794). */
+    public static boolean addsAPostMenuRow() {
+        Boolean before = DefaultCommentOrder.inBuildForTests;
+        DefaultCommentOrder.inBuildForTests = Boolean.TRUE;
+        try {
+            Context context = RuntimeEnvironment.getApplication();
+            Menu menu = new PopupMenu(context, new View(context)).getMenu();
+            GraphQLStory post = new GraphQLStory();
+            post.with("feedback", new TreeJNI().with("id", "ZmVlZGJhY2s6NTA1"));
+            DefaultCommentOrder.addPostMenuRow(menu, new View(context), post, 0);
+            return menu.size() > 0;
+        } finally {
+            DefaultCommentOrder.inBuildForTests = before;
         }
     }
 }

@@ -89,6 +89,7 @@ final class MetaSees {
             // Another feed, order, date range or results tab asked for than this account is given.
             Settings.FOLLOWING_FEED_HOME,
             Settings.DEFAULT_COMMENT_ORDER,
+            Settings.COMMENT_ORDER_IN_POST_MENU,
             Settings.DEFAULT_GROUP_ORDER,
             Settings.PROFILE_REELS_SORT_BUTTONS,
             Settings.SEARCH_DATE_RANGE,

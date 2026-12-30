@@ -498,6 +498,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	기본 댓글 순서
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	아래 순서를 사용해요. 게시물에서 직접 고른 순서는 다시 시작할 때까지 유지돼요. 댓글 링크는 Facebook의 순서를 따라요.
+Comment order in post menus	게시물 메뉴의 댓글 순서
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	댓글에 고를 수 있는 순서가 보이지 않는 계정을 위해 게시물 점 3개 메뉴에 댓글 순서를 추가해요. 거기서 고른 순서로 그 게시물의 댓글이 다시 시작할 때까지 열려요.
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	Meta AI 댓글 요약 숨기기
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row
