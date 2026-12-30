@@ -1434,6 +1434,63 @@ Packages:
         $walked = Test-WalkReceipt -Path $walkPath -PatchBuild $walkIdentity
         Assert-That (-not $walked.Valid -and $walked.Reason -like $badPower.Says) "A walk receipt with a bad power block was taken: $($walked.Reason)"
     }
+    # The rest of what keeps a walk from backing a release, each on a passing walk from a release
+    # phone with one field changed.
+    $phoneWalkJson = New-WalkReceipt -Result PASS -Full $true -Serial 'TESTPHONE01' -Device 'SM-S908U1' -Facebook '591.1.0.61.56' `
+        -PatchBuild $walkIdentity -InstalledApkSha256 ('4' * 64) -Started '2026-12-25T10:00:00Z' -Finished '2026-12-25T11:00:00Z' `
+        -FamiliesRan 120 -Families 160 -Crashes 0 -Power $passPower | ConvertTo-Json -Depth 6
+    [IO.File]::WriteAllText($walkPath, $phoneWalkJson)
+    $walked = Test-WalkReceipt -Path $walkPath -PatchBuild $walkIdentity
+    Assert-That $walked.Valid "A passing walk on a release phone was refused: $($walked.Reason)"
+    foreach ($badWalk in @(@{ Field = 'result'; Value = 'FAIL'; Says = '*walk ended FAIL, not PASS*' },
+            @{ Field = 'result'; Value = 'PARTIAL'; Says = '*walk ended PARTIAL, not PASS*' },
+            @{ Field = 'full'; Value = $false; Says = '*skipped part of the audit*' },
+            @{ Field = 'crashes'; Value = 1; Says = '*recorded a Facebook crash*' },
+            @{ Field = 'device'; Value = 'Pixel 9'; Says = "*Pixel 9 isn't one of the release walk phones*" },
+            @{ Field = 'emulator'; Value = $true; Says = "*SM-S908U1 isn't one of the release walk phones*" },
+            @{ Field = 'patchBuild'; Value = ('sha256=' + ('9' * 64) + '; source=clean:' + ('1' * 40)); Says = '*walked app reported patch build*' },
+            @{ Field = 'schema'; Value = 2; Says = "*walk receipt isn't schema 1*" })) {
+        $changed = $phoneWalkJson | ConvertFrom-Json
+        $changed.($badWalk.Field) = $badWalk.Value
+        [IO.File]::WriteAllText($walkPath, ($changed | ConvertTo-Json -Depth 6))
+        $walked = Test-WalkReceipt -Path $walkPath -PatchBuild $walkIdentity
+        Assert-That (-not $walked.Valid -and $walked.Reason -like $badWalk.Says) "A walk with $($badWalk.Field) = $($badWalk.Value) was taken or refused otherwise: $($walked.Reason)"
+    }
+    [IO.File]::WriteAllText($walkPath, 'not json')
+    $walked = Test-WalkReceipt -Path $walkPath -PatchBuild $walkIdentity
+    Assert-That (-not $walked.Valid -and $walked.Reason -like "*walk receipt doesn't read as JSON*") "A walk receipt that isn't JSON was taken: $($walked.Reason)"
+
+    # The device register check's receipt, the fields New-VerifierReceipt writes for a passing run
+    # on a release phone, and each refusal with one field changed.
+    $verifierPath = Join-Path $testRoot 'verifier-receipt.json'
+    $crashMessage = 'Verification error in X.BZ3 X.BZ1.A0G'
+    $verifierJson = [ordered]@{ schema = 1; result = 'PASS'; serial = 'TESTPHONE01'; device = 'SM-S908U1'; emulator = $false
+        facebook = '591.1.0.61.56'; patchBuild = $walkIdentity; patchedApkSha256 = ('4' * 64); static = 'PASS'
+        cleanMessages = 0; patchedMessages = 0; deltas = @(); finished = '2026-12-25T11:10:00Z' } | ConvertTo-Json -Depth 5
+    [IO.File]::WriteAllText($verifierPath, $verifierJson)
+    $verified = Test-VerifierReceipt -Path $verifierPath -PatchBuild $walkIdentity
+    Assert-That $verified.Valid "A passing register check on a release phone was refused: $($verified.Reason)"
+    foreach ($badVerifier in @(
+            @{ Field = 'deltas'; Value = @([ordered]@{ kind = 'extra'; message = $crashMessage; clean = 0; patched = 1 })
+                Says = "*differ from Meta's: raised $crashMessage (clean 0, patched 1)*" },
+            @{ Field = 'deltas'; Value = @([ordered]@{ kind = 'missing'; message = 'Rejecting class LX/Abc;'; clean = 2; patched = 1 })
+                Says = "*differ from Meta's: lost Rejecting class LX/Abc; (clean 2, patched 1)*" },
+            @{ Field = 'static'; Value = 'FAIL'; Says = '*static half of the register check failed*' },
+            @{ Field = 'result'; Value = 'FAIL'; Says = '*verifier run ended FAIL, not PASS*' },
+            @{ Field = 'patchedMessages'; Value = 1; Says = "*verifier tallies don't match: clean 0, patched 1*" },
+            @{ Field = 'deltas'; Value = $null; Says = "*doesn't list the verifier's differences*" },
+            @{ Field = 'device'; Value = 'Pixel 9'; Says = "*Pixel 9 isn't one of the release phones*" },
+            @{ Field = 'patchBuild'; Value = ('sha256=' + ('9' * 64) + '; source=unknown; inputs=' + ('3' * 64)); Says = '*verified APK carries patch build*' },
+            @{ Field = 'schema'; Value = 2; Says = "*verifier receipt isn't schema 1*" })) {
+        $changed = $verifierJson | ConvertFrom-Json
+        $changed.($badVerifier.Field) = $badVerifier.Value
+        [IO.File]::WriteAllText($verifierPath, ($changed | ConvertTo-Json -Depth 5))
+        $verified = Test-VerifierReceipt -Path $verifierPath -PatchBuild $walkIdentity
+        Assert-That (-not $verified.Valid -and $verified.Reason -like $badVerifier.Says) "A register check with $($badVerifier.Field) changed was taken or refused otherwise: $($verified.Reason)"
+    }
+    [IO.File]::WriteAllText($verifierPath, 'not json')
+    $verified = Test-VerifierReceipt -Path $verifierPath -PatchBuild $walkIdentity
+    Assert-That (-not $verified.Valid -and $verified.Reason -like "*verifier receipt doesn't read as JSON*") "A verifier receipt that isn't JSON was taken: $($verified.Reason)"
     $summaryLines = @(Format-AuditPowerSummary $passPower)
     Assert-That (($summaryLines -join ' | ') -like '*baseline: paused*-PowerStockSerial*40000 ms*44000 ms*+10.0%*25% allowed*14*14*6.4%*6.4%*') `
         "The power summary didn't say the baseline and the numbers: $($summaryLines -join ' | ')"
