@@ -157,6 +157,7 @@ Questions about setting up, or about whether a Facebook build works, go in [Disc
 These come up most. Each one has its fix in [Help](docs/help.md).
 
 - [Unsupported Version](docs/help.md#unsupported-version)
+- [Fails its signature check](docs/help.md#fails-its-signature-check)
 - [Patching stops on one patch](docs/help.md#patching-stops-on-one-patch)
 - [The log says a patch goes on without something](docs/help.md#the-log-says-a-patch-goes-on-without-something)
 - [Unexpected end of ZLIB input stream](docs/help.md#unexpected-end-of-zlib-input-stream)
@@ -169,6 +170,7 @@ These come up most. Each one has its fix in [Help](docs/help.md).
 - [A second Facebook beside the first](docs/help.md#a-second-facebook-beside-the-first)
 - [Facebook or Google Play offers an update](docs/help.md#facebook-or-google-play-offers-an-update)
 - [Signing in keeps going back to verification](docs/help.md#signing-in-keeps-going-back-to-verification)
+- [No notifications with GmsCore support](docs/help.md#no-notifications-with-gmscore-support)
 - [Facebook through VLESS or another proxy](docs/help.md#facebook-through-vless-or-another-proxy)
 - [Facebook keeps closing](docs/help.md#facebook-keeps-closing)
 - [Going back to an earlier release](docs/help.md#going-back-to-an-earlier-release)
@@ -212,8 +214,6 @@ SHA-256 of the .apkm files the patches are checked against:
 708120120  1593f09806bb228e88f974069da3f3912f5509c2177bde54e637d42a315db932  arm64-v8a
 708120119  4465d55abd7df7adf61a7d509af360a951d2537a3d27f2051b1deddd12c242c6  armeabi-v7a
 708120118  f423265fc121dcfe1293a6a6ae1dfcc8d5e72455e362b34876ab2cf25e8b8771  arm64-v8a, Android 9 and 10
-707827137  b984a6b1d545c26f43f8bba0ab33d84ccdd1cb0573277ccf4e542ae3cfc14788  arm64-v8a
-707827136  ea0b2091cd3b40224b29b5e8ece38d0ff6ea218985880e0c55341f9efc34fb1c  armeabi-v7a
 ```
 
 On Windows, compare yours with `Get-FileHash -Algorithm SHA256 .\facebook.apkm`, or use `sha256sum facebook.apkm` on Linux and macOS. APKMirror sometimes adds files to a bundle after posting it, which changes the hash but not the build. If the build number matches, yours is fine to patch.
