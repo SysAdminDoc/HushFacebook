@@ -63,17 +63,7 @@ public final class BreakTimerForTests {
         BreakTimer.feedScreen = activity -> true;
         ZoneId zone = ZoneId.of("UTC");
         BreakTimer.zone = () -> zone;
-        QuietHour from = Settings.BREAK_NIGHT_FROM.get();
-        QuietHour until = Settings.BREAK_NIGHT_UNTIL.get();
-        int hour = from.hour();
-        if (day) {
-            for (int each = 0; each < 24; each++) {
-                if (!QuietHour.holds(each, from, until)) {
-                    hour = each;
-                    break;
-                }
-            }
-        }
+        int hour = day ? dayHour() : Settings.BREAK_NIGHT_FROM.get().hour();
         LocalDate today = LocalDate.of(2026, 12, 25);
         long wall = today.atTime(hour, 30).atZone(zone).toInstant().toEpochMilli();
         BreakTimer.wallClock = () -> wall;
@@ -101,10 +91,28 @@ public final class BreakTimerForTests {
         return browsed(Duration.ofSeconds(1), activity -> answer.getAsBoolean());
     }
 
-    /** [answer] for a feed screen browsed for the use time and [beyond] it, then back to a fresh process. */
+    /** An hour outside the night hours, or their first hour when they take the whole day. */
+    private static int dayHour() {
+        QuietHour from = Settings.BREAK_NIGHT_FROM.get();
+        QuietHour until = Settings.BREAK_NIGHT_UNTIL.get();
+        for (int each = 0; each < 24; each++) {
+            if (!QuietHour.holds(each, from, until)) return each;
+        }
+        return from.hour();
+    }
+
+    /**
+     * [answer] for a feed screen browsed for the use time and [beyond] it, then back to a fresh
+     * process. The clock reads a day hour, so a run in the night hours with Night hours on gets the
+     * break, not the night cover.
+     */
     private static boolean browsed(Duration beyond, java.util.function.Predicate<Activity> answer) {
         BreakTimer.forgetForTests();
         BreakTimer.feedScreen = activity -> true;
+        ZoneId zone = ZoneId.of("UTC");
+        BreakTimer.zone = () -> zone;
+        long wall = LocalDate.of(2026, 12, 25).atTime(dayHour(), 30).atZone(zone).toInstant().toEpochMilli();
+        BreakTimer.wallClock = () -> wall;
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             Activity activity = controller.get();
             shadowOf(activity.getSystemService(PowerManager.class)).setIsInteractive(true);
