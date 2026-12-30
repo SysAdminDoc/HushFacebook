@@ -81,6 +81,11 @@ public final class SeenPostsForTests {
         SeenPosts.resetForTests();
     }
 
+    /** Remembers a post by an id of its own, leaving it to the delayed write, which a test store never runs. */
+    public static void remember(String id) {
+        SeenPosts.remember(id, System.currentTimeMillis());
+    }
+
     /** Remembers a post by an id of its own and writes the file. */
     public static void rememberAndWrite(String id) {
         SeenPosts.remember(id, System.currentTimeMillis());

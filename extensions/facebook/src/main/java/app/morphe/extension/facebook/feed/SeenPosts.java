@@ -110,6 +110,9 @@ public final class SeenPosts {
         }
     }
 
+    /** The longest choice, which a store read before the settings are ready keeps to, so nothing goes early. */
+    static final Keep LONGEST = Keep.values()[Keep.values().length - 1];
+
     /** Most posts remembered, about 220 a day for 90 days (#317). The oldest go first. */
     static final int CAP = 20_000;
 
@@ -181,6 +184,8 @@ public final class SeenPosts {
     private static boolean writeScheduled;
     /** Writes that didn't land since the last one that did. Guarded by STORE. */
     private static int failedWrites;
+    /** Set while a write {@link #flush} started hasn't finished, so Facebook isn't closed under it. */
+    private static volatile boolean flushing;
 
     /**
      * Whether the list was emptied and nothing has been remembered since, so a hook that finds the
@@ -509,15 +514,26 @@ public final class SeenPosts {
         return id == null ? null : id.substring(0, 6);
     }
 
-    private static String hash(String id) {
+    private static final char[] HEX = "0123456789abcdef".toCharArray();
+
+    /** One digest per thread: the feed guard hashes up to three keys for every post it's about to add. */
+    private static final ThreadLocal<MessageDigest> SHA_256 = ThreadLocal.withInitial(() -> {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(id.getBytes(StandardCharsets.UTF_8));
-            StringBuilder hex = new StringBuilder(16);
-            for (int i = 0; i < 8; i++) hex.append(String.format("%02x", digest[i]));
-            return hex.toString();
+            return MessageDigest.getInstance("SHA-256");
         } catch (java.security.NoSuchAlgorithmException impossible) {
             throw new IllegalStateException(impossible);
         }
+    });
+
+    /** The first eight bytes of [id]'s SHA-256 as sixteen lowercase hex digits, the form the file has always held. */
+    static String hash(String id) {
+        byte[] digest = SHA_256.get().digest(id.getBytes(StandardCharsets.UTF_8));
+        char[] hex = new char[16];
+        for (int i = 0; i < 8; i++) {
+            hex[2 * i] = HEX[(digest[i] >> 4) & 0xf];
+            hex[2 * i + 1] = HEX[digest[i] & 0xf];
+        }
+        return new String(hex);
     }
 
     /**
@@ -531,7 +547,7 @@ public final class SeenPosts {
 
     private static boolean remember(String id, @Nullable String cache, long now) {
         synchronized (STORE) {
-            long keepMs = Utils.settingsReady() ? Settings.SEEN_POSTS_KEEP.get().days * DAY_MS : Keep.THIRTY_DAYS.days * DAY_MS;
+            long keepMs = (Utils.settingsReady() ? Settings.SEEN_POSTS_KEEP.get() : LONGEST).days * DAY_MS;
             Seen before = livePostLocked(id, cache, now, keepMs);
             STORE.remove(id);
             if (cache != null && !cache.equals(id)) STORE.remove(cache);
@@ -571,14 +587,27 @@ public final class SeenPosts {
         }
     }
 
-    /** An older release knew only the cache id. A refresh can leave both keys live until
-     * the next dwell. Keep the furthest stage even if the next load changes the cache id. */
+    /**
+     * An older release knew only the cache id, and a post can be seen before its story id can be
+     * read. A refresh can leave both keys live until the next dwell. Keep the furthest stage even if
+     * the next load changes the cache id. A post known only by its cache id moves to its story id the
+     * first time both are read, as a dwell with both would keep it: the guard hides it, so no dwell
+     * comes to move it, and the load after that, under a new cache id, brought it back (#790).
+     */
     @Nullable
     private static Seen livePostLocked(String id, @Nullable String cache, long now, long keepMs) {
         Seen post = liveLocked(id, now, keepMs);
         if (cache == null || cache.equals(id)) return post;
         Seen old = liveLocked(cache, now, keepMs);
-        if (post == null) return old;
+        if (post == null) {
+            if (old == null) return null;
+            post = new Seen(old.at, old.stage);
+            STORE.remove(cache);
+            STORE.put(id, post);
+            dirty = true;
+            scheduleWriteLocked();
+            return post;
+        }
         if (old != null && (old.stage > post.stage || old.at > post.at)) {
             // A later dwell under the cache id also extends the story's retention window.
             post = new Seen(Math.max(post.at, old.at), Math.max(post.stage, old.stage));
@@ -641,7 +670,7 @@ public final class SeenPosts {
      * loaded from a thread that got here first.
      */
     private static long savedKeepMs() {
-        return (Utils.settingsReady() ? Settings.SEEN_POSTS_KEEP.savedValue() : Keep.THIRTY_DAYS).days * DAY_MS;
+        return (Utils.settingsReady() ? Settings.SEEN_POSTS_KEEP.savedValue() : LONGEST).days * DAY_MS;
     }
 
     /** How many posts are remembered. */
@@ -704,30 +733,62 @@ public final class SeenPosts {
      * last good file as it was and the store marked for another try.
      */
     static void writeNow() {
-        synchronized (WRITE) {
-            List<String> lines = new ArrayList<>();
-            synchronized (STORE) {
-                writeScheduled = false;
-                if (loaded) pruneLocked(clock.getAsLong());
-                if (!dirty) return;
-                dirty = false;
-                // A post seen once is the line it always was, so a file from before the stages reads the same.
-                for (Map.Entry<String, Seen> entry : STORE.entrySet()) {
-                    Seen seen = entry.getValue();
-                    lines.add(seen.at + " " + entry.getKey() + (seen.stage == ONCE ? "" : " " + seen.stage));
+        try {
+            synchronized (WRITE) {
+                List<String> lines = new ArrayList<>();
+                synchronized (STORE) {
+                    writeScheduled = false;
+                    if (loaded) pruneLocked(clock.getAsLong());
+                    if (!dirty) return;
+                    dirty = false;
+                    // A post seen once is the line it always was, so a file from before the stages reads the same.
+                    for (Map.Entry<String, Seen> entry : STORE.entrySet()) {
+                        Seen seen = entry.getValue();
+                        lines.add(seen.at + " " + entry.getKey() + (seen.stage == ONCE ? "" : " " + seen.stage));
+                    }
+                }
+                boolean stored = store(lines);
+                synchronized (STORE) {
+                    if (stored) {
+                        failedWrites = 0;
+                        return;
+                    }
+                    // What changed since the list was taken is in the store too, so one more write covers both.
+                    dirty = true;
+                    retryLocked();
                 }
             }
-            boolean stored = store(lines);
+        } finally {
+            flushing = false;
+        }
+    }
+
+    /**
+     * Facebook went to the background: a list still waiting for its delayed write goes to disk now,
+     * so Android ending the process, a swipe from the recent apps or Close Facebook when you leave it
+     * doesn't lose the posts and videos of the last few seconds (#790, #783). With nothing to write
+     * nothing happens. Safe to call on the main thread. Never throws.
+     */
+    public static void flush() {
+        try {
             synchronized (STORE) {
-                if (stored) {
-                    failedWrites = 0;
-                    return;
-                }
-                // What changed since the list was taken is in the store too, so one more write covers both.
-                dirty = true;
+                if (!dirty) return;
+                flushing = true;
+            }
+            if (background(SeenPosts::writeNow)) return;
+            synchronized (STORE) {
+                flushing = false;
                 retryLocked();
             }
+        } catch (Throwable failure) {
+            flushing = false;
+            HookStatus.threw(FAMILY, "leaving Facebook", failure);
         }
+    }
+
+    /** Whether a write {@link #flush} started is still running. */
+    public static boolean saving() {
+        return flushing;
     }
 
     /** Puts [lines] on disk in place of the store, or deletes it when there are none. False when the disk didn't take it. */
@@ -844,6 +905,7 @@ public final class SeenPosts {
             writeScheduled = false;
             failedWrites = 0;
         }
+        flushing = false;
         forgotten = false;
         playingVideo = null;
         inBuildForTests = null;

@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.List;
 
 import app.morphe.extension.facebook.download.MediaDownload;
+import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -41,7 +42,7 @@ import app.morphe.extension.shared.Utils;
  * <p>When the time is up it looks again, and waits, looking every few seconds, while a Facebook
  * screen is back, any Facebook process is in front, visible, noticeable or running a foreground
  * service (an upload, a call, a screen of another process such as the crash screen's), a
- * Hushfacebook save is still running, or a Facebook task has another app's screen on top, such as
+ * Hushfacebook save or the seen posts list's write is still running, or a Facebook task has another app's screen on top, such as
  * a file picker or camera Facebook is waiting on.
  *
  * <p>Then it stops Facebook's running services, so Android doesn't start a sticky one again,
@@ -101,7 +102,11 @@ public final class CloseWhenLeft {
     static void stopped(Activity activity) {
         try {
             if (started > 0) started--;
-            if (started > 0 || activity.isChangingConfigurations() || !switchedOn()) return;
+            if (started > 0 || activity.isChangingConfigurations()) return;
+            // Whatever this switch says, the seen posts list goes to disk as Facebook leaves, so
+            // neither this close nor Android ending the process loses its last few seconds (#790).
+            SeenPosts.flush();
+            if (!switchedOn()) return;
             Context app = activity.getApplicationContext();
             PowerManager power = app.getSystemService(PowerManager.class);
             if (power != null && !power.isInteractive()) return;
@@ -137,6 +142,7 @@ public final class CloseWhenLeft {
     @Nullable
     static String waitReason(Context context) {
         if (MediaDownload.saving()) return "a save is running";
+        if (SeenPosts.saving()) return "the seen posts list is being written";
         ActivityManager manager = context.getSystemService(ActivityManager.class);
         for (RunningAppProcessInfo process : processes(manager)) {
             if (process.uid == Process.myUid() && busy(process.importance)) {

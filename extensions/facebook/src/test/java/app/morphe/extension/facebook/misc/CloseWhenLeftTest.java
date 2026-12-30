@@ -37,8 +37,11 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowAppTask;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.Arrays;
 
+import app.morphe.extension.facebook.feed.SeenPostsForTests;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 
@@ -97,6 +100,24 @@ public class CloseWhenLeftTest {
             pass(CloseWhenLeft.GRACE_MS * 10);
             assertTrue(ended.isEmpty());
             assertFalse(shadow(task).isFinishedAndRemoved());
+        }
+    }
+
+    /** #790: the seen posts list waits 5 seconds to write, and a close or Android's kill came first. */
+    @Test
+    public void leavingWritesTheSeenPostsListWhateverTheSwitchSays() throws IOException {
+        File file = File.createTempFile("seen-posts", ".txt");
+        SeenPostsForTests.useStore(file);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            SeenPostsForTests.remember("post-seen-just-before-leaving");
+            CloseWhenLeft.started(controller.get());
+            CloseWhenLeft.stopped(controller.get());
+            SeenPostsForTests.useStore(file);
+            assertEquals("the next start reads it back", 1, SeenPostsForTests.size());
+        } finally {
+            SeenPostsForTests.forgetStore();
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
         }
     }
 

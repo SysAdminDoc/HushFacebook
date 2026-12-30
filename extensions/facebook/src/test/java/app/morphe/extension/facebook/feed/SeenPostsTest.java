@@ -346,6 +346,48 @@ public class SeenPostsTest {
         assertNull("a dwell isn't playback", SeenPosts.hideReason(video("other-post", "123456789")));
     }
 
+    /** #790: the guard hid it by its cache id, so no dwell came to give it its story id. */
+    @Test
+    public void aPostSeenBeforeItsStoryIdCouldBeReadStaysHiddenUnderANewCacheId() {
+        Story post = new Story("earlier");
+        SeenPosts.seen(post);
+        post.with("id", "stable");
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(post));
+        Story copy = new Story("refreshed");
+        copy.with("id", "stable");
+        assertEquals("a later load under a new cache id", SeenPosts.REASON, SeenPosts.hideReason(copy));
+        assertEquals("one post, one entry", 1, SeenPosts.size());
+    }
+
+    @Test
+    public void beforeTheSettingsAreReadyAReadKeepsWhatTheLongestChoiceWould() throws IOException {
+        Settings.SEEN_POSTS_KEEP.save(SeenPosts.Keep.NINETY_DAYS);
+        Files.write(file.toPath(), ((now.get() - 45 * DAY) + " oldpost\n").getBytes(StandardCharsets.UTF_8));
+        restart();
+        SettingsContextRule.beforeThePauseIsDecided(() -> assertEquals("45 days old stays", 1, SeenPosts.size()));
+    }
+
+    @Test
+    public void anIdIsKeptAsTheFirstEightBytesOfItsSha256() {
+        assertEquals("ba7816bf8f01cfea", SeenPosts.hash("abc"));
+    }
+
+    /** #790, #783: the write waits 5 seconds, and Facebook can be gone before then. */
+    @Test
+    public void leavingFacebookWritesWhatTheDelayedWriteHadNotYet() {
+        SeenPosts.remember("post", now.get());
+        List<Runnable> writes = new ArrayList<>();
+        SeenPosts.backgroundForTests = writes::add;
+        SeenPosts.flush();
+        assertTrue("a close waits for it", SeenPosts.saving());
+        writes.forEach(Runnable::run);
+        assertFalse(SeenPosts.saving());
+        restart();
+        assertEquals(1, SeenPosts.size());
+        SeenPosts.flush();
+        assertFalse("nothing to write, nothing to wait for", SeenPosts.saving());
+    }
+
     @Test
     public void aSecondLookCarriesOverFromTheOldCacheEntryWithoutCountingTwice() {
         Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
