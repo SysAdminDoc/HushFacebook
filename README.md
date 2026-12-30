@@ -22,7 +22,7 @@ Each row in the [patch table](docs/patches.md) says how its switch starts. The a
 
 This project has no connection to Meta or to the Morphe project. Neither endorses it, and neither wrote it.
 
-The latest release is [v0.29.0](https://github.com/SysAdminDoc/Hushfacebook/releases/tag/v0.29.0), with 139 patches. It includes all changes since v0.28.0, among them Facebook 591 and Facebook Lite support, `Delete your posts in bulk`, your own order for Facebook's Menu, and pictures that show what a setting does before you flip it, as the [changelog](CHANGELOG.md) describes.
+The latest release is [v0.30.0](https://github.com/SysAdminDoc/Hushfacebook/releases/tag/v0.30.0), with 140 patches. It includes all changes since v0.29.0, among them Hushfacebook v0.30.0 has 145 patches. 140 are for Facebook 591.1.0.61.56, and 589.0.0.103.55 still works too. The other 5 are for Facebook Lite, which moves to 545.0.0.8.109 on 32-bit phones and 544.0.0.11.106 on 64-bit ones, since Meta hasn't put out 545 for 64-bit phones. You need Morphe Manager 2.13.0 or newer now, so update Manager first, then patch with the same signing key and your settings carry over, as the [changelog](CHANGELOG.md) describes.
 
 [Add to Morphe](https://morphe.software/add-source?github=SysAdminDoc%2FHushfacebook) | [Download a release](https://github.com/SysAdminDoc/Hushfacebook/releases/latest) | [Browse the patches](docs/patches.md)
 
