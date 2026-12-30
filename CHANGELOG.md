@@ -11,7 +11,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
-* Messages in a Lite copy made with `Clone install in Lite` no longer sits on "Preparing" forever. Lite keeps its device ID in a settings file named after Lite itself, while chat sign in reads it from the file named after the app that's running, and in the copy those were two different files. Now the copy keeps one file, the way Lite does, and a copy patched with 0.30.0 moves its device ID over the first time it starts. Checked in tests, not yet on a phone. (#798)
+* Messages in a Lite copy made with `Clone install in Lite` no longer sits on "Preparing" forever. Lite keeps its device ID in a settings file named after Lite itself, while chat sign in reads it from the file named after the app that's running, and in the copy those were two different files. Now the copy keeps one file, the way Lite does, and a copy patched with 0.30.0 moves its device ID over the first time it starts. @Utsavkattel000 tracked down the cause. Checked in tests, not yet on a phone. (#798)
 * **Tooling:** Manager's description of a release names both Facebook Lite builds when the 32-bit and 64-bit ones differ, as 545 and 544 do now. 0.30.0's description named only 545, which 64-bit phones can't get. (#771)
 * **Tooling:** When a Facebook popup takes the focus in the middle of the phone walk, the walk sends one Back to close it and carries on. It used to stop there without sending any input. A popup from any other app still stops the walk.
 
