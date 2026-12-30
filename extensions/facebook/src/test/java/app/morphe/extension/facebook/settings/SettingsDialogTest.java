@@ -85,15 +85,18 @@ public class SettingsDialogTest {
         }
     }
 
-    /** The bar's title, which every page and search show their name in, wears Facebook's gradient. */
+    /**
+     * The bar's title, which every page and search show their name in, is plain text beside the
+     * logo since the calmer settings look (no gradient there any more).
+     */
     @Test
-    public void theBarTitleWearsTheGradient() {
+    public void theBarTitleIsPlainText() {
         SettingsDialog dialog = show(controller.get());
         List<android.widget.TextView> headings = new ArrayList<>();
         headings(dialog.getDialog().getWindow().getDecorView(), headings);
         assertFalse("the bar has no title", headings.isEmpty());
         assertEquals("Hushfacebook", String.valueOf(headings.get(0).getText()));
-        assertTrue(ShimmerTitle.wears(headings.get(0)));
+        assertFalse("the bar's title wears the gradient", ShimmerTitle.wears(headings.get(0)));
     }
 
     private static void headings(View view, List<android.widget.TextView> into) {
