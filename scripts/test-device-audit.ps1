@@ -13,7 +13,7 @@ $testFunctions = @('Assert-AuditLease', 'Assert-AuditSteps', 'Assert-AuditForegr
     'Get-AuditPauseState', 'Get-AuditPowerShare', 'New-AuditPowerDevice', 'Select-AuditPowerBaseline', 'Get-AuditPowerSample',
     'Wait-AuditPowerUntil', 'Assert-AuditPowerLeases', 'Add-AuditPowerSample', 'Invoke-AuditPowerStage', 'Invoke-AuditPowerRun',
     'Set-AuditPowerScreenTimeout', 'Test-AuditPowerMarker', 'Restore-AuditPower', 'Invoke-AuditPowerStep', 'Format-AuditPowerSummary',
-    'Invoke-AuditPausedPowerRun', 'Join-AuditPowerRuns', 'Set-AuditWalkValues')
+    'Invoke-AuditPausedPowerRun', 'Join-AuditPowerRuns', 'Set-AuditWalkValues', 'Get-AuditFocusedPopup')
 foreach ($functionName in $testFunctions) {
     $definition = $auditAst.Find({ param($node)
         $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $functionName
@@ -271,6 +271,28 @@ try {
     $focusRefusal = ''
     try { Assert-AuditForeground } catch { $focusRefusal = $_.Exception.Message }
     Assert-That ($focusRefusal -clike '*(no mCurrentFocus line)*') "The focus refusal with no focus line said: $focusRefusal"
+    # A Facebook popup (a PopupWindow names no activity) holding focus gets one Back and the check
+    # runs again. Another app's popup, or one that stays after two Backs, is refused.
+    $popupFocus = "  mCurrentFocus=Window{2b635ef u0 PopupWindow:1d5586d}`n  Window #7 Window{2b635ef u0 PopupWindow:1d5586d}:`n" +
+        "    mDisplayId=0 rootTaskId=30134 mSession=Session{a 1:u0a1}`n    mOwnerUid=10234 showForAllUsers=false package=OWNER appop=NONE"
+    $script:focusedWindow = $popupFocus.Replace('OWNER', $Package)
+    $script:fakeRules = @(@{ Like = '* input keyevent KEYCODE_BACK'; Answer = { $script:focusedWindow = "mCurrentFocus=Window{1 u0 $Package/$Package.Main}" } })
+    $script:adbCalls.Clear()
+    $script:auditPopupCloses = 0
+    Assert-AuditForeground
+    Assert-That (@($script:adbCalls | Where-Object { $_ -like '* input keyevent KEYCODE_BACK' }).Count -eq 1 -and $script:auditWindowIdentity -clike '*|1') `
+        "A Facebook popup holding focus didn't get one Back: $($script:adbCalls -join ' | ')"
+    $script:focusedWindow = $popupFocus.Replace('OWNER', 'com.facebook.orca')
+    $script:adbCalls.Clear()
+    Assert-Throws { Assert-AuditForeground } "Another app's popup was let through."
+    Assert-That (-not @($script:adbCalls | Where-Object { $_ -like '* input *' }).Count) "Another app's popup got input."
+    $script:focusedWindow = $popupFocus.Replace('OWNER', $Package)
+    $script:fakeRules = $null
+    $script:adbCalls.Clear()
+    $script:auditPopupCloses = 0
+    Assert-Throws { Assert-AuditForeground } 'A popup that stayed after Back was let through.'
+    Assert-That (@($script:adbCalls | Where-Object { $_ -like '* input keyevent KEYCODE_BACK' }).Count -eq 2) 'A popup that stayed got other than two Backs.'
+    $script:auditPopupCloses = 0
     $script:focusedWindow = "mCurrentFocus=Window{1 u0 $Package/$Package.Main}"
     $savedDump = $script:uiDump
     $script:uiDump = '<?xml version="1.0"?><hierarchy />'

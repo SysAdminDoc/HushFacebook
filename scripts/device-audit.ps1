@@ -257,6 +257,20 @@ function Assert-AuditForeground {
     $focused = @($windows -split "`n" | Where-Object { $_ -match '^\s*mCurrentFocus=' } |
         ForEach-Object { if ($_ -match '\s([\w.]+/[\w.$]+)(?:\s|\})') { $Matches[1] } } | Sort-Object -Unique)
     if ($focused.Count -ne 1 -or -not $focused[0].StartsWith("$Package/", [StringComparison]::Ordinal)) {
+        # A tooltip or menu Facebook pops over the screen a step proved (a PopupWindow, which names
+        # no activity) takes focus now and then: on 2026-12-29 one came up on a reel before the hold.
+        # One Back closes it, as a person would, and the check runs again. Facebook's own only, and
+        # at most twice a walk.
+        $popup = Get-AuditFocusedPopup $windows
+        if ($popup -and $popup.Owner -ceq $Package -and -not $script:auditClosingPopup -and [int]$script:auditPopupCloses -lt 2) {
+            $script:auditPopupCloses = [int]$script:auditPopupCloses + 1
+            $script:auditClosingPopup = $true
+            try { Invoke-Adb shell input keyevent KEYCODE_BACK | Out-Null } finally { $script:auditClosingPopup = $false }
+            Start-Sleep -Seconds 1
+            if ($null -ne $summary) { $summary.Add("Walk: a Facebook popup ($($popup.Title)) had focus at step $stepNumber, and one Back closed it.") }
+            Assert-AuditForeground
+            return
+        }
         # Every focus line, as the first alone can be Facebook's when another display holds a second.
         $focusLines = @([regex]::Matches($windows, '(?m)^\s*mCurrentFocus=.*$') | ForEach-Object { $_.Value.Trim() })
         $focusText = if ($focusLines.Count -gt 0) { $focusLines -join '; ' } else { 'no mCurrentFocus line' }
@@ -267,12 +281,29 @@ function Assert-AuditForeground {
     $script:auditWindowIdentity = $resumed[0] + '|' + $windowId.Groups[1].Value
 }
 
+# The PopupWindow holding focus, as its title and the package that owns it, from the window list in
+# a full dumpsys window, or $null when the focus is anything else or its owner can't be read.
+function Get-AuditFocusedPopup([string]$Windows) {
+    $lines = @([regex]::Matches($Windows, '(?m)^\s*mCurrentFocus=(?!null\s*$).*$'))
+    if ($lines.Count -ne 1) { return $null }
+    $focus = [regex]::Match($lines[0].Value, 'mCurrentFocus=Window\{([0-9A-Fa-f]+) u\d+ (PopupWindow:[0-9A-Fa-f]+)\}')
+    if (-not $focus.Success) { return $null }
+    $header = '(?m)^\s*Window #\d+ Window\{' + $focus.Groups[1].Value + ' u\d+ ' + [regex]::Escape($focus.Groups[2].Value) + '\}:[ \t]*\r?$'
+    $block = [regex]::Match($Windows, $header + '((?:\r?\n(?!\s*Window #).*){1,6})')
+    if (-not $block.Success) { return $null }
+    $owner = [regex]::Match($block.Groups[1].Value, '\bpackage=([\w.]+)')
+    if (-not $owner.Success) { return $null }
+    return [pscustomobject]@{ Title = $focus.Groups[2].Value; Owner = $owner.Groups[1].Value }
+}
+
 function Invoke-Adb {
     $arguments = $args
     Assert-AuditLease
     if ($arguments.Count -gt 2 -and $arguments[0] -eq 'shell' -and $arguments[1] -eq 'input') {
         if (-not $identityVerified) { throw 'Device identity has not been verified. No input was sent.' }
-        if (-not ($arguments.Count -eq 4 -and $arguments[2] -eq 'keyevent' -and $arguments[3] -eq 'KEYCODE_WAKEUP')) {
+        # The one Back Assert-AuditForeground sends to a Facebook popup that holds focus.
+        $closingPopup = $script:auditClosingPopup -and $arguments.Count -eq 4 -and $arguments[2] -ceq 'keyevent' -and $arguments[3] -ceq 'KEYCODE_BACK'
+        if (-not ($arguments.Count -eq 4 -and $arguments[2] -eq 'keyevent' -and $arguments[3] -eq 'KEYCODE_WAKEUP') -and -not $closingPopup) {
             if ($arguments[2] -cnotin @('tap', 'swipe', 'keyevent', 'text') -or
                     ($arguments[2] -eq 'keyevent' -and ($arguments.Count -ne 4 -or $arguments[3] -cnotin @('KEYCODE_BACK', 'KEYCODE_ENTER')))) {
                 throw 'Not a permitted input. No input was sent.'
