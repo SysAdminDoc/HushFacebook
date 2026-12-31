@@ -4675,8 +4675,8 @@ final class L10nTableZh_rCN {
                 "\u4ec5\u5728\u8f93\u5165 @ \u540e\u663e\u793a\u6807\u8bb0\u5efa\u8bae");
         table.put("Take breaks",
                 "\u5b9a\u65f6\u4f11\u606f");
-        table.put("Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.",
-                "\u5c4a\u65f6\u201c\u5b9a\u65f6\u4f11\u606f\u201d\u53ca\u5176\u4e0b\u65b9\u5404\u884c\u4f1a\u89e3\u9501\uff0c\u201c\u6682\u505c Hushfacebook\u201d\u548c\u201c\u5bfc\u5165\u8bbe\u7f6e\u201d\u4e5f\u4e00\u6837\u3002");
+        table.put("Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.",
+                "\u5c4a\u65f6\u201c\u5b9a\u65f6\u4f11\u606f\u201d\u53ca\u5176\u4e0b\u65b9\u53d8\u7070\u7684\u5404\u884c\u4f1a\u89e3\u9501\uff0c\u201c\u6682\u505c Hushfacebook\u201d\u548c\u201c\u5bfc\u5165\u8bbe\u7f6e\u201d\u4e5f\u4e00\u6837\u3002");
         table.put("Takes \"New for you\", and other reasons Facebook gives for showing you a reel, off the line under its author, so the date and the song show right away. A change shows from the next reel.",
                 "\u628a\u201c\u4e3a\u4f60\u63a8\u8350\u201d\u4ee5\u53ca Facebook \u7ed9\u4f60\u63a8\u8350\u67d0\u4e2a Reel \u7684\u5176\u4ed6\u7406\u7531\u4ece\u53d1\u5e03\u8005\u540d\u5b57\u4e0b\u65b9\u7684\u90a3\u4e00\u884c\u53bb\u6389\uff0c\u8fd9\u6837\u65e5\u671f\u548c\u6b4c\u66f2\u4f1a\u9a6c\u4e0a\u663e\u793a\u3002\u4ece\u4e0b\u4e00\u4e2a Reel \u5f00\u59cb\u751f\u6548\u3002");
         table.put("Takes Add friend off the top of profiles of people you can send a request to, and off those people in search results. Friends, Requested and Respond stay. Applies the next time you open a profile or search.",

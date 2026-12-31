@@ -4159,7 +4159,7 @@ The black bars around a reel or full-screen video that doesn't fill the screen s
 Lock breaks	锁定休息
 Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	因使用时长、Reels 或帖子开始的休息一旦开始，就无法缩短。休息画面不再显示“再用 5 分钟”和“休息设置”，这些设置行、“暂停 Hushfacebook”和“导入设置”要等休息结束后才能使用。“每日总时长”和“夜间时段”不会锁定。
 Your break is locked until %1$s.	休息已锁定，直到 %1$s。
-Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	届时“定时休息”及其下方各行会解锁，“暂停 Hushfacebook”和“导入设置”也一样。
+Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.	届时“定时休息”及其下方变灰的各行会解锁，“暂停 Hushfacebook”和“导入设置”也一样。
 Pausing waits until your locked break ends at %1$s.	暂停要等锁定的休息在 %1$s 结束后才能进行。
 Importing settings waits until your locked break ends at %1$s.	导入设置要等锁定的休息在 %1$s 结束后才能进行。
 # context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break

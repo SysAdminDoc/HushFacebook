@@ -914,6 +914,103 @@ public class BreakTimerTest {
         assertFalse("Pause was refused after the break", BreakTimer.refusesWhileLocked(feed, until -> "never"));
     }
 
+    /**
+     * Night hours and Daily total stay usable while a break is locked, and either puts its own cover
+     * up. The locked break runs on under it: no "5 more minutes" there, and once the night's cover is
+     * switched off or over, the break's own is back until its time is up. It used to end with it.
+     */
+    @Test
+    public void aLockedBreakRunsOnUnderTheNightsCover() {
+        bootCount(8);
+        Settings.BREAK_SNOOZE.save(true);
+        Settings.BREAK_LOCK.save(true);
+        Settings.BREAK_NIGHT_FROM.save(QuietHour.H15);
+        Settings.BREAK_NIGHT_UNTIL.save(QuietHour.H17);
+        clockAt("2026-12-25T15:00:30");
+        Feed feed = onABreak();
+        String ends = BreakTimer.lockedUntil(feed);
+        assertNotNull(ends);
+
+        Settings.BREAK_NIGHT.save(true);
+        pass(1_000);
+        assertTrue("the night didn't cover", BreakTimer.limitCovering());
+        assertEquals("the night's cover offered a way out of the locked break", View.GONE,
+                button("5 more minutes").getVisibility());
+        assertEquals("its own rows are usable", View.VISIBLE, button("Break settings").getVisibility());
+        assertEquals("the lock ended with the night's cover up", ends, BreakTimer.lockedUntil(feed));
+
+        restartFacebook();
+        feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        pass(1_000);
+        assertEquals("a restart under the night's cover ended the lock", ends, BreakTimer.lockedUntil(feed));
+
+        ShadowToast.reset();
+        Settings.BREAK_NIGHT.save(false);
+        pass(1_000);
+        assertFalse(BreakTimer.limitCovering());
+        assertTrue("switching the night on and off ended the locked break", BreakTimer.covering());
+        assertEquals(View.GONE, button("Break settings").getVisibility());
+        assertEquals("the break was called over", null, ShadowToast.getTextOfLatestToast());
+
+        pass(Duration.ofMinutes(5).toMillis());
+        assertFalse("the locked break ran past its length", BreakTimer.covering());
+        assertEquals("Your break is over.", ShadowToast.getTextOfLatestToast());
+
+        // One that isn't locked still goes with the longer cover.
+        Settings.BREAK_LOCK.save(false);
+        pass(599_000);
+        pass(1_000);
+        assertTrue(BreakTimer.covering());
+        Settings.BREAK_NIGHT.save(true);
+        pass(1_000);
+        assertTrue(BreakTimer.limitCovering());
+        Settings.BREAK_NIGHT.save(false);
+        pass(1_000);
+        assertFalse("a break that isn't locked came back", BreakTimer.covering());
+    }
+
+    /** A night that ends before the locked break does leaves the break's cover up, with the break's own time on it. */
+    @Test
+    public void aLockedBreakThatEndsAfterTheNightKeepsItsOwnCover() {
+        bootCount(9);
+        Settings.BREAK_LOCK.save(true);
+        Settings.BREAK_NIGHT_FROM.save(QuietHour.H15);
+        Settings.BREAK_NIGHT_UNTIL.save(QuietHour.H16);
+        clockAt("2026-12-25T15:47:00");
+        Feed feed = onABreak();
+        Settings.BREAK_NIGHT.save(true);
+        pass(1_000);
+        assertFalse("the night's cover said Facebook opens at 4:00", BreakTimer.limitCovering());
+        assertTrue(shown(), shows("4:59"));
+        pass(Duration.ofMinutes(4).toMillis());
+        assertTrue("the break ended with the night", BreakTimer.covering());
+        assertNotNull(BreakTimer.lockedUntil(feed));
+        pass(Duration.ofMinutes(1).toMillis());
+        assertFalse(BreakTimer.covering());
+    }
+
+    /** A locked break that ends while the night's cover is up is over with no cover of its own after. */
+    @Test
+    public void aLockedBreakCanEndUnderTheNightsCover() {
+        bootCount(10);
+        Settings.BREAK_SNOOZE.save(true);
+        Settings.BREAK_LOCK.save(true);
+        Settings.BREAK_NIGHT_FROM.save(QuietHour.H15);
+        Settings.BREAK_NIGHT_UNTIL.save(QuietHour.H17);
+        clockAt("2026-12-25T15:00:30");
+        Feed feed = onABreak();
+        Settings.BREAK_NIGHT.save(true);
+        pass(Duration.ofMinutes(5).plusSeconds(1).toMillis());
+        assertTrue(BreakTimer.limitCovering());
+        assertEquals(null, BreakTimer.lockedUntil(feed));
+        assertEquals("the night can be snoozed once the lock is over", View.VISIBLE,
+                button("5 more minutes").getVisibility());
+        Settings.BREAK_NIGHT.save(false);
+        pass(1_000);
+        assertFalse(BreakTimer.covering());
+    }
+
     /** A drag on [feed]'s window from x [from] to [to], and where the move reached the screen. */
     private static float drag(Feed feed, float from, float to) {
         Window.Callback touches = feed.getWindow().getCallback();

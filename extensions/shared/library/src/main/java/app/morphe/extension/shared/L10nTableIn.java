@@ -4675,8 +4675,8 @@ final class L10nTableIn {
                 "Saran menandai hanya setelah @");
         table.put("Take breaks",
                 "Ambil istirahat");
-        table.put("Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.",
-                "Ambil istirahat dan baris di bawahnya terbuka saat itu, begitu juga Jeda Hushfacebook dan Impor pengaturan.");
+        table.put("Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.",
+                "Ambil istirahat dan baris abu-abu di bawahnya terbuka saat itu, begitu juga Jeda Hushfacebook dan Impor pengaturan.");
         table.put("Takes \"New for you\", and other reasons Facebook gives for showing you a reel, off the line under its author, so the date and the song show right away. A change shows from the next reel.",
                 "Menghapus \u201cBaru untukmu\u201d dan alasan lain yang Facebook berikan untuk menampilkan reel dari baris di bawah nama pembuatnya, jadi tanggal dan lagunya langsung terlihat. Perubahan terlihat mulai reel berikutnya.");
         table.put("Takes Add friend off the top of profiles of people you can send a request to, and off those people in search results. Friends, Requested and Respond stay. Applies the next time you open a profile or search.",

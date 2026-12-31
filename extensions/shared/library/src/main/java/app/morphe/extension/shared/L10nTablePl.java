@@ -4759,8 +4759,8 @@ final class L10nTablePl {
                 "Podpowiedzi oznacze\u0144 tylko po @");
         table.put("Take breaks",
                 "R\u00f3b przerwy");
-        table.put("Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.",
-                "R\u00f3b przerwy i wiersze pod nim odblokuj\u0105 si\u0119 wtedy, podobnie jak Wstrzymaj Hushfacebooka i Importuj ustawienia.");
+        table.put("Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.",
+                "R\u00f3b przerwy i wyszarzone wiersze pod nim odblokuj\u0105 si\u0119 wtedy, podobnie jak Wstrzymaj Hushfacebooka i Importuj ustawienia.");
         table.put("Takes \"New for you\", and other reasons Facebook gives for showing you a reel, off the line under its author, so the date and the song show right away. A change shows from the next reel.",
                 "Usuwa \u201eNowe dla Ciebie\u201d i inne powody, dla kt\u00f3rych Facebook pokazuje rolk\u0119, z wiersza pod autorem, wi\u0119c data i utw\u00f3r s\u0105 widoczne od razu. Zmiana dzia\u0142a od nast\u0119pnej rolki.");
         table.put("Takes Add friend off the top of profiles of people you can send a request to, and off those people in search results. Friends, Requested and Respond stay. Applies the next time you open a profile or search.",

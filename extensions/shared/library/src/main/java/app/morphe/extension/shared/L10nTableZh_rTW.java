@@ -4675,8 +4675,8 @@ final class L10nTableZh_rTW {
                 "\u8f38\u5165 @ \u5f8c\u624d\u986f\u793a\u6a19\u8a3b\u5efa\u8b70");
         table.put("Take breaks",
                 "\u5b9a\u6642\u4f11\u606f");
-        table.put("Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.",
-                "\u5c46\u6642\u300c\u5b9a\u6642\u4f11\u606f\u300d\u53ca\u5176\u4e0b\u65b9\u5404\u5217\u6703\u89e3\u9396\uff0c\u300c\u66ab\u505c Hushfacebook\u300d\u548c\u300c\u532f\u5165\u8a2d\u5b9a\u300d\u4e5f\u4e00\u6a23\u3002");
+        table.put("Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.",
+                "\u5c46\u6642\u300c\u5b9a\u6642\u4f11\u606f\u300d\u53ca\u5176\u4e0b\u65b9\u8b8a\u7070\u7684\u5404\u5217\u6703\u89e3\u9396\uff0c\u300c\u66ab\u505c Hushfacebook\u300d\u548c\u300c\u532f\u5165\u8a2d\u5b9a\u300d\u4e5f\u4e00\u6a23\u3002");
         table.put("Takes \"New for you\", and other reasons Facebook gives for showing you a reel, off the line under its author, so the date and the song show right away. A change shows from the next reel.",
                 "\u628a\u300c\u70ba\u4f60\u63a8\u85a6\u300d\u4ee5\u53ca Facebook \u63a8\u85a6\u67d0\u500b Reel \u7d66\u4f60\u7684\u5176\u4ed6\u539f\u56e0\u5f9e\u767c\u4f48\u8005\u540d\u5b57\u4e0b\u65b9\u90a3\u4e00\u884c\u79fb\u9664\uff0c\u9019\u6a23\u65e5\u671f\u548c\u6b4c\u66f2\u6703\u99ac\u4e0a\u986f\u793a\u3002\u5f9e\u4e0b\u4e00\u500b Reel \u958b\u59cb\u751f\u6548\u3002");
         table.put("Takes Add friend off the top of profiles of people you can send a request to, and off those people in search results. Friends, Requested and Respond stay. Applies the next time you open a profile or search.",

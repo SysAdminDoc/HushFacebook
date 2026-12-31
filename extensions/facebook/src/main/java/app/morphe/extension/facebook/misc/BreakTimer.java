@@ -108,16 +108,18 @@ import app.morphe.extension.shared.settings.HushfacebookPause;
  * <p>With {@link Settings#BREAK_LOCK} on as a break from the use time, the reels or the posts starts, or
  * coming on while one runs, that break is locked until it ends, kept on disk with it: its cover
  * offers neither "5 more minutes" nor Break settings, and Take breaks switched off any other way, a
- * reset or Favorite switches, doesn't end it. The settings page greys the break rows and Pause and
- * a settings import wait ({@link #lockedUntil}). Hushfacebook paused, by safe mode or its file,
- * lifts it, and the daily and night covers are never locked.
+ * reset or Favorite switches, doesn't end it. The settings page greys the rows that start and shape
+ * a break, and Pause and a settings import wait ({@link #lockedUntil}). Hushfacebook paused, by safe
+ * mode or its file, lifts it. The daily and night covers are never locked and their rows stay
+ * usable, so a locked break runs on under either cover, which then offers no "5 more minutes", and
+ * its own cover is back if that one ends first.
  *
  * <p>With {@link Settings#BREAK_DAILY} on, browsing also counts toward the day's
  * {@link Settings#BREAK_DAILY_LIMIT}, and once it's used the same cover stays over Home, Feeds,
  * Video and Reels until local midnight. With {@link Settings#BREAK_NIGHT} on, it's over them from
  * the start of {@link Settings#BREAK_NIGHT_FROM} until the start of
  * {@link Settings#BREAK_NIGHT_UNTIL}; the same hour for both covers nothing. Where one runs into
- * the other they make one cover. Either takes over a break under way, and nothing counts toward a
+ * the other they make one cover. Either takes over a break under way that isn't locked, and nothing counts toward a
  * break while either is up. The day's count is kept on disk with its local day, apart from the boot
  * count, so restarts of Facebook and of the phone keep it. A later day, at midnight or with the
  * time zone moved east past it, starts it over; an earlier one, the clock or the zone moved back,
@@ -787,7 +789,8 @@ public final class BreakTimer {
     /**
      * The daily or night cover: whether one holds now and isn't snoozed, with [activity] then covered
      * while it's browsing and every cover saying when Home, Feeds, Video and Reels open again. It
-     * takes over a break under way. Where it has just ended, its covers go.
+     * takes over a break under way, except a locked one: that runs on underneath, or keeps its own
+     * cover where it's the one that ends later. Where the day's or night's has just ended, its covers go.
      */
     private static boolean limited(Activity activity, long now) {
         long wall = wallClock.getAsLong();
@@ -797,13 +800,18 @@ public final class BreakTimer {
             if (limitEndsAt != NEVER) limitOver(activity);
             return false;
         }
+        if (lockRuns(now) && endsAt - now > ends.toInstant().toEpochMilli() - wall) {
+            limitEndsAt = NEVER;
+            limitKey = NEVER;
+            return false;
+        }
         boolean starting = limitEndsAt == NEVER;
         boolean nightNow = night(at);
         limitEndsAt = ends.toInstant().toEpochMilli();
         limitKey = localKey(ends);
         countedAt = NEVER;
         dayCountedAt = NEVER;
-        if (endsAt != NEVER || snoozeEndsAt != NEVER) {
+        if ((endsAt != NEVER || snoozeEndsAt != NEVER) && !lockRuns(now)) {
             // The longer cover takes over, and the use time starts over as after any break.
             endsAt = NEVER;
             locked = false;
@@ -836,7 +844,8 @@ public final class BreakTimer {
     private static void limitOver(Activity activity) {
         limitEndsAt = NEVER;
         limitKey = NEVER;
-        boolean shown = !covers.isEmpty();
+        // A locked break it was over isn't: its own cover is up again this same tick.
+        boolean shown = !covers.isEmpty() && !lockRuns(clock.getAsLong());
         closeCovers();
         save(activity);
         Logger.printDebug(() -> "Breaks: the day's or the night's cover is over");
@@ -917,12 +926,17 @@ public final class BreakTimer {
 
     /**
      * Whether the cover offers "5 more minutes": its switch on, on a break that wasn't snoozed, or
-     * on a daily or night cover whose day or night wasn't.
+     * on a daily or night cover whose day or night wasn't, and never while a locked break runs.
      */
     static boolean snoozeOffered() {
-        if (!Settings.BREAK_SNOOZE.get()) return false;
+        if (!Settings.BREAK_SNOOZE.get() || lockRuns(clock.getAsLong())) return false;
         if (limitEndsAt != NEVER) return limitSnoozedFor != limitKey;
         return endsAt != NEVER && !snoozed && !locked;
+    }
+
+    /** Whether a locked break is under way at [now], whichever cover is up. */
+    private static boolean lockRuns(long now) {
+        return locked && endsAt != NEVER && now < endsAt;
     }
 
     /**
@@ -932,12 +946,12 @@ public final class BreakTimer {
     static boolean lockHolds(Context context) {
         if (!Utils.settingsReady() || HushfacebookPause.isPaused()) return false;
         load(context);
-        return locked && endsAt != NEVER && clock.getAsLong() < endsAt;
+        return lockRuns(clock.getAsLong());
     }
 
     /**
      * When the locked break under way ends, as the phone's language writes a time such as 11:45 AM,
-     * or null with none. The settings page greys the break rows and says this while it's non-null.
+     * or null with none. The settings page greys the rows it locks and says this while it's non-null.
      */
     @Nullable
     public static String lockedUntil(Context context) {

@@ -4675,8 +4675,8 @@ final class L10nTablePt_rBR {
                 "Sugest\u00f5es de marca\u00e7\u00e3o s\u00f3 depois de @");
         table.put("Take breaks",
                 "Fazer pausas");
-        table.put("Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.",
-                "Fazer pausas e as linhas abaixo dele s\u00e3o desbloqueadas nesse momento, assim como Pausar o Hushfacebook e Importar configura\u00e7\u00f5es.");
+        table.put("Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.",
+                "Fazer pausas e as linhas esmaecidas abaixo dele s\u00e3o desbloqueadas nesse momento, assim como Pausar o Hushfacebook e Importar configura\u00e7\u00f5es.");
         table.put("Takes \"New for you\", and other reasons Facebook gives for showing you a reel, off the line under its author, so the date and the song show right away. A change shows from the next reel.",
                 "Tira \u201cNovo para voc\u00ea\u201d e outros motivos que o Facebook d\u00e1 para mostrar um reel da linha abaixo do nome de quem publicou, para que a data e a m\u00fasica apare\u00e7am na hora. A mudan\u00e7a aparece a partir do pr\u00f3ximo reel.");
         table.put("Takes Add friend off the top of profiles of people you can send a request to, and off those people in search results. Friends, Requested and Respond stay. Applies the next time you open a profile or search.",

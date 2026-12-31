@@ -54,6 +54,15 @@ public final class BreakTimerForTests {
         return browsed(Duration.ofSeconds(1), activity -> BreakTimer.covering() && BreakTimer.lockedUntil(activity) != null);
     }
 
+    /** Runs [body] while a locked break, put up as {@link #aBreakCovers} puts one, is under way. */
+    public static void whileABreakIsLocked(Runnable body) {
+        if (!browsed(Duration.ofSeconds(1), activity -> {
+            if (BreakTimer.lockedUntil(activity) == null) return false;
+            body.run();
+            return true;
+        })) throw new IllegalStateException("no locked break came up");
+    }
+
     /** Whether a feed screen browsed as {@link #aBreakCovers} browses one, but 30 seconds short of its break, is faded. */
     public static boolean aBreakFades() {
         return browsed(Duration.ofSeconds(-30), activity -> BreakFade.shown(activity) > 0);

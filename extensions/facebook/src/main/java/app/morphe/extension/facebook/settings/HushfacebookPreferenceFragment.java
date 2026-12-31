@@ -33,6 +33,7 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -395,19 +396,25 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         updateUIToSettingValues();
     }
 
-    /** A locked break keeps Take breaks and every row under it greyed out whatever else changes on the page. */
+    /** A locked break keeps Take breaks and the rows it locks greyed out whatever else changes on the page. */
     @Override
     protected void updatePreferenceAvailability(Preference pref, Setting<?> setting) {
-        if (breakSetting(setting) && BreakTimer.lockedUntil(pref.getContext()) != null) {
+        if (lockedByABreak(setting) && BreakTimer.lockedUntil(pref.getContext()) != null) {
             pref.setEnabled(false);
             return;
         }
         super.updatePreferenceAvailability(pref, setting);
     }
 
-    /** Whether [setting] is Take breaks or works under it. */
-    static boolean breakSetting(Setting<?> setting) {
-        return setting == Settings.TAKE_BREAKS || setting.getParentSettings().contains(Settings.TAKE_BREAKS);
+    /** The settings under Take breaks a locked break leaves usable: the day's total, today's time and the night's hours. */
+    private static final Set<Setting<?>> NEVER_LOCKED = new HashSet<>(Arrays.asList(Settings.BREAK_DAILY,
+            Settings.BREAK_DAILY_LIMIT, Settings.BREAK_TODAY_READOUT, Settings.BREAK_NIGHT, Settings.BREAK_NIGHT_FROM,
+            Settings.BREAK_NIGHT_UNTIL));
+
+    /** Whether a locked break holds [setting]: Take breaks, or one under it that starts or shapes its breaks. */
+    static boolean lockedByABreak(Setting<?> setting) {
+        return setting == Settings.TAKE_BREAKS
+                || setting.getParentSettings().contains(Settings.TAKE_BREAKS) && !NEVER_LOCKED.contains(setting);
     }
 
     @Override

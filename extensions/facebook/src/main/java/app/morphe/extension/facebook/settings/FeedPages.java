@@ -107,13 +107,13 @@ final class FeedPages {
                         + "Chats, your profile and the Menu still work, and time away as long as a break counts as one."));
         Preference breakAfter = breakAfterRow(context);
         Preference breakLength = breakLengthRow(context);
-        // A locked break greys every break row until it ends (Lock breaks), and says when.
+        // A locked break greys the rows that start and shape a break until it ends (Lock breaks), and says when.
         String lockedUntil = BreakTimer.lockedUntil(context);
         if (lockedUntil != null) {
             Row locked = new Row(context);
             locked.setKey("note_breaks_locked");
             locked.setTitle(L10n.f("Your break is locked until %1$s.", lockedUntil));
-            locked.setSummary(L10n.t("Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and "
+            locked.setSummary(L10n.t("Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and "
                     + "Import settings."));
             locked.setSelectable(false);
             opening.addPreference(locked);

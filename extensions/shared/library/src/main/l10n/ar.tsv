@@ -3262,7 +3262,7 @@ The black bars around a reel or full-screen video that doesn't fill the screen s
 Lock breaks	قفل الاستراحات
 Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	بعد بدء استراحة بسبب وقتك أو الريلز أو المنشورات، لا يمكن تقصيرها. تختفي من شاشة الاستراحة أزرار 5 دقائق إضافية وإعدادات الاستراحة، وتنتظر هذه الصفوف وإيقاف Hushfacebook مؤقتًا واستيراد الإعدادات حتى تنتهي. الإجمالي اليومي وساعات الليل غير مقفلة.
 Your break is locked until %1$s.	استراحتك مقفلة حتى %1$s.
-Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	يُفتح خذ استراحات والصفوف التي تحته حينها، وكذلك إيقاف Hushfacebook مؤقتًا واستيراد الإعدادات.
+Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.	يُفتح خذ استراحات والصفوف الباهتة تحته حينها، وكذلك إيقاف Hushfacebook مؤقتًا واستيراد الإعدادات.
 Pausing waits until your locked break ends at %1$s.	الإيقاف المؤقت ينتظر حتى تنتهي استراحتك المقفلة عند %1$s.
 Importing settings waits until your locked break ends at %1$s.	استيراد الإعدادات ينتظر حتى تنتهي استراحتك المقفلة عند %1$s.
 # context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break

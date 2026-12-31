@@ -4675,8 +4675,8 @@ final class L10nTableVi {
                 "Ch\u1ec9 g\u1ee3i \u00fd g\u1eafn th\u1ebb sau @");
         table.put("Take breaks",
                 "Ngh\u1ec9 gi\u1ea3i lao");
-        table.put("Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.",
-                "Ngh\u1ec9 gi\u1ea3i lao v\u00e0 c\u00e1c h\u00e0ng b\u00ean d\u01b0\u1edbi s\u1ebd m\u1edf kh\u00f3a l\u00fac \u0111\u00f3, T\u1ea1m d\u1eebng Hushfacebook v\u00e0 Nh\u1eadp c\u00e0i \u0111\u1eb7t c\u0169ng v\u1eady.");
+        table.put("Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.",
+                "Ngh\u1ec9 gi\u1ea3i lao v\u00e0 c\u00e1c h\u00e0ng b\u1ecb l\u00e0m m\u1edd b\u00ean d\u01b0\u1edbi s\u1ebd m\u1edf kh\u00f3a l\u00fac \u0111\u00f3, T\u1ea1m d\u1eebng Hushfacebook v\u00e0 Nh\u1eadp c\u00e0i \u0111\u1eb7t c\u0169ng v\u1eady.");
         table.put("Takes \"New for you\", and other reasons Facebook gives for showing you a reel, off the line under its author, so the date and the song show right away. A change shows from the next reel.",
                 "B\u1ecf \"M\u1edbi cho b\u1ea1n\" v\u00e0 c\u00e1c l\u00fd do kh\u00e1c Facebook \u0111\u01b0a ra khi cho b\u1ea1n xem m\u1ed9t reel kh\u1ecfi d\u00f2ng d\u01b0\u1edbi t\u00ean ng\u01b0\u1eddi \u0111\u0103ng, \u0111\u1ec3 ng\u00e0y \u0111\u0103ng v\u00e0 b\u00e0i h\u00e1t hi\u1ec7n ngay. Thay \u0111\u1ed5i c\u00f3 hi\u1ec7u l\u1ef1c t\u1eeb reel ti\u1ebfp theo.");
         table.put("Takes Add friend off the top of profiles of people you can send a request to, and off those people in search results. Friends, Requested and Respond stay. Applies the next time you open a profile or search.",

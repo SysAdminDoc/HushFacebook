@@ -4164,7 +4164,7 @@ The black bars around a reel or full-screen video that doesn't fill the screen s
 Lock breaks	Pausen sperren
 Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Sobald eine Pause wegen deiner Zeit, deiner Reels oder deiner Beiträge beginnt, lässt sie sich nicht verkürzen. Der Pausenbildschirm verliert Noch 5 Minuten und Pauseneinstellungen, und diese Zeilen, Hushfacebook pausieren und Einstellungen importieren warten, bis sie vorbei ist. Tageslimit und Nachtzeit werden nicht gesperrt.
 Your break is locked until %1$s.	Deine Pause ist bis %1$s gesperrt.
-Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	Pausen machen und die Zeilen darunter werden dann entsperrt, ebenso Hushfacebook pausieren und Einstellungen importieren.
+Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and Import settings.	Pausen machen und die ausgegrauten Zeilen darunter werden dann entsperrt, ebenso Hushfacebook pausieren und Einstellungen importieren.
 Pausing waits until your locked break ends at %1$s.	Pausieren wartet, bis deine gesperrte Pause um %1$s endet.
 Importing settings waits until your locked break ends at %1$s.	Das Importieren von Einstellungen wartet, bis deine gesperrte Pause um %1$s endet.
 # context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break

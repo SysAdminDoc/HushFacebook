@@ -46,6 +46,7 @@ import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.FailingStore;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
@@ -70,8 +71,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -1572,6 +1575,40 @@ public class HushfacebookPreferenceFragmentTest {
                     -1, indexOfKey(rows, Settings.DOWNLOAD_QUALITY_ASK.key));
             assertEquals("an ask-first row with no download in the build",
                     -1, indexOfKey(rows, Settings.ASK_BEFORE_DOWNLOAD.key));
+        }
+    }
+
+    /**
+     * While a break is locked, the rows that start and shape a break are greyed out and a line says
+     * until when. Daily total, Show today's time and Night hours stay usable, as Lock breaks' own line
+     * says: every row was greyed on the S22 (2026-12-31).
+     */
+    @Test
+    public void aLockedBreakGreysTheBreaksRowsAndLeavesTheDaysAndTheNights() {
+        Setting<?>[] on = {Settings.TAKE_BREAKS, Settings.BREAK_LOCK, Settings.BREAK_DAILY, Settings.BREAK_NIGHT,
+                Settings.BREAK_AFTER_POSTS};
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SEEN_POSTS, PatchFamily.SPONSORED_POSTS);
+        for (Setting<?> each : on) ((BooleanSetting) each).save(true);
+        try {
+            app.morphe.extension.facebook.misc.BreakTimerForTests.whileABreakIsLocked(() -> {
+                try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                    Map<String, Preference> rows = new HashMap<>();
+                    for (Preference row : rowsOf(controller)) if (row.getKey() != null) rows.put(row.getKey(), row);
+                    assertTrue("no line says the break is locked", rows.containsKey("note_breaks_locked"));
+                    for (Setting<?> greyed : new Setting<?>[]{Settings.TAKE_BREAKS, Settings.BREAK_AFTER, Settings.BREAK_LENGTH,
+                            Settings.BREAK_SNOOZE, Settings.BREAK_LOCK, Settings.BREAK_FADE, Settings.BREAK_AFTER_POSTS,
+                            Settings.BREAK_POSTS}) {
+                        assertFalse(greyed.key + " can be changed during a locked break", rows.get(greyed.key).isEnabled());
+                    }
+                    for (Setting<?> usable : new Setting<?>[]{Settings.BREAK_DAILY, Settings.BREAK_DAILY_LIMIT,
+                            Settings.BREAK_TODAY_READOUT, Settings.BREAK_NIGHT, Settings.BREAK_NIGHT_FROM,
+                            Settings.BREAK_NIGHT_UNTIL}) {
+                        assertTrue(usable.key + " is greyed out by a locked break", rows.get(usable.key).isEnabled());
+                    }
+                }
+            });
+        } finally {
+            for (Setting<?> each : on) each.resetToDefault();
         }
     }
 
