@@ -64,12 +64,12 @@ public class VideoBufferSettingsTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushfacebookPreferenceFragment page = page(controller);
             List<Preference> rows = rowsOf(page);
-            int stories = indexOfKey(rows, Settings.STORIES_PLAYBACK_QUALITY.key);
-            assertTrue("Stories quality is missing", stories >= 0);
-            assertEquals(stories + 1, indexOfKey(rows, Settings.VIDEO_BUFFER.key));
-            assertEquals("HDR brightness comes after the buffer", stories + 2,
+            int quality = indexOfKey(rows, Settings.MOBILE_DATA_PLAYBACK_QUALITY.key);
+            assertTrue("Mobile data quality is missing", quality >= 0);
+            assertEquals(quality + 1, indexOfKey(rows, Settings.VIDEO_BUFFER.key));
+            assertEquals("HDR brightness comes after the buffer", quality + 2,
                     indexOfKey(rows, Settings.TURN_OFF_HDR_BRIGHTNESS.key));
-            ValueRows.VideoBufferRow row = (ValueRows.VideoBufferRow) rows.get(stories + 1);
+            ValueRows.VideoBufferRow row = (ValueRows.VideoBufferRow) rows.get(quality + 1);
             assertEquals("Video and audio", String.valueOf(categoryOf(page, row)));
             assertEquals("Video buffer", String.valueOf(row.getTitle()));
             assertEquals(Arrays.asList("Facebook's choice", "Low", "Medium", "Maximum"), texts(row.getEntries()));
