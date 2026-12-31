@@ -461,6 +461,8 @@ public class PausedHooksTest {
         probes.put(Settings.BREAK_FADE, app.morphe.extension.facebook.misc.BreakTimerForTests::aBreakFades);
         // A day whose time is used up, and an hour of the night hours, put the cover over a feed.
         probes.put(Settings.BREAK_DAILY, app.morphe.extension.facebook.misc.BreakTimerForTests::aUsedUpDayCovers);
+        // The day's count shows at the top of a feed.
+        probes.put(Settings.BREAK_TODAY_READOUT, app.morphe.extension.facebook.misc.BreakTimerForTests::todaysTimeShows);
         probes.put(Settings.BREAK_NIGHT, app.morphe.extension.facebook.misc.BreakTimerForTests::aNightCovers);
         // The pictures on Facebook's Blocking page go.
         probes.put(Settings.HIDE_BLOCKED_LIST_PICTURES,

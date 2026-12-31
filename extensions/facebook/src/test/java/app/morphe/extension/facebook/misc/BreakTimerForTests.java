@@ -59,6 +59,11 @@ public final class BreakTimerForTests {
         return browsed(Duration.ofSeconds(-30), activity -> BreakFade.shown(activity) > 0);
     }
 
+    /** Whether a feed screen browsed as {@link #aBreakFades} browses one shows today's time. */
+    public static boolean todaysTimeShows() {
+        return browsed(Duration.ofSeconds(-30), activity -> TodayReadout.shown(activity) != null);
+    }
+
     /**
      * Whether a feed screen on a day whose Daily total is used up, as the count on disk says, gets
      * the cover, at an hour outside the night hours. Back to a fresh process, with nothing on disk, after.

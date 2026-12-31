@@ -4187,3 +4187,13 @@ On mobile data, videos follow the Default quality row.	При мобилни д�
 On mobile data, videos will play at the Default quality.	При мобилни данни видеата ще са в качеството по подразбиране.
 # context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
 Quality on mobile data will be set to %1$s.	Качеството при мобилни данни ще бъде „%1$s“.
+# context: a switch under Take breaks; with it on, a small line at the top of Home, Feeds, Video and Reels shows how long they've been browsed today
+Show today's time	Показване на днешното време
+# context: summary of Show today's time
+A small line at the top of Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	Малък ред в горната част на Начало, Емисии, Видео и Reels показва колко време си ги разглеждал днес. Това е броенето, което ползва Дневно време, и то започва отначало в полунощ.
+# context: a time of an hour or more, short form; %1$d is hours and %2$d is minutes, as in 1 h 5 min
+%1$d h %2$d min	%1$d ч %2$d мин
+# context: the small line at the top of Home with Show today's time on; %1$s is a time such as 12 min or 1 h 5 min
+%1$s today	%1$s днес
+# context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
+Time on Facebook today, %1$s	Време във Facebook днес, %1$s

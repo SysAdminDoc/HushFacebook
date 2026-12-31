@@ -7,6 +7,7 @@ package app.morphe.extension.facebook.misc;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -122,6 +123,7 @@ public class BreakTimerTest {
         Settings.BREAK_REELS_LONGER.resetToDefault();
         Settings.BREAK_DAILY.resetToDefault();
         Settings.BREAK_DAILY_LIMIT.resetToDefault();
+        Settings.BREAK_TODAY_READOUT.resetToDefault();
         Settings.BREAK_NIGHT.resetToDefault();
         Settings.BREAK_NIGHT_FROM.resetToDefault();
         Settings.BREAK_NIGHT_UNTIL.resetToDefault();
@@ -1045,6 +1047,64 @@ public class BreakTimerTest {
         pass(1_000);
         assertTrue(BreakTimer.limitCovering());
         assertTrue(shows("23:30:00"));
+    }
+
+    /**
+     * Show today's time puts the day's count at the top of a feed with Daily total off. TalkBack
+     * reads it and touches go past it, a page takes it down and doesn't count, Daily total coming on
+     * goes by the same count and its cover takes the line down, and midnight starts it over.
+     */
+    @Test
+    public void showTodaysTimeShowsTheDaysCountOnAFeedAndStartsOverAtMidnight() {
+        Settings.BREAK_AFTER.save(BreakTimer.Use.SIXTY_MINUTES);
+        Settings.BREAK_TODAY_READOUT.save(true);
+        clockAt("2026-12-25T23:00:00");
+        Feed feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        pass(59_000);
+        assertEquals("0 min today", TodayReadout.shown(feed));
+        pass(Duration.ofMinutes(12).toMillis());
+        assertEquals("12 min today", TodayReadout.shown(feed));
+        assertEquals("Time on Facebook today, 12 min", String.valueOf(TodayReadout.spoken(feed)));
+        TextView line = null;
+        for (TextView text : texts(feed.getWindow().getDecorView(), new ArrayList<>())) {
+            if ("12 min today".contentEquals(text.getText())) line = text;
+        }
+        assertNotNull("the line isn't in the feed's window", line);
+        assertFalse("the line takes touches", line.isClickable() || line.isLongClickable());
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, line.getImportantForAccessibility());
+
+        // A page isn't browsing: no line on it or behind it, and its time doesn't count.
+        BreakTimer.paused(feed);
+        Page page = screen(Page.class);
+        BreakTimer.resumed(page);
+        pass(Duration.ofMinutes(5).toMillis());
+        assertNull(TodayReadout.shown(page));
+        assertNull("the feed's line stayed up behind the page", TodayReadout.shown(feed));
+        BreakTimer.paused(page);
+        BreakTimer.resumed(feed);
+        // The count runs once a second, so up to a second goes uncounted at the switch.
+        pass(2_000);
+        assertEquals("13 min today", TodayReadout.shown(feed));
+
+        // Daily total coming on goes by the same count, and its cover takes the line down.
+        dailyTotal(BreakTimer.Daily.THIRTY_MINUTES);
+        pass(Duration.ofMinutes(16).plusSeconds(50).toMillis());
+        assertEquals("29 min today", TodayReadout.shown(feed));
+        assertFalse(BreakTimer.covering());
+        pass(15_000);
+        assertTrue("the day's cover went by another count", BreakTimer.limitCovering());
+        assertNull("the line showed over the day's cover", TodayReadout.shown(feed));
+
+        // Midnight ends the cover and starts the count over.
+        pass(Duration.ofMinutes(25).plusSeconds(30).toMillis());
+        assertFalse(BreakTimer.covering());
+        assertEquals("0 min today", TodayReadout.shown(feed));
+
+        Settings.BREAK_TODAY_READOUT.save(false);
+        BreakTimer.switched();
+        pass(1_000);
+        assertNull("the line outlasted its switch", TodayReadout.shown(feed));
     }
 
     @Test

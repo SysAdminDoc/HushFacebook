@@ -164,6 +164,16 @@ final class FeedPages {
                         + "until midnight. The day's count stays on this phone, even when Facebook or the phone restarts."))
                 .needs(Settings.TAKE_BREAKS));
         opening.addPreference(breakDailyRow(context));
+        Preference today = toggle(context, Settings.BREAK_TODAY_READOUT,
+                L10n.t("A small line at the top of Home, Feeds, Video and Reels shows how long you've browsed them today. "
+                        + "It's the count Daily total uses, and it starts over at midnight."))
+                .needs(Settings.TAKE_BREAKS);
+        today.setOnPreferenceChangeListener((preference, value) -> {
+            // The screen under the settings stays resumed, so the line comes and goes at once.
+            BreakTimer.switched();
+            return true;
+        });
+        opening.addPreference(today);
         opening.addPreference(toggle(context, Settings.BREAK_NIGHT,
                 L10n.t("Home, Feeds, Video and Reels are covered between the two hours you pick, by your phone's clock."))
                 .needs(Settings.TAKE_BREAKS));

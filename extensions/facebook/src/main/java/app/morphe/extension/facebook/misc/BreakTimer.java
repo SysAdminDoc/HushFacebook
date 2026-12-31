@@ -125,6 +125,9 @@ import app.morphe.extension.shared.settings.HushfacebookPause;
  * back. Both covers end by the wall clock, and "5 more minutes" holds each off once, a day's or a
  * night's, kept on disk by the local time it ends. The switch off or a pause lifts them but keeps
  * the day's count.
+ *
+ * <p>With {@link Settings#BREAK_TODAY_READOUT} on, the day's count runs too, Daily total on or
+ * not, and {@link TodayReadout} shows it at the top of the browsing screen it counts on.
  */
 public final class BreakTimer {
     /** How often the count runs while a Facebook screen is in front. */
@@ -585,6 +588,7 @@ public final class BreakTimer {
                     long now = clock.getAsLong();
                     onBreak(activity, now);
                     BreakFade.clearAll();
+                    TodayReadout.clearAll();
                     main.postDelayed(tick, nextTickMs(now));
                     return;
                 }
@@ -596,6 +600,7 @@ public final class BreakTimer {
                 }
                 closeCovers();
                 BreakFade.clearAll();
+                TodayReadout.clearAll();
                 return;
             }
             load(activity);
@@ -615,6 +620,7 @@ public final class BreakTimer {
             if (limitSnoozeEndsAt != NEVER && now >= limitSnoozeEndsAt) limitSnoozeOver(activity);
             if (limited(activity, now)) {
                 BreakFade.clearAll();
+                TodayReadout.clearAll();
                 main.postDelayed(tick, nextTickMs(now));
                 return;
             }
@@ -627,6 +633,7 @@ public final class BreakTimer {
                     }
                     onBreak(activity, now);
                     BreakFade.clearAll();
+                    TodayReadout.clearAll();
                     main.postDelayed(tick, nextTickMs(now));
                     return;
                 }
@@ -635,7 +642,7 @@ public final class BreakTimer {
             boolean inSettings = browsing(activity) && screenOn(activity) && SettingsEntry.showingOver(activity);
             boolean counts = browsing(activity) && screenOn(activity) && !OpeningPause.covering() && !AppLock.covering()
                     && !inSettings;
-            if (counts && Settings.BREAK_DAILY.get()) {
+            if (counts && (Settings.BREAK_DAILY.get() || Settings.BREAK_TODAY_READOUT.get())) {
                 countDay(activity, now);
             } else {
                 dayCountedAt = NEVER;
@@ -653,6 +660,7 @@ public final class BreakTimer {
             // The day's time can run out on this tick, and its cover then goes up at once.
             limited(activity, now);
             fade(activity, counts);
+            readout(activity, counts);
             main.postDelayed(tick, nextTickMs(now));
         } catch (Throwable failure) {
             Logger.printException(() -> "Breaks: could not count", failure);
@@ -683,6 +691,18 @@ public final class BreakTimer {
             return;
         }
         BreakFade.show(activity, counts ? BreakFade.step(useMs() - usedMs) : 0);
+    }
+
+    /**
+     * Show today's time: the day's count on [activity] while it's browsing ([counts]), and on no
+     * screen while it isn't, a cover is up or the switch is off.
+     */
+    private static void readout(Activity activity, boolean counts) {
+        if (!counts || !Settings.BREAK_TODAY_READOUT.get() || covering()) {
+            TodayReadout.clearAll();
+            return;
+        }
+        TodayReadout.show(activity, dayUsedMs);
     }
 
     private static void count(Activity activity, long now) {
@@ -1328,6 +1348,7 @@ public final class BreakTimer {
         reset();
         BreakFade.clearAll();
         BreakFade.forgetForTests();
+        TodayReadout.clearAll();
         dayUsedMs = 0;
         day = NEVER;
         limitSnoozedFor = NEVER;

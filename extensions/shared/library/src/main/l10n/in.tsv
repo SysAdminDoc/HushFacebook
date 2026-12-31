@@ -4187,3 +4187,13 @@ On mobile data, videos follow the Default quality row.	Saat memakai data seluler
 On mobile data, videos will play at the Default quality.	Saat memakai data seluler, video akan diputar dengan Kualitas bawaan.
 # context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
 Quality on mobile data will be set to %1$s.	Kualitas saat data seluler akan diatur ke %1$s.
+# context: a switch under Take breaks; with it on, a small line at the top of Home, Feeds, Video and Reels shows how long they've been browsed today
+Show today's time	Tampilkan waktu hari ini
+# context: summary of Show today's time
+A small line at the top of Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	Baris kecil di atas Beranda, Feed, Video, dan Reels menampilkan berapa lama kamu menjelajahinya hari ini. Ini hitungan yang sama dengan Total harian, dan dimulai lagi pada tengah malam.
+# context: a time of an hour or more, short form; %1$d is hours and %2$d is minutes, as in 1 h 5 min
+%1$d h %2$d min	%1$d j %2$d mnt
+# context: the small line at the top of Home with Show today's time on; %1$s is a time such as 12 min or 1 h 5 min
+%1$s today	%1$s hari ini
+# context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
+Time on Facebook today, %1$s	Waktu di Facebook hari ini, %1$s

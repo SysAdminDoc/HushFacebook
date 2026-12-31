@@ -521,6 +521,7 @@ final class SwitchLabels {
         if (setting == Settings.BREAK_FADE) return L10n.t("Fade before a break");
         if (setting == Settings.BREAK_REELS_LONGER) return L10n.t("Make each reels break longer");
         if (setting == Settings.BREAK_DAILY) return L10n.t("Daily total");
+        if (setting == Settings.BREAK_TODAY_READOUT) return L10n.t("Show today's time");
         if (setting == Settings.BREAK_NIGHT) return L10n.t("Night hours");
         if (setting == Settings.HIDE_BLOCKED_LIST_PICTURES) return L10n.t("Hide pictures on the Blocked list");
         if (setting == Settings.BLOCKED_LIST_COUNT) return L10n.t("Count blocked accounts");

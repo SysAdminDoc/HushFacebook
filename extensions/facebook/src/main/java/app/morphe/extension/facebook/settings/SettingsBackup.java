@@ -637,6 +637,7 @@ public final class SettingsBackup {
             Settings.BREAK_FADE,
             Settings.BREAK_REELS_LONGER,
             Settings.BREAK_DAILY,
+            Settings.BREAK_TODAY_READOUT,
             Settings.BREAK_NIGHT,
             Settings.HIDE_BLOCKED_LIST_PICTURES,
             Settings.BLOCKED_LIST_COUNT,
