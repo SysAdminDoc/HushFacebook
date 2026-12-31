@@ -343,16 +343,49 @@ public final class TapToPlay {
             if (userResumeLogged) return;
             userResumeLogged = true;
         }
+        String sent = senders(frames.get(), USER_RESUME_FRAMES);
+        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: a paused reel's BY_USER start came "
+                + at + " ms in, sent by " + sent);
+    }
+
+    /** How many pauses Facebook sends by itself a process logs with the frames that sent them. */
+    static final int PAUSES_LOGGED = 12;
+    /** How many frames under the hook {@link #notePause} names. */
+    static final int PAUSE_FRAMES = 16;
+    private static int pausesLogged;
+
+    /**
+     * A pause Facebook sent a player by itself, any trigger but BY_USER, while diagnostic logging is
+     * on. The first {@link #PAUSES_LOGGED} in a process are logged with the trigger, where the
+     * player stood and the frames that sent it, so a report names what stopped a reel nobody
+     * touched (#800: reels opened from Home stopped a second or two in, and no Hush line came
+     * before Facebook's pause).
+     */
+    static void notePause(Object player, @Nullable String trigger, Supplier<StackTraceElement[]> frames) {
+        if ("BY_USER".equals(trigger) || !Utils.settingsReady() || !Settings.DEBUG.get()) return;
+        synchronized (LOG_LOCK) {
+            if (pausesLogged >= PAUSES_LOGGED) return;
+            pausesLogged++;
+        }
+        String sent = senders(frames.get(), PAUSE_FRAMES);
+        int at = position(player);
+        String kind = playsReel(player) ? "reel" : "video";
+        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: " + kind + " player "
+                + System.identityHashCode(player) + " got a " + (trigger == null ? "pause" : trigger + " pause")
+                + (at == NO_POSITION ? "" : " " + at + " ms in") + ", sent by " + sent);
+    }
+
+    /** The first [limit] of [frames] outside the extension, nearest first, joined with " < ". */
+    static String senders(StackTraceElement[] frames, int limit) {
         StringBuilder sent = new StringBuilder();
         int named = 0;
-        for (StackTraceElement frame : frames.get()) {
-            if (named >= USER_RESUME_FRAMES) break;
+        for (StackTraceElement frame : frames) {
+            if (named >= limit) break;
             if (frame.getClassName().startsWith("app.morphe.extension.")) continue;
             if (named++ > 0) sent.append(" < ");
             sent.append(frame.getClassName()).append('.').append(frame.getMethodName());
         }
-        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: a paused reel's BY_USER start came "
-                + at + " ms in, sent by " + sent);
+        return sent.toString();
     }
 
     /**
@@ -390,14 +423,16 @@ public final class TapToPlay {
     /**
      * The hook, first thing in FbGrootPlayer's pause, ahead of {@link #paused}. False, and the pause
      * returns before it does anything: with Keep reels playing under their menu on, a reel's player
-     * paused because a menu opened over it plays on (#475).
+     * paused because a menu opened over it plays on (#475). With diagnostic logging on, a pause
+     * Facebook sent by itself is noted first ({@link #notePause}).
      */
     public static boolean allowPause(Object player, Object trigger) {
         try {
             HookStatus.invoked(FamilyNames.TAP_TO_PLAY);
+            String name = trigger instanceof Enum ? ((Enum<?>) trigger).name() : null;
+            notePause(player, name, () -> new Throwable().getStackTrace());
             if (!keepsReelsPlaying()) return true;
             HookStatus.bound(FamilyNames.TAP_TO_PLAY, MENU_PAUSE);
-            String name = trigger instanceof Enum ? ((Enum<?>) trigger).name() : null;
             return !refusesPause(name, name != null && playsReel(player));
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.TAP_TO_PLAY, MENU_PAUSE, failure);
@@ -1221,6 +1256,7 @@ public final class TapToPlay {
             partwayLogged = 0;
             userResumeLogged = false;
             reelPausesLogged = 0;
+            pausesLogged = 0;
         }
         failNext = null;
         VideoStarts.forget();

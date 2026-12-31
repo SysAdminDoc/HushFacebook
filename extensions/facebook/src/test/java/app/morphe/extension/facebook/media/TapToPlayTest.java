@@ -879,6 +879,34 @@ public class TapToPlayTest {
                 + "sent by com.facebook.video.player.FbGrootPlayer.play < X.09IA.A04 < X.08n7.A0X"));
     }
 
+    /**
+     * #800: a pause Facebook sends by itself is logged with its trigger and the frames that sent it,
+     * under the patch's own, for the first few in a process. A BY_USER pause, or any pause with
+     * diagnostic logging off, never even builds the frames.
+     */
+    @Test
+    public void aPauseFacebookSendsByItselfNamesItsSender() {
+        java.util.function.Supplier<StackTraceElement[]> never = () -> {
+            throw new AssertionError("frames built for a pause that isn't logged");
+        };
+        Object player = new Object();
+        TapToPlay.notePause(player, "BY_AUTOPLAY", never);
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        TapToPlay.notePause(player, "BY_USER", never);
+        StackTraceElement[] frames = {
+                new StackTraceElement("app.morphe.extension.facebook.media.TapToPlay", "allowPause", "TapToPlay.java", 1),
+                new StackTraceElement("com.facebook.video.player.FbGrootPlayer", "pause", null, -1),
+                new StackTraceElement("X.0Ab1", "A02", null, -1),
+        };
+        TapToPlay.notePause(player, "BY_AUTOPLAY", () -> frames);
+        for (int pause = 0; pause < TapToPlay.PAUSES_LOGGED + 3; pause++) TapToPlay.notePause(player, null, () -> frames);
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, "Tap to play: video player " + System.identityHashCode(player)
+                + " got a BY_AUTOPLAY pause, sent by com.facebook.video.player.FbGrootPlayer.pause < X.0Ab1.A02"));
+        assertEquals(log, TapToPlay.PAUSES_LOGGED - 1, occurrences(log, " got a pause, sent by "));
+    }
+
     /** No answer, an answer that isn't an enum, or an enum with no OFF: Facebook's own answer stands. */
     @Test
     public void anAnswerItCantReadStands() {
