@@ -4201,3 +4201,9 @@ A small line at the top of Home, Feeds, Video and Reels shows how long you've br
 Time on Facebook today, %1$s	Waktu di Facebook hari ini, %1$s
 Fix dark text in dark mode	Perbaiki teks gelap di mode gelap
 Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	Beberapa filter, seperti rentang usia di Kencan, tetap memakai teks gelap di halaman gelap Facebook. Ini membuatnya terang. Mode terang tidak berubah.
+# context: switch title under Privacy; metadata is what a photo file holds beside the picture, such as where and when it was taken
+Remove photo metadata	Hapus metadata foto
+# context: summary of Remove photo metadata; theirs is the videos' own location, date and so on
+Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	Foto yang Anda unggah dikirim tanpa lokasi, tanggal, kamera, dan detail tersembunyi lainnya. Foto yang tidak bisa dibersihkan tidak dikirim. Video tetap menyimpan detailnya.
+# context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
+Photo not sent. Its metadata couldn't be removed.	Foto tidak dikirim. Metadatanya gagal dihapus.

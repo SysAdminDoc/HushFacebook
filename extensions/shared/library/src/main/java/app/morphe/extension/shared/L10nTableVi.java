@@ -18,7 +18,7 @@ final class L10nTableVi {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(5598);
+        Map<String, String> table = new HashMap<>(5604);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -3520,6 +3520,8 @@ final class L10nTableVi {
                 "B\u0103ng chuy\u1ec1n \u1ea3nh");
         table.put("Photo file name",
                 "T\u00ean t\u1ec7p \u1ea3nh");
+        table.put("Photo not sent. Its metadata couldn't be removed.",
+                "Ch\u01b0a g\u1eedi \u1ea3nh. Kh\u00f4ng x\u00f3a \u0111\u01b0\u1ee3c si\u00eau d\u1eef li\u1ec7u.");
         table.put("Photo saved",
                 "\u0110\u00e3 l\u01b0u \u1ea3nh");
         table.put("Photo subfolder",
@@ -3542,6 +3544,8 @@ final class L10nTableVi {
                 "\u1ea2nh b\u1ea1n \u0111\u0103ng l\u00ean tin \u0111\u01b0\u1ee3c l\u01b0u \u1edf ch\u1ea5t l\u01b0\u1ee3ng JPEG t\u1ed1i \u0111a, 100 thay v\u00ec 90 c\u1ee7a Facebook, tr\u01b0\u1edbc khi t\u1ea3i l\u00ean. Facebook v\u1eabn n\u00e9n l\u1ea1i \u1ea3nh tr\u00ean m\u00e1y ch\u1ee7 c\u1ee7a m\u00ecnh. \u00c1p d\u1ee5ng t\u1eeb tin ti\u1ebfp theo b\u1ea1n \u0111\u0103ng.");
         table.put("Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.",
                 "\u1ea2nh b\u1ea1n \u0111\u0103ng l\u00ean b\u1ea3ng feed \u0111\u01b0\u1ee3c t\u1ea3i l\u00ean qua ch\u1ebf \u0111\u1ed9 t\u1ea3i HD c\u1ee7a ch\u00ednh Facebook, c\u1ea1nh d\u00e0i t\u1ed1i \u0111a 6144 \u0111i\u1ec3m \u1ea3nh thay v\u00ec 2048. \u00c1p d\u1ee5ng cho \u1ea3nh ti\u1ebfp theo b\u1ea1n \u0111\u0103ng.");
+        table.put("Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.",
+                "\u1ea2nh b\u1ea1n t\u1ea3i l\u00ean s\u1ebd kh\u00f4ng k\u00e8m v\u1ecb tr\u00ed, ng\u00e0y ch\u1ee5p, m\u00e1y \u1ea3nh v\u00e0 c\u00e1c chi ti\u1ebft \u1ea9n kh\u00e1c. \u1ea2nh kh\u00f4ng x\u00f3a \u0111\u01b0\u1ee3c c\u00e1c chi ti\u1ebft \u0111\u00f3 s\u1ebd kh\u00f4ng \u0111\u01b0\u1ee3c g\u1eedi. Video v\u1eabn gi\u1eef chi ti\u1ebft c\u1ee7a m\u00ecnh.");
         table.put("Pick Custom color again to change it.",
                 "Ch\u1ecdn l\u1ea1i M\u00e0u t\u00f9y ch\u1ec9nh \u0111\u1ec3 thay \u0111\u1ed5i.");
         table.put("Pick a folder once, and your settings are saved to a file there a few seconds after any change. The file's name has this Hushfacebook and Facebook version, and Import settings opens it.",
@@ -3630,13 +3634,13 @@ final class L10nTableVi {
                 "\u0110\u1ed9 c\u0169 c\u1ee7a b\u00e0i vi\u1ebft: %1$s");
         table.put("Post date after the caption",
                 "Ng\u00e0y \u0111\u0103ng sau ch\u00fa th\u00edch");
+    }
+
+    private static void fill29(Map<String, String> table) {
         table.put("Post text color",
                 "M\u00e0u ch\u1eef b\u00e0i vi\u1ebft");
         table.put("Post text doesn't open comments",
                 "Ch\u1eef c\u1ee7a b\u00e0i vi\u1ebft kh\u00f4ng m\u1edf b\u00ecnh lu\u1eadn");
-    }
-
-    private static void fill29(Map<String, String> table) {
         table.put("Posts",
                 "B\u00e0i vi\u1ebft");
         table.put("Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.",
@@ -3753,13 +3757,13 @@ final class L10nTableVi {
                 "K\u1ebft th\u00fac gi\u1edd y\u00ean l\u1eb7ng");
         table.put("Quiet hours start",
                 "B\u1eaft \u0111\u1ea7u gi\u1edd y\u00ean l\u1eb7ng");
+    }
+
+    private static void fill30(Map<String, String> table) {
         table.put("Quiet hours will end at %1$s.",
                 "Gi\u1edd y\u00ean l\u1eb7ng s\u1ebd k\u1ebft th\u00fac l\u00fac %1$s.");
         table.put("Quiet hours will start at %1$s.",
                 "Gi\u1edd y\u00ean l\u1eb7ng s\u1ebd b\u1eaft \u0111\u1ea7u l\u00fac %1$s.");
-    }
-
-    private static void fill30(Map<String, String> table) {
         table.put("Quiet saves",
                 "L\u01b0u im l\u1eb7ng");
         table.put("Quiet social notifications",
@@ -3876,13 +3880,13 @@ final class L10nTableVi {
                 "Th\u01b0\u1edbc phim c\u00f3 \u00edt h\u01a1n %1$s c\u1ea3m x\u00fac s\u1ebd r\u1eddi tab Reels.");
         table.put("Reels you've already seen may come back.",
                 "Reel b\u1ea1n \u0111\u00e3 xem c\u00f3 th\u1ec3 xu\u1ea5t hi\u1ec7n l\u1ea1i.");
+    }
+
+    private static void fill31(Map<String, String> table) {
         table.put("Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.",
                 "Reel b\u1ea1n \u0111\u00e3 ph\u00e1t v\u00e0i gi\u00e2y s\u1ebd kh\u00f4ng xu\u1ea5t hi\u1ec7n trong c\u00e1c reel t\u1ea3i ti\u1ebfp theo, \u1edf tab Reels v\u00e0 sau m\u1ed9t reel b\u1ea1n m\u1edf t\u1eeb Trang ch\u1ee7. Reel b\u1ea1n \u0111\u00e3 m\u1edf v\u00e0 reel \u0111ang ph\u00e1t v\u1eabn \u0111\u01b0\u1ee3c gi\u1eef.");
         table.put("Reels, videos and stories leave the list %1$s after you watch them.",
                 "Reel, video v\u00e0 tin r\u1eddi kh\u1ecfi danh s\u00e1ch %1$s sau khi b\u1ea1n xem.");
-    }
-
-    private static void fill31(Map<String, String> table) {
         table.put("Reels, videos and stories save to this phone.",
                 "Reel, video v\u00e0 tin \u0111\u01b0\u1ee3c l\u01b0u v\u00e0o \u0111i\u1ec7n tho\u1ea1i n\u00e0y.");
         table.put("Reels, videos and stories stay on the list until you clear it.",
@@ -3903,6 +3907,8 @@ final class L10nTableVi {
                 "X\u00f3a %1$s");
         table.put("Remove emoji font file",
                 "X\u00f3a t\u1ec7p ph\u00f4ng ch\u1eef emoji");
+        table.put("Remove photo metadata",
+                "X\u00f3a si\u00eau d\u1eef li\u1ec7u c\u1ee7a \u1ea3nh");
         table.put("Remove the feed picture",
                 "X\u00f3a \u1ea3nh n\u1ec1n b\u1ea3ng tin");
         table.put("Remove the gap above Marketplace listings",
@@ -3997,15 +4003,15 @@ final class L10nTableVi {
                 "Thanh tab bo tr\u00f2n");
         table.put("Run Reels behind the tab bar",
                 "Reels ph\u00eda sau thanh tab");
+    }
+
+    private static void fill32(Map<String, String> table) {
         table.put("SD card that isn't in the phone",
                 "Th\u1ebb SD kh\u00f4ng c\u00f3 trong \u0111i\u1ec7n tho\u1ea1i");
         table.put("Sad",
                 "Bu\u1ed3n");
         table.put("Same as Facebook",
                 "Gi\u1ed1ng Facebook");
-    }
-
-    private static void fill32(Map<String, String> table) {
         table.put("Same as Text size",
                 "Gi\u1ed1ng C\u1ee1 ch\u1eef");
         table.put("Same as default",
@@ -4120,15 +4126,15 @@ final class L10nTableVi {
                 "\u0110ang l\u01b0u");
         table.put("Saving queued reels",
                 "\u0110ang l\u01b0u c\u00e1c reel trong h\u00e0ng \u0111\u1ee3i");
+    }
+
+    private static void fill33(Map<String, String> table) {
         table.put("Saving reels",
                 "L\u01b0u th\u01b0\u1edbc phim");
         table.put("Saving the %1$d photos Facebook sent with the post.",
                 "\u0110ang l\u01b0u %1$d \u1ea3nh Facebook g\u1eedi k\u00e8m b\u00e0i vi\u1ebft.");
         table.put("Saving the settings file",
                 "\u0110ang l\u01b0u t\u1ec7p c\u00e0i \u0111\u1eb7t");
-    }
-
-    private static void fill33(Map<String, String> table) {
         table.put("Saving, playback and anonymous viewing",
                 "L\u01b0u, ph\u00e1t v\u00e0 xem \u1ea9n danh");
         table.put("Saving...",
@@ -4243,15 +4249,15 @@ final class L10nTableVi {
                 "\u0110\u1eb7t khi v\u00e1");
         table.put("Set when you patched, so Pause can't turn it off:\n%1$s\nTo rule it out, patch again and leave out its patch.",
                 "\u0110\u01b0\u1ee3c \u0111\u1eb7t khi b\u1ea1n v\u00e1, n\u00ean T\u1ea1m d\u1eebng kh\u00f4ng t\u1eaft \u0111\u01b0\u1ee3c:\n%1$s\n\u0110\u1ec3 lo\u1ea1i tr\u1eeb m\u1ee5c n\u00e0y, h\u00e3y v\u00e1 l\u1ea1i v\u00e0 b\u1ecf b\u1ea3n v\u00e1 c\u1ee7a n\u00f3.");
+    }
+
+    private static void fill34(Map<String, String> table) {
         table.put("Set when you patched, so Pause can't turn these off:\n%1$s\nTo rule one out, patch again and leave out its patch.",
                 "C\u00e1c m\u1ee5c n\u00e0y \u0111\u01b0\u1ee3c \u0111\u1eb7t khi b\u1ea1n v\u00e1, n\u00ean T\u1ea1m d\u1eebng kh\u00f4ng t\u1eaft \u0111\u01b0\u1ee3c:\n%1$s\n\u0110\u1ec3 lo\u1ea1i tr\u1eeb m\u1ed9t m\u1ee5c, h\u00e3y v\u00e1 l\u1ea1i v\u00e0 b\u1ecf b\u1ea3n v\u00e1 c\u1ee7a n\u00f3.");
         table.put("Setting name copied",
                 "\u0110\u00e3 sao ch\u00e9p t\u00ean c\u00e0i \u0111\u1eb7t");
         table.put("Settings an update adds get no dot.",
                 "C\u00e0i \u0111\u1eb7t do b\u1ea3n c\u1eadp nh\u1eadt th\u00eam v\u00e0o kh\u00f4ng c\u00f3 d\u1ea5u ch\u1ea5m.");
-    }
-
-    private static void fill34(Map<String, String> table) {
         table.put("Settings an update adds will get a dot for %1$s from the first time you open their page.",
                 "C\u00e0i \u0111\u1eb7t do b\u1ea3n c\u1eadp nh\u1eadt th\u00eam v\u00e0o s\u1ebd c\u00f3 d\u1ea5u ch\u1ea5m trong %1$s k\u1ec3 t\u1eeb l\u1ea7n \u0111\u1ea7u b\u1ea1n m\u1edf trang c\u1ee7a ch\u00fang.");
         table.put("Settings an update adds will get a dot until you leave their page.",
@@ -4366,15 +4372,15 @@ final class L10nTableVi {
                 "Hi\u1ec7n to\u00e0n b\u1ed9 ch\u00fa th\u00edch th\u01b0\u1edbc phim");
         table.put("Show full reel names",
                 "Hi\u1ec7n t\u00ean \u0111\u1ea7y \u0111\u1ee7 tr\u00ean th\u01b0\u1edbc phim");
+    }
+
+    private static void fill35(Map<String, String> table) {
         table.put("Show hidden comments",
                 "Hi\u1ec7n b\u00ecnh lu\u1eadn b\u1ecb \u1ea9n");
         table.put("Show only comments that match",
                 "Ch\u1ec9 hi\u1ec7n b\u00ecnh lu\u1eadn kh\u1edbp");
         table.put("Show only watched stories",
                 "Ch\u1ec9 hi\u1ec7n tin \u0111\u00e3 xem");
-    }
-
-    private static void fill35(Map<String, String> table) {
         table.put("Show original",
                 "Hi\u1ec7n b\u1ea3n g\u1ed1c");
         table.put("Show plain black around full-screen photos instead of a blurred copy of the photo.",
@@ -4489,15 +4495,15 @@ final class L10nTableVi {
                 "Nh\u1ecf nh\u1ea5t");
         table.put("Smooth fade",
                 "M\u1edd d\u1ea7n m\u01b0\u1ee3t m\u00e0");
+    }
+
+    private static void fill36(Map<String, String> table) {
         table.put("Snooze",
                 "T\u1ea1m \u1ea9n 30 ng\u00e0y");
         table.put("So does the screen a feed video opens in when you tap it.",
                 "M\u00e0n h\u00ecnh m\u1edf ra khi b\u1ea1n nh\u1ea5n v\u00e0o m\u1ed9t video trong b\u1ea3ng feed c\u0169ng c\u00f3 n\u00fat n\u00e0y.");
         table.put("Soft box edges",
                 "Vi\u1ec1n khung m\u1ec1m");
-    }
-
-    private static void fill36(Map<String, String> table) {
         table.put("Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.",
                 "M\u1ed9t s\u1ed1 b\u1ed9 l\u1ecdc, nh\u01b0 kho\u1ea3ng tu\u1ed5i trong H\u1eb9n h\u00f2, v\u1eabn gi\u1eef ch\u1eef t\u1ed1i tr\u00ean c\u00e1c trang t\u1ed1i c\u1ee7a Facebook. T\u00f9y ch\u1ecdn n\u00e0y l\u00e0m ch\u1eef s\u00e1ng l\u00ean. Ch\u1ebf \u0111\u1ed9 s\u00e1ng kh\u00f4ng \u0111\u1ed5i.");
         table.put("Someone without a name",
@@ -4612,15 +4618,15 @@ final class L10nTableVi {
                 "M\u00e0u t\u00ean d\u01b0\u1edbi tin");
         table.put("Story play button",
                 "N\u00fat ph\u00e1t tin");
+    }
+
+    private static void fill37(Map<String, String> table) {
         table.put("Story position",
                 "V\u1ecb tr\u00ed trong tin");
         table.put("Story priorities",
                 "\u01afu ti\u00ean tin");
         table.put("Subscriptions: %s",
                 "G\u00f3i \u0111\u0103ng k\u00fd: %s");
-    }
-
-    private static void fill37(Map<String, String> table) {
         table.put("Support Hushfacebook",
                 "\u1ee6ng h\u1ed9 Hushfacebook");
         table.put("Supported links",
@@ -4735,15 +4741,15 @@ final class L10nTableVi {
                 "B\u1ecf n\u00fat X \u1edf g\u00f3c tr\u00ean c\u1ee7a c\u00e1c b\u00e0i vi\u1ebft trong b\u1ea3ng feed. Menu ba ch\u1ea5m b\u00ean c\u1ea1nh v\u1eabn gi\u1eef nguy\u00ean. Thay \u0111\u1ed5i hi\u1ec7n \u1edf c\u00e1c b\u00e0i vi\u1ebft \u0111\u01b0\u1ee3c t\u1ea3i sau \u0111\u00f3.");
         table.put("Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.",
                 "B\u1ecf thanh \u1edf cu\u1ed1i tin c\u1ee7a ng\u01b0\u1eddi kh\u00e1c, c\u00f9ng n\u00fat chia s\u1ebb l\u1ea1i, \u00f4 G\u1eedi tin nh\u1eafn v\u00e0 c\u00e1c c\u1ea3m x\u00fac nhanh. Vu\u1ed1t l\u00ean c\u0169ng kh\u00f4ng c\u00f2n m\u1edf b\u1ea3ng tr\u1ea3 l\u1eddi. \u00c1p d\u1ee5ng t\u1eeb tin ti\u1ebfp theo b\u1ea1n m\u1edf.");
+    }
+
+    private static void fill38(Map<String, String> table) {
         table.put("Takes the full-screen and picture-in-picture buttons off videos that play in the feed and in search results, like a live video that has ended. A change shows from the next video.",
                 "G\u1ee1 n\u00fat to\u00e0n m\u00e0n h\u00ecnh v\u00e0 n\u00fat h\u00ecnh trong h\u00ecnh kh\u1ecfi video ph\u00e1t trong b\u1ea3ng tin v\u00e0 k\u1ebft qu\u1ea3 t\u00ecm ki\u1ebfm, nh\u01b0 video tr\u1ef1c ti\u1ebfp \u0111\u00e3 k\u1ebft th\u00fac. Thay \u0111\u1ed5i c\u00f3 hi\u1ec7u l\u1ef1c t\u1eeb video ti\u1ebfp theo.");
         table.put("Takes the gray circle off the play, skip and speaker buttons over a paused reel or video. A change shows from the next video.",
                 "B\u1ecf v\u00f2ng tr\u00f2n x\u00e1m kh\u1ecfi n\u00fat ph\u00e1t, n\u00fat tua v\u00e0 n\u00fat loa tr\u00ean reel ho\u1eb7c video \u0111ang t\u1ea1m d\u1eebng. Thay \u0111\u1ed5i c\u00f3 hi\u1ec7u l\u1ef1c t\u1eeb video ti\u1ebfp theo.");
         table.put("Takes the hashtags off reel captions, like the block of tags at the end. A hashtag that's part of a sentence stays. A change shows from the next reel.",
                 "B\u1ecf hashtag kh\u1ecfi ch\u00fa th\u00edch reel, nh\u01b0 c\u1ee5m th\u1ebb \u1edf cu\u1ed1i. Hashtag l\u00e0 m\u1ed9t ph\u1ea7n c\u1ee7a c\u00e2u th\u00ec v\u1eabn gi\u1eef. Thay \u0111\u1ed5i hi\u1ec7n t\u1eeb reel ti\u1ebfp theo.");
-    }
-
-    private static void fill38(Map<String, String> table) {
         table.put("Takes the line with the reel's sound, \"Original audio\" or a song, off the bottom of reels. Other info stays. A change shows from the next reel.",
                 "B\u1ecf d\u00f2ng ghi \u00e2m thanh c\u1ee7a reel, \"\u00c2m thanh g\u1ed1c\" ho\u1eb7c m\u1ed9t b\u00e0i h\u00e1t, \u1edf d\u01b0\u1edbi c\u00f9ng reel. Th\u00f4ng tin kh\u00e1c v\u1eabn gi\u1eef. Thay \u0111\u1ed5i hi\u1ec7n t\u1eeb reel ti\u1ebfp theo.");
         table.put("Takes the numbers away from under a reel's Like, Comment and Share icons. The icons stay where they are. A change shows from the next reel.",
@@ -4858,15 +4864,15 @@ final class L10nTableVi {
                 "T\u1ec7p c\u00f3 gi\u00e1 tr\u1ecb kh\u00f4ng \u0111\u1ecdc \u0111\u01b0\u1ee3c. Ch\u01b0a thay \u0111\u1ed5i g\u00ec.");
         table.put("That file is damaged or cut off. Nothing was changed.",
                 "T\u1ec7p b\u1ecb h\u1ecfng ho\u1eb7c thi\u1ebfu. Ch\u01b0a thay \u0111\u1ed5i g\u00ec.");
+    }
+
+    private static void fill39(Map<String, String> table) {
         table.put("That file is too large. Nothing was changed.",
                 "T\u1ec7p qu\u00e1 l\u1edbn. Ch\u01b0a thay \u0111\u1ed5i g\u00ec.");
         table.put("That file isn't readable text. Nothing was changed.",
                 "T\u1ec7p kh\u00f4ng ph\u1ea3i v\u0103n b\u1ea3n \u0111\u1ecdc \u0111\u01b0\u1ee3c. Ch\u01b0a thay \u0111\u1ed5i g\u00ec.");
         table.put("That file lists a setting twice. Nothing was changed.",
                 "T\u1ec7p c\u00f3 m\u1ed9t c\u00e0i \u0111\u1eb7t b\u1ecb l\u1eb7p. Ch\u01b0a thay \u0111\u1ed5i g\u00ec.");
-    }
-
-    private static void fill39(Map<String, String> table) {
         table.put("That folder can't be kept. Pick another one.",
                 "Kh\u00f4ng th\u1ec3 gi\u1eef th\u01b0 m\u1ee5c \u0111\u00f3. H\u00e3y ch\u1ecdn th\u01b0 m\u1ee5c kh\u00e1c.");
         table.put("That font has no emoji. Nothing was changed.",
@@ -4981,15 +4987,15 @@ final class L10nTableVi {
                 "\u00d4 b\u00ecnh lu\u1eadn v\u00e0 h\u00e0ng c\u1ea3m x\u00fac \u1edf cu\u1ed1i video tr\u1ef1c ti\u1ebfp s\u1ebd bi\u1ebfn m\u1ea5t, \u0111\u1ec3 m\u1ed9t l\u1ea7n ch\u1ea1m nh\u1ea7m kh\u00f4ng g\u1eedi \u0111i c\u1ea3m x\u00fac n\u00e0o. C\u00e1c b\u00ecnh lu\u1eadn tr\u1ef1c ti\u1ebfp v\u1eabn c\u00f2n.");
         table.put("The comment box loses its GIF and sticker buttons. Typing, photos and posting work as before.",
                 "\u00d4 b\u00ecnh lu\u1eadn kh\u00f4ng c\u00f2n n\u00fat GIF v\u00e0 nh\u00e3n d\u00e1n. Nh\u1eadp ch\u1eef, th\u00eam \u1ea3nh v\u00e0 \u0111\u0103ng v\u1eabn ho\u1ea1t \u0111\u1ed9ng nh\u01b0 tr\u01b0\u1edbc.");
+    }
+
+    private static void fill40(Map<String, String> table) {
         table.put("The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.",
                 "\u00d4 b\u00ecnh lu\u1eadn kh\u00f4ng c\u00f2n n\u00fat nh\u00e3n d\u00e1n v\u00e0 n\u00fat avatar, v\u00e0 b\u1ea3ng m\u00e0 n\u00fat GIF m\u1edf ra kh\u00f4ng c\u00f3 nh\u00e3n d\u00e1n, n\u00ean m\u1ed9t l\u1ea7n ch\u1ea1m nh\u1ea7m kh\u00f4ng th\u1ec3 \u0111\u0103ng nh\u00e3n d\u00e1n. Khi b\u1eadt Emoji th\u01b0\u1eddng trong b\u00ecnh lu\u1eadn, n\u00fat nh\u00e3n d\u00e1n v\u1eabn c\u00f2n v\u00e0 m\u1edf emoji.");
         table.put("The connection failed. Check your internet and try again.",
                 "K\u1ebft n\u1ed1i th\u1ea5t b\u1ea1i. H\u00e3y ki\u1ec3m tra Internet r\u1ed3i th\u1eed l\u1ea1i.");
         table.put("The count on the Messenger button at the top of Home is %1$s.",
                 "S\u1ed1 tr\u00ean n\u00fat Messenger \u1edf \u0111\u1ea7u Trang ch\u1ee7 c\u00f3 m\u00e0u %1$s.");
-    }
-
-    private static void fill40(Map<String, String> table) {
         table.put("The dark boxes are %1$s percent black.",
                 "Khung t\u1ed1i c\u00f3 \u0111\u1ed9 \u0111en %1$s ph\u1ea7n tr\u0103m.");
         table.put("The dark boxes are %1$s percent black. Type a number to change it.",
@@ -5104,15 +5110,15 @@ final class L10nTableVi {
                 "Thanh trong su\u1ed1t cho th\u1ea5y b\u1ea3ng tin ph\u00eda sau r\u00f5 n\u00e9t, kh\u00f4ng l\u00e0m m\u1edd.");
         table.put("The selected tab in the tab bar is %1$s. Restart Facebook to see the change.",
                 "Tab \u0111ang ch\u1ecdn tr\u00ean thanh tab c\u00f3 m\u00e0u %1$s. Kh\u1edfi \u0111\u1ed9ng l\u1ea1i Facebook \u0111\u1ec3 th\u1ea5y thay \u0111\u1ed5i.");
+    }
+
+    private static void fill41(Map<String, String> table) {
         table.put("The selected tab keeps Facebook's color. Type a color code to change it.",
                 "Tab \u0111ang ch\u1ecdn gi\u1eef m\u00e0u c\u1ee7a Facebook. Nh\u1eadp m\u00e3 m\u00e0u \u0111\u1ec3 thay \u0111\u1ed5i.");
         table.put("The sound plays %1$s ms after the picture.",
                 "\u00c2m thanh ph\u00e1t sau h\u00ecnh \u1ea3nh %1$s ms.");
         table.put("The sound plays %1$s ms before the picture.",
                 "\u00c2m thanh ph\u00e1t tr\u01b0\u1edbc h\u00ecnh \u1ea3nh %1$s ms.");
-    }
-
-    private static void fill41(Map<String, String> table) {
         table.put("The sound plays with the picture.",
                 "\u00c2m thanh ph\u00e1t c\u00f9ng l\u00fac v\u1edbi h\u00ecnh \u1ea3nh.");
         table.put("The speed you pick in a feed or Watch video's menu carries over to the next videos. Reels keep their own speed. Off by default, since it hasn't been tried on a real account yet.",
@@ -5227,15 +5233,15 @@ final class L10nTableVi {
                 "Qu\u00e1 nhi\u1ec1u l\u01b0\u1ee3t l\u01b0u. Th\u1eed l\u1ea1i khi m\u1ed9t l\u01b0\u1ee3t xong.");
         table.put("Top bar",
                 "Thanh tr\u00ean c\u00f9ng");
+    }
+
+    private static void fill42(Map<String, String> table) {
         table.put("Top bar color",
                 "M\u00e0u thanh tr\u00ean c\u00f9ng");
         table.put("Top bar second color",
                 "M\u00e0u th\u1ee9 hai c\u1ee7a thanh tr\u00ean c\u00f9ng");
         table.put("Transcript",
                 "B\u1ea3n ch\u00e9p l\u1eddi");
-    }
-
-    private static void fill42(Map<String, String> table) {
         table.put("Translate",
                 "D\u1ecbch");
         table.put("Translate every comment",
@@ -5350,15 +5356,15 @@ final class L10nTableVi {
                 "D\u00f9ng %1$s, m\u00e0u \u0111\u00e3 ch\u1ecdn khi v\u00e1 Hushfacebook. Nh\u1eadp m\u00e3 m\u00e0u \u0111\u1ec3 \u0111\u1ed5i.");
         table.put("Uses Facebook's own white. Type a color code to change it.",
                 "D\u00f9ng m\u00e0u tr\u1eafng c\u1ee7a Facebook. Nh\u1eadp m\u00e3 m\u00e0u \u0111\u1ec3 \u0111\u1ed5i.");
+    }
+
+    private static void fill43(Map<String, String> table) {
         table.put("Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.",
                 "D\u00f9ng m\u00e0u nh\u1ea5n cho c\u00e1c n\u00fat v\u00e0 s\u1ed1 \u0111\u1ebfm tr\u00ean th\u01b0\u1edbc phim, d\u00f9 x\u1ebfp th\u00e0nh h\u00e0ng hay \u1edf b\u00ean c\u1ea1nh.");
         table.put("Version",
                 "Phi\u00ean b\u1ea3n");
         table.put("Version %1$s",
                 "Phi\u00ean b\u1ea3n %1$s");
-    }
-
-    private static void fill43(Map<String, String> table) {
         table.put("Version number Google Play sees",
                 "S\u1ed1 phi\u00ean b\u1ea3n m\u00e0 Google Play th\u1ea5y");
         table.put("Version number and licenses",
@@ -5473,15 +5479,15 @@ final class L10nTableVi {
                 "\"Xem l\u1ea1i\" \u1edf cu\u1ed1i video trong b\u1ea3ng tin s\u1ebd ph\u00e1t l\u1ea1i video ngay t\u1ea1i \u0111\u00f3, thay v\u00ec m\u1edf n\u00f3 trong Reels.");
         table.put("Watch history",
                 "L\u1ecbch s\u1eed xem");
+    }
+
+    private static void fill44(Map<String, String> table) {
         table.put("Watch history isn't available in this build.",
                 "L\u1ecbch s\u1eed xem kh\u00f4ng c\u00f3 trong b\u1ea3n d\u1ef1ng n\u00e0y.");
         table.put("Watch history shortcut",
                 "L\u1ed1i t\u1eaft L\u1ecbch s\u1eed xem");
         table.put("Weight loss ads",
                 "Qu\u1ea3ng c\u00e1o gi\u1ea3m c\u00e2n");
-    }
-
-    private static void fill44(Map<String, String> table) {
         table.put("What always comes through",
                 "Nh\u1eefng g\u00ec lu\u00f4n \u0111\u1ebfn");
         table.put("What the patches you picked always do",
@@ -5596,15 +5602,15 @@ final class L10nTableVi {
                 "Khi b\u1eadt Thanh tab bo tr\u00f2n, thanh c\u00f3 vi\u1ec1n k\u00ednh s\u00e1ng v\u00e0 b\u00f3ng \u0111\u1ed5 nh\u1eb9, c\u00f2n v\u1ec7t s\u00e1ng ph\u00eda sau tab b\u1ea1n \u0111ang m\u1edf s\u1ebd tr\u01b0\u1ee3t sang tab b\u1ea1n ch\u1ecdn.");
         table.put("With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.",
                 "Khi b\u1eadt L\u01b0u m\u1ecdi \u1ea3nh, nh\u1ea5n gi\u1eef m\u1ed9t \u1ea3nh tr\u00ean B\u1ea3ng tin s\u1ebd hi\u1ec7n Sao ch\u00e9p \u1ea3nh, \u0111\u01b0a \u1ea3nh v\u00e0o b\u1ed9 nh\u1edb t\u1ea1m \u0111\u1ec3 d\u00e1n v\u00e0o \u0111o\u1ea1n chat ho\u1eb7c \u1ee9ng d\u1ee5ng kh\u00e1c.");
+    }
+
+    private static void fill45(Map<String, String> table) {
         table.put("With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.",
                 "Khi b\u1eadt L\u01b0u m\u1ecdi \u1ea3nh, nh\u1ea5n gi\u1eef m\u1ed9t \u1ea3nh b\u1ea1n m\u1edf t\u1eeb b\u00e0i ni\u00eam y\u1ebft tr\u00ean Marketplace s\u1ebd l\u01b0u \u1ea3nh \u0111\u00f3.");
         table.put("With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.",
                 "Khi b\u1eadt L\u01b0u m\u1ecdi \u1ea3nh, b\u00e0i vi\u1ebft c\u00f3 m\u1ed9t \u1ea3nh s\u1ebd c\u00f3 T\u00ecm b\u1eb1ng \u1ea3nh trong menu ba ch\u1ea5m. \u1ea2nh \u0111\u01b0\u1ee3c g\u1eedi t\u1edbi \u1ee9ng d\u1ee5ng b\u1ea1n ch\u1ecdn, nh\u01b0 Google Lens, \u0111\u1ec3 xem trong \u1ea3nh c\u00f3 g\u00ec ho\u1eb7c sao ch\u00e9p ch\u1eef trong \u1ea3nh.");
         table.put("With Save any photo on, a post with photos gets Save photo in its three-dot menu too. A post with several saves each one, one after another.",
                 "Khi L\u01b0u m\u1ecdi \u1ea3nh b\u1eadt, b\u00e0i vi\u1ebft c\u00f3 \u1ea3nh c\u0169ng c\u00f3 m\u1ee5c L\u01b0u \u1ea3nh trong menu ba ch\u1ea5m. V\u1edbi b\u00e0i vi\u1ebft c\u00f3 nhi\u1ec1u \u1ea3nh, t\u1eebng \u1ea3nh s\u1ebd \u0111\u01b0\u1ee3c l\u01b0u l\u1ea7n l\u01b0\u1ee3t.");
-    }
-
-    private static void fill45(Map<String, String> table) {
         table.put("With Save videos other apps can open on, a full size video Facebook only has as VP9 or AV1 is converted to H.264 on your phone instead of saved smaller. Slower, and videos over 10 minutes stay smaller.",
                 "Khi b\u1eadt L\u01b0u video m\u00e0 \u1ee9ng d\u1ee5ng kh\u00e1c m\u1edf \u0111\u01b0\u1ee3c, video k\u00edch th\u01b0\u1edbc \u0111\u1ea7y \u0111\u1ee7 m\u00e0 Facebook ch\u1ec9 c\u00f3 \u1edf d\u1ea1ng VP9 ho\u1eb7c AV1 s\u1ebd \u0111\u01b0\u1ee3c chuy\u1ec3n sang H.264 ngay tr\u00ean \u0111i\u1ec7n tho\u1ea1i thay v\u00ec l\u01b0u nh\u1ecf h\u01a1n. Ch\u1eadm h\u01a1n, v\u00e0 video d\u00e0i h\u01a1n 10 ph\u00fat v\u1eabn l\u01b0u nh\u1ecf h\u01a1n.");
         table.put("With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the keyboard comes up every time you open the tab.",
@@ -5719,15 +5725,15 @@ final class L10nTableVi {
                 "Danh s\u00e1ch lo\u1ea1i b\u1ea3ng tin c\u1ea7n \u1ea9n s\u1ebd c\u00f3 %1$d lo\u1ea1i.");
         table.put("Your list of feed types to hide will hold %1$d types.",
                 "Danh s\u00e1ch lo\u1ea1i b\u1ea3ng tin c\u1ea7n \u1ea9n s\u1ebd c\u00f3 %1$d lo\u1ea1i.");
+    }
+
+    private static void fill46(Map<String, String> table) {
         table.put("Your list of people, Pages and sites to hide will be empty.",
                 "Danh s\u00e1ch ng\u01b0\u1eddi, Trang v\u00e0 trang web c\u1ea7n \u1ea9n s\u1ebd tr\u1ed1ng.");
         table.put("Your list of people, Pages and sites to hide will hold %1$d entries.",
                 "Danh s\u00e1ch ng\u01b0\u1eddi, Trang v\u00e0 trang web c\u1ea7n \u1ea9n s\u1ebd c\u00f3 %1$d m\u1ee5c.");
         table.put("Your list of people, Pages and sites to hide will hold %1$d entry.",
                 "Danh s\u00e1ch ng\u01b0\u1eddi, Trang v\u00e0 trang web c\u1ea7n \u1ea9n s\u1ebd c\u00f3 %1$d m\u1ee5c.");
-    }
-
-    private static void fill46(Map<String, String> table) {
         table.put("Your list of share sheet items to hide will be empty.",
                 "Danh s\u00e1ch m\u1ee5c c\u1ea7n \u1ea9n trong b\u1ea3ng chia s\u1ebb s\u1ebd tr\u1ed1ng.");
         table.put("Your list of share sheet items to hide will hold %1$d item.",

@@ -2077,6 +2077,17 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/PhotoCleaner.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/PhotoMetadata.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/misc/analytics/PhotoMetadataAnchors.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook. Remove photo metadata, found in Facebook 591: a photo is swapped for a copy without its details as the bodies of an upload take their file, stream or address, and the camera details, maker note and position Facebook reads from it are left out of what goes beside it. The copy is made piece by piece from the JPEG, PNG and WebP file formats' own published layouts."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/BlockedListPictures.java"
       ],
       "origin": "original",

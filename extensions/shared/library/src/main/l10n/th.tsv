@@ -4201,3 +4201,9 @@ A small line at the top of Home, Feeds, Video and Reels shows how long you've br
 Time on Facebook today, %1$s	เวลาบน Facebook วันนี้ %1$s
 Fix dark text in dark mode	แก้ไขข้อความสีเข้มในโหมดมืด
 Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	ตัวกรองบางอย่าง เช่น ช่วงอายุในการหาคู่ ยังใช้ข้อความสีเข้มบนหน้าสีมืดของ Facebook ตัวเลือกนี้ทำให้ข้อความเป็นสีอ่อน โหมดสว่างยังเหมือนเดิม
+# context: switch title under Privacy; metadata is what a photo file holds beside the picture, such as where and when it was taken
+Remove photo metadata	ลบข้อมูลเมตาของรูปภาพ
+# context: summary of Remove photo metadata; theirs is the videos' own location, date and so on
+Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	รูปภาพที่คุณอัปโหลดจะไม่มีตำแหน่ง วันที่ กล้อง และรายละเอียดอื่นที่ซ่อนอยู่ รูปภาพที่ลบข้อมูลไม่ได้จะไม่ถูกส่ง ส่วนวิดีโอยังมีข้อมูลเหล่านี้อยู่
+# context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
+Photo not sent. Its metadata couldn't be removed.	ไม่ได้ส่งรูปภาพ เพราะลบข้อมูลเมตาไม่ได้

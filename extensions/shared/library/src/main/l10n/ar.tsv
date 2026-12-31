@@ -3299,3 +3299,9 @@ A small line at the top of Home, Feeds, Video and Reels shows how long you've br
 Time on Facebook today, %1$s	الوقت على فيسبوك اليوم، %1$s
 Fix dark text in dark mode	إصلاح النص الداكن في الوضع الداكن
 Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	بعض الفلاتر، مثل نطاق العمر في المواعدة، تُبقي نصها داكنًا على صفحات فيسبوك الداكنة. هذا يجعله فاتحًا. لا يتغير شيء في الوضع الفاتح.
+# context: switch title under Privacy; metadata is what a photo file holds beside the picture, such as where and when it was taken
+Remove photo metadata	إزالة بيانات الصور الوصفية
+# context: summary of Remove photo metadata; theirs is the videos' own location, date and so on
+Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	تُرفع صورك دون الموقع والتاريخ والكاميرا وغيرها من التفاصيل المخفية فيها. الصورة التي يتعذّر تنظيفها لا تُرسَل. وتحتفظ مقاطع الفيديو بتفاصيلها.
+# context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
+Photo not sent. Its metadata couldn't be removed.	لم تُرسَل الصورة. تعذّرت إزالة بياناتها الوصفية.

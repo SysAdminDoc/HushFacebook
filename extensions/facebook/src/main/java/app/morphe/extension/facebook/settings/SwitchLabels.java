@@ -368,6 +368,7 @@ final class SwitchLabels {
         if (setting == Settings.HOLD_ANALYTICS_UPLOADS) return L10n.t("Hold back analytics uploads");
         if (setting == Settings.HOLD_CAMERA_ROLL_PROCESSING) return L10n.t("Hold back camera roll processing");
         if (setting == Settings.HOLD_MOTION_SENSORS) return L10n.t("Hold back motion sensors");
+        if (setting == Settings.REMOVE_PHOTO_METADATA) return L10n.t("Remove photo metadata");
         if (setting == Settings.ALLOW_SCREENSHOTS) return L10n.t("Allow screenshots");
         if (setting == Settings.TURN_OFF_HAPTICS) return L10n.t("Turn off haptics");
         if (setting == Settings.HIDE_DATA_MODE_BANNER) return L10n.t("Hide the Data mode banner");

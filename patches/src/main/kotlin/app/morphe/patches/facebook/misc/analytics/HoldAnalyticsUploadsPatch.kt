@@ -27,8 +27,9 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 /**
  * Holds back Facebook's own analytics uploads: the XAnalytics event uploader and the Papaya
  * on-device learning jobs. See AnalyticsUploadAnchors.kt for where each hook goes. A second switch
- * holds back the camera roll cloud processing and its media count reports (CameraRollAnchors.kt), and a
- * third Facebook's always-on motion listeners (MotionSensorAnchors.kt).
+ * holds back the camera roll cloud processing and its media count reports (CameraRollAnchors.kt), a
+ * third Facebook's always-on motion listeners (MotionSensorAnchors.kt), and a fourth cleans photos
+ * as they go into an upload (PhotoMetadataAnchors.kt).
  *
  * Every anchor has to be found once: a half-applied patch would leave one sender running while the
  * switch says it's held, so a missing one stops the patch naming all of them.
@@ -44,7 +45,8 @@ val holdAnalyticsUploadsPatch = patch(
         "runs on your phone, so less about how you use the app leaves it. A second switch holds back the camera " +
         "roll processing that uploads your photos and details about them for sharing suggestions. A third stops " +
         "Facebook keeping the motion sensor busy the whole time it's open, so phone gestures like a flashlight shake " +
-        "keep working. All three start off. Turn them on in Hushfacebook settings > Privacy, then restart Facebook.",
+        "keep working. A fourth takes the location, date, camera and other hidden details out of photos before they're " +
+        "uploaded. All four start off. Turn them on in Hushfacebook settings > Privacy, then restart Facebook.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch, facebookExtensionPatch, analyticsEventsPatch)
@@ -93,6 +95,7 @@ val holdAnalyticsUploadsPatch = patch(
         if (motion.shakeScreen.isEmpty()) missing += "shake to report's screen sensor listener"
         val sensorCallers = sensorRegistrationCallers()
         if (sensorCallers.isEmpty()) missing += "a sensor listener registration"
+        val photos = findPhotoMetadataAnchors(missing)
         if (missing.isNotEmpty()) {
             throw PatchException(
                 "$PATCH: could not find " + missing.joinToString("; ") +
@@ -150,6 +153,7 @@ val holdAnalyticsUploadsPatch = patch(
         mutable(mediaCount!!.first).passMediaCountSwitch(mediaCount.second)
         markHeld(motion.all)
         rerouteSensorRegistrations(sensorCallers)
+        cleanPhotoUploads(photos!!)
         enableStatus("analyticsUploads")
     }
 }

@@ -167,6 +167,7 @@ import app.morphe.extension.facebook.misc.MetaUpsells;
 import app.morphe.extension.facebook.misc.AnalyticsUploads;
 import app.morphe.extension.facebook.misc.CarrierBanners;
 import app.morphe.extension.facebook.misc.Haptics;
+import app.morphe.extension.facebook.misc.PhotoMetadata;
 import app.morphe.extension.facebook.misc.LocationPrompts;
 import app.morphe.extension.facebook.misc.ScreenshotDetection;
 import app.morphe.extension.facebook.misc.ScreenTransitionsForTests;
@@ -1570,7 +1571,9 @@ public class PausedHooksTest {
         // XAnalytics' upload and uploader resume are skipped, and the Papaya job finishes unrun.
         probes.put(PatchFamily.ANALYTICS_UPLOADS, Arrays.asList(
                 AnalyticsUploads::holdXAnalyticsUpload,
-                () -> !AnalyticsUploads.papayaOn(true)));
+                () -> !AnalyticsUploads.papayaOn(true),
+                // A photo's details aren't read to go beside it.
+                PhotoMetadata::leavesDetailsOut));
         // A haptic Facebook asks for doesn't play.
         // Facebook Flex's Data mode and Free mode banners are hidden.
         probes.put(PatchFamily.CARRIER_BANNERS, Arrays.asList(

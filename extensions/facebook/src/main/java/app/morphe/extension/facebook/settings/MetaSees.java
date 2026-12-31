@@ -63,6 +63,8 @@ final class MetaSees {
             Settings.HOLD_ANALYTICS_UPLOADS,
             Settings.HOLD_CAMERA_ROLL_PROCESSING,
             Settings.HOLD_MOTION_SENSORS,
+            // The place, date and camera a photo says about itself, taken out before it goes up.
+            Settings.REMOVE_PHOTO_METADATA,
             Settings.BLOCK_SCREENSHOT_DETECTION,
             Settings.HOLD_LINK_HISTORY,
             Settings.DONT_SAVE_SEARCH_HISTORY,

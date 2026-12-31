@@ -430,6 +430,7 @@ public final class SettingsBackup {
             Settings.HOLD_ANALYTICS_UPLOADS,
             Settings.HOLD_CAMERA_ROLL_PROCESSING,
             Settings.HOLD_MOTION_SENSORS,
+            Settings.REMOVE_PHOTO_METADATA,
             Settings.ALLOW_SCREENSHOTS,
             Settings.TURN_OFF_HAPTICS,
             Settings.HIDE_DATA_MODE_BANNER,

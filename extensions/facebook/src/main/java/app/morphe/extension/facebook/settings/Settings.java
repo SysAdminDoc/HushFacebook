@@ -1884,6 +1884,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hold_motion_sensors", FALSE, true);
 
     /**
+     * Photos go up without their location, date, camera and other hidden details
+     * ({@link app.morphe.extension.facebook.misc.PhotoMetadata}, #807). Starts off. Read as each
+     * upload starts, so a change counts from the next photo.
+     */
+    public static final BooleanSetting REMOVE_PHOTO_METADATA =
+            new BooleanSetting("hushfacebook_remove_photo_metadata", FALSE);
+
+    /**
      * Screenshots of the screens Facebook marks secure ({@link app.morphe.extension.facebook.misc.Screenshots}).
      * Starts off. A screen takes it when it's next opened.
      */

@@ -4196,3 +4196,9 @@ A small line at the top of Home, Feeds, Video and Reels shows how long you've br
 Time on Facebook today, %1$s	今天在 Facebook 上的时间，%1$s
 Fix dark text in dark mode	修复深色模式下的深色文字
 Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	有些筛选条件，比如“交友”里的年龄范围，在 Facebook 的深色页面上仍是深色文字。开启后文字会变浅。浅色模式不变。
+# context: switch title under Privacy; metadata is what a photo file holds beside the picture, such as where and when it was taken
+Remove photo metadata	移除照片元数据
+# context: summary of Remove photo metadata; theirs is the videos' own location, date and so on
+Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	你上传的照片不会带有位置、日期、相机和其他隐藏信息。无法清除这些信息的照片不会发送。视频会保留这些信息。
+# context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
+Photo not sent. Its metadata couldn't be removed.	照片未发送。无法移除其元数据。

@@ -4201,3 +4201,9 @@ A small line at the top of Home, Feeds, Video and Reels shows how long you've br
 Time on Facebook today, %1$s	오늘 Facebook 사용 시간, %1$s
 Fix dark text in dark mode	다크 모드의 어두운 글자 수정
 Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	데이팅의 나이 범위 같은 일부 필터는 Facebook의 어두운 화면에서도 글자가 어두워요. 이 글자를 밝게 바꿔요. 라이트 모드는 그대로예요.
+# context: switch title under Privacy; metadata is what a photo file holds beside the picture, such as where and when it was taken
+Remove photo metadata	사진 메타데이터 제거
+# context: summary of Remove photo metadata; theirs is the videos' own location, date and so on
+Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	업로드하는 사진에서 위치, 날짜, 카메라 등 숨겨진 정보를 빼고 보내요. 정보를 지울 수 없는 사진은 보내지 않아요. 동영상 정보는 그대로 남아요.
+# context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
+Photo not sent. Its metadata couldn't be removed.	사진을 보내지 않았어요. 메타데이터를 지우지 못했어요.

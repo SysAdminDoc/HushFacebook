@@ -4201,3 +4201,9 @@ A small line at the top of Home, Feeds, Video and Reels shows how long you've br
 Time on Facebook today, %1$s	Време във Facebook днес, %1$s
 Fix dark text in dark mode	Поправка на тъмния текст в тъмен режим
 Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	Някои филтри, като възрастта в „Запознанства“, остават с тъмен текст върху тъмните страници на Facebook. Това го прави светъл. Светлият режим остава същият.
+# context: switch title under Privacy; metadata is what a photo file holds beside the picture, such as where and when it was taken
+Remove photo metadata	Премахване на метаданните от снимките
+# context: summary of Remove photo metadata; theirs is the videos' own location, date and so on
+Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	Снимките, които качвате, тръгват без местоположението, датата, камерата и другите скрити данни в тях. Снимка, която не може да се изчисти, не се изпраща. Видеоклиповете запазват своите.
+# context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
+Photo not sent. Its metadata couldn't be removed.	Снимката не е изпратена. Метаданните ѝ останаха.
