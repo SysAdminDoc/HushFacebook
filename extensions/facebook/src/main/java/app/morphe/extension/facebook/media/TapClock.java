@@ -26,7 +26,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>The clock only reads the event, never consumes or recycles one, and the hook returns nothing.
  * It hands each touch on to {@link FullHeightComments#touchAboveSheet}, which may turn the
  * lift of a tap on the reel above a part-height comment sheet into a cancel once it has played or
- * paused that reel (#731); every other event reaches Facebook exactly as it was.
+ * paused that reel, and the rest of a swipe there into cancels so the reel stays with its comments
+ * (#731); every other event reaches Facebook exactly as it was.
  */
 public final class TapClock {
     static final long NO_TAP = Long.MIN_VALUE;

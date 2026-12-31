@@ -174,6 +174,9 @@ public final class FullHeightComments {
     /** What the report counts each time a tap on a watch-and-comment sheet's header plays or pauses the reel. */
     static final String REEL_TAPPED = "Reel above the comments played or paused";
 
+    /** What the report counts each time a swipe above a part-height sheet is kept from moving to the next reel. */
+    static final String REEL_HELD = "Reel above the comments held still";
+
     /**
      * The surfaces Facebook logs as "tap_fb_shorts_viewer" when a comment sheet opens from them
      * (585 {@code LX/09ru;->A00}): the reel viewer, however it was reached. Facebook's own
@@ -198,8 +201,20 @@ public final class FullHeightComments {
     /** The part-height sheets {@link #tapThrough} let taps through, while they last (#731). */
     private static final Map<Dialog, Boolean> THROUGH = Collections.synchronizedMap(new WeakHashMap<>());
 
-    /** Whether the touch going on started on the reel above such a sheet, and where. Main thread. */
-    private static boolean aboveSheet;
+    /** What the touch going on is, as far as such a sheet goes. */
+    private enum Above {
+        /** Facebook's: no such sheet is up, or a second finger came down before the first one moved. */
+        FACEBOOKS,
+        /** One finger down on the reel above the sheet, not moved yet. */
+        ON_REEL,
+        /** One finger down on a button above the sheet, which hasn't swiped up or down. */
+        ON_BUTTON,
+        /** A swipe above the sheet, which Facebook gets cancels for until the finger lifts. */
+        HELD
+    }
+
+    /** What the touch going on is, and where it started. Main thread. */
+    private static Above above = Above.FACEBOOKS;
     private static float aboveX;
     private static float aboveY;
 
@@ -441,8 +456,14 @@ public final class FullHeightComments {
      * gets is outside the sheet, on the reel above it. On 590 such a tap reached the reel and neither
      * played nor paused it (#731), so a tap there plays or pauses the reel through the player bridge,
      * as a tap on the Reels tab sheet's header does, and Facebook gets a cancel in place of the lift.
-     * A drag, a second finger, a tap on a button (a view taking taps that covers less than half the
-     * screen's width or of the room above the sheet) and a tap with no reel found stay Facebook's.
+     *
+     * <p>Facebook's own sheet takes every touch outside it, so nothing moves the reel under its
+     * comments. A sheet that lets taps through lets swipes through too, and on 591 a swipe there
+     * brought in the next reel under the last one's comments. So once a finger that came down above
+     * the sheet swipes, Facebook gets cancels until it lifts, and the reel stays. A tap on a button
+     * (a view taking taps that covers less than half the screen's width or of the room above the
+     * sheet), a sideways drag on one, like the video bar's, a second finger that comes down before
+     * the first one moves, and a tap with no reel found stay Facebook's.
      */
     public static void touchAboveSheet(@Nullable Activity activity, @Nullable MotionEvent event) {
         try {
@@ -450,21 +471,21 @@ public final class FullHeightComments {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     screenDownAt = event.getDownTime();
-                    aboveSheet = !THROUGH.isEmpty() && Utils.settingsReady() && Settings.TAP_REELS_ABOVE_COMMENTS.get()
-                            && sheetOver(activity);
-                    if (aboveSheet && onButton(activity, event.getX(), event.getY())) {
-                        aboveSheet = false;
-                        logButton(activity, event.getX(), event.getY());
-                    }
+                    above = Above.FACEBOOKS;
                     aboveX = event.getX();
                     aboveY = event.getY();
+                    if (THROUGH.isEmpty() || !Utils.settingsReady() || !Settings.TAP_REELS_ABOVE_COMMENTS.get()
+                            || !sheetOver(activity)) break;
+                    above = onButton(activity, aboveX, aboveY) ? Above.ON_BUTTON : Above.ON_REEL;
+                    if (above == Above.ON_BUTTON) logButton(activity, aboveX, aboveY);
                     break;
                 case MotionEvent.ACTION_MOVE:
-                    if (aboveSheet && movedFrom(activity, event)) aboveSheet = false;
+                    holdSwipe(activity, event);
                     break;
                 case MotionEvent.ACTION_UP:
-                    boolean tap = aboveSheet && !movedFrom(activity, event);
-                    aboveSheet = false;
+                    holdSwipe(activity, event);
+                    boolean tap = above == Above.ON_REEL;
+                    above = Above.FACEBOOKS;
                     if (!tap) break;
                     if (!reelTap.getAsBoolean()) {
                         Logger.printDebug(() -> "Tap a reel above its comments: a tap above a part-height sheet found no reel");
@@ -475,16 +496,39 @@ public final class FullHeightComments {
                     }
                     break;
                 case MotionEvent.ACTION_POINTER_DOWN:
+                    if (above == Above.HELD) event.setAction(MotionEvent.ACTION_CANCEL);
+                    else above = Above.FACEBOOKS;
+                    break;
                 case MotionEvent.ACTION_CANCEL:
-                    aboveSheet = false;
+                    above = Above.FACEBOOKS;
                     break;
                 default:
+                    if (above == Above.HELD) event.setAction(MotionEvent.ACTION_CANCEL);
                     break;
             }
         } catch (Throwable failure) {
-            aboveSheet = false;
+            above = Above.FACEBOOKS;
             HookStatus.threw(FAMILY, TAP_THROUGH, failure);
         }
+    }
+
+    /**
+     * Turns [event] into a cancel once the finger that came down above a sheet has swiped: past the
+     * touch slop from the reel, and up or down past it from a button, so dragging along a bar there
+     * still works.
+     */
+    private static void holdSwipe(Activity activity, MotionEvent event) {
+        if (above == Above.FACEBOOKS) return;
+        if (above != Above.HELD) {
+            int slop = ViewConfiguration.get(activity).getScaledTouchSlop();
+            float across = Math.abs(event.getX() - aboveX);
+            float along = Math.abs(event.getY() - aboveY);
+            if (above == Above.ON_REEL ? across <= slop && along <= slop : along <= slop || along <= across) return;
+            above = Above.HELD;
+            HookStatus.counted(FAMILY, REEL_HELD);
+            Logger.printDebug(() -> "Tap a reel above its comments: a swipe above a part-height sheet was kept from the reel");
+        }
+        event.setAction(MotionEvent.ACTION_CANCEL);
     }
 
     /** Whether a sheet {@link #tapThrough} let taps through is open over [activity]. */
@@ -565,12 +609,6 @@ public final class FullHeightComments {
             context = ((ContextWrapper) context).getBaseContext();
         }
         return null;
-    }
-
-    /** Whether [event] went further than the touch slop from where the touch began. */
-    private static boolean movedFrom(Activity activity, MotionEvent event) {
-        int slop = ViewConfiguration.get(activity).getScaledTouchSlop();
-        return Math.abs(event.getX() - aboveX) > slop || Math.abs(event.getY() - aboveY) > slop;
     }
 
     /**
