@@ -583,6 +583,13 @@ final class SettingsRows {
         }
     }
 
+    static boolean allOn(BooleanSetting... parents) {
+        for (BooleanSetting parent : parents) {
+            if (!parent.savedValue()) return false;
+        }
+        return true;
+    }
+
     /** The first of [parents] that's off, which a greyed-out row names; the last when all are on. */
     static BooleanSetting firstOff(BooleanSetting... parents) {
         for (BooleanSetting parent : parents) {
@@ -633,13 +640,6 @@ final class SettingsRows {
         @Override
         public BooleanSetting waitsOn() {
             return isEnabled() || needs == null || allOn(needs) ? null : firstOff(needs);
-        }
-
-        private static boolean allOn(BooleanSetting... parents) {
-            for (BooleanSetting parent : parents) {
-                if (!parent.savedValue()) return false;
-            }
-            return true;
         }
 
         /** Its own description, without the line a greyed-out row adds to it for search. */

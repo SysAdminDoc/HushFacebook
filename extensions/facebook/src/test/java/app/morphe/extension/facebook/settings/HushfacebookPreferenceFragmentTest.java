@@ -1599,6 +1599,9 @@ public class HushfacebookPreferenceFragmentTest {
                             Settings.BREAK_SNOOZE, Settings.BREAK_LOCK, Settings.BREAK_FADE, Settings.BREAK_AFTER_POSTS,
                             Settings.BREAK_POSTS}) {
                         assertFalse(greyed.key + " can be changed during a locked break", rows.get(greyed.key).isEnabled());
+                        // Take breaks is on, so turning it on isn't what they wait for.
+                        assertFalse(greyed.key + " says to turn a switch on",
+                                String.valueOf(rows.get(greyed.key).getSummary()).contains("Turn on Take breaks"));
                     }
                     for (Setting<?> usable : new Setting<?>[]{Settings.BREAK_DAILY, Settings.BREAK_DAILY_LIMIT,
                             Settings.BREAK_TODAY_READOUT, Settings.BREAK_NIGHT, Settings.BREAK_NIGHT_FROM,

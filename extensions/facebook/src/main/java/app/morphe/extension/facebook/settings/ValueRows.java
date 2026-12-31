@@ -151,14 +151,15 @@ final class ValueRows {
         /** Shows [line], and while greyed out the first of [parents] that's off to turn on after it. */
         void show(String line, BooleanSetting... parents) {
             waits = parents;
-            setSummary(isEnabled() ? line : line + " " + L10n.f("Turn on %1$s to use this.",
+            // Greyed out with every switch it needs on, a locked break's doing, it names none.
+            setSummary(isEnabled() || SettingsRows.allOn(parents) ? line : line + " " + L10n.f("Turn on %1$s to use this.",
                     L10n.isolate(SwitchLabels.title(SettingsRows.firstOff(parents)))));
         }
 
         @Nullable
         @Override
         public BooleanSetting waitsOn() {
-            return isEnabled() || waits == null ? null : SettingsRows.firstOff(waits);
+            return isEnabled() || waits == null || SettingsRows.allOn(waits) ? null : SettingsRows.firstOff(waits);
         }
 
         @Override
