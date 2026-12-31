@@ -988,18 +988,17 @@ public final class SeenPosts {
     }
 
     /**
-     * Forget seen posts: empties the list of the account you're on now and deletes its file on a
+     * Forget seen posts: empties the list of the account you're on now, or were last, and deletes its file on a
      * background thread. When the workers are all busy, the delete is tried again after a delay
      * rather than dropped, which left the file to bring the posts back on the next start. It gets
      * every retry even when writes before it used them up. Safe to call on the main thread.
      */
     public static void clear() {
-        ViewerAccount.whenKnown(account -> {
-            synchronized (STORE) {
-                emptyLocked(listLocked(account));
-            }
-            writeSoon();
-        });
+        String account = ViewerAccount.currentOrLast();
+        synchronized (STORE) {
+            emptyLocked(listLocked(account));
+        }
+        writeSoon();
     }
 
     /** The switch went off: empties every account's list as {@link #clear} does the current one. */

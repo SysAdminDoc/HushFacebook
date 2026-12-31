@@ -52,6 +52,8 @@ public final class ViewerAccount {
     static final String FILE = "hushfacebook_history_accounts";
     private static final String FIRST = "first";
     private static final String SALT = "salt";
+    /** The ending of the account signed in last, for {@link #currentOrLast}. */
+    private static final String LAST = "last";
     /** What an ending starts with, and no other key in {@link #FILE} does. */
     private static final String ENDING = "_";
 
@@ -108,6 +110,18 @@ public final class ViewerAccount {
         if (unusable) return "";
         Known now = known;
         return now == null ? null : now.ending;
+    }
+
+    /**
+     * {@link #current}, or before this run knows anyone, the account that was signed in last, whose
+     * lists they are. For what the user asks for by hand, which has to be done when it says it is.
+     * Don't call it under a lock.
+     */
+    public static String currentOrLast() {
+        String now = current();
+        if (now != null) return now;
+        Context context = Utils.getContext();
+        return context == null ? "" : context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(LAST, "");
     }
 
     /** Hands {@link #current} to [then], at once or as soon as the first account is known. */
@@ -182,6 +196,8 @@ public final class ViewerAccount {
                 if (number < answered) return;
                 answered = number;
                 ending = endingOf(context, id);
+                SharedPreferences accounts = context.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+                if (!ending.equals(accounts.getString(LAST, ""))) accounts.edit().putString(LAST, ending).apply();
                 known = new Known(ending, session);
                 if (knownMs < 0) knownMs = sinceStart();
                 due = takeWaiting();

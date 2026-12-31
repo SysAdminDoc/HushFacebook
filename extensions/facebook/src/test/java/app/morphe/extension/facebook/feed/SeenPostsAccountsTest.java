@@ -267,6 +267,25 @@ public class SeenPostsAccountsTest {
         assertFalse(hidden(post));
     }
 
+    /** Before Facebook says who's signed in, Forget empties the list of whoever was last, at once and on disk. */
+    @Test
+    public void forgetBeforeAnyoneIsKnownEmptiesTheLastAccounts() throws IOException {
+        ViewerAccountForTests.signIn(FIRST);
+        SeenPosts.seen(post);
+        ViewerAccountForTests.signIn(SECOND);
+        SeenPosts.seen(other);
+        SeenPosts.writeNow();
+        restart();
+
+        SeenPosts.clear();
+        assertEquals("the list is still on disk", "", othersOnDisk());
+        restart();
+        ViewerAccountForTests.signIn(SECOND);
+        assertFalse(hidden(other));
+        ViewerAccountForTests.signIn(FIRST);
+        assertTrue("Forget took another account's list", hidden(post));
+    }
+
     @Test
     public void withoutTheLookupItsOneListAsBefore() throws IOException {
         ViewerAccountForTests.forget();

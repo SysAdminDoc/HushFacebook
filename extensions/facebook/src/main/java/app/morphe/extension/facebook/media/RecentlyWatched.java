@@ -525,18 +525,17 @@ public final class RecentlyWatched {
         return kept == null ? Collections.emptyList() : kept.newestFirst();
     }
 
-    /** Forgets every entry on your account's list. */
+    /** Forgets every entry on the list of the account you're on, or were last. */
     public static void clear() {
-        ViewerAccount.whenKnown(account -> {
-            synchronized (LIST_LOCK) {
-                generation++;
-                WatchedList kept = list(account);
-                if (kept != null) kept.clear();
-            }
-            // The pictures go with the list (#742).
-            writer.execute(RecentlyWatched::age);
-            Logger.printDebug(() -> "Recently watched: cleared");
-        });
+        String account = ViewerAccount.currentOrLast();
+        synchronized (LIST_LOCK) {
+            generation++;
+            WatchedList kept = list(account);
+            if (kept != null) kept.clear();
+        }
+        // The pictures go with the list (#742).
+        writer.execute(RecentlyWatched::age);
+        Logger.printDebug(() -> "Recently watched: cleared");
     }
 
     /**

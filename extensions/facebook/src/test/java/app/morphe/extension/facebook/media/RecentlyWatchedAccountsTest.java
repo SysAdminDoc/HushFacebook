@@ -209,6 +209,24 @@ public class RecentlyWatchedAccountsTest {
         assertTrue(pictured("a"));
     }
 
+    /** Before Facebook says who's signed in, Clear empties the list of whoever was last, with its pictures. */
+    @Test
+    public void clearBeforeAnyoneIsKnownEmptiesTheLastAccounts() {
+        ViewerAccountForTests.signIn(FIRST);
+        watch("a");
+        ViewerAccountForTests.signIn(SECOND);
+        watch("b");
+        restart();
+        RecentlyWatched.clear();
+        restart();
+        ViewerAccountForTests.signIn(SECOND);
+        assertEquals("it came back", List.of(), listed());
+        assertFalse(pictured("b"));
+        ViewerAccountForTests.signIn(FIRST);
+        assertEquals("Clear took another account's list", List.of("a"), listed());
+        assertTrue(pictured("a"));
+    }
+
     /** The other account may not be signed in for weeks, and its entries still leave when their time is up. */
     @Test
     public void everyAccountsListRunsOutOnTime() {
