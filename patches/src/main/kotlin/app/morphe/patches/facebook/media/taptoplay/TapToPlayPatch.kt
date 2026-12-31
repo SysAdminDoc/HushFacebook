@@ -345,7 +345,7 @@ internal fun hookTouches(patch: String, doubleTap: Boolean) {
         "$patch: expected $FRAGMENT_ACTIVITY to declare one dispatchTouchEvent($MOTION_EVENT)Z, found ${dispatches.size}",
     )
     val mutable = mutableClassDefBy(FRAGMENT_ACTIVITY).findMutableMethodOf(dispatch)
-    val hooked = touchHooksAtStart(mutable)
+    val hooked = touchHooksIn(mutable)
     // The screen and the event are p0 and p1, next to each other, so the range form passes both
     // without borrowing a register.
     val calls = listOfNotNull(

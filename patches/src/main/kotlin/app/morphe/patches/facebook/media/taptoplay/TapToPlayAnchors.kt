@@ -163,9 +163,13 @@ internal fun touchDispatches(activity: ClassDef): List<Method> = activity.method
         !it.isStatic() && it.implementation != null
 }
 
-/** The touch hooks already first in [method]: the calls it opens with that go to a touch hook. */
-internal fun touchHooksAtStart(method: Method): Set<String> =
-    method.implementation?.instructions?.take(2).orEmpty().mapNotNull { instruction ->
+/**
+ * The touch hooks already in [method], wherever they sit. Only our own patches call them, and a
+ * patch that goes first after them (Pinch to zoom's four lines) moves them down, so a check of the
+ * opening calls alone added the tap clock a second time (#731).
+ */
+internal fun touchHooksIn(method: Method): Set<String> =
+    method.implementation?.instructions?.toList().orEmpty().mapNotNull { instruction ->
         val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
         "${call.definingClass}->${call.name}(${call.parameterTypes.joinToString("")})${call.returnType}"
             .takeIf { it == TOUCH || it == DOUBLE_TAP_TOUCH }

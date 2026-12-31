@@ -8,7 +8,10 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.media.taptoplay.DOUBLE_TAP_TOUCH
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
+import app.morphe.patches.facebook.media.taptoplay.TOUCH
+import app.morphe.patches.facebook.media.taptoplay.hookTouches
 import app.morphe.patches.facebook.media.taptoplay.touchDispatches
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
@@ -96,6 +99,35 @@ class PinchToZoomFixtureTest {
                 assertEquals("$name: the profile hook's register", listOf(created.localRegisterCount() + 1), setup[0].registers())
                 assertEquals("$name: onViewCreated keeps its own code",
                     profileViewCreated(fragment).single().implementation!!.instructions.count() + 1, setup.size)
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
+    fun `the tap clock goes in once when Pinch to zoom goes in between the touch patches`() {
+        val versions = Fixtures.versions()
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (fixture in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = fixture.name
+                val classes = FixtureDex.classes(fixture, setOf(FRAGMENT_ACTIVITY, PROFILE_FRAGMENT))
+                val context = PatchContexts.of(listOf(classes.getValue(FRAGMENT_ACTIVITY), classes.getValue(PROFILE_FRAGMENT),
+                    ExtensionDex.classDef(SETTINGS_STATUS)))
+                // Tap to play's hooks first, then Pinch to zoom's four lines in front of them, then
+                // Keep playing in the background asks for the tap clock as well (#731).
+                hookTouches("Tap to play", doubleTap = true)
+                pinchToZoomPatch.execute(context)
+                hookTouches("Keep playing in the background", doubleTap = false)
+
+                val code = touchDispatches(context.mutableClassDefBy(FRAGMENT_ACTIVITY)).single()
+                    .implementation!!.instructions.toList()
+                val calls = code.map { it.call?.toString() }
+                assertEquals("$name: tap clock calls", 1, calls.count { it == TOUCH })
+                assertEquals("$name: double tap calls", 1, calls.count { it == DOUBLE_TAP_TOUCH })
+                assertEquals("$name: the pinch hook still first", PINCH_TOUCH, calls[0])
+                assertTrue("$name: the double tap before the tap clock", calls.indexOf(DOUBLE_TAP_TOUCH) < calls.indexOf(TOUCH))
                 checked += version
             }
         }
