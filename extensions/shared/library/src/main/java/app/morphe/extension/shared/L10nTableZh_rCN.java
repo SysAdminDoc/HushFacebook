@@ -18,7 +18,7 @@ final class L10nTableZh_rCN {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(5590);
+        Map<String, String> table = new HashMap<>(5594);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -2606,6 +2606,8 @@ final class L10nTableZh_rCN {
                 "\u6b64\u5c4f\u5e55\u4e0a\u7684\u56fe\u6807\u663e\u793a\u6a21\u7cca");
         table.put("Icons look soft. Repatch with the arm64-v8a bundle.",
                 "\u56fe\u6807\u663e\u793a\u6a21\u7cca\u3002\u8bf7\u7528 arm64-v8a \u5b89\u88c5\u5305\u91cd\u65b0\u4fee\u8865\u3002");
+        table.put("Icons only on post buttons",
+                "\u5e16\u5b50\u6309\u94ae\u53ea\u663e\u793a\u56fe\u6807");
         table.put("Icons when buttons don't fit",
                 "\u6309\u94ae\u653e\u4e0d\u4e0b\u65f6\u663e\u793a\u56fe\u6807");
         table.put("If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.",
@@ -2648,11 +2650,11 @@ final class L10nTableZh_rCN {
                 "\u5982\u679c\u4f60\u4fee\u8865\u7684 Facebook \u5305\u542b\u201cAMOLED \u7eaf\u9ed1\u4e3b\u9898\u201d\uff0c\u6df1\u8272\u6a21\u5f0f\u80cc\u666f\u5c06\u53d8\u4e3a %1$s\u3002");
         table.put("If your patched Facebook includes the AMOLED black theme, dark mode's backgrounds will be the color it was patched with.",
                 "\u5982\u679c\u4f60\u4fee\u8865\u7684 Facebook \u5305\u542b\u201cAMOLED \u7eaf\u9ed1\u4e3b\u9898\u201d\uff0c\u6df1\u8272\u6a21\u5f0f\u80cc\u666f\u5c06\u4f7f\u7528\u4fee\u8865\u65f6\u8bbe\u5b9a\u7684\u989c\u8272\u3002");
-        table.put("If your patched Facebook includes the AMOLED black theme, light mode's backgrounds will be %1$s.",
-                "\u5982\u679c\u4f60\u4fee\u8865\u7684 Facebook \u5305\u542b\u201cAMOLED \u7eaf\u9ed1\u4e3b\u9898\u201d\uff0c\u6d45\u8272\u6a21\u5f0f\u80cc\u666f\u5c06\u53d8\u4e3a %1$s\u3002");
     }
 
     private static void fill21(Map<String, String> table) {
+        table.put("If your patched Facebook includes the AMOLED black theme, light mode's backgrounds will be %1$s.",
+                "\u5982\u679c\u4f60\u4fee\u8865\u7684 Facebook \u5305\u542b\u201cAMOLED \u7eaf\u9ed1\u4e3b\u9898\u201d\uff0c\u6d45\u8272\u6a21\u5f0f\u80cc\u666f\u5c06\u53d8\u4e3a %1$s\u3002");
         table.put("If your patched Facebook includes the AMOLED black theme, light mode's backgrounds will be Facebook's own white.",
                 "\u5982\u679c\u4f60\u4fee\u8865\u7684 Facebook \u5305\u542b\u201cAMOLED \u7eaf\u9ed1\u4e3b\u9898\u201d\uff0c\u6d45\u8272\u6a21\u5f0f\u80cc\u666f\u5c06\u4f7f\u7528 Facebook \u81ea\u5e26\u7684\u767d\u8272\u3002");
         table.put("Ignore holds that stop a scroll",
@@ -2771,11 +2773,11 @@ final class L10nTableZh_rCN {
                 "\u4fdd\u6301\u9876\u90e8\u680f\u663e\u793a");
         table.put("Keep the video speed",
                 "\u4fdd\u6301\u89c6\u9891\u64ad\u653e\u901f\u5ea6");
-        table.put("Keep track of your friends list",
-                "\u8ffd\u8e2a\u4f60\u7684\u597d\u53cb\u5217\u8868");
     }
 
     private static void fill22(Map<String, String> table) {
+        table.put("Keep track of your friends list",
+                "\u8ffd\u8e2a\u4f60\u7684\u597d\u53cb\u5217\u8868");
         table.put("Keep videos playing while zoomed",
                 "\u7f29\u653e\u65f6\u89c6\u9891\u7ee7\u7eed\u64ad\u653e");
         table.put("Keep watched entries for",
@@ -2894,11 +2896,11 @@ final class L10nTableZh_rCN {
                 "\u94fe\u63a5\u3001\u6309\u94ae\u3001\u5f00\u5173\u548c\u9009\u4e2d\u7684\u6807\u7b7e\u9875\u4fdd\u6301 Facebook \u84dd\u3002");
         table.put("Links, buttons, switches and the selected tab use %1$s instead of Facebook's blue. Restart Facebook to see the change.",
                 "\u94fe\u63a5\u3001\u6309\u94ae\u3001\u5f00\u5173\u548c\u9009\u4e2d\u7684\u6807\u7b7e\u9875\u4f7f\u7528%1$s\uff0c\u800c\u4e0d\u662f Facebook \u84dd\u3002\u91cd\u542f Facebook \u540e\u53ef\u770b\u5230\u66f4\u6539\u3002");
-        table.put("List cleared",
-                "\u5217\u8868\u5df2\u6e05\u7a7a");
     }
 
     private static void fill23(Map<String, String> table) {
+        table.put("List cleared",
+                "\u5217\u8868\u5df2\u6e05\u7a7a");
         table.put("Listed %1$s (%2$s)",
                 "%1$s\u53d1\u5e03\uff08%2$s\uff09");
         table.put("Load whole reply threads",
@@ -3017,11 +3019,11 @@ final class L10nTableZh_rCN {
                 "\u6d88\u606f\u3001\u597d\u53cb\u8bf7\u6c42\u3001\u8bc4\u8bba\u3001\u63d0\u53ca\u3001\u901a\u8bdd\u3001\u767b\u5f55\u63d0\u9192\u4ee5\u53ca\u4e0a\u9762\u672a\u5217\u51fa\u7684\u4efb\u4f55\u7c7b\u578b\u7684\u901a\u77e5\u59cb\u7ec8\u4f1a\u9001\u8fbe\u3002Facebook \u5728 Android \u901a\u77e5\u8bbe\u7f6e\u4e2d\u7684\u9009\u9879\u53ef\u4ee5\u5c4f\u853d\u66f4\u591a\u3002");
         table.put("Messenger",
                 "Messenger");
-        table.put("Messenger and a cleaner Chats list",
-                "Messenger \u548c\u66f4\u7b80\u6d01\u7684\u804a\u5929\u5217\u8868");
     }
 
     private static void fill24(Map<String, String> table) {
+        table.put("Messenger and a cleaner Chats list",
+                "Messenger \u548c\u66f4\u7b80\u6d01\u7684\u804a\u5929\u5217\u8868");
         table.put("Messenger badge color",
                 "Messenger \u5fbd\u7ae0\u989c\u8272");
         table.put("Messenger can claim facebook.com and m.me links for itself, which turns this app's link switches back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.",
@@ -3140,11 +3142,11 @@ final class L10nTableZh_rCN {
                 "\u8fd9\u90e8\u624b\u673a\u4e0a\u6ca1\u6709\u53ef\u4ee5\u7528\u7167\u7247\u641c\u7d22\u7684\u5e94\u7528");
         table.put("No copy of your friends list yet.",
                 "\u8fd8\u6ca1\u6709\u4f60\u7684\u597d\u53cb\u5217\u8868\u526f\u672c\u3002");
-        table.put("No dot or count on Feeds, Gaming, Events and the other tabs not listed here. The Reels tab has its own switch.",
-                "\u201c\u52a8\u6001\u201d\u3001\u201c\u6e38\u620f\u201d\u3001\u201c\u6d3b\u52a8\u201d\u4ee5\u53ca\u6b64\u5904\u672a\u5217\u51fa\u7684\u5176\u4ed6\u6807\u7b7e\u9875\u4e0a\u4e0d\u663e\u793a\u5706\u70b9\u6216\u6570\u5b57\u3002Reels \u6807\u7b7e\u9875\u6709\u5355\u72ec\u7684\u5f00\u5173\u3002");
     }
 
     private static void fill25(Map<String, String> table) {
+        table.put("No dot or count on Feeds, Gaming, Events and the other tabs not listed here. The Reels tab has its own switch.",
+                "\u201c\u52a8\u6001\u201d\u3001\u201c\u6e38\u620f\u201d\u3001\u201c\u6d3b\u52a8\u201d\u4ee5\u53ca\u6b64\u5904\u672a\u5217\u51fa\u7684\u5176\u4ed6\u6807\u7b7e\u9875\u4e0a\u4e0d\u663e\u793a\u5706\u70b9\u6216\u6570\u5b57\u3002Reels \u6807\u7b7e\u9875\u6709\u5355\u72ec\u7684\u5f00\u5173\u3002");
         table.put("No dot or count on this tab, or by the arrow next to your name at the top of Menu and your profile. Menu still shows what's new when you open it.",
                 "\u6b64\u6807\u7b7e\u9875\u4ee5\u53ca\u201c\u83dc\u5355\u201d\u548c\u4f60\u7684\u4e2a\u4eba\u4e3b\u9875\u9876\u90e8\u4f60\u540d\u5b57\u65c1\u7684\u7bad\u5934\u4e0a\u4e0d\u663e\u793a\u5706\u70b9\u6216\u6570\u5b57\u3002\u6253\u5f00\u201c\u83dc\u5355\u201d\u65f6\u4ecd\u4f1a\u663e\u793a\u65b0\u5185\u5bb9\u3002");
         table.put("No dot or count on this tab. Its page still shows what's new when you open it.",
@@ -3263,11 +3265,11 @@ final class L10nTableZh_rCN {
                 "\u786e\u5b9a");
         table.put("Of the reels Facebook has loaded, the newest posted play first.",
                 "\u5728 Facebook \u5df2\u52a0\u8f7d\u7684 Reels \u4e2d\uff0c\u6700\u65b0\u53d1\u5e03\u7684\u4f18\u5148\u64ad\u653e\u3002");
-        table.put("Of the reels Facebook has loaded, the ones with the most reactions play first.",
-                "\u5728 Facebook \u5df2\u52a0\u8f7d\u7684 Reels \u4e2d\uff0c\u5fc3\u60c5\u6700\u591a\u7684\u4f18\u5148\u64ad\u653e\u3002");
     }
 
     private static void fill26(Map<String, String> table) {
+        table.put("Of the reels Facebook has loaded, the ones with the most reactions play first.",
+                "\u5728 Facebook \u5df2\u52a0\u8f7d\u7684 Reels \u4e2d\uff0c\u5fc3\u60c5\u6700\u591a\u7684\u4f18\u5148\u64ad\u653e\u3002");
         table.put("Off",
                 "\u5173\u95ed");
         table.put("Off. It can fade a reel's buttons while the screen sits untouched, so they don't burn into an OLED screen.",
@@ -3386,11 +3388,11 @@ final class L10nTableZh_rCN {
                 "\u6253\u5f00\u5b83\uff0c\u6216\u8005\u5173\u6389\u5b83\u53bb\u505a\u70b9\u522b\u7684\u3002");
         table.put("Open links in your browser",
                 "\u5728\u6d4f\u89c8\u5668\u4e2d\u6253\u5f00\u94fe\u63a5");
-        table.put("Open missing replies on the web",
-                "\u5728\u7f51\u9875\u4e0a\u6253\u5f00\u7f3a\u5931\u7684\u56de\u590d");
     }
 
     private static void fill27(Map<String, String> table) {
+        table.put("Open missing replies on the web",
+                "\u5728\u7f51\u9875\u4e0a\u6253\u5f00\u7f3a\u5931\u7684\u56de\u590d");
         table.put("Open now",
                 "\u7acb\u5373\u6253\u5f00");
         table.put("Open now works after %1$s.",
@@ -3509,11 +3511,11 @@ final class L10nTableZh_rCN {
                 "\u5927\u5c4f\u5e55\u4e0a\u4f7f\u7528\u624b\u673a\u5e03\u5c40");
         table.put("Phone storage",
                 "\u624b\u673a\u5b58\u50a8");
-        table.put("Photo carousel",
-                "\u7167\u7247\u8f6e\u64ad");
     }
 
     private static void fill28(Map<String, String> table) {
+        table.put("Photo carousel",
+                "\u7167\u7247\u8f6e\u64ad");
         table.put("Photo file name",
                 "\u7167\u7247\u6587\u4ef6\u540d");
         table.put("Photo saved",
@@ -3632,11 +3634,11 @@ final class L10nTableZh_rCN {
                 "\u70b9\u5e16\u5b50\u6587\u5b57\u4e0d\u6253\u5f00\u8bc4\u8bba");
         table.put("Posts",
                 "\u5e16\u5b50");
-        table.put("Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.",
-                "\u5e16\u5b50\u548c\u8bc4\u8bba\u5ba1\u6838\u5171\u7528\u6bcf\u5929\u7684\u9650\u989d\uff0c\u53ef\u8bbe\u4e3a %1$s \u5230 %2$s\u3002\u7559\u7a7a\u5219\u4e3a %3$s\u3002");
     }
 
     private static void fill29(Map<String, String> table) {
+        table.put("Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.",
+                "\u5e16\u5b50\u548c\u8bc4\u8bba\u5ba1\u6838\u5171\u7528\u6bcf\u5929\u7684\u9650\u989d\uff0c\u53ef\u8bbe\u4e3a %1$s \u5230 %2$s\u3002\u7559\u7a7a\u5219\u4e3a %3$s\u3002");
         table.put("Posts and shares older than this many days are deleted, from %1$s to %2$s days. Leave it blank for %3$s.",
                 "\u65e9\u4e8e\u8fd9\u4e2a\u5929\u6570\u7684\u5e16\u5b50\u548c\u5206\u4eab\u7684\u5e16\u5b50\u4f1a\u88ab\u5220\u9664\uff0c\u53ef\u8bbe\u4e3a %1$s \u5230 %2$s \u5929\u3002\u7559\u7a7a\u5219\u4e3a %3$s\u3002");
         table.put("Posts before a break",
@@ -3755,11 +3757,11 @@ final class L10nTableZh_rCN {
                 "\u9759\u9ed8\u65f6\u6bb5\u5c06\u4e8e %1$s \u5f00\u59cb\u3002");
         table.put("Quiet saves",
                 "\u9759\u9ed8\u4fdd\u5b58");
-        table.put("Quiet social notifications",
-                "\u9759\u9ed8\u793e\u4ea4\u901a\u77e5");
     }
 
     private static void fill30(Map<String, String> table) {
+        table.put("Quiet social notifications",
+                "\u9759\u9ed8\u793e\u4ea4\u901a\u77e5");
         table.put("React to this comment?",
                 "\u8981\u56de\u5e94\u8fd9\u6761\u8bc4\u8bba\u5417\uff1f");
         table.put("React to this story?",
@@ -3878,11 +3880,11 @@ final class L10nTableZh_rCN {
                 "Reels\u3001\u89c6\u9891\u548c\u5feb\u62cd\u4f1a\u5728\u4f60\u89c2\u770b\u540e %1$s \u4ece\u5217\u8868\u4e2d\u79fb\u9664\u3002");
         table.put("Reels, videos and stories save to this phone.",
                 "Reels\u3001\u89c6\u9891\u548c\u5feb\u62cd\u4f1a\u4fdd\u5b58\u5230\u8fd9\u90e8\u624b\u673a\u3002");
-        table.put("Reels, videos and stories stay on the list until you clear it.",
-                "Reels\u3001\u89c6\u9891\u548c\u5feb\u62cd\u4f1a\u4e00\u76f4\u7559\u5728\u5217\u8868\u4e2d\uff0c\u76f4\u5230\u4f60\u6e05\u7a7a\u3002");
     }
 
     private static void fill31(Map<String, String> table) {
+        table.put("Reels, videos and stories stay on the list until you clear it.",
+                "Reels\u3001\u89c6\u9891\u548c\u5feb\u62cd\u4f1a\u4e00\u76f4\u7559\u5728\u5217\u8868\u4e2d\uff0c\u76f4\u5230\u4f60\u6e05\u7a7a\u3002");
         table.put("Reels, videos and stories you watched, newest first. Tap one to open it again.",
                 "\u4f60\u770b\u8fc7\u7684 Reels\u3001\u89c6\u9891\u548c\u5feb\u62cd\uff0c\u6700\u65b0\u7684\u5728\u524d\u3002\u70b9\u6309\u5176\u4e2d\u4e00\u4e2a\u53ef\u518d\u6b21\u6253\u5f00\u3002");
         table.put("Refresh rate",
@@ -4001,11 +4003,11 @@ final class L10nTableZh_rCN {
                 "\u4e0e Facebook \u76f8\u540c");
         table.put("Same as Text size",
                 "\u4e0e\u201c\u6587\u5b57\u5927\u5c0f\u201d\u76f8\u540c");
-        table.put("Same as default",
-                "\u4e0e\u9ed8\u8ba4\u76f8\u540c");
     }
 
     private static void fill32(Map<String, String> table) {
+        table.put("Same as default",
+                "\u4e0e\u9ed8\u8ba4\u76f8\u540c");
         table.put("Save",
                 "\u4fdd\u5b58");
         table.put("Save Facebook's notification sound",
@@ -4124,11 +4126,11 @@ final class L10nTableZh_rCN {
                 "\u6b63\u5728\u4fdd\u5b58\u8bbe\u7f6e\u6587\u4ef6");
         table.put("Saving, playback and anonymous viewing",
                 "\u4fdd\u5b58\u3001\u64ad\u653e\u548c\u533f\u540d\u6d4f\u89c8");
-        table.put("Saving...",
-                "\u6b63\u5728\u4fdd\u5b58\u2026");
     }
 
     private static void fill33(Map<String, String> table) {
+        table.put("Saving...",
+                "\u6b63\u5728\u4fdd\u5b58\u2026");
         table.put("Saving... Cancel it in Hushfacebook Downloads.",
                 "\u6b63\u5728\u4fdd\u5b58\u2026\u53ef\u5728\u201c\u4e0b\u8f7d\u201d\u4e2d\u53d6\u6d88\u3002");
         table.put("Screen and motion",
@@ -4247,11 +4249,11 @@ final class L10nTableZh_rCN {
                 "\u66f4\u65b0\u65b0\u589e\u7684\u8bbe\u7f6e\u4e0d\u663e\u793a\u5706\u70b9.");
         table.put("Settings an update adds will get a dot for %1$s from the first time you open their page.",
                 "\u66f4\u65b0\u65b0\u589e\u7684\u8bbe\u7f6e\u5c06\u663e\u793a\u5706\u70b9\uff0c\u4ece\u4f60\u7b2c\u4e00\u6b21\u6253\u5f00\u5176\u9875\u9762\u8d77\u4fdd\u7559%1$s.");
-        table.put("Settings an update adds will get a dot until you leave their page.",
-                "\u66f4\u65b0\u65b0\u589e\u7684\u8bbe\u7f6e\u5c06\u663e\u793a\u5706\u70b9\uff0c\u76f4\u5230\u4f60\u79bb\u5f00\u5176\u9875\u9762.");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Settings an update adds will get a dot until you leave their page.",
+                "\u66f4\u65b0\u65b0\u589e\u7684\u8bbe\u7f6e\u5c06\u663e\u793a\u5706\u70b9\uff0c\u76f4\u5230\u4f60\u79bb\u5f00\u5176\u9875\u9762.");
         table.put("Settings an update adds won't get a dot.",
                 "\u66f4\u65b0\u65b0\u589e\u7684\u8bbe\u7f6e\u5c06\u4e0d\u663e\u793a\u5706\u70b9.");
         table.put("Settings and privacy in Facebook's Menu stays open, so its rows show without a tap.",
@@ -4370,11 +4372,11 @@ final class L10nTableZh_rCN {
                 "\u53ea\u663e\u793a\u770b\u8fc7\u7684\u5feb\u62cd");
         table.put("Show original",
                 "\u663e\u793a\u539f\u6587");
-        table.put("Show plain black around full-screen photos instead of a blurred copy of the photo.",
-                "\u5168\u5c4f\u67e5\u770b\u7167\u7247\u65f6\uff0c\u7167\u7247\u5468\u56f4\u663e\u793a\u7eaf\u9ed1\u8272\u80cc\u666f\uff0c\u4e0d\u518d\u663e\u793a\u6a21\u7cca\u7684\u7167\u7247\u526f\u672c\u3002");
     }
 
     private static void fill35(Map<String, String> table) {
+        table.put("Show plain black around full-screen photos instead of a blurred copy of the photo.",
+                "\u5168\u5c4f\u67e5\u770b\u7167\u7247\u65f6\uff0c\u7167\u7247\u5468\u56f4\u663e\u793a\u7eaf\u9ed1\u8272\u80cc\u666f\uff0c\u4e0d\u518d\u663e\u793a\u6a21\u7cca\u7684\u7167\u7247\u526f\u672c\u3002");
         table.put("Show reactions on the Like button",
                 "\u5728\u201c\u8d5e\u201d\u6309\u94ae\u4e0a\u663e\u793a\u56de\u5e94");
         table.put("Show saved posts in the row",
@@ -4493,11 +4495,11 @@ final class L10nTableZh_rCN {
                 "\u5e95\u6846\u8fb9\u7f18\u67d4\u548c");
         table.put("Someone without a name",
                 "\u6ca1\u6709\u540d\u5b57\u7684\u4eba");
-        table.put("Something went wrong",
-                "\u51fa\u4e86\u70b9\u95ee\u9898");
     }
 
     private static void fill36(Map<String, String> table) {
+        table.put("Something went wrong",
+                "\u51fa\u4e86\u70b9\u95ee\u9898");
         table.put("Sort buttons on profile Reels",
                 "\u4e3b\u9875 Reels \u6392\u5e8f\u6309\u94ae");
         table.put("Sort loaded reels",
@@ -4616,11 +4618,11 @@ final class L10nTableZh_rCN {
                 "\u652f\u6301 Hushfacebook");
         table.put("Supported links",
                 "\u53d7\u652f\u6301\u7684\u94fe\u63a5");
-        table.put("Swiping to the next or previous person's stories slides them across instead of turning them like a cube. Applies from your next swipe.",
-                "\u6ed1\u5230\u4e0b\u4e00\u4e2a\u6216\u4e0a\u4e00\u4e2a\u4eba\u7684\u5feb\u62cd\u65f6\uff0c\u753b\u9762\u4f1a\u5e73\u79fb\u8fc7\u53bb\uff0c\u800c\u4e0d\u662f\u50cf\u7acb\u65b9\u4f53\u90a3\u6837\u8f6c\u52a8\u3002\u4ece\u4f60\u4e0b\u4e00\u6b21\u6ed1\u52a8\u5f00\u59cb\u751f\u6548\u3002");
     }
 
     private static void fill37(Map<String, String> table) {
+        table.put("Swiping to the next or previous person's stories slides them across instead of turning them like a cube. Applies from your next swipe.",
+                "\u6ed1\u5230\u4e0b\u4e00\u4e2a\u6216\u4e0a\u4e00\u4e2a\u4eba\u7684\u5feb\u62cd\u65f6\uff0c\u753b\u9762\u4f1a\u5e73\u79fb\u8fc7\u53bb\uff0c\u800c\u4e0d\u662f\u50cf\u7acb\u65b9\u4f53\u90a3\u6837\u8f6c\u52a8\u3002\u4ece\u4f60\u4e0b\u4e00\u6b21\u6ed1\u52a8\u5f00\u59cb\u751f\u6548\u3002");
         table.put("Switches Meta can see",
                 "Meta \u80fd\u770b\u5230\u7684\u5f00\u5173");
         table.put("Switches Meta can see are off.",
@@ -4739,11 +4741,11 @@ final class L10nTableZh_rCN {
                 "\u53bb\u6389 Reels \u5e95\u90e8\u663e\u793a\u58f0\u97f3\u7684\u90a3\u4e00\u884c\uff08\u201c\u539f\u521b\u97f3\u9891\u201d\u6216\u6b4c\u66f2\uff09\u3002\u5176\u4ed6\u4fe1\u606f\u4fdd\u7559\u3002\u66f4\u6539\u4f1a\u4ece\u4e0b\u4e00\u4e2a Reels \u5f00\u59cb\u663e\u793a\u3002");
         table.put("Takes the numbers away from under a reel's Like, Comment and Share icons. The icons stay where they are. A change shows from the next reel.",
                 "\u53bb\u6389 Reels \u7684\u201c\u8d5e\u201d\u3001\u201c\u8bc4\u8bba\u201d\u548c\u201c\u5206\u4eab\u201d\u56fe\u6807\u4e0b\u65b9\u7684\u6570\u5b57\u3002\u56fe\u6807\u4f4d\u7f6e\u4e0d\u53d8\u3002\u66f4\u6539\u4f1a\u4ece\u4e0b\u4e00\u4e2a Reels \u5f00\u59cb\u663e\u793a\u3002");
-        table.put("Takes the numbers off the Like, Comment and Share buttons under posts, so each shows just its word. The buttons stay where they are. A change shows on the posts drawn after it.",
-                "\u53bb\u6389\u5e16\u5b50\u4e0b\u65b9\u201c\u8d5e\u201d\u3001\u201c\u8bc4\u8bba\u201d\u548c\u201c\u5206\u4eab\u201d\u6309\u94ae\u4e0a\u7684\u6570\u5b57\uff0c\u8fd9\u6837\u6bcf\u4e2a\u6309\u94ae\u53ea\u663e\u793a\u6587\u5b57\u3002\u6309\u94ae\u4f4d\u7f6e\u4e0d\u53d8\u3002\u66f4\u6539\u4f1a\u5728\u4e4b\u540e\u7ed8\u5236\u7684\u5e16\u5b50\u4e0a\u663e\u793a\u3002");
     }
 
     private static void fill38(Map<String, String> table) {
+        table.put("Takes the numbers off the Like, Comment and Share buttons under posts, so each shows just its word. The buttons stay where they are. A change shows on the posts drawn after it.",
+                "\u53bb\u6389\u5e16\u5b50\u4e0b\u65b9\u201c\u8d5e\u201d\u3001\u201c\u8bc4\u8bba\u201d\u548c\u201c\u5206\u4eab\u201d\u6309\u94ae\u4e0a\u7684\u6570\u5b57\uff0c\u8fd9\u6837\u6bcf\u4e2a\u6309\u94ae\u53ea\u663e\u793a\u6587\u5b57\u3002\u6309\u94ae\u4f4d\u7f6e\u4e0d\u53d8\u3002\u66f4\u6539\u4f1a\u5728\u4e4b\u540e\u7ed8\u5236\u7684\u5e16\u5b50\u4e0a\u663e\u793a\u3002");
         table.put("Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.",
                 "\u5728 Facebook \u4e3b\u754c\u9762\u9690\u85cf\u624b\u673a\u7684\u72b6\u6001\u680f\uff08\u65f6\u95f4\u548c\u7535\u91cf\uff09\uff0c\u8ba9\u5e94\u7528\u5360\u6ee1\u6574\u4e2a\u5c4f\u5e55\u3002\u4ece\u5c4f\u5e55\u9876\u90e8\u8fb9\u7f18\u5411\u4e0b\u6ed1\u52a8\u53ef\u6682\u65f6\u67e5\u770b\u3002");
         table.put("Takes the picture away from behind your Home feed, so Facebook's own background shows again.",
@@ -4862,11 +4864,11 @@ final class L10nTableZh_rCN {
                 "\u65e0\u6cd5\u4fdd\u7559\u8be5\u6587\u4ef6\u5939\u3002\u8bf7\u53e6\u9009\u4e00\u4e2a\u3002");
         table.put("That font has no emoji. Nothing was changed.",
                 "\u8be5\u5b57\u4f53\u4e0d\u542b\u8868\u60c5\u7b26\u53f7\u3002\u672a\u505a\u4efb\u4f55\u66f4\u6539\u3002");
-        table.put("That font is over %1$d MB. Nothing was changed.",
-                "\u5b57\u4f53\u8d85\u8fc7 %1$d MB\u3002\u672a\u505a\u4efb\u4f55\u66f4\u6539\u3002");
     }
 
     private static void fill39(Map<String, String> table) {
+        table.put("That font is over %1$d MB. Nothing was changed.",
+                "\u5b57\u4f53\u8d85\u8fc7 %1$d MB\u3002\u672a\u505a\u4efb\u4f55\u66f4\u6539\u3002");
         table.put("That isn't a .ttf or .otf font. Nothing was changed.",
                 "\u4e0d\u662f .ttf \u6216 .otf \u5b57\u4f53\u3002\u672a\u505a\u4efb\u4f55\u66f4\u6539\u3002");
         table.put("That picture is over %1$d MB. Nothing was changed.",
@@ -4959,6 +4961,8 @@ final class L10nTableZh_rCN {
                 "\u6587\u5b57\u4e00\u76f4\u4ee5\u6765\u4f7f\u7528\u7684\u7c97\u4f53\u5b57\u4f53\u3002");
         table.put("The bottom tab bar hides as you scroll down and returns when you scroll up, for more room. Restart Facebook to see the change.",
                 "\u5411\u4e0b\u6eda\u52a8\u65f6\u9690\u85cf\u5e95\u90e8\u6807\u7b7e\u680f\uff0c\u5411\u4e0a\u6eda\u52a8\u65f6\u518d\u663e\u793a\uff0c\u4ee5\u817e\u51fa\u66f4\u591a\u7a7a\u95f4\u3002\u91cd\u542f Facebook \u540e\u53ef\u770b\u5230\u66f4\u6539\u3002");
+        table.put("The buttons under a post show icons without words, even when both would fit. Counts stay. A change shows on the posts drawn after it.",
+                "\u5373\u4f7f\u653e\u5f97\u4e0b\uff0c\u5e16\u5b50\u4e0b\u65b9\u7684\u6309\u94ae\u4e5f\u53ea\u663e\u793a\u56fe\u6807\uff0c\u4e0d\u663e\u793a\u6587\u5b57\u3002\u6570\u91cf\u4f1a\u4fdd\u7559\u3002\u66f4\u6539\u4f1a\u5728\u4e4b\u540e\u7ed8\u5236\u7684\u5e16\u5b50\u4e0a\u663e\u793a\u3002");
         table.put("The buttons you get when you hold down a reel follow this order too.",
                 "\u957f\u6309\u77ed\u89c6\u9891\u65f6\u51fa\u73b0\u7684\u6309\u94ae\u4e5f\u6309\u6b64\u987a\u5e8f\u6392\u5217\u3002");
         table.put("The buttons, caption and bars fade out slowly as they dim and fade back in when they return, rather than changing at once.",
@@ -4983,13 +4987,13 @@ final class L10nTableZh_rCN {
                 "\u6df1\u8272\u5e95\u6846\u4e3a\u767e\u5206\u4e4b %1$s \u7684\u9ed1\u8272\u3002");
         table.put("The dark boxes are %1$s percent black. Type a number to change it.",
                 "\u6df1\u8272\u5e95\u6846\u4e3a\u767e\u5206\u4e4b %1$s \u7684\u9ed1\u8272\u3002\u8f93\u5165\u6570\u5b57\u5373\u53ef\u66f4\u6539\u3002");
+    }
+
+    private static void fill40(Map<String, String> table) {
         table.put("The dark boxes fade out at their edges instead of ending sharp. A change shows from the next reel or story.",
                 "\u6df1\u8272\u5e95\u6846\u5728\u8fb9\u7f18\u6e10\u6e10\u6de1\u51fa\uff0c\u800c\u4e0d\u662f\u751f\u786c\u5730\u622a\u6b62\u3002\u66f4\u6539\u4ece\u4e0b\u4e00\u4e2a\u77ed\u89c6\u9891\u6216\u5feb\u62cd\u5f00\u59cb\u751f\u6548\u3002");
         table.put("The date",
                 "\u5177\u4f53\u65e5\u671f");
-    }
-
-    private static void fill40(Map<String, String> table) {
         table.put("The download was cut short. Try again.",
                 "\u4e0b\u8f7d\u4e2d\u65ad\u3002\u8bf7\u91cd\u8bd5\u3002");
         table.put("The feed will hide posts older than %1$s.",
@@ -5106,13 +5110,13 @@ final class L10nTableZh_rCN {
                 "\u58f0\u97f3\u4e0e\u753b\u9762\u540c\u6b65\u3002");
         table.put("The speed you pick in a feed or Watch video's menu carries over to the next videos. Reels keep their own speed. Off by default, since it hasn't been tried on a real account yet.",
                 "\u4f60\u5728\u52a8\u6001\u6d88\u606f\u6216 Watch \u89c6\u9891\u7684\u83dc\u5355\u4e2d\u9009\u62e9\u7684\u901f\u5ea6\u4f1a\u5ef6\u7eed\u5230\u540e\u9762\u7684\u89c6\u9891\u3002Reels \u4fdd\u6301\u5404\u81ea\u7684\u901f\u5ea6\u3002\u9ed8\u8ba4\u5173\u95ed\uff0c\u56e0\u4e3a\u5c1a\u672a\u5728\u771f\u5b9e\u8d26\u53f7\u4e0a\u8bd5\u8fc7\u3002");
+    }
+
+    private static void fill41(Map<String, String> table) {
         table.put("The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.",
                 "\u8bc4\u8bba\u6846\u7684\u8d34\u7eb8\u6309\u94ae\u4f1a\u6253\u5f00\u666e\u901a\u8868\u60c5\u7b26\u53f7\uff0c\u800c\u4e0d\u662f Facebook \u7684\u8d34\u7eb8\u3002\u70b9\u4e00\u4e0b\u5c31\u4f1a\u628a\u8868\u60c5\u7b26\u53f7\u8f93\u5165\u5230\u4f60\u7684\u8bc4\u8bba\u91cc\uff0c\u5728\u4f60\u70b9\u53d1\u9001\u4e4b\u524d\u4e0d\u4f1a\u53d1\u51fa\u4efb\u4f55\u5185\u5bb9\u3002");
         table.put("The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.",
                 "\u5173\u95ed\u5feb\u62cd\u540e\uff0c\u4e3b\u9875\u7684\u5feb\u62cd\u680f\u4f1a\u505c\u5728\u4f60\u79bb\u5f00\u65f6\u7684\u4f4d\u7f6e\u3002\u70b9\u6309\u4e3b\u9875\u6216\u4e0b\u62c9\u5237\u65b0\u4ecd\u4f1a\u56de\u5230\u5f00\u5934\u3002");
-    }
-
-    private static void fill41(Map<String, String> table) {
         table.put("The switches above block their kinds only between the two times below. The rest of the day those kinds come through.",
                 "\u4e0a\u9762\u7684\u5f00\u5173\u53ea\u5728\u4e0b\u9762\u4e24\u4e2a\u65f6\u95f4\u4e4b\u95f4\u5c4f\u853d\u76f8\u5e94\u7c7b\u578b\u7684\u901a\u77e5\u3002\u4e00\u5929\u4e2d\u7684\u5176\u4f59\u65f6\u95f4\uff0c\u8fd9\u4e9b\u901a\u77e5\u7167\u5e38\u9001\u8fbe\u3002");
         table.put("The tab bar goes away while the Reels tab is open, and the reel gets the whole screen. The other tabs keep the bar. Restart Facebook to see the change.",
@@ -5229,13 +5233,13 @@ final class L10nTableZh_rCN {
                 "\u7ffb\u8bd1");
         table.put("Translate every comment",
                 "\u7ffb\u8bd1\u6bcf\u6761\u8bc4\u8bba");
+    }
+
+    private static void fill42(Map<String, String> table) {
         table.put("Translate posts by themselves",
                 "\u81ea\u52a8\u7ffb\u8bd1\u5e16\u5b50");
         table.put("Translate to",
                 "\u7ffb\u8bd1\u6210");
-    }
-
-    private static void fill42(Map<String, String> table) {
         table.put("Translating...",
                 "\u6b63\u5728\u7ffb\u8bd1...");
         table.put("Translation",
@@ -5352,13 +5356,13 @@ final class L10nTableZh_rCN {
                 "Google Play \u770b\u5230\u7684\u7248\u672c\u53f7");
         table.put("Version number and licenses",
                 "\u7248\u672c\u53f7\u548c\u8bb8\u53ef\u8bc1");
+    }
+
+    private static void fill43(Map<String, String> table) {
         table.put("Video",
                 "\u89c6\u9891");
         table.put("Video and audio",
                 "\u89c6\u9891\u548c\u97f3\u9891");
-    }
-
-    private static void fill43(Map<String, String> table) {
         table.put("Video buffer",
                 "\u89c6\u9891\u7f13\u51b2");
         table.put("Video buffer will be set to %1$s.",
@@ -5475,13 +5479,13 @@ final class L10nTableZh_rCN {
                 "\u59cb\u7ec8\u4f1a\u9001\u8fbe\u7684\u5185\u5bb9");
         table.put("What the patches you picked always do",
                 "\u6240\u9009\u8865\u4e01\u59cb\u7ec8\u4f1a\u505a\u7684\u4e8b");
+    }
+
+    private static void fill44(Map<String, String> table) {
         table.put("What to do and how to appeal",
                 "\u8be5\u600e\u4e48\u505a\u4ee5\u53ca\u5982\u4f55\u7533\u8bc9");
         table.put("What you search for, and the pages and profiles you open from a search, aren't added to your Facebook search history. Searches already there stay until you delete them.",
                 "\u4f60\u641c\u7d22\u7684\u5185\u5bb9\uff0c\u4ee5\u53ca\u4f60\u4ece\u641c\u7d22\u4e2d\u6253\u5f00\u7684\u4e3b\u9875\u548c\u4e2a\u4eba\u8d44\u6599\uff0c\u90fd\u4e0d\u4f1a\u52a0\u5165\u4f60\u7684 Facebook \u641c\u7d22\u8bb0\u5f55\u3002\u5df2\u6709\u7684\u641c\u7d22\u4f1a\u4fdd\u7559\uff0c\u76f4\u5230\u4f60\u5220\u9664\u3002");
-    }
-
-    private static void fill44(Map<String, String> table) {
         table.put("WhatsApp and some editors may not accept this video",
                 "WhatsApp \u548c\u90e8\u5206\u7f16\u8f91\u5668\u53ef\u80fd\u4e0d\u652f\u6301\u6b64\u89c6\u9891");
         table.put("When Facebook also sends an HDR video in SDR at the same size, play that version instead. The screen doesn't brighten and the picture stays as sharp. Works with the switch above on or off.",
@@ -5598,13 +5602,13 @@ final class L10nTableZh_rCN {
                 "\u5f00\u542f\u201c\u4fdd\u5b58\u5176\u4ed6\u5e94\u7528\u80fd\u6253\u5f00\u7684\u89c6\u9891\u201d\u540e\uff0cFacebook \u53ea\u63d0\u4f9b VP9 \u6216 AV1 \u683c\u5f0f\u7684\u539f\u5c3a\u5bf8\u89c6\u9891\u4f1a\u5728\u624b\u673a\u4e0a\u8f6c\u6362\u4e3a H.264\uff0c\u800c\u4e0d\u662f\u4fdd\u5b58\u6210\u66f4\u5c0f\u7684\u5c3a\u5bf8\u3002\u901f\u5ea6\u8f83\u6162\uff0c\u8d85\u8fc7 10 \u5206\u949f\u7684\u89c6\u9891\u4ecd\u4f1a\u4fdd\u5b58\u4e3a\u8f83\u5c0f\u5c3a\u5bf8\u3002");
         table.put("With Search tab on, tapping the tab only opens it. Tap it again to start typing. Off, the keyboard comes up every time you open the tab.",
                 "\u5f00\u542f\u201c\u641c\u7d22\u6807\u7b7e\u201d\u540e\uff0c\u70b9\u6309\u8be5\u6807\u7b7e\u53ea\u4f1a\u6253\u5f00\u5b83\u3002\u518d\u70b9\u6309\u4e00\u6b21\u5373\u53ef\u5f00\u59cb\u8f93\u5165\u3002\u5173\u95ed\u6b64\u9879\u65f6\uff0c\u6bcf\u6b21\u6253\u5f00\u8be5\u6807\u7b7e\u90fd\u4f1a\u5f39\u51fa\u952e\u76d8\u3002");
+    }
+
+    private static void fill45(Map<String, String> table) {
         table.put("With Search tab on, the tab shows the plain magnifying glass from the top bar instead of Facebook's newer search icon. Restart Facebook to see the change.",
                 "\u5f00\u542f\u201c\u641c\u7d22\u6807\u7b7e\u201d\u540e\uff0c\u8be5\u6807\u7b7e\u4f1a\u663e\u793a\u9876\u90e8\u680f\u4e2d\u7684\u666e\u901a\u653e\u5927\u955c\uff0c\u800c\u4e0d\u662f Facebook \u8f83\u65b0\u7684\u641c\u7d22\u56fe\u6807\u3002\u91cd\u542f Facebook \u540e\u5373\u53ef\u770b\u5230\u66f4\u6539\u3002");
         table.put("With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays. With Fill the screen with reels on, a reel that fills the screen already runs behind the tab bar, so this only moves the reels that don't fill it.",
                 "\u5f00\u542f\u900f\u660e\u680f\u6216\u5706\u89d2\u6807\u7b7e\u680f\u4e14\u6807\u7b7e\u680f\u5728\u5e95\u90e8\u65f6\uff0cReels \u8d34\u5728\u5c4f\u5e55\u5e95\u8fb9\uff0c\u5ef6\u4f38\u5230\u6807\u7b7e\u680f\u540e\u65b9\uff0cFacebook \u7559\u4e0b\u7684\u9ed1\u8fb9\u4f1a\u79fb\u5230\u4e0a\u65b9\uff0c\u800c\u4e0d\u662f\u5728\u8bf4\u660e\u6587\u5b57\u4e0b\u9762\u3002\u7b49\u5f85\u70b9\u6309\u7684 Reels \u4f1a\u5728 Facebook \u5b89\u6392\u7684\u4f4d\u7f6e\u663e\u793a\u5c01\u9762\uff0c\u76f4\u5230\u5f00\u59cb\u64ad\u653e\u3002\u5f00\u542f\u201c\u8ba9 Reels \u586b\u6ee1\u5c4f\u5e55\u201d\u65f6\uff0c\u586b\u6ee1\u5c4f\u5e55\u7684 Reels \u672c\u6765\u5c31\u5728\u6807\u7b7e\u680f\u540e\u65b9\uff0c\u6240\u4ee5\u8fd9\u9879\u53ea\u4f1a\u79fb\u52a8\u6ca1\u6709\u586b\u6ee1\u5c4f\u5e55\u7684 Reels.");
-    }
-
-    private static void fill45(Map<String, String> table) {
         table.put("With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.",
                 "\u5f00\u542f\u201c\u5feb\u62cd\u4e0a\u7684\u8fdb\u5ea6\u6761\u201d\u540e\uff0c\u8fdb\u5ea6\u6761\u4f1a\u5728\u5feb\u62cd\u5f00\u59cb\u6216\u4f60\u6700\u540e\u4e00\u6b21\u89e6\u78b0\u51e0\u79d2\u540e\u53d8\u6de1\u3002\u89e6\u78b0\u6216\u6682\u505c\u5c31\u4f1a\u6062\u590d\u3002");
         table.put("With Seek bar on stories on, the time so far and the story's length show at the right end of the bar, like 0:03 / 0:15.",
@@ -5721,13 +5725,13 @@ final class L10nTableZh_rCN {
                 "\u4f60\u8981\u9690\u85cf\u7684\u5206\u4eab\u9762\u677f\u9879\u76ee\u5217\u8868\u5c06\u4e3a\u7a7a\u3002");
         table.put("Your list of share sheet items to hide will hold %1$d item.",
                 "\u4f60\u8981\u9690\u85cf\u7684\u5206\u4eab\u9762\u677f\u9879\u76ee\u5217\u8868\u5c06\u5305\u542b %1$d \u9879\u3002");
+    }
+
+    private static void fill46(Map<String, String> table) {
         table.put("Your list of share sheet items to hide will hold %1$d items.",
                 "\u4f60\u8981\u9690\u85cf\u7684\u5206\u4eab\u9762\u677f\u9879\u76ee\u5217\u8868\u5c06\u5305\u542b %1$d \u9879\u3002");
         table.put("Your list of words that keep a post will be empty.",
                 "\u4f60\u4fdd\u7559\u5e16\u5b50\u7684\u5b57\u8bcd\u5217\u8868\u5c06\u4e3a\u7a7a\u3002");
-    }
-
-    private static void fill46(Map<String, String> table) {
         table.put("Your list of words that keep a post will hold %1$d word or phrase.",
                 "\u4f60\u4fdd\u7559\u5e16\u5b50\u7684\u5b57\u8bcd\u5217\u8868\u5c06\u5305\u542b %1$d \u4e2a\u5b57\u8bcd\u6216\u77ed\u8bed\u3002");
         table.put("Your list of words that keep a post will hold %1$d words or phrases.",

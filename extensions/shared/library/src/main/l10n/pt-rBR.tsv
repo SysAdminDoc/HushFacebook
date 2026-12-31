@@ -579,6 +579,8 @@ A tap on the empty part of the row under a post, between the buttons and the rea
 Icons when buttons don't fit	Ícones quando os botões não cabem
 # context: summary of that switch
 When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	Quando os botões abaixo de uma publicação não têm espaço para os ícones e as palavras juntos, eles mantêm os ícones em vez das palavras. A mudança aparece nas publicações carregadas depois dela.
+Icons only on post buttons	Só ícones nos botões das publicações
+The buttons under a post show icons without words, even when both would fit. Counts stay. A change shows on the posts drawn after it.	Os botões abaixo de uma publicação mostram ícones sem palavras, mesmo quando os dois caberiam. As contagens ficam. A mudança aparece nas publicações carregadas depois dela.
 Can't open here. Long-press the Facebook logo instead.	Não abre aqui. Segure o logo do Facebook.
 Hide suggested groups	Ocultar grupos sugeridos
 Hides the row of groups to join between posts. Posts from groups you're in stay.	Oculta a fileira de grupos para participar entre as publicações. As publicações dos grupos dos quais você participa continuam.

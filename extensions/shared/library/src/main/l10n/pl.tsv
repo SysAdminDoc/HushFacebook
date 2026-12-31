@@ -639,6 +639,8 @@ A tap on the empty part of the row under a post, between the buttons and the rea
 Icons when buttons don't fit	Ikony, gdy przyciski się nie mieszczą
 # context: summary of that switch
 When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	Gdy przyciskom pod postem brakuje miejsca na ikony i słowa naraz, zostają ikony zamiast słów. Zmiana dotyczy postów wyświetlonych po niej.
+Icons only on post buttons	Tylko ikony na przyciskach postów
+The buttons under a post show icons without words, even when both would fit. Counts stay. A change shows on the posts drawn after it.	Przyciski pod postem pokazują ikony bez słów, nawet gdy zmieściłoby się jedno i drugie. Liczby zostają. Zmiana dotyczy postów wyświetlonych po niej.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	Nie można tu otworzyć. Przytrzymaj logo Facebooka.

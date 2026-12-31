@@ -4,13 +4,16 @@
  */
 package app.morphe.patches.facebook.feed.actionrow
 
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.search.branchTarget
+import app.morphe.util.RegisterLiveness
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.namedRegisters
@@ -45,16 +48,25 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * and, while the switch is on, answers a width of at least the room, so the picker goes on to icons
  * only. The layout class is shared by buttons all over the app, so the bar's own picker is the one
  * changed, not the class.
+ *
+ * Icons only on post buttons skips the tries: every layout of the picker is made with one style
+ * object, built before the first try, and the icons-only layout takes nothing else. So right after
+ * that style's constructor the extension is asked, and a yes goes straight to the icons-only layout.
+ * The bar with counts asks the same through its label candidates (SaveCount.kt).
  */
 
 internal const val POST_BUTTON_ICONS = "$EXTENSION_PACKAGE/feed/PostButtonIcons;"
 internal const val WORDS_WIDTH = "$POST_BUTTON_ICONS->wordsWidth(II)I"
+internal const val ICONS_ONLY = "$POST_BUTTON_ICONS->iconsOnly()Z"
 
 /** What both bars under a post name themselves. */
 internal const val BUTTON_BAR = "FeedUFIButtonBarComponent"
 
 /** In [picker], the compare at [guard] of the words' width in [width] against the room in [room]. */
 internal class WordsOnlyGuard(val picker: Method, val guard: Int, val width: Int, val room: Int)
+
+/** In a picker, the first instruction after its layouts' style is made, [at], with [free] unread there, and [icons], where its icons-only layout starts. */
+internal class IconsOnlyJump(val at: Int, val free: Int, val icons: Int)
 
 /** The constructor of a layout class: abstract, its one constructor taking two things, then the icon flag and the words flag. */
 private fun layoutInit(classDef: ClassDef): Method? {
@@ -118,6 +130,48 @@ private fun pickerGuard(picker: Method, layout: Method): WordsOnlyGuard? {
     return WordsOnlyGuard(picker, guard, compare.registerA, compare.registerB)
 }
 
+/**
+ * Where [guard]'s picker can go straight to its icons-only layout: right after the constructor of the
+ * one object that layout still needs, with no branch between the object's making and there. Null when
+ * the layout needs anything else.
+ */
+internal fun iconsOnlyJump(guard: WordsOnlyGuard): IconsOnlyJump? {
+    val picker = guard.picker
+    val code = picker.code()
+    val icons = branchTarget(code, guard.guard) ?: return null
+    val liveness = RegisterLiveness.of(picker)
+    val style = liveness.liveInto(icons).singleOrNull() ?: return null
+    val made = picker.writersReaching(icons, style).singleOrNull()?.takeIf { it >= 0 } ?: return null
+    if (code[made].opcode != Opcode.NEW_INSTANCE) return null
+    val type = code[made].typeName()
+    val init = (made + 1 until guard.guard).firstOrNull { at ->
+        val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+        call?.name == "<init>" && call.definingClass == type
+    } ?: return null
+    if ((made..init).any { code[it] is OffsetInstruction }) return null
+    val at = init + 1
+    val taken = liveness.liveInto(at) + style
+    val free = (0 until minOf(picker.implementation!!.registerCount, 256)).firstOrNull { it !in taken } ?: return null
+    return IconsOnlyJump(at, free, icons)
+}
+
+/** Puts both questions into [guard]'s picker: the words' width at the compare and, at [jump], whether to go straight to icons. */
+internal fun MutableMethod.askAboutIcons(guard: WordsOnlyGuard, jump: IconsOnlyJump?) {
+    // The jump's index is the stock code's, so its instruction is taken before the code grows.
+    val icons = jump?.let { ExternalLabel("icons", getInstruction(it.icons)) }
+    askWordsWidth(guard)
+    if (jump == null || icons == null) return
+    addInstructionsAtControlFlowLabel(
+        jump.at,
+        """
+            invoke-static { }, $ICONS_ONLY
+            move-result v${jump.free}
+            if-nez v${jump.free}, :icons
+        """,
+        icons,
+    )
+}
+
 /** Right before [guard]'s compare, the words' width goes through the extension and comes back to its register. */
 internal fun MutableMethod.askWordsWidth(guard: WordsOnlyGuard) = addInstructionsAtControlFlowLabel(
     guard.guard,
@@ -137,13 +191,18 @@ internal fun keepIconsWhenWordsOnly() {
         .distinctBy { "${it.picker.definingClass}->${it.picker.name}@${it.guard}" }
     if (guards.isEmpty()) {
         patchLog.warning("Post action buttons: no bar under posts picks a layout of words alone, so Icons when buttons " +
-            "don't fit does nothing in this build")
+            "don't fit and Icons only on post buttons do nothing on that bar in this build")
         return
+    }
+    val jumps = guards.associateWith(::iconsOnlyJump)
+    if (jumps.values.any { it == null }) {
+        patchLog.warning("Post action buttons: the icons-only layout of the bar under posts needs more than its style, so " +
+            "Icons only on post buttons does nothing on that bar in this build")
     }
     guards.groupBy { "${it.picker.definingClass}->${it.picker.name}" }.values.forEach { inPicker ->
         val picker = inPicker.first().picker
         val method = mutableClassDefBy(picker.definingClass).findMutableMethodOf(picker)
-        inPicker.sortedByDescending { it.guard }.forEach { method.askWordsWidth(it) }
+        inPicker.sortedByDescending { it.guard }.forEach { method.askAboutIcons(it, jumps[it]) }
     }
 }
 

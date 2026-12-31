@@ -91,6 +91,7 @@ public class PostActionButtonsTest {
         Settings.HIDE_POST_SAVE_BUTTON.resetToDefault();
         Settings.IGNORE_POST_ROW_TAPS.resetToDefault();
         Settings.POST_BUTTON_ICONS.resetToDefault();
+        Settings.POST_BUTTON_ICONS_ONLY.resetToDefault();
         Settings.POST_SAVE_COUNT.resetToDefault();
         Settings.HIDE_POST_COUNTS.resetToDefault();
         Settings.SHORT_POST_COUNTS.resetToDefault();
@@ -388,6 +389,32 @@ public class PostActionButtonsTest {
         assertTrue(statusLine(), statusLine().contains("row kept its icons instead of its words 1"));
         Settings.POST_BUTTON_ICONS.save(false);
         assertEquals(300, PostButtonIcons.wordsWidth(300, 360));
+    }
+
+    /**
+     * #778: `Icons only on post buttons` sends the classic row to its icons whatever fits, and leaves
+     * the row with counts in its buttons no word to try: its counts, one fewer each time, then icons.
+     */
+    @Test
+    public void iconsOnlyTakesTheWordsOffBothRows() {
+        List<String> words = FIVE_WORDS.subList(0, 3);
+        List<String> counts = Arrays.asList("12 likes", null, "5 shares");
+        List<List<String>> facebook = facebooksCandidates(words, counts, words);
+        assertFalse(Settings.POST_BUTTON_ICONS_ONLY.get());
+        assertFalse(PostButtonIcons.iconsOnly());
+        assertSame(facebook, PostSaveButton.labelCandidates(facebook, words, counts, words));
+
+        Settings.POST_BUTTON_ICONS_ONLY.save(true);
+        assertTrue(PostButtonIcons.iconsOnly());
+        assertTrue(statusLine(), statusLine().contains("row showed icons only 1"));
+        assertEquals(Arrays.asList(Arrays.asList("12 likes", "", "5 shares"), Arrays.asList("12 likes", "", ""),
+                Arrays.asList("", "", "")), PostSaveButton.labelCandidates(facebook, words, counts, words));
+        assertSame("lists that don't line up", facebook,
+                PostSaveButton.labelCandidates(facebook, words, FIVE_WORDS, words));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(PostButtonIcons.iconsOnly());
+        assertSame("paused", facebook, PostSaveButton.labelCandidates(facebook, words, counts, words));
     }
 
     @Test

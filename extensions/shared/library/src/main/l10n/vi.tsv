@@ -633,6 +633,8 @@ A tap on the empty part of the row under a post, between the buttons and the rea
 Icons when buttons don't fit	Biểu tượng khi nút không vừa
 # context: summary of that switch
 When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	Khi các nút dưới bài viết không đủ chỗ cho cả biểu tượng và chữ, chúng giữ biểu tượng thay cho chữ. Thay đổi hiện trên các bài viết hiển thị sau đó.
+Icons only on post buttons	Chỉ biểu tượng trên nút bài viết
+The buttons under a post show icons without words, even when both would fit. Counts stay. A change shows on the posts drawn after it.	Các nút dưới bài viết chỉ hiện biểu tượng, không có chữ, kể cả khi đủ chỗ cho cả hai. Số lượng vẫn còn. Thay đổi hiện trên các bài viết hiển thị sau đó.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	Không mở được ở đây. Nhấn giữ logo Facebook.

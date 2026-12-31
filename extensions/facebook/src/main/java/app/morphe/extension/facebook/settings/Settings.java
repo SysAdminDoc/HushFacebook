@@ -1025,6 +1025,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_post_button_icons", FALSE);
 
     /**
+     * The buttons under a post show their icons alone, also where Facebook has room for their words
+     * (#778, {@link app.morphe.extension.facebook.feed.PostButtonIcons}). Counts stay. Read as each
+     * row picks its layout, so a change shows on the posts drawn after it. Starts off.
+     */
+    public static final BooleanSetting POST_BUTTON_ICONS_ONLY =
+            new BooleanSetting("hushfacebook_post_button_icons_only", FALSE);
+
+    /**
      * The ads and boosted listings of Marketplace's feed: its query asks the server to skip them,
      * and its ads-only queries aren't sent.
      */

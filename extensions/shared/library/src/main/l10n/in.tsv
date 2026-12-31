@@ -633,6 +633,8 @@ A tap on the empty part of the row under a post, between the buttons and the rea
 Icons when buttons don't fit	Ikon saat tombol tidak muat
 # context: summary of that switch
 When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	Saat tombol di bawah postingan tidak punya ruang untuk ikon dan kata-katanya sekaligus, tombol tetap menampilkan ikon, bukan kata-katanya. Perubahan terlihat pada postingan yang dimuat setelahnya.
+Icons only on post buttons	Hanya ikon di tombol postingan
+The buttons under a post show icons without words, even when both would fit. Counts stay. A change shows on the posts drawn after it.	Tombol di bawah postingan menampilkan ikon tanpa kata, meskipun keduanya muat. Jumlahnya tetap ada. Perubahan terlihat pada postingan yang dimuat setelahnya.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	Tak bisa dibuka di sini. Tekan lama logo Facebook.

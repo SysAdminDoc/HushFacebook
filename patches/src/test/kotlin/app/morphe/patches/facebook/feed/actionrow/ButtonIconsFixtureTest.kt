@@ -8,6 +8,7 @@ import app.morphe.Fixtures
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.search.branchTarget
+import app.morphe.util.RegisterLiveness
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -62,6 +63,25 @@ class ButtonIconsFixtureTest {
                 assertEquals("$name: then the compare", Opcode.IF_GE, after[guard.guard + 2].opcode)
                 assertEquals("$name: which still lands on the icons-only layout",
                     branchTarget(before, guard.guard)!! + 2, branchTarget(after, guard.guard + 2))
+
+                // Icons only on post buttons (#778): asked before the first try, a yes goes where the compare goes.
+                val jump = iconsOnlyJump(guard)
+                assertTrue("$name: no way straight to the icons-only layout", jump != null)
+                val icons = branchTarget(before, guard.guard)!!
+                assertEquals("$name: the icons-only layout", icons, jump!!.icons)
+                assertTrue("$name: asked before the compare", jump.at < guard.guard)
+                val both = MutableMethod(guard.picker).apply { askAboutIcons(guard, jump) }.implementation!!.instructions.toList()
+                assertEquals("$name: instructions added by both", before.size + 5, both.size)
+                val ask = (both[jump.at] as ReferenceInstruction).reference as MethodReference
+                assertEquals("$name: the question", ICONS_ONLY,
+                    "${ask.definingClass}->${ask.name}(${ask.parameterTypes.joinToString("")})${ask.returnType}")
+                assertEquals("$name: a yes", Opcode.IF_NEZ, both[jump.at + 2].opcode)
+                assertEquals("$name: goes to the icons-only layout", icons + 5, branchTarget(both, jump.at + 2))
+                assertEquals("$name: and so does the compare", icons + 5, branchTarget(both, guard.guard + 5))
+                assertEquals("$name: whose code is Facebook's", before[icons].opcode, both[icons + 5].opcode)
+                assertEquals("$name: a no goes on as before", before[jump.at].opcode, both[jump.at + 3].opcode)
+                // The register the answer lands in is written again before anything reads it.
+                assertTrue("$name: v${jump.free} is free", jump.free !in RegisterLiveness.of(guard.picker).liveInto(jump.at))
                 checked += version
             }
         }

@@ -147,14 +147,17 @@ public final class PostSaveButton {
      * instead, and before any count goes the buttons without one show their icon alone (an empty
      * text, which the row draws as Facebook draws a word that doesn't fit). Words alone stay the last
      * try. Facebook's list comes back with none of those switches on, paused, before the settings are
-     * ready, for three buttons or fewer, and on a throw.
+     * ready, for three buttons or fewer, and on a throw. With {@code Icons only on post buttons} on,
+     * a row of any size gets no word at all (#778).
      */
     public static List<List<String>> labelCandidates(List<List<String>> candidates, List<String> texts,
                                                      List<String> counts, List<String> labels) {
         try {
             if (candidates == null || texts == null || counts == null || labels == null) return candidates;
             int buttons = texts.size();
-            if (buttons <= 3 || counts.size() != buttons || labels.size() != buttons) return candidates;
+            if (counts.size() != buttons || labels.size() != buttons) return candidates;
+            if (PostButtonIcons.iconsOnly()) return countsAndIcons(counts);
+            if (buttons <= 3) return candidates;
             if (!Utils.settingsReady() || !(Settings.POST_SAVE_BUTTON.get() || Settings.POST_DOWNLOAD_BUTTON.get()
                     || Settings.POST_SAVE_COUNT.get())) {
                 return candidates;
@@ -186,6 +189,20 @@ public final class PostSaveButton {
             HookStatus.threw(FamilyNames.POST_ACTION_BUTTONS, "button counts", t);
             return candidates;
         }
+    }
+
+    /** What a row without words tries (#778): every count, then one fewer from the end each time, and icons alone last. */
+    private static List<List<String>> countsAndIcons(List<String> counts) {
+        List<List<String>> tries = new ArrayList<>();
+        for (int kept = counts.size(); kept >= 0; kept--) {
+            List<String> icons = new ArrayList<>(counts.size());
+            for (int i = 0; i < counts.size(); i++) {
+                String count = i < kept ? counts.get(i) : null;
+                icons.add(count != null ? count : "");
+            }
+            addTry(tries, icons);
+        }
+        return tries;
     }
 
     /** Adds [candidate] to [tries] unless it's already there. */

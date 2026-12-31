@@ -511,6 +511,9 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.POST_BUTTON_ICONS,
                         L10n.t("When the buttons under a post have no room for their icons and words together, they keep "
                                 + "their icons instead of their words. A change shows on the posts drawn after it.")));
+                feed.addPreference(toggle(context, Settings.POST_BUTTON_ICONS_ONLY,
+                        L10n.t("The buttons under a post show icons without words, even when both would fit. Counts stay. "
+                                + "A change shows on the posts drawn after it.")));
             }
             if (build.contains(PatchFamily.ASK_BEFORE_LIKE)) {
                 // Read on each tap, so a change shows on the next one.

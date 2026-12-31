@@ -13,13 +13,36 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * Buttons under a post that show their words without their icons (#778). When the icons and the
  * words of the row's buttons don't fit together, Facebook's classic row tries the words alone
  * before the icons alone, so a narrow phone with five buttons gets a row of words. While the switch
- * is on, the row skips the words-only try and keeps its icons.
+ * is on, the row skips the words-only try and keeps its icons. {@code Icons only on post buttons}
+ * goes further: both of Facebook's rows show icons without words, whatever fits.
  */
 public final class PostButtonIcons {
     private PostButtonIcons() {}
 
     /** The diagnostic counter for each row that kept its icons instead of its words. */
     static final String ICONS_KEPT = "row kept its icons instead of its words";
+
+    /** The diagnostic counter for each row that showed icons alone because the switch asks for it. */
+    static final String ICONS_ALONE = "row showed icons only";
+
+    /**
+     * Injection point, where the classic row starts picking its layout: true sends it straight to
+     * the icons-only one. {@link PostSaveButton#labelCandidates} asks the same for the row with
+     * counts in its buttons. False with the switch off, before the settings are ready, while the
+     * patch is paused, and on any failure.
+     */
+    public static boolean iconsOnly() {
+        try {
+            HookStatus.invoked(FamilyNames.POST_ACTION_BUTTONS);
+            HookStatus.bound(FamilyNames.POST_ACTION_BUTTONS, "button icons");
+            if (!Utils.settingsReady() || !Settings.POST_BUTTON_ICONS_ONLY.get()) return false;
+            HookStatus.counted(FamilyNames.POST_ACTION_BUTTONS, ICONS_ALONE);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.POST_ACTION_BUTTONS, "button icons", failure);
+            return false;
+        }
+    }
 
     /**
      * Injection point, where the row compares the width of its buttons' words, alone, with the room

@@ -633,6 +633,8 @@ A tap on the empty part of the row under a post, between the buttons and the rea
 Icons when buttons don't fit	แสดงไอคอนเมื่อปุ่มไม่พอที่
 # context: summary of that switch
 When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	เมื่อปุ่มใต้โพสต์ไม่มีที่พอสำหรับทั้งไอคอนและคำ ปุ่มจะแสดงไอคอนแทนคำ การเปลี่ยนแปลงจะมีผลกับโพสต์ที่โหลดหลังจากนั้น
+Icons only on post buttons	แสดงแค่ไอคอนบนปุ่มใต้โพสต์
+The buttons under a post show icons without words, even when both would fit. Counts stay. A change shows on the posts drawn after it.	ปุ่มใต้โพสต์จะแสดงไอคอนโดยไม่มีคำ แม้จะมีที่พอสำหรับทั้งสองอย่าง จำนวนยังอยู่ การเปลี่ยนแปลงจะมีผลกับโพสต์ที่โหลดหลังจากนั้น
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	เปิดที่นี่ไม่ได้ ให้แตะโลโก้ Facebook ค้างไว้แทน

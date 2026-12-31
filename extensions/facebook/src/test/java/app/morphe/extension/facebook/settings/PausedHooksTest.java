@@ -105,6 +105,7 @@ import app.morphe.extension.facebook.feed.GroupPosts;
 import app.morphe.extension.facebook.feed.HomeBack;
 import app.morphe.extension.facebook.feed.PhotoCarousel;
 import app.morphe.extension.facebook.feed.PhotoUploadForTests;
+import app.morphe.extension.facebook.feed.PostButtonIcons;
 import app.morphe.extension.facebook.feed.RoundedFeedMediaForTests;
 import app.morphe.extension.facebook.feed.SensitiveCoversForTests;
 import app.morphe.extension.facebook.feed.ReturnRefresh;
@@ -895,6 +896,8 @@ public class PausedHooksTest {
                 PostActionButtonsForTests::countsSaves,
                 // A row with Save added keeps its counts before Save's word (#721).
                 PostActionButtonsForTests::keepsCountsBeforeWords,
+                // The classic row goes straight to its icons (#778).
+                PostButtonIcons::iconsOnly,
                 // The Send message bar under a post is told it doesn't apply (#609).
                 () -> SendMessageCta.hidesSendMessage(SendMessageCta.SEND_MESSAGE)));
         // Marketplace's feed query asks to skip its ads, an ads-only query isn't sent, and a search

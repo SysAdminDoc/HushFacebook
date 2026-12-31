@@ -633,6 +633,8 @@ A tap on the empty part of the row under a post, between the buttons and the rea
 Icons when buttons don't fit	Düğmeler sığmadığında simgeler
 # context: summary of that switch
 When the buttons under a post have no room for their icons and words together, they keep their icons instead of their words. A change shows on the posts drawn after it.	Bir gönderinin altındaki düğmelerde simgeler ve sözcükler için birlikte yer olmadığında, düğmeler sözcükleri yerine simgelerini korur. Değişiklik, sonrasında yüklenen gönderilerde görünür.
+Icons only on post buttons	Gönderi düğmelerinde yalnızca simgeler
+The buttons under a post show icons without words, even when both would fit. Counts stay. A change shows on the posts drawn after it.	Bir gönderinin altındaki düğmeler, ikisi de sığsa bile sözcük olmadan simge gösterir. Sayılar kalır. Değişiklik, sonrasında yüklenen gönderilerde görünür.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
 Can't open here. Long-press the Facebook logo instead.	Burada açılmıyor. Facebook logosuna uzun bas.
