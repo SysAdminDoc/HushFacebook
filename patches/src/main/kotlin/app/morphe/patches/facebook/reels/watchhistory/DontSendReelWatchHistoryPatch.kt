@@ -49,8 +49,9 @@ val dontSendReelWatchHistoryPatch = patch(
     description = "Stops sending Facebook the reels and videos you've watched, where you stopped in a video and how " +
         "long you watched it, so they stay out of Videos you've watched in your activity log and Facebook learns less " +
         "about what you watch. Videos you've already seen may come back. With Hide seen posts and Clean up Reels, " +
-        "Hide reels you've already watched keeps the ones you played out of Reels. Starts off. Turn it on in " +
-        "Hushfacebook settings > Reels and Watch.",
+        "Hide reels you've already watched keeps the ones you played out of Reels. A second switch leaves live videos " +
+        "out of the message Facebook counts viewers with. Both start off. Turn them on in Hushfacebook settings > " +
+        "Reels and Watch.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch, analyticsEventsPatch)
@@ -64,10 +65,22 @@ val dontSendReelWatchHistoryPatch = patch(
             "$PATCH: expected one method holding \"$SEEN_STATE_MUTATION\" and filling \"$VIDEO_IDS\" that hands the runnable " +
                 "Redex names $SEEN_STATE_SEND to an Executor after naming the mutation, found ${points.size}",
         )
+        // #722: a live video joins a message of its own, one that says you're still watching. See
+        // LiveViewerUnits.kt.
+        val units = classDefByStrings(VIEWER_COUNT_MESSAGE, StringComparisonType.EQUALS).flatMap { owner ->
+            owner.methods.mapNotNull { method -> liveUnitAdd(method) { classDefByOrNull(it) } }
+        }
+        val unit = units.singleOrNull() ?: throw PatchException(
+            "$PATCH: expected one method publishing \"$VIEWER_COUNT_MESSAGE\" whose runnable Redex names $COUNT_REQUEST " +
+                "adds a unit with a \"$LIVE_FLAG\" flag, found ${units.size}",
+        )
         mutableClassDefBy(flush.definingClass).methods.single {
             it.name == flush.name && it.returnType == flush.returnType &&
                 it.parameterTypes.map(Any::toString) == flush.parameterTypes.map(Any::toString)
         }.withholdSendAt(index)
+        mutableClassDefBy(unit.run.definingClass).methods.single {
+            it.name == unit.run.name && it.returnType == unit.run.returnType && it.parameterTypes.isEmpty()
+        }.holdLiveUnitAt(unit.at, unit.live)
 
         // #408: the position mutation and the view-time logger record the videos watched outside
         // the Reels viewer. See WatchedVideoSends.kt. "Videos you've watched" in the activity log is

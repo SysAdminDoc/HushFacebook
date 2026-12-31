@@ -4207,3 +4207,7 @@ Remove photo metadata	Премахване на метаданните от сн
 Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	Снимките, които качвате, тръгват без местоположението, датата, камерата и другите скрити данни в тях. Снимка, която не може да се изчисти, не се изпраща. Видеоклиповете запазват своите.
 # context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
 Photo not sent. Its metadata couldn't be removed.	Снимката не е изпратена. Метаданните ѝ останаха.
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	Гледане на видеа на живо, без да те броят
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Оставя видеата на живо извън съобщението, с което Facebook брои зрителите, така че броят им може да липсва при видеата на живо, които гледаш. Коментарът или реакцията пак те показват. Списъкът със зрители на водещия още не е проверен, така че може пак да си в него.

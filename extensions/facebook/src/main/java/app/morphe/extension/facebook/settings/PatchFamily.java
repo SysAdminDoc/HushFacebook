@@ -211,7 +211,7 @@ public enum PatchFamily {
     REEL_PROMPTS(FamilyNames.REEL_PROMPTS, "reelPrompts", null,
             Settings.HIDE_REEL_PROMPTS),
     REEL_WATCH_HISTORY(FamilyNames.REEL_WATCH_HISTORY, "reelWatchHistory", null,
-            Settings.DONT_SEND_REEL_WATCH_HISTORY),
+            Settings.DONT_SEND_REEL_WATCH_HISTORY, Settings.WATCH_LIVES_UNCOUNTED),
     NEWEST_REELS_FIRST(FamilyNames.NEWEST_REELS_FIRST, "newestReelsFirst", null,
             Settings.NEWEST_REELS_FIRST, Settings.PROFILE_REELS_MOST_VIEWED, Settings.PROFILE_REELS_SORT_BUTTONS),
     DOUBLE_TAP_LIKE(FamilyNames.DOUBLE_TAP_LIKE, "doubleTapLike", null,

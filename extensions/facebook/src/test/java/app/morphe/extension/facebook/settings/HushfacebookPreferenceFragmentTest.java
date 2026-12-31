@@ -2409,6 +2409,30 @@ public class HushfacebookPreferenceFragmentTest {
     }
 
     /**
+     * #722: Watch live videos without being counted sits right under Don't send reel watch history,
+     * starts off, and says what it can't promise: comments and reactions still show you, the viewer
+     * count may go, and nobody has seen the host's own list yet.
+     */
+    @Test
+    public void watchLivesUncountedSitsUnderWatchHistoryAndSaysWhatItCantPromise() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_WATCH_HISTORY);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(controller);
+            int history = indexOfKey(rows, Settings.DONT_SEND_REEL_WATCH_HISTORY.key);
+            assertTrue("no Don't send reel watch history switch", history >= 0);
+            Preference lives = rows.get(history + 1);
+            assertEquals(Settings.WATCH_LIVES_UNCOUNTED.key, lives.getKey());
+            assertEquals("Watch live videos without being counted", String.valueOf(lives.getTitle()));
+            assertFalse("the switch starts on", ((SwitchPreference) lives).isChecked());
+            String said = String.valueOf(lives.getSummary());
+            for (String words : new String[] {"viewer count may be missing", "Commenting or reacting still shows you",
+                    "hasn't been checked yet"}) {
+                assertTrue("the row doesn't say \"" + words + "\": " + said, said.contains(words));
+            }
+        }
+    }
+
+    /**
      * Home shows sits right under Following feed on Home, follows it the way the seen posts time
      * follows its switch, offers the Feeds tab's filters by their names in Facebook, and says what
      * each one shows.

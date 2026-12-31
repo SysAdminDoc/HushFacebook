@@ -49,6 +49,7 @@ final class MetaSees {
             // Each holds back a seen or watched record, or the typing and read marks, Facebook would send.
             Settings.VIEW_STORIES_ANONYMOUSLY,
             Settings.DONT_SEND_REEL_WATCH_HISTORY,
+            Settings.WATCH_LIVES_UNCOUNTED,
             Settings.HIDE_CHAT_TYPING,
             Settings.HIDE_COMMENT_TYPING,
             Settings.HIDE_READ_RECEIPTS,

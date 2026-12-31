@@ -4207,3 +4207,7 @@ Remove photo metadata	사진 메타데이터 제거
 Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	업로드하는 사진에서 위치, 날짜, 카메라 등 숨겨진 정보를 빼고 보내요. 정보를 지울 수 없는 사진은 보내지 않아요. 동영상 정보는 그대로 남아요.
 # context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
 Photo not sent. Its metadata couldn't be removed.	사진을 보내지 않았어요. 메타데이터를 지우지 못했어요.
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	시청자 수에 포함되지 않고 라이브 방송 보기
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Facebook이 시청자를 세는 메시지에서 라이브 방송을 빼요. 그래서 내가 보는 라이브 방송에 시청자 수가 표시되지 않을 수 있어요. 댓글을 달거나 감정 표현을 남기면 여전히 표시돼요. 방송 진행자가 보는 시청자 목록은 아직 확인하지 못해서, 거기에는 계속 표시될 수 있어요.

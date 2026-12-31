@@ -423,6 +423,7 @@ public final class SettingsBackup {
             Settings.PLAY_FEED_REELS_WHOLE,
             Settings.UNCROPPED_FEED_REELS,
             Settings.DONT_SEND_REEL_WATCH_HISTORY,
+            Settings.WATCH_LIVES_UNCOUNTED,
             Settings.NEWEST_REELS_FIRST,
             Settings.DEFAULT_GROUP_ORDER,
             Settings.PROFILE_REELS_MOST_VIEWED,

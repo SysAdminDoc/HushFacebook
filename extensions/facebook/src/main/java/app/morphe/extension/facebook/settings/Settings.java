@@ -1809,6 +1809,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_dont_send_reel_watch_history", FALSE);
 
     /**
+     * Live videos left out of the message Facebook sends every 15 seconds to count who's watching
+     * ({@link app.morphe.extension.facebook.media.LiveViewerCount}, #722). Starts off. Read each
+     * time the message is put together, so a change counts from the next one. The answer carries
+     * the viewer count, so a live watched with this on may show none.
+     */
+    public static final BooleanSetting WATCH_LIVES_UNCOUNTED =
+            new BooleanSetting("hushfacebook_watch_lives_uncounted", FALSE);
+
+    /**
      * The Reels tab's next reel, picked from what Facebook has loaded ({@link
      * app.morphe.extension.facebook.reels.NewestReels}): the newest posted first instead of
      * Facebook's ranking, or what {@link #REELS_ORDER} picks. Starts off. Reels already placed stay

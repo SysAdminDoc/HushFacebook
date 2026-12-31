@@ -148,6 +148,7 @@ import app.morphe.extension.facebook.media.PictureInPictureForTests;
 import app.morphe.extension.facebook.media.CenteredFullscreenForTests;
 import app.morphe.extension.facebook.media.FeedSound;
 import app.morphe.extension.facebook.media.FrameStepForTests;
+import app.morphe.extension.facebook.media.LiveViewerCount;
 import app.morphe.extension.facebook.media.PinchZoomForTests;
 import app.morphe.extension.facebook.media.ProgressBar;
 import app.morphe.extension.facebook.media.ProgressBarForTests;
@@ -1066,8 +1067,11 @@ public class PausedHooksTest {
                 }));
         // A reel that would get the interest prompt is answered as one that doesn't.
         probes.put(PatchFamily.REEL_PROMPTS, Collections.singletonList(() -> !ReelPrompts.keep(true)));
-        // The Reels batcher's send of the reels you watched never reaches its executor.
-        probes.put(PatchFamily.REEL_WATCH_HISTORY, Collections.singletonList(SeenStateSendForTests::heldBack));
+        // The Reels batcher's send of the reels you watched never reaches its executor, and a live
+        // video is left out of the message its viewers are counted with.
+        probes.put(PatchFamily.REEL_WATCH_HISTORY, Arrays.asList(
+                SeenStateSendForTests::heldBack,
+                () -> LiveViewerCount.hold(true)));
         // A Reels rerank that put an older reel first hands the newer one the first slot.
         probes.put(PatchFamily.NEWEST_REELS_FIRST, Collections.singletonList(NewestReelsForTests::putsTheNewestFirst));
         // A double tap on a reel finds no handler and no heart, the reel like helper finds no key and

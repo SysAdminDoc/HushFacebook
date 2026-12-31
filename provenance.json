@@ -930,6 +930,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/media/LiveViewerCount.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/reels/watchhistory/LiveViewerUnits.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook 591 (#722): Watch live videos without being counted, a second switch of Don't send reel watch history. The patch finds the poll that publishes the uni_cvc message by that name, the flag it writes as ls, and the runnable Redex names UnifiedSubscriptionManager$processSubscriptionForRequest$r$1, and asks the extension just before that runnable adds a player's unit to the message. A yes, given only for a live video with the switch on, jumps past the add."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/coexist/**",
         "patches/src/main/kotlin/app/morphe/patches/facebook/coexist/**"
       ],

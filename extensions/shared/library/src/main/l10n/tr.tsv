@@ -4207,3 +4207,7 @@ Remove photo metadata	Fotoğraf meta verilerini kaldır
 Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	Yüklediğin fotoğraflar konum, tarih, kamera ve diğer gizli bilgileri olmadan gider. Temizlenemeyen fotoğraf gönderilmez. Videolar bilgilerini korur.
 # context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
 Photo not sent. Its metadata couldn't be removed.	Fotoğraf gönderilmedi. Meta veriler kaldırılamadı.
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	Canlı videoları sayılmadan izle
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Canlı videoları Facebook'un izleyicileri saydığı mesajın dışında bırakır, bu yüzden izlediğin canlı videolarda izleyici sayısı görünmeyebilir. Yorum yapmak veya tepki bırakmak yine de seni gösterir. Yayıncının kendi izleyici listesi henüz kontrol edilmedi, yani hâlâ o listede olabilirsin.

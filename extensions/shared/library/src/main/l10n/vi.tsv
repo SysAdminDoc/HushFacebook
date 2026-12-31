@@ -4207,3 +4207,7 @@ Remove photo metadata	Xóa siêu dữ liệu của ảnh
 Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	Ảnh bạn tải lên sẽ không kèm vị trí, ngày chụp, máy ảnh và các chi tiết ẩn khác. Ảnh không xóa được các chi tiết đó sẽ không được gửi. Video vẫn giữ chi tiết của mình.
 # context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
 Photo not sent. Its metadata couldn't be removed.	Chưa gửi ảnh. Không xóa được siêu dữ liệu.
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	Xem video trực tiếp mà không bị tính
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Bỏ video trực tiếp ra khỏi thông điệp mà Facebook dùng để đếm người xem, nên số người xem có thể không hiện ở video trực tiếp bạn xem. Bình luận hoặc bày tỏ cảm xúc vẫn để lộ bạn. Danh sách người xem của người phát chưa được kiểm tra, nên bạn vẫn có thể có tên trong đó.

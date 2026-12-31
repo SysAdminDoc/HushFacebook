@@ -4207,3 +4207,7 @@ Remove photo metadata	Hapus metadata foto
 Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	Foto yang Anda unggah dikirim tanpa lokasi, tanggal, kamera, dan detail tersembunyi lainnya. Foto yang tidak bisa dibersihkan tidak dikirim. Video tetap menyimpan detailnya.
 # context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
 Photo not sent. Its metadata couldn't be removed.	Foto tidak dikirim. Metadatanya gagal dihapus.
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	Tonton siaran langsung tanpa dihitung
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Tidak menyertakan video siaran langsung dalam pesan yang dipakai Facebook untuk menghitung penonton, jadi jumlah penonton mungkin tidak muncul di siaran langsung yang kamu tonton. Berkomentar atau memberi reaksi tetap menunjukkan dirimu. Daftar penonton milik penyiar belum diperiksa, jadi kamu mungkin masih ada di sana.

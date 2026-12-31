@@ -4207,3 +4207,7 @@ Remove photo metadata	Rimuovi i metadati delle foto
 Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	Le foto che carichi partono senza posizione, data, fotocamera e altri dettagli nascosti. Una foto che non si può ripulire non viene inviata. I video conservano i loro.
 # context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
 Photo not sent. Its metadata couldn't be removed.	Foto non inviata. Metadati non rimossi.
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	Guarda le dirette senza essere contato
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Lascia le dirette fuori dal messaggio con cui Facebook conta gli spettatori, quindi il numero di spettatori può mancare nelle dirette che guardi. Se commenti o reagisci, compari comunque. L'elenco degli spettatori di chi trasmette non è ancora stato controllato, quindi potresti esserci ancora.

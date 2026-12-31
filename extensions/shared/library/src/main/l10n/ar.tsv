@@ -3305,3 +3305,7 @@ Remove photo metadata	إزالة بيانات الصور الوصفية
 Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	تُرفع صورك دون الموقع والتاريخ والكاميرا وغيرها من التفاصيل المخفية فيها. الصورة التي يتعذّر تنظيفها لا تُرسَل. وتحتفظ مقاطع الفيديو بتفاصيلها.
 # context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
 Photo not sent. Its metadata couldn't be removed.	لم تُرسَل الصورة. تعذّرت إزالة بياناتها الوصفية.
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	مشاهدة الفيديوهات المباشرة دون احتسابك
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	يستبعد الفيديوهات المباشرة من الرسالة التي يعدّ بها فيسبوك المشاهدين، لذلك قد لا يظهر عدد المشاهدين في البث المباشر الذي تشاهده. التعليق أو التفاعل ما زال يُظهرك. لم يتم التحقق بعد من قائمة المشاهدين لدى صاحب البث، لذلك قد تظل ظاهرًا فيها.

@@ -515,6 +515,11 @@ final class VideoPages {
                     L10n.t("Stops sending Facebook your list of watched reels, and where you stopped in each video and "
                             + "how long you watched it. Facebook ranks your feed with these, so videos you've watched may "
                             + "come back.") + keepOut));
+            // Read each time Facebook puts the message together, so a live already playing is left out too (#722).
+            reels.addPreference(toggle(context, Settings.WATCH_LIVES_UNCOUNTED,
+                    L10n.t("Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be "
+                            + "missing on lives you watch. Commenting or reacting still shows you. The host's own viewer "
+                            + "list hasn't been checked yet, so you may still be on it.")));
         }
         if (build.contains(PatchFamily.NEWEST_REELS_FIRST)) {
             Preference sort = toggle(context, Settings.NEWEST_REELS_FIRST,

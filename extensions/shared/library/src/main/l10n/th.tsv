@@ -4207,3 +4207,7 @@ Remove photo metadata	ลบข้อมูลเมตาของรูปภ�
 Photos you upload go without their location, date, camera and other hidden details. A photo that can't be cleaned isn't sent. Videos keep theirs.	รูปภาพที่คุณอัปโหลดจะไม่มีตำแหน่ง วันที่ กล้อง และรายละเอียดอื่นที่ซ่อนอยู่ รูปภาพที่ลบข้อมูลไม่ได้จะไม่ถูกส่ง ส่วนวิดีโอยังมีข้อมูลเหล่านี้อยู่
 # context: toast when a photo's upload was stopped, with Remove photo metadata on; two short lines at most
 Photo not sent. Its metadata couldn't be removed.	ไม่ได้ส่งรูปภาพ เพราะลบข้อมูลเมตาไม่ได้
+# context: switch title in Reels and Watch; counted among the people watching a live video right now
+Watch live videos without being counted	ดูวิดีโอถ่ายทอดสดโดยไม่ถูกนับ
+# context: summary of Watch live videos without being counted; the host is the person whose live it is
+Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	ไม่รวมวิดีโอถ่ายทอดสดในข้อความที่ Facebook ใช้นับผู้ชม จำนวนผู้ชมจึงอาจไม่แสดงในวิดีโอถ่ายทอดสดที่คุณดู การแสดงความคิดเห็นหรือความรู้สึกจะยังคงแสดงตัวตนของคุณ ยังไม่ได้ตรวจสอบรายชื่อผู้ชมฝั่งผู้ถ่ายทอดสด คุณจึงอาจยังอยู่ในรายชื่อนั้น
