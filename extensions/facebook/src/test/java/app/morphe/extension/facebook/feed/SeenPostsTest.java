@@ -345,6 +345,43 @@ public class SeenPostsTest {
         assertEquals(SeenPosts.REASON, SeenPosts.hideReason(repeat));
     }
 
+    private static Story inThread(String cacheId, String storyId, String threadId) {
+        Story story = new Story(cacheId);
+        story.with("id", storyId).with("feedback", new TreeJNI().with("id", threadId));
+        return story;
+    }
+
+    /** #790: a friend's comment brings a seen post back as a story of its own, over the same comments. */
+    @Test
+    public void aSeenPostBackAsAnotherStoryIsKnownByItsCommentThread() {
+        SeenPosts.seen(inThread("first", "story", "feedback:1"));
+        Story again = inThread("second", "a friend commented", "feedback:1");
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(again));
+        assertTrue(statusLine(), statusLine().contains(SeenPosts.OTHER_STORY + " 1"));
+        assertNull("another post's thread", SeenPosts.hideReason(inThread("third", "other story", "feedback:2")));
+        assertEquals("one post, one entry", 1, SeenPosts.size());
+        assertEquals("the same story isn't another one", SeenPosts.REASON, SeenPosts.hideReason(inThread("fourth", "story", "feedback:1")));
+        assertTrue(statusLine(), statusLine().contains(SeenPosts.OTHER_STORY + " 1"));
+
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        assertNull("its one return", SeenPosts.hideReason(again));
+        SeenPosts.seen(again);
+        assertEquals("then neither story", SeenPosts.REASON, SeenPosts.hideReason(inThread("fifth", "story", "feedback:1")));
+    }
+
+    /** #790: a list from before threads were read keeps hiding its posts, and carries them over. */
+    @Test
+    public void aPostKeptByItsStoryIdMovesToItsCommentThread() {
+        Story before = new Story("earlier");
+        before.with("id", "story");
+        SeenPosts.seen(before);
+        SeenPosts.writeNow();
+        restart();
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(inThread("new", "story", "feedback:1")));
+        assertEquals("one post, one entry", 1, SeenPosts.size());
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(inThread("newer", "a friend commented", "feedback:1")));
+    }
+
     /** #790: a post you reacted to counts as seen when it comes back, though no dwell remembered it. */
     @Test
     public void aPostYouReactedToStaysOutWhenItComesBackButNeverOnASwap() {

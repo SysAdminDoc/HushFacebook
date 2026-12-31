@@ -63,6 +63,10 @@ import app.morphe.extension.shared.settings.preference.LogBufferManager;
  * An edge swapped in over one already in the feed is left alone, since that can be the post you
  * just reacted to, mid-update.
  *
+ * <p>A post is known by its comment thread where it has one (#790). Facebook can hand the same post
+ * out again as another story, with a story id and cache id of its own, but its likes and comments
+ * are the same ones, so their id stays.
+ *
  * <p>A post on screen for 250 ms counts, so a quick scroll remembers posts nobody read (#186). With
  * Let each post come back once on, a post seen once is let through the first time it comes back
  * and marked as back, and only scrolling past it again hides it from then on. The mark is kept
@@ -128,6 +132,8 @@ public final class SeenPosts {
     static final String NO_ID = "Seen posts with no id";
     /** Counted when a post you reacted to is new to the store as it comes back (#790). */
     static final String REACTED = "Seen posts you reacted to";
+    /** Counted when a seen post came back as another story and its comment thread gave it away (#790). */
+    static final String OTHER_STORY = "Seen posts back as another story";
     /** Counted when a post seen once is let back into the feed under Let each post come back once. */
     static final String LET_BACK = "Seen posts let back once";
     /**
@@ -288,7 +294,8 @@ public final class SeenPosts {
                 return;
             }
             HookStatus.bound(FAMILY, "seen state");
-            if (remember(id, cache, clock.getAsLong())) HookStatus.counted(FAMILY, REMEMBERED);
+            seenAs(id, storyKey(unit));
+            if (remember(id, olderKeys(unit, cache), clock.getAsLong())) HookStatus.counted(FAMILY, REMEMBERED);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "seen state", failure);
         }
@@ -313,10 +320,11 @@ public final class SeenPosts {
             String cache = idOf(item);
             String id = dwellKey(item, cache, null);
             if (id == null) return;
+            String[] older = olderKeys(item, cache);
             MenuItem entry = menu.add(L10n.t("Mark as read"));
             if (entry == null) return;
             entry.setOnMenuItemClickListener(tapped -> {
-                markRead(id, cache, clock.getAsLong());
+                markRead(id, older, clock.getAsLong());
                 HookStatus.counted(FAMILY, MARKED);
                 Utils.showToastShort(L10n.t("Marked as read. Home won't show it again."));
                 return true;
@@ -343,12 +351,12 @@ public final class SeenPosts {
         return showingThisVisit;
     }
 
-    /** Puts [id] on the list as seen {@link #AGAIN} at [now], in place of its cache id [cache]. */
-    static void markRead(String id, @Nullable String cache, long now) {
+    /** Puts [id] on the list as seen {@link #AGAIN} at [now], in place of its [older] keys. */
+    private static void markRead(String id, String[] older, long now) {
         synchronized (STORE) {
             loadLocked();
             STORE.remove(id);
-            if (cache != null && !cache.equals(id)) STORE.remove(cache);
+            for (String key : older) STORE.remove(key);
             STORE.put(id, new Seen(now, AGAIN));
             trimLocked();
             dirty = true;
@@ -383,20 +391,22 @@ public final class SeenPosts {
             HookStatus.bound(FAMILY, "feed guard");
             long now = clock.getAsLong();
             long keep = Settings.SEEN_POSTS_KEEP.get().days * DAY_MS;
-            int verdict = id == null ? SHOW : judge(id, cache, now, keep, once);
+            String[] older = olderKeys(unit, cache);
+            int verdict = id == null ? SHOW : judge(id, older, now, keep, once);
             if (video != null && !video.equals(id) && verdict != HIDE) {
-                int watched = judge(video, null, now, keep, once);
+                int watched = judge(video, NO_KEYS, now, keep, once);
                 if (watched != SHOW) verdict = watched;
             }
             // A post you reacted to was seen, however fast it went by (#790). Only as it comes
             // into the feed, never on a swap over a post already there.
             if (verdict == SHOW && id != null && !FeedFilter.judgingSwap() && reacted(unit)) {
-                if (remember(id, cache, now)) HookStatus.counted(FAMILY, REACTED);
-                verdict = judge(id, cache, now, keep, once);
+                if (remember(id, older, now)) HookStatus.counted(FAMILY, REACTED);
+                verdict = judge(id, older, now, keep, once);
             }
             if (verdict == SHOW_ONCE_MORE) HookStatus.counted(FAMILY, LET_BACK);
             if (verdict != HIDE) return null;
             HookStatus.counted(FAMILY, HIDDEN);
+            if (id != null && backAsAnotherStory(id, storyKey(unit))) HookStatus.counted(FAMILY, OTHER_STORY);
             return REASON;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "feed guard", failure);
@@ -435,12 +445,61 @@ public final class SeenPosts {
         return dwellKey(unit, idOf(unit), null);
     }
 
-    /** The same story can return with another cache id. Only the second-look option groups bare video copies. */
+    /**
+     * What a post is kept by: its comment thread, else its story id, else its cache id. The same post
+     * can return as another story, and the same story with another cache id. Only the second-look
+     * option groups bare video copies.
+     */
     @Nullable
     private static String dwellKey(Object unit, @Nullable String cache, @Nullable String secondLookVideo) {
-        String post = PostDetails.cachedId(unit);
-        if (post != null && !post.isEmpty()) return hash("post:" + post);
+        Object feedback = PostDetails.cachedTree(unit, FEEDBACK);
+        String thread = feedback == null ? null : PostDetails.cachedId(feedback);
+        if (thread != null && !thread.isEmpty()) return hash("thread:" + thread);
+        String post = storyKey(unit);
+        if (post != null) return post;
         return secondLookVideo != null ? hash("copies:" + secondLookVideo) : cache;
+    }
+
+    /** The key of the unit's story id, or null when it has none. */
+    @Nullable
+    private static String storyKey(Object unit) {
+        String post = PostDetails.cachedId(unit);
+        return post == null || post.isEmpty() ? null : hash("post:" + post);
+    }
+
+    private static final String[] NO_KEYS = {};
+
+    /**
+     * The keys an older release kept [unit] by, or this one before its better id could be read: its
+     * story id's and its cache id's, [cache].
+     */
+    private static String[] olderKeys(Object unit, @Nullable String cache) {
+        String post = storyKey(unit);
+        if (post == null) return cache == null ? NO_KEYS : new String[]{cache};
+        return cache == null ? new String[]{post} : new String[]{post, cache};
+    }
+
+    /** The story key each thread was last seen under since Facebook started, for the report's count alone. */
+    private static final LinkedHashMap<String, String> SEEN_AS = new LinkedHashMap<String, String>() {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+            return size() > 500;
+        }
+    };
+
+    private static void seenAs(String id, @Nullable String story) {
+        if (story == null || story.equals(id)) return;
+        synchronized (SEEN_AS) {
+            SEEN_AS.put(id, story);
+        }
+    }
+
+    private static boolean backAsAnotherStory(String id, @Nullable String story) {
+        if (story == null) return false;
+        synchronized (SEEN_AS) {
+            String before = SEEN_AS.get(id);
+            return before != null && !before.equals(story);
+        }
     }
 
     /** Playback can hide a video across posts. It never hides an entire album. */
@@ -493,7 +552,7 @@ public final class SeenPosts {
                     HookStatus.threw(FAMILY, "reel card", failure);
                 }
                 if (id != null && !id.isEmpty()) {
-                    int verdict = judge(playbackKey(id), null, now, keep, once);
+                    int verdict = judge(playbackKey(id), NO_KEYS, now, keep, once);
                     if (verdict == SHOW_ONCE_MORE) HookStatus.counted(FAMILY, REELS_LET_BACK);
                     if (verdict == HIDE) {
                         if (shown == null) shown = new ArrayList<>(cards.subList(0, index));
@@ -556,7 +615,7 @@ public final class SeenPosts {
             if (video == null || playingNow(video)) return false;
             HookStatus.bound(FAMILY, REELS_PAGES);
             long keep = Settings.SEEN_POSTS_KEEP.get().days * DAY_MS;
-            int verdict = judge(video, null, clock.getAsLong(), keep, Settings.SEEN_POSTS_COME_BACK_ONCE.get());
+            int verdict = judge(video, NO_KEYS, clock.getAsLong(), keep, Settings.SEEN_POSTS_COME_BACK_ONCE.get());
             if (verdict == SHOW_ONCE_MORE) HookStatus.counted(FAMILY, REELS_LET_BACK);
             if (verdict != HIDE) return false;
             HookStatus.counted(FAMILY, PAGES_HIDDEN);
@@ -695,15 +754,15 @@ public final class SeenPosts {
      * new to the store.
      */
     static boolean remember(String id, long now) {
-        return remember(id, null, now);
+        return remember(id, NO_KEYS, now);
     }
 
-    private static boolean remember(String id, @Nullable String cache, long now) {
+    private static boolean remember(String id, String[] older, long now) {
         synchronized (STORE) {
             long keepMs = (Utils.settingsReady() ? Settings.SEEN_POSTS_KEEP.get() : LONGEST).days * DAY_MS;
-            Seen before = livePostLocked(id, cache, now, keepMs);
+            Seen before = livePostLocked(id, older, now, keepMs);
             STORE.remove(id);
-            if (cache != null && !cache.equals(id)) STORE.remove(cache);
+            for (String key : older) STORE.remove(key);
             int stage = before == null ? ONCE : before.stage == BACK ? AGAIN : before.stage;
             STORE.put(id, new Seen(now, stage));
             trimLocked();
@@ -727,9 +786,9 @@ public final class SeenPosts {
      * once is {@link #SHOW_ONCE_MORE} and marked {@link #BACK}, one already back stays {@link #SHOW}
      * until it's scrolled past again, and one seen {@link #AGAIN} is {@link #HIDE}.
      */
-    private static int judge(String id, @Nullable String cache, long now, long keepMs, boolean comeBackOnce) {
+    private static int judge(String id, String[] older, long now, long keepMs, boolean comeBackOnce) {
         synchronized (STORE) {
-            Seen seen = livePostLocked(id, cache, now, keepMs);
+            Seen seen = livePostLocked(id, older, now, keepMs);
             if (seen == null) return SHOW;
             if (!comeBackOnce || seen.stage == AGAIN) return HIDE;
             if (seen.stage != ONCE) return SHOW;
@@ -741,29 +800,29 @@ public final class SeenPosts {
     }
 
     /**
-     * An older release knew only the cache id, and a post can be seen before its story id can be
-     * read. A refresh can leave both keys live until the next dwell. Keep the furthest stage even if
-     * the next load changes the cache id. A post known only by its cache id moves to its story id the
-     * first time both are read, as a dwell with both would keep it: the guard hides it, so no dwell
-     * comes to move it, and the load after that, under a new cache id, brought it back (#790).
+     * An older release knew only the story id or the cache id, and a post can be seen before its
+     * better id can be read. A refresh can leave several keys live until the next dwell. Keep the
+     * furthest stage and the latest view even if the next load changes the cache id. A post known only
+     * by one of its [older] keys moves to [id] the first time both are read, as a dwell with both
+     * would keep it: the guard hides it, so no dwell comes to move it, and the load after that,
+     * under a new cache id, brought it back (#790).
      */
     @Nullable
-    private static Seen livePostLocked(String id, @Nullable String cache, long now, long keepMs) {
+    private static Seen livePostLocked(String id, String[] older, long now, long keepMs) {
         Seen post = liveLocked(id, now, keepMs);
-        if (cache == null || cache.equals(id)) return post;
-        Seen old = liveLocked(cache, now, keepMs);
-        if (post == null) {
-            if (old == null) return null;
-            post = new Seen(old.at, old.stage);
-            STORE.remove(cache);
-            STORE.put(id, post);
-            dirty = true;
-            scheduleWriteLocked();
-            return post;
-        }
-        if (old != null && (old.stage > post.stage || old.at > post.at)) {
-            // A later dwell under the cache id also extends the story's retention window.
-            post = new Seen(Math.max(post.at, old.at), Math.max(post.stage, old.stage));
+        for (String key : older) {
+            if (key.equals(id)) continue;
+            Seen old = liveLocked(key, now, keepMs);
+            if (old == null) continue;
+            if (post == null) {
+                post = new Seen(old.at, old.stage);
+                STORE.remove(key);
+            } else if (old.stage > post.stage || old.at > post.at) {
+                // A later dwell under an older key also extends the post's retention window.
+                post = new Seen(Math.max(post.at, old.at), Math.max(post.stage, old.stage));
+            } else {
+                continue;
+            }
             STORE.put(id, post);
             dirty = true;
             scheduleWriteLocked();
