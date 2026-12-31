@@ -364,6 +364,8 @@ public class SettingsBackupPreference extends Preference {
         // part. An import is the one change to them written off this thread, and it holds the rows
         // until it's done, so none is halfway once this run has them.
         SettingsBackup.Saved saved = SettingsBackup.savedNow();
+        ContentResolver resolver = context.getContentResolver();
+        int kept = keepGrant(resolver, uri, READ_AND_WRITE);
         boolean accepted = Utils.runOnBackgroundThread(() -> {
             String said = null;
             try {
@@ -372,12 +374,53 @@ public class SettingsBackupPreference extends Preference {
                 Logger.printInfo(() -> "Settings export failed: " + error.getClass().getSimpleName());
                 said = L10n.t("Couldn't save the settings file. Try again.");
             } finally {
+                giveGrantBack(resolver, uri, kept);
                 String result = said;
                 ended(run, result == null ? null : () -> Utils.showToastLong(result));
             }
         });
-        if (!accepted) notStarted(run);
-        else watch(run, L10n.t("That app took too long. Check the saved file."));
+        if (!accepted) {
+            giveGrantBack(resolver, uri, kept);
+            notStarted(run);
+        } else {
+            watch(run, L10n.t("That app took too long. Check the saved file."));
+        }
+    }
+
+    private static final int READ_AND_WRITE =
+            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+
+    /**
+     * Keeps the picker's grant of [uri] until {@link #giveGrantBack}. Android ties that grant to the
+     * screen the answer came to, and {@link SettingsFileActivity} closes as soon as it has handed the
+     * answer on, so on a slow phone the worker could open the file after the grant was gone: the
+     * picker's new file stayed empty (#623).
+     *
+     * @return the modes kept, 0 where the file's app offers no lasting grant and the screen's is all there is.
+     */
+    private static int keepGrant(ContentResolver resolver, Uri uri, int modes) {
+        try {
+            resolver.takePersistableUriPermission(uri, modes);
+            return modes;
+        } catch (RuntimeException notOffered) {
+            Logger.printInfo(() -> "The settings file's app offers no lasting grant: " + notOffered.getClass().getSimpleName());
+            return 0;
+        }
+    }
+
+    /** Gives back what {@link #keepGrant} kept, so no file stays open to Facebook after its export or import. */
+    private static void giveGrantBack(ContentResolver resolver, Uri uri, int kept) {
+        if (kept == 0) return;
+        try {
+            resolver.releasePersistableUriPermission(uri, kept);
+        } catch (RuntimeException gone) {
+            Logger.printInfo(() -> "The settings file's grant was gone already: " + gone.getClass().getSimpleName());
+        }
+    }
+
+    /** Whether an export or import is still being written or read, for a close that should wait for it. */
+    public static boolean running() {
+        return OWNER.get() != null;
     }
 
     /**
@@ -414,6 +457,8 @@ public class SettingsBackupPreference extends Preference {
         Context context = appContext(page);
         Run run = start(IMPORT, L10n.t("Reading the settings file"));
         if (run == null) return;
+        ContentResolver resolver = context.getContentResolver();
+        int kept = keepGrant(resolver, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
         boolean accepted = Utils.runOnBackgroundThread(() -> {
             Runnable result = null;
             try {
@@ -427,11 +472,16 @@ public class SettingsBackupPreference extends Preference {
                 String said = refusal(refused.reason);
                 result = () -> Utils.showToastLong(said);
             } finally {
+                giveGrantBack(resolver, uri, kept);
                 ended(run, result);
             }
         });
-        if (!accepted) notStarted(run);
-        else watch(run, L10n.t("That app took too long. Nothing was changed."));
+        if (!accepted) {
+            giveGrantBack(resolver, uri, kept);
+            notStarted(run);
+        } else {
+            watch(run, L10n.t("That app took too long. Nothing was changed."));
+        }
     }
 
     /** The file's text, opened through its app with [run]'s cancel signal and held where the screen can close it. */

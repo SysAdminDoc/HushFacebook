@@ -42,6 +42,7 @@ import java.io.IOException;
 import java.util.Arrays;
 
 import app.morphe.extension.facebook.feed.SeenPostsForTests;
+import app.morphe.extension.facebook.settings.BackupFileForTests;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 
@@ -161,6 +162,25 @@ public class CloseWhenLeftTest {
             processes(RunningAppProcessInfo.IMPORTANCE_CACHED, RunningAppProcessInfo.IMPORTANCE_CACHED);
             pass(CloseWhenLeft.RECHECK_MS);
             assertEquals(Arrays.asList(SIDE_PID, Process.myPid()), ended);
+        }
+    }
+
+    /** Ending Facebook halfway through a settings file would leave it cut off or empty (#623). */
+    @Test
+    public void aSettingsFileBeingWrittenHoldsTheClose() {
+        Settings.CLOSE_WHEN_LEFT.save(true);
+        arm();
+        BackupFileForTests.writing(true);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            CloseWhenLeft.started(controller.get());
+            CloseWhenLeft.stopped(controller.get());
+            pass(CloseWhenLeft.GRACE_MS + CloseWhenLeft.RECHECK_MS);
+            assertTrue("closed with the file half written", ended.isEmpty());
+            BackupFileForTests.writing(false);
+            pass(CloseWhenLeft.RECHECK_MS);
+            assertFalse("never closed once it was written", ended.isEmpty());
+        } finally {
+            BackupFileForTests.writing(false);
         }
     }
 

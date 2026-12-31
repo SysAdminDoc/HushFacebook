@@ -5,13 +5,16 @@
 package app.morphe.extension.facebook.settings;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.content.ContentResolver;
 import android.content.Intent;
+import android.content.UriPermission;
 import android.net.Uri;
 import android.os.Bundle;
 
@@ -28,7 +31,10 @@ import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BooleanSetting;
@@ -140,6 +146,34 @@ public class SettingsFileActivityTest {
         assertEquals(SettingsBackup.savedNow().file(), new String(written, StandardCharsets.UTF_8));
         assertEquals("Settings exported.", ShadowToast.getTextOfLatestToast());
         assertTrue(screen.isFinishing());
+    }
+
+    /**
+     * Android ties the picker's grant to the screen its answer comes to, and that screen closes at
+     * once (#623). While the worker still has the file to open, Facebook holds a grant of its own,
+     * and gives it back when the file is done. A close waits for it too.
+     */
+    @Test
+    public void theGrantOutlivesTheScreenUntilTheFileIsWritten() throws Exception {
+        ContentResolver resolver = RuntimeEnvironment.getApplication().getContentResolver();
+        Uri uri = SettingsFileProvider.put(AUTHORITY, "export.json", new byte[0]);
+        SettingsFileProvider.stall = new CountDownLatch(1);
+        SettingsFileActivity screen = Robolectric.buildActivity(SettingsFileActivity.class,
+                opened(SettingsBackupPreference.EXPORT)).create(new Bundle()).get();
+        screen.onActivityResult(SettingsBackupPreference.EXPORT, Activity.RESULT_OK, new Intent().setData(uri));
+        assertTrue(screen.isFinishing());
+        List<UriPermission> held = new ArrayList<>(resolver.getPersistedUriPermissions());
+        assertEquals("the grant went with the screen", 1, held.size());
+        assertEquals(uri, held.get(0).getUri());
+        assertTrue(held.get(0).isWritePermission() && held.get(0).isReadPermission());
+        assertTrue("a close wouldn't wait for the file", SettingsBackupPreference.running());
+
+        SettingsFileProvider.stall.countDown();
+        Utils.awaitBackgroundTasksForTests();
+        ShadowLooper.idleMainLooper();
+        assertEquals("Settings exported.", ShadowToast.getTextOfLatestToast());
+        assertTrue("the grant stayed after the export", resolver.getPersistedUriPermissions().isEmpty());
+        assertFalse(SettingsBackupPreference.running());
     }
 
     @Test

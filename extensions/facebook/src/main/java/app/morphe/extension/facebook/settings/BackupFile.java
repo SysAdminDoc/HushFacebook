@@ -88,7 +88,7 @@ public final class BackupFile {
     private static Handler main;
     private static boolean listening;
     /** A write is on the worker. Main thread only, like the fields below. */
-    private static boolean writing;
+    static boolean writing;
     /** A change came while a write was on the worker. */
     private static boolean again;
     /** The first write after the switch went on says how it went. */
@@ -110,6 +110,11 @@ public final class BackupFile {
     private static final Runnable WRITE = BackupFile::writeNow;
 
     private BackupFile() {
+    }
+
+    /** Whether a write of the file is on the worker, for a close that should wait for it. Main thread only. */
+    public static boolean running() {
+        return writing;
     }
 
     static boolean on() {
