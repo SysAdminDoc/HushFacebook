@@ -392,9 +392,9 @@ public class SettingsBackupPreference extends Preference {
 
     /**
      * Keeps the picker's grant of [uri] until {@link #giveGrantBack}. Android ties that grant to the
-     * screen the answer came to, and {@link SettingsFileActivity} closes as soon as it has handed the
+     * screen the answer came to, and {@link SettingsFileActivity} closed as soon as it had handed the
      * answer on, so on a slow phone the worker could open the file after the grant was gone: the
-     * picker's new file stayed empty (#623).
+     * picker's new file stayed empty (#623). It waits for the file now, though not forever.
      *
      * @return the modes kept, 0 where the file's app offers no lasting grant and the screen's is all there is.
      */
@@ -421,6 +421,21 @@ public class SettingsBackupPreference extends Preference {
     /** Whether an export or import is still being written or read, for a close that should wait for it. */
     public static boolean running() {
         return OWNER.get() != null;
+    }
+
+    /** What {@link #whenDone} was handed. Main thread only. */
+    @Nullable
+    private static Runnable afterRun;
+
+    /**
+     * Runs [then] on the main thread once the export or import under way has ended, however it ends.
+     *
+     * @return false with none under way, and [then] is dropped.
+     */
+    static boolean whenDone(Runnable then) {
+        if (!running()) return false;
+        afterRun = then;
+        return true;
     }
 
     /**
@@ -1923,6 +1938,9 @@ public class SettingsBackupPreference extends Preference {
         runningAction = 0;
         runningLine = null;
         setRowsBusy(0, null);
+        Runnable then = afterRun;
+        afterRun = null;
+        if (then != null) then.run();
         return true;
     }
 

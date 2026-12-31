@@ -9,6 +9,8 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.Nullable;
 
@@ -23,8 +25,9 @@ import app.morphe.extension.shared.Logger;
  * from Hushfacebook. Android brings this screen back with the answer instead, in a new process if
  * it has to, so an export is written either way and an import says what happened.
  *
- * <p>The patch declares it with no window of its own, not reachable from other apps. It finishes
- * as soon as the picker answers.
+ * <p>The patch declares it see-through, not reachable from other apps. It finishes as soon as the
+ * picker answers, or for an export once the file is written: brought back in a new process, it's the
+ * only screen Facebook has, and without it some phones end the process before the file is done.
  */
 public final class SettingsFileActivity extends Activity {
     /**
@@ -32,6 +35,9 @@ public final class SettingsFileActivity extends Activity {
      * or {@link SettingsBackupPreference#BACKUP_FOLDER}.
      */
     static final String EXTRA_ACTION = "hushfacebook_settings_file_action";
+
+    /** The longest it stays for an export. Its app can take longer, and a screen nobody sees keeps every tap. */
+    static final long HOLD_MS = 5_000;
 
     /** The intent that opens this screen for [action] from [context]. */
     static Intent open(Context context, int action) {
@@ -73,6 +79,10 @@ public final class SettingsFileActivity extends Activity {
             SettingsBackupPreference.picked(getApplicationContext(), requestCode, resultCode, data);
         } catch (Throwable failure) {
             Logger.printException(() -> "Settings file: the picker's answer failed", failure);
+        }
+        if (requestCode == SettingsBackupPreference.EXPORT && SettingsBackupPreference.whenDone(this::finish)) {
+            new Handler(Looper.getMainLooper()).postDelayed(this::finish, HOLD_MS);
+            return;
         }
         finish();
     }

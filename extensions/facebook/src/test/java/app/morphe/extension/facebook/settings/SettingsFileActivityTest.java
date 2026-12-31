@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BooleanSetting;
@@ -149,9 +150,30 @@ public class SettingsFileActivityTest {
     }
 
     /**
-     * Android ties the picker's grant to the screen its answer comes to, and that screen closes at
-     * once (#623). While the worker still has the file to open, Facebook holds a grant of its own,
-     * and gives it back when the file is done. A close waits for it too.
+     * Brought back after Facebook was ended, this is the only screen Facebook has, and some phones
+     * end an app with none within seconds (#623). So it stays until the file is written.
+     */
+    @Test
+    public void theScreenStaysUntilTheFileIsWritten() throws Exception {
+        Uri uri = SettingsFileProvider.put(AUTHORITY, "export.json", new byte[0]);
+        SettingsFileProvider.stall = new CountDownLatch(1);
+        SettingsFileActivity screen = Robolectric.buildActivity(SettingsFileActivity.class,
+                opened(SettingsBackupPreference.EXPORT)).create(new Bundle()).get();
+        screen.onActivityResult(SettingsBackupPreference.EXPORT, Activity.RESULT_OK, new Intent().setData(uri));
+        ShadowLooper.idleMainLooper();
+        assertFalse("the screen went with the file still empty", screen.isFinishing());
+
+        SettingsFileProvider.stall.countDown();
+        Utils.awaitBackgroundTasksForTests();
+        ShadowLooper.idleMainLooper();
+        assertTrue("the screen stayed after the file was done", screen.isFinishing());
+        assertTrue(SettingsFileProvider.get(uri).length > 0);
+    }
+
+    /**
+     * Android ties the picker's grant to the screen its answer comes to, and a slow app can outlast
+     * that screen (#623). While the worker still has the file to open, Facebook holds a grant of its
+     * own, and gives it back when the file is done. A close waits for it too.
      */
     @Test
     public void theGrantOutlivesTheScreenUntilTheFileIsWritten() throws Exception {
@@ -161,7 +183,8 @@ public class SettingsFileActivityTest {
         SettingsFileActivity screen = Robolectric.buildActivity(SettingsFileActivity.class,
                 opened(SettingsBackupPreference.EXPORT)).create(new Bundle()).get();
         screen.onActivityResult(SettingsBackupPreference.EXPORT, Activity.RESULT_OK, new Intent().setData(uri));
-        assertTrue(screen.isFinishing());
+        ShadowLooper.idleMainLooper(SettingsFileActivity.HOLD_MS, TimeUnit.MILLISECONDS);
+        assertTrue("a slow app kept the unseen screen up", screen.isFinishing());
         List<UriPermission> held = new ArrayList<>(resolver.getPersistedUriPermissions());
         assertEquals("the grant went with the screen", 1, held.size());
         assertEquals(uri, held.get(0).getUri());
