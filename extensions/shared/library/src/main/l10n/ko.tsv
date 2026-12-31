@@ -4160,8 +4160,20 @@ This phone has %1$s instead. Install the one named above, or patch Facebook agai
 Ambient mode behind reels	릴스 뒤 앰비언트 모드
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	화면을 채우지 않는 릴스나 전체 화면 동영상 주위의 검은 막대에 대신 그 색을 부드럽고 어둡게 비춘 배경이 보여요. 화면 전체는 그대로예요.
 Lock breaks	휴식 잠그기
-Once a break from your time or your reels starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	사용 시간이나 릴스 때문에 휴식이 시작되면 줄일 수 없어요. 휴식 화면에서 5분 더와 휴식 설정이 사라지고, 이 항목들과 Hushfacebook 일시 정지, 설정 가져오기는 휴식이 끝날 때까지 기다려요. 하루 총 사용 시간과 야간 시간은 잠기지 않아요.
+Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	사용 시간, 릴스 또는 게시물 때문에 휴식이 시작되면 줄일 수 없어요. 휴식 화면에서 5분 더와 휴식 설정이 사라지고, 이 항목들과 Hushfacebook 일시 정지, 설정 가져오기는 휴식이 끝날 때까지 기다려요. 하루 총 사용 시간과 야간 시간은 잠기지 않아요.
 Your break is locked until %1$s.	휴식이 %1$s까지 잠겨 있어요.
 Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	그때 휴식 시간 갖기와 그 아래 항목들이 풀리고, Hushfacebook 일시 정지와 설정 가져오기도 풀려요.
 Pausing waits until your locked break ends at %1$s.	일시 정지는 잠긴 휴식이 %1$s에 끝날 때까지 기다려요.
 Importing settings waits until your locked break ends at %1$s.	설정 가져오기는 잠긴 휴식이 %1$s에 끝날 때까지 기다려요.
+# context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break
+Also break after posts	게시물 본 후에도 휴식
+# context: summary of Also break after posts; the number is picked in Posts before a break
+A break also starts once you've scrolled past the number of posts you pick on Home or Feeds, if that comes first. Each post counts once, and reels and stories don't count.	홈이나 피드에서 선택한 개수만큼 게시물을 먼저 지나가면 그때도 휴식이 시작돼요. 게시물은 한 번만 계산되며, 릴스와 스토리는 계산되지 않아요.
+# context: list row under Also break after posts: 20, 30, 50 or 100 different posts start a break
+Posts before a break	휴식 전 게시물 개수
+# context: an entry in Posts before a break; %1$d is 20, 30, 50 or 100
+%1$d posts	게시물 %1$d개
+# context: summary of Posts before a break; %1$d is 20, 30, 50 or 100
+A break starts once you've scrolled past %1$d different posts.	서로 다른 게시물 %1$d개를 지나가면 휴식이 시작돼요.
+# context: settings file import preview; %1$d is 20, 30, 50 or 100
+With Also break after posts on, a break will start after %1$d posts.	"게시물 본 후에도 휴식"이 켜져 있으면 게시물 %1$d개 후에 휴식이 시작돼요.

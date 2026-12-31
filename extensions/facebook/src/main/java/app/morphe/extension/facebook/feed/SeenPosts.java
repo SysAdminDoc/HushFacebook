@@ -36,6 +36,7 @@ import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 import app.morphe.extension.facebook.download.PostDetails;
+import app.morphe.extension.facebook.misc.BreakTimer;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.settings.SettingsStatus;
@@ -256,7 +257,8 @@ public final class SeenPosts {
 
     /**
      * Injection point, in the viewport logger's dwell runnable right after its seen check: the feed
-     * unit Facebook just decided you've seen. Remembers it while the switch is on. Never throws, and
+     * unit Facebook just decided you've seen. Remembers it while the switch is on, and hands a post to
+     * Take breaks' post count while that's on ({@link BreakTimer#postSeen}). Never throws, and
      * changes nothing about what Facebook does.
      */
     public static void seen(Object unit) {
@@ -268,6 +270,11 @@ public final class SeenPosts {
             Logger.printDebug(() -> "Feed row seen: " + FeedFilter.typeName(unit) + " id=" + shortId(unit));
             // Stories between posts you scrolled past leave from your next visit (#737), whatever this switch says.
             if (FeedFilter.storiesRowReason(FeedFilter.typeName(unit)) != null) FeedStories.cameIntoView(unit);
+            // Take breaks counts the posts you scrolled past, whatever this switch says.
+            if (BreakTimer.countingPosts()) {
+                String post = postKey(unit);
+                if (post != null) BreakTimer.postSeen(post);
+            }
             if (!Settings.HIDE_SEEN_POSTS.savedValue()) {
                 forgetWhileOff();
                 return;
@@ -413,6 +420,19 @@ public final class SeenPosts {
     private static boolean isPost(Object unit) {
         PostText.Members found = PostText.members();
         return found.story == null || found.story.isInstance(unit);
+    }
+
+    /**
+     * What Take breaks counts [unit] by when it goes by: the key Hide seen posts keeps it by, or
+     * null for anything that isn't a post, such as a stories or reels row, or when the post type
+     * can't be told apart.
+     */
+    @Nullable
+    static String postKey(Object unit) {
+        PostText.Members found = PostText.members();
+        if (found.story == null || !found.story.isInstance(unit)) return null;
+        if (FeedFilter.storiesRowReason(FeedFilter.typeName(unit)) != null) return null;
+        return dwellKey(unit, idOf(unit), null);
     }
 
     /** The same story can return with another cache id. Only the second-look option groups bare video copies. */

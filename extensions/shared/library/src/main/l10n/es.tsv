@@ -4160,8 +4160,20 @@ This phone has %1$s instead. Install the one named above, or patch Facebook agai
 Ambient mode behind reels	Modo ambiente detrás de los reels
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Las barras negras alrededor de un reel o video a pantalla completa que no llena la pantalla muestran en su lugar una copia suave y atenuada de sus colores. La imagen completa se mantiene.
 Lock breaks	Bloquear descansos
-Once a break from your time or your reels starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Cuando empieza un descanso por tu tiempo o tus reels, no se puede acortar. La pantalla de descanso pierde 5 minutos más y Ajustes de descansos, y estas filas, Pausar Hushfacebook e Importar configuración esperan hasta que termine. Total diario y Horas nocturnas no se bloquean.
+Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Cuando empieza un descanso por tu tiempo, tus reels o tus publicaciones, no se puede acortar. La pantalla de descanso pierde 5 minutos más y Ajustes de descansos, y estas filas, Pausar Hushfacebook e Importar configuración esperan hasta que termine. Total diario y Horas nocturnas no se bloquean.
 Your break is locked until %1$s.	Tu descanso está bloqueado hasta las %1$s.
 Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	Tomar descansos y las filas de debajo se desbloquean entonces, igual que Pausar Hushfacebook e Importar configuración.
 Pausing waits until your locked break ends at %1$s.	La pausa espera hasta que termine tu descanso bloqueado a las %1$s.
 Importing settings waits until your locked break ends at %1$s.	La importación de configuración espera hasta que termine tu descanso bloqueado a las %1$s.
+# context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break
+Also break after posts	Descansar también tras publicaciones
+# context: summary of Also break after posts; the number is picked in Posts before a break
+A break also starts once you've scrolled past the number of posts you pick on Home or Feeds, if that comes first. Each post counts once, and reels and stories don't count.	También empieza un descanso cuando hayas pasado el número de publicaciones que elijas en Inicio o Feeds, si eso llega antes. Cada publicación cuenta una vez, y los reels y las historias no cuentan.
+# context: list row under Also break after posts: 20, 30, 50 or 100 different posts start a break
+Posts before a break	Publicaciones antes de un descanso
+# context: an entry in Posts before a break; %1$d is 20, 30, 50 or 100
+%1$d posts	%1$d publicaciones
+# context: summary of Posts before a break; %1$d is 20, 30, 50 or 100
+A break starts once you've scrolled past %1$d different posts.	Un descanso empieza cuando hayas pasado %1$d publicaciones distintas.
+# context: settings file import preview; %1$d is 20, 30, 50 or 100
+With Also break after posts on, a break will start after %1$d posts.	Con Descansar también tras publicaciones activado, un descanso empezará tras %1$d publicaciones.

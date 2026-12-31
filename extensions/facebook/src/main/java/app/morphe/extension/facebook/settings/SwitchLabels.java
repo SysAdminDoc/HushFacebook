@@ -515,6 +515,7 @@ final class SwitchLabels {
         if (setting == Settings.OPENING_PAUSE) return L10n.t("Opening pause");
         if (setting == Settings.TAKE_BREAKS) return L10n.t("Take breaks");
         if (setting == Settings.BREAK_AFTER_REELS) return L10n.t("Also break after reels");
+        if (setting == Settings.BREAK_AFTER_POSTS) return L10n.t("Also break after posts");
         if (setting == Settings.BREAK_SNOOZE) return L10n.t("Allow 5 more minutes");
         if (setting == Settings.BREAK_LOCK) return L10n.t("Lock breaks");
         if (setting == Settings.BREAK_FADE) return L10n.t("Fade before a break");

@@ -117,6 +117,8 @@ public class BreakTimerTest {
         Settings.BREAK_LOCK.resetToDefault();
         Settings.BREAK_FADE.resetToDefault();
         Settings.BREAK_REELS.resetToDefault();
+        Settings.BREAK_AFTER_POSTS.resetToDefault();
+        Settings.BREAK_POSTS.resetToDefault();
         Settings.BREAK_REELS_LONGER.resetToDefault();
         Settings.BREAK_DAILY.resetToDefault();
         Settings.BREAK_DAILY_LIMIT.resetToDefault();
@@ -129,6 +131,7 @@ public class BreakTimerTest {
     /** What a new process starts with, but the feed check and the wall clock the tests' own. */
     private void seams() {
         BreakTimer.feedScreen = activity -> activity instanceof Feed;
+        BreakTimer.postsScreen = activity -> activity instanceof Feed;
         BreakTimer.wallClock = wallSeam;
         BreakTimer.zone = zoneSeam;
     }
@@ -824,6 +827,54 @@ public class BreakTimerTest {
      * reset, Favorite switches) doesn't end the break, a restart of Facebook keeps the lock, Pause
      * and an import are refused with the time it ends, and at that time it all ends.
      */
+    @Test
+    public void thePickedNumberOfPostsStartsABreakEachCountedOnce() {
+        bootCount(7);
+        assertEquals("the post count starts at 30", BreakTimer.Posts.THIRTY, Settings.BREAK_POSTS.get());
+        Settings.BREAK_AFTER_POSTS.save(true);
+        Feed feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        for (int i = 0; i < 28; i++) BreakTimer.postSeen("post" + i);
+        BreakTimer.postSeen("post3");
+        assertEquals("a post scrolled past twice counted twice", 28, BreakTimer.postsCounted());
+
+        // A profile or a group in front: its posts don't count.
+        BreakTimer.paused(feed);
+        Page page = screen(Page.class);
+        BreakTimer.resumed(page);
+        BreakTimer.postSeen("profile post");
+        BreakTimer.paused(page);
+        assertEquals("a post off Home and Feeds counted", 28, BreakTimer.postsCounted());
+
+        // A restart of Facebook keeps the count, and a post from another thread counts on the main one.
+        restartFacebook();
+        Feed again = screen(Feed.class);
+        BreakTimer.resumed(again);
+        Thread other = new Thread(() -> BreakTimer.postSeen("post28"));
+        other.start();
+        try {
+            other.join();
+        } catch (InterruptedException interrupted) {
+            throw new AssertionError(interrupted);
+        }
+        pass(1);
+        assertEquals(29, BreakTimer.postsCounted());
+        assertFalse("a break came before the 30th post", BreakTimer.covering());
+
+        BreakTimer.postSeen("post29");
+        assertTrue("the 30th post started no break", BreakTimer.covering());
+        assertEquals("the posts didn't start over at the break", 0, BreakTimer.postsCounted());
+        BreakTimer.postSeen("post30");
+        assertEquals("a post counted during the break", 0, BreakTimer.postsCounted());
+        pass(Duration.ofMinutes(5).toMillis());
+        assertFalse("the posts break outlasted its length", BreakTimer.covering());
+
+        // With the switch off, posts aren't counted at all.
+        Settings.BREAK_AFTER_POSTS.save(false);
+        BreakTimer.postSeen("post31");
+        assertEquals(0, BreakTimer.postsCounted());
+    }
+
     @Test
     public void aLockedBreakCantBeCutShortAndEndsOnTime() {
         bootCount(7);

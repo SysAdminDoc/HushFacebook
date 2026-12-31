@@ -4037,6 +4037,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_break_after_reels", FALSE, Setting.parent(TAKE_BREAKS));
 
     /**
+     * {@link #TAKE_BREAKS} also starts a break once {@link #BREAK_POSTS} different posts (30 unless
+     * picked) have gone by on Home, Feeds or Most recent, whichever comes first. Counted from Hide
+     * seen posts' viewport hook, whatever that switch says, so it's in that family. Off by default.
+     */
+    public static final BooleanSetting BREAK_AFTER_POSTS =
+            new BooleanSetting("hushfacebook_break_after_posts", FALSE, Setting.parent(TAKE_BREAKS));
+
+    /**
      * {@link #TAKE_BREAKS}'s cover offers "5 more minutes" once a break: the cover goes, and the
      * break comes back 5 minutes later with no snooze on it. The settings entry's own, like Take
      * breaks. Off by default.
@@ -4045,7 +4053,7 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_break_snooze", FALSE, Setting.parent(TAKE_BREAKS));
 
     /**
-     * A {@link #TAKE_BREAKS} break from the use time or the reels count, started with this on or
+     * A {@link #TAKE_BREAKS} break from the use time or the reels or posts count, started with this on or
      * running when it comes on, is locked until it ends: its cover offers neither "5 more minutes"
      * nor Break settings, the break rows are greyed out, Pause Hushfacebook and a settings import
      * wait, and Take breaks turned off another way doesn't end it. Daily total and Night hours aren't
@@ -5676,6 +5684,11 @@ public class Settings extends BaseSettings {
     public static final EnumSetting<BreakTimer.Reels> BREAK_REELS =
             new EnumSetting<>("hushfacebook_break_reels", BreakTimer.Reels.TWENTY,
                     Setting.parentsAll(TAKE_BREAKS, BREAK_AFTER_REELS));
+
+    /** How many different posts start a {@link #BREAK_AFTER_POSTS} break. It isn't a switch. */
+    public static final EnumSetting<BreakTimer.Posts> BREAK_POSTS =
+            new EnumSetting<>("hushfacebook_break_posts", BreakTimer.Posts.THIRTY,
+                    Setting.parentsAll(TAKE_BREAKS, BREAK_AFTER_POSTS));
 
     /** How long {@link #BREAK_DAILY} lets browsing go in a day. It isn't a switch. */
     public static final EnumSetting<BreakTimer.Daily> BREAK_DAILY_LIMIT =

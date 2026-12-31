@@ -4160,8 +4160,20 @@ This phone has %1$s instead. Install the one named above, or patch Facebook agai
 Ambient mode behind reels	Chế độ ánh nền sau Reels
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Các dải đen quanh Reels hoặc video toàn màn hình không lấp đầy màn hình sẽ hiện một bản màu mềm, tối hơn của chính video đó. Toàn bộ hình vẫn giữ nguyên.
 Lock breaks	Khóa giờ nghỉ
-Once a break from your time or your reels starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Khi một lần nghỉ do thời gian hoặc số Reels của bạn bắt đầu, nó không thể bị rút ngắn. Màn hình nghỉ mất nút Thêm 5 phút và Cài đặt nghỉ, còn các hàng này, Tạm dừng Hushfacebook và Nhập cài đặt sẽ chờ đến khi hết giờ nghỉ. Tổng thời gian mỗi ngày và Giờ ban đêm không bị khóa.
+Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Khi một lần nghỉ do thời gian, số Reels hoặc số bài viết của bạn bắt đầu, nó không thể bị rút ngắn. Màn hình nghỉ mất nút Thêm 5 phút và Cài đặt nghỉ, còn các hàng này, Tạm dừng Hushfacebook và Nhập cài đặt sẽ chờ đến khi hết giờ nghỉ. Tổng thời gian mỗi ngày và Giờ ban đêm không bị khóa.
 Your break is locked until %1$s.	Giờ nghỉ của bạn bị khóa đến %1$s.
 Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	Nghỉ giải lao và các hàng bên dưới sẽ mở khóa lúc đó, Tạm dừng Hushfacebook và Nhập cài đặt cũng vậy.
 Pausing waits until your locked break ends at %1$s.	Tạm dừng sẽ chờ đến khi giờ nghỉ bị khóa kết thúc lúc %1$s.
 Importing settings waits until your locked break ends at %1$s.	Nhập cài đặt sẽ chờ đến khi giờ nghỉ bị khóa kết thúc lúc %1$s.
+# context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break
+Also break after posts	Nghỉ cả sau bài viết
+# context: summary of Also break after posts; the number is picked in Posts before a break
+A break also starts once you've scrolled past the number of posts you pick on Home or Feeds, if that comes first. Each post counts once, and reels and stories don't count.	Một lần nghỉ cũng bắt đầu khi bạn đã cuộn qua số bài viết bạn chọn trên Trang chủ hoặc Bảng feed, nếu điều đó đến trước. Mỗi bài viết chỉ được tính một lần, reel và tin không được tính.
+# context: list row under Also break after posts: 20, 30, 50 or 100 different posts start a break
+Posts before a break	Số bài viết trước khi nghỉ
+# context: an entry in Posts before a break; %1$d is 20, 30, 50 or 100
+%1$d posts	%1$d bài viết
+# context: summary of Posts before a break; %1$d is 20, 30, 50 or 100
+A break starts once you've scrolled past %1$d different posts.	Một lần nghỉ bắt đầu khi bạn đã cuộn qua %1$d bài viết khác nhau.
+# context: settings file import preview; %1$d is 20, 30, 50 or 100
+With Also break after posts on, a break will start after %1$d posts.	Khi bật Nghỉ cả sau bài viết, một lần nghỉ sẽ bắt đầu sau %1$d bài viết.

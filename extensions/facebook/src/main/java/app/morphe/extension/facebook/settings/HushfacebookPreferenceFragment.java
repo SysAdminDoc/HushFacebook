@@ -2084,6 +2084,44 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         return L10n.f("A break starts once you've watched %1$d different reels.", reels.count);
     }
 
+    /** How many posts start a posts break, under Also break after posts. Its values are the setting's own names. */
+    static BreakRow breakPostsRow(Context context) {
+        BreakRow row = new BreakRow(context, value -> breakPostsSummary(breakPosts(value)),
+                Settings.TAKE_BREAKS, Settings.BREAK_AFTER_POSTS);
+        row.setKey(Settings.BREAK_POSTS.key);
+        row.setTitle(L10n.t("Posts before a break"));
+        row.setDialogTitle(L10n.t("Posts before a break"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        BreakTimer.Posts[] choices = BreakTimer.Posts.values();
+        CharSequence[] entries = new CharSequence[choices.length];
+        CharSequence[] values = new CharSequence[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            entries[i] = postsLabel(choices[i]);
+            values[i] = choices[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(Settings.BREAK_POSTS.savedValue().name());
+        return row;
+    }
+
+    private static BreakTimer.Posts breakPosts(@Nullable String name) {
+        for (BreakTimer.Posts posts : BreakTimer.Posts.values()) {
+            if (posts.name().equals(name)) return posts;
+        }
+        return BreakTimer.Posts.THIRTY;
+    }
+
+    /** What the posts list calls [posts]. */
+    static String postsLabel(BreakTimer.Posts posts) {
+        return L10n.f("%1$d posts", posts.count);
+    }
+
+    /** What the post count does, for its row's summary. */
+    static String breakPostsSummary(BreakTimer.Posts posts) {
+        return L10n.f("A break starts once you've scrolled past %1$d different posts.", posts.count);
+    }
+
     /** How long Daily total lets browsing go in a day, under its switch. Its values are the setting's own names. */
     static BreakRow breakDailyRow(Context context) {
         BreakRow row = new BreakRow(context, value -> breakDailySummary(breakDaily(value)),

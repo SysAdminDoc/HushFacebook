@@ -4160,8 +4160,20 @@ This phone has %1$s instead. Install the one named above, or patch Facebook agai
 Ambient mode behind reels	Ambient-Modus hinter Reels
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Die schwarzen Balken um ein Reel oder Vollbildvideo, das den Bildschirm nicht füllt, zeigen stattdessen eine weiche, abgedunkelte Kopie seiner Farben. Das ganze Bild bleibt.
 Lock breaks	Pausen sperren
-Once a break from your time or your reels starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Sobald eine Pause wegen deiner Zeit oder deiner Reels beginnt, lässt sie sich nicht verkürzen. Der Pausenbildschirm verliert Noch 5 Minuten und Pauseneinstellungen, und diese Zeilen, Hushfacebook pausieren und Einstellungen importieren warten, bis sie vorbei ist. Tageslimit und Nachtzeit werden nicht gesperrt.
+Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Sobald eine Pause wegen deiner Zeit, deiner Reels oder deiner Beiträge beginnt, lässt sie sich nicht verkürzen. Der Pausenbildschirm verliert Noch 5 Minuten und Pauseneinstellungen, und diese Zeilen, Hushfacebook pausieren und Einstellungen importieren warten, bis sie vorbei ist. Tageslimit und Nachtzeit werden nicht gesperrt.
 Your break is locked until %1$s.	Deine Pause ist bis %1$s gesperrt.
 Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	Pausen machen und die Zeilen darunter werden dann entsperrt, ebenso Hushfacebook pausieren und Einstellungen importieren.
 Pausing waits until your locked break ends at %1$s.	Pausieren wartet, bis deine gesperrte Pause um %1$s endet.
 Importing settings waits until your locked break ends at %1$s.	Das Importieren von Einstellungen wartet, bis deine gesperrte Pause um %1$s endet.
+# context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break
+Also break after posts	Auch nach Beiträgen pausieren
+# context: summary of Also break after posts; the number is picked in Posts before a break
+A break also starts once you've scrolled past the number of posts you pick on Home or Feeds, if that comes first. Each post counts once, and reels and stories don't count.	Eine Pause beginnt auch, sobald du auf Startseite oder Feeds an der gewählten Zahl an Beiträgen vorbeigescrollt bist, falls das zuerst eintritt. Jeder Beitrag zählt einmal, Reels und Stories zählen nicht.
+# context: list row under Also break after posts: 20, 30, 50 or 100 different posts start a break
+Posts before a break	Beiträge bis zur Pause
+# context: an entry in Posts before a break; %1$d is 20, 30, 50 or 100
+%1$d posts	%1$d Beiträge
+# context: summary of Posts before a break; %1$d is 20, 30, 50 or 100
+A break starts once you've scrolled past %1$d different posts.	Eine Pause beginnt, sobald du an %1$d verschiedenen Beiträgen vorbeigescrollt bist.
+# context: settings file import preview; %1$d is 20, 30, 50 or 100
+With Also break after posts on, a break will start after %1$d posts.	Mit Auch nach Beiträgen pausieren beginnt eine Pause nach %1$d Beiträgen.

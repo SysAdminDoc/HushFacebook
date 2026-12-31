@@ -290,6 +290,7 @@ public class SettingsBackupTest {
         Settings.BREAK_AFTER.resetToDefault();
         Settings.BREAK_LENGTH.resetToDefault();
         Settings.BREAK_REELS.resetToDefault();
+        Settings.BREAK_POSTS.resetToDefault();
         Settings.BREAK_DAILY_LIMIT.resetToDefault();
         Settings.BREAK_NIGHT_FROM.resetToDefault();
         Settings.BREAK_NIGHT_UNTIL.resetToDefault();
@@ -390,7 +391,7 @@ public class SettingsBackupTest {
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
                 Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.AUDIO_DELAY_MS, Settings.QUIET_HOURS_FROM,
                 Settings.QUIET_HOURS_UNTIL, Settings.APP_LOCK_AFTER, Settings.OPENING_PAUSE_LENGTH, Settings.BREAK_AFTER,
-                Settings.BREAK_LENGTH, Settings.BREAK_REELS, Settings.BREAK_DAILY_LIMIT, Settings.BREAK_NIGHT_FROM,
+                Settings.BREAK_LENGTH, Settings.BREAK_REELS, Settings.BREAK_POSTS, Settings.BREAK_DAILY_LIMIT, Settings.BREAK_NIGHT_FROM,
                 Settings.BREAK_NIGHT_UNTIL, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR, Settings.MESSENGER_BADGE_COLOR,
                 Settings.POST_TEXT_COLOR, Settings.NAME_COLOR, Settings.STORY_NAME_COLOR, Settings.BUTTON_COLOR,
                 Settings.COUNT_COLOR, Settings.SPLASH_LOGO_COLOR), SettingsBackup.VALUES);
@@ -3928,6 +3929,30 @@ public class SettingsBackupTest {
                 SettingsBackupPreference.breakDailySentence(BreakTimer.Daily.TWO_HOURS));
         assertTrue(SettingsBackupPreference.nightHourSentence(QuietHour.H23, true).startsWith("Night hours will start at "));
         assertTrue(SettingsBackupPreference.nightHourSentence(QuietHour.H6, false).startsWith("Night hours will end at "));
+    }
+
+    @Test
+    public void thePostCountRoundTripsAndItsSwitchTravels() throws Exception {
+        assertTrue(SettingsBackup.ALLOWLIST.contains(Settings.BREAK_AFTER_POSTS));
+        Settings.BREAK_POSTS.save(BreakTimer.Posts.HUNDRED);
+        String file = SettingsBackup.create();
+        assertEquals("100_posts", new JSONObject(file).getJSONObject("settings").get(SettingsBackup.BREAK_POSTS.key));
+        Settings.BREAK_POSTS.save(BreakTimer.Posts.TWENTY);
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals(BreakTimer.Posts.HUNDRED, snapshot.breakPosts);
+        assertEquals(1, SettingsBackup.apply(snapshot));
+        assertEquals(BreakTimer.Posts.HUNDRED, Settings.BREAK_POSTS.savedValue());
+        assertEquals("With Also break after posts on, a break will start after 100 posts.",
+                SettingsBackupPreference.breakPostsSentence(BreakTimer.Posts.HUNDRED));
+
+        JSONObject hostile = new JSONObject(file);
+        hostile.getJSONObject("settings").put(SettingsBackup.BREAK_POSTS.key, "40_posts");
+        try {
+            SettingsBackup.parse(hostile.toString());
+            fail("a file with a post count of 40_posts was read");
+        } catch (SettingsBackup.Rejected rejected) {
+            assertEquals(SettingsBackup.Reason.VALUE, rejected.reason);
+        }
     }
 
     @Test

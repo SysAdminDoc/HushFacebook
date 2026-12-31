@@ -603,6 +603,9 @@ public class SettingsBackupPreference extends Preference {
             if (snapshot.breakReels != null && snapshot.changes().containsKey(SettingsBackup.BREAK_REELS)) {
                 parts.add(breakReelsSentence(snapshot.breakReels));
             }
+            if (snapshot.breakPosts != null && snapshot.changes().containsKey(SettingsBackup.BREAK_POSTS)) {
+                parts.add(breakPostsSentence(snapshot.breakPosts));
+            }
             if (snapshot.breakDaily != null && snapshot.changes().containsKey(SettingsBackup.BREAK_DAILY_LIMIT)) {
                 parts.add(breakDailySentence(snapshot.breakDaily));
             }
@@ -916,6 +919,11 @@ public class SettingsBackupPreference extends Preference {
     /** The sentence that says how many reels start a break, after an import. */
     static String breakReelsSentence(BreakTimer.Reels reels) {
         return L10n.f("With Also break after reels on, a break will start after %1$d reels.", reels.count);
+    }
+
+    /** The sentence that says how many posts start a break, after an import. */
+    static String breakPostsSentence(BreakTimer.Posts posts) {
+        return L10n.f("With Also break after posts on, a break will start after %1$d posts.", posts.count);
     }
 
     /** The sentence that says how long Daily total allows a day, after an import. */
@@ -1509,6 +1517,8 @@ public class SettingsBackupPreference extends Preference {
                             : " " + breakLengthSentence(snapshot.breakLength))
                     + (snapshot.breakReels == null || !snapshot.changes().containsKey(SettingsBackup.BREAK_REELS) ? ""
                             : " " + breakReelsSentence(snapshot.breakReels))
+                    + (snapshot.breakPosts == null || !snapshot.changes().containsKey(SettingsBackup.BREAK_POSTS) ? ""
+                            : " " + breakPostsSentence(snapshot.breakPosts))
                     + (snapshot.breakDaily == null || !snapshot.changes().containsKey(SettingsBackup.BREAK_DAILY_LIMIT) ? ""
                             : " " + breakDailySentence(snapshot.breakDaily))
                     + (snapshot.nightFrom == null || !snapshot.changes().containsKey(SettingsBackup.NIGHT_FROM) ? ""

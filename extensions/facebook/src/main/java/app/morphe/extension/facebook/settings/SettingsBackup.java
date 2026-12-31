@@ -631,6 +631,7 @@ public final class SettingsBackup {
             Settings.OPENING_PAUSE,
             Settings.TAKE_BREAKS,
             Settings.BREAK_AFTER_REELS,
+            Settings.BREAK_AFTER_POSTS,
             Settings.BREAK_SNOOZE,
             Settings.BREAK_LOCK,
             Settings.BREAK_FADE,
@@ -1024,14 +1025,16 @@ public final class SettingsBackup {
     static final EnumSetting<OpeningPause.Length> PAUSE_LENGTH = Settings.OPENING_PAUSE_LENGTH;
 
     /**
-     * How long Take breaks lets browsing go, how long a break lasts and how many reels start one,
-     * held in a file as their {@link BreakTimer.Use#fileValue}, {@link BreakTimer.Length#fileValue}
-     * and {@link BreakTimer.Reels#fileValue}. Anything else refuses the whole file, as a pause length
-     * does. The time used, the reels counted and a break under way never go in a file.
+     * How long Take breaks lets browsing go, how long a break lasts and how many reels or posts
+     * start one, held in a file as their {@link BreakTimer.Use#fileValue},
+     * {@link BreakTimer.Length#fileValue}, {@link BreakTimer.Reels#fileValue} and
+     * {@link BreakTimer.Posts#fileValue}. Anything else refuses the whole file, as a pause length
+     * does. The time used, the reels and posts counted and a break under way never go in a file.
      */
     static final EnumSetting<BreakTimer.Use> BREAK_AFTER = Settings.BREAK_AFTER;
     static final EnumSetting<BreakTimer.Length> BREAK_LENGTH = Settings.BREAK_LENGTH;
     static final EnumSetting<BreakTimer.Reels> BREAK_REELS = Settings.BREAK_REELS;
+    static final EnumSetting<BreakTimer.Posts> BREAK_POSTS = Settings.BREAK_POSTS;
 
     /**
      * How long Daily total lets browsing go in a day, held in a file as its
@@ -1269,7 +1272,7 @@ public final class SettingsBackup {
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
             Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, MARKETPLACE_SELLERS, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, GROUP_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, FEED_COLUMN_WIDTH, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, LEFT_OUT_REACTIONS, FACE_SIZE, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
-                    QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS,
+                    QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS, BREAK_POSTS,
                     BREAK_DAILY_LIMIT, NIGHT_FROM, NIGHT_UNTIL, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB, MESSENGER, Settings.POST_TEXT_COLOR, Settings.NAME_COLOR, Settings.STORY_NAME_COLOR,
                     Settings.BUTTON_COLOR, Settings.COUNT_COLOR, Settings.SPLASH_LOGO_COLOR));
@@ -1378,6 +1381,7 @@ public final class SettingsBackup {
         private static final String BREAK_AFTER_NAME = "break_after";
         private static final String BREAK_LENGTH_NAME = "break_length";
         private static final String BREAK_REELS_NAME = "break_reels";
+        private static final String BREAK_POSTS_NAME = "break_posts";
         private static final String BREAK_DAILY_NAME = "break_daily_limit";
         private static final String NIGHT_FROM_NAME = "break_night_from";
         private static final String NIGHT_UNTIL_NAME = "break_night_until";
@@ -1516,6 +1520,9 @@ public final class SettingsBackup {
         /** How many reels the file says start a break, or null when it names none. Set once, as it's read. */
         @Nullable
         BreakTimer.Reels breakReels;
+        /** How many posts the file says start a break, or null when it names none. Set once, as it's read. */
+        @Nullable
+        BreakTimer.Posts breakPosts;
         /** How long the file says Daily total allows a day, or null when it names none. Set once, as it's read. */
         @Nullable
         BreakTimer.Daily breakDaily;
@@ -1852,6 +1859,7 @@ public final class SettingsBackup {
             if (breakAfter != null && breakAfter != BREAK_AFTER.savedValue()) changes.put(BREAK_AFTER, breakAfter);
             if (breakLength != null && breakLength != BREAK_LENGTH.savedValue()) changes.put(BREAK_LENGTH, breakLength);
             if (breakReels != null && breakReels != BREAK_REELS.savedValue()) changes.put(BREAK_REELS, breakReels);
+            if (breakPosts != null && breakPosts != BREAK_POSTS.savedValue()) changes.put(BREAK_POSTS, breakPosts);
             if (breakDaily != null && breakDaily != BREAK_DAILY_LIMIT.savedValue()) changes.put(BREAK_DAILY_LIMIT, breakDaily);
             if (nightFrom != null && nightFrom != NIGHT_FROM.savedValue()) changes.put(NIGHT_FROM, nightFrom);
             if (nightUntil != null && nightUntil != NIGHT_UNTIL.savedValue()) changes.put(NIGHT_UNTIL, nightUntil);
@@ -2450,6 +2458,7 @@ public final class SettingsBackup {
             if (breakAfter != null) state.putString(BREAK_AFTER_NAME, breakAfter.fileValue);
             if (breakLength != null) state.putString(BREAK_LENGTH_NAME, breakLength.fileValue);
             if (breakReels != null) state.putString(BREAK_REELS_NAME, breakReels.fileValue);
+            if (breakPosts != null) state.putString(BREAK_POSTS_NAME, breakPosts.fileValue);
             if (breakDaily != null) state.putString(BREAK_DAILY_NAME, breakDaily.fileValue);
             if (nightFrom != null) state.putString(NIGHT_FROM_NAME, nightFrom.fileValue());
             if (nightUntil != null) state.putString(NIGHT_UNTIL_NAME, nightUntil.fileValue());
@@ -2552,6 +2561,7 @@ public final class SettingsBackup {
             read.breakAfter = BreakTimer.Use.fromFile(state.get(BREAK_AFTER_NAME));
             read.breakLength = BreakTimer.Length.fromFile(state.get(BREAK_LENGTH_NAME));
             read.breakReels = BreakTimer.Reels.fromFile(state.get(BREAK_REELS_NAME));
+            read.breakPosts = BreakTimer.Posts.fromFile(state.get(BREAK_POSTS_NAME));
             read.breakDaily = BreakTimer.Daily.fromFile(state.get(BREAK_DAILY_NAME));
             read.nightFrom = QuietHour.fromFile(state.get(NIGHT_FROM_NAME));
             read.nightUntil = QuietHour.fromFile(state.get(NIGHT_UNTIL_NAME));
@@ -2709,6 +2719,7 @@ public final class SettingsBackup {
             switches.put(BREAK_AFTER.key, of(BREAK_AFTER).fileValue);
             switches.put(BREAK_LENGTH.key, of(BREAK_LENGTH).fileValue);
             switches.put(BREAK_REELS.key, of(BREAK_REELS).fileValue);
+            switches.put(BREAK_POSTS.key, of(BREAK_POSTS).fileValue);
             switches.put(BREAK_DAILY_LIMIT.key, of(BREAK_DAILY_LIMIT).fileValue);
             switches.put(NIGHT_FROM.key, of(NIGHT_FROM).fileValue());
             switches.put(NIGHT_UNTIL.key, of(NIGHT_UNTIL).fileValue());
@@ -2896,6 +2907,7 @@ public final class SettingsBackup {
         BreakTimer.Use breakAfter = null;
         BreakTimer.Length breakLength = null;
         BreakTimer.Reels breakReels = null;
+        BreakTimer.Posts breakPosts = null;
         BreakTimer.Daily breakDaily = null;
         QuietHour nightFrom = null;
         QuietHour nightUntil = null;
@@ -3239,6 +3251,11 @@ public final class SettingsBackup {
                 if (breakReels == null) throw new Rejected(Reason.VALUE, "Not a reel count before a break: " + name);
                 continue;
             }
+            if (BREAK_POSTS.key.equals(name)) {
+                breakPosts = BreakTimer.Posts.fromFile(values.opt(name));
+                if (breakPosts == null) throw new Rejected(Reason.VALUE, "Not a post count before a break: " + name);
+                continue;
+            }
             if (BREAK_DAILY_LIMIT.key.equals(name)) {
                 breakDaily = BreakTimer.Daily.fromFile(values.opt(name));
                 if (breakDaily == null) throw new Rejected(Reason.VALUE, "Not a time per day: " + name);
@@ -3442,6 +3459,7 @@ public final class SettingsBackup {
         read.breakAfter = breakAfter;
         read.breakLength = breakLength;
         read.breakReels = breakReels;
+        read.breakPosts = breakPosts;
         read.breakDaily = breakDaily;
         read.nightFrom = nightFrom;
         read.nightUntil = nightUntil;

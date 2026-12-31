@@ -10,6 +10,7 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakDailyRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakLengthRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakNightRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakPostsRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakReelsRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.category;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.commentOrderRow;
@@ -136,8 +137,8 @@ final class FeedPages {
                         + "then comes back at full length."))
                 .needs(Settings.TAKE_BREAKS));
         Preference lock = toggle(context, Settings.BREAK_LOCK,
-                L10n.t("Once a break from your time or your reels starts, it can't be cut short. The break screen loses "
-                        + "5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait "
+                L10n.t("Once a break from your time, your reels or your posts starts, it can't be cut short. "
+                        + "The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait "
                         + "until it ends. Daily total and Night hours aren't locked."))
                 .needs(Settings.TAKE_BREAKS);
         lock.setOnPreferenceChangeListener((preference, value) -> {
@@ -180,6 +181,14 @@ final class FeedPages {
                     L10n.t("Each break the reels start lasts one more break length than the last, up to an hour. "
                             + "Closing Facebook all the way starts it over."))
                     .needs(Settings.TAKE_BREAKS, Settings.BREAK_AFTER_REELS));
+        }
+        if (build.contains(PatchFamily.SEEN_POSTS)) {
+            // Posts are counted from that family's viewport hook, whatever Hide seen posts says.
+            opening.addPreference(toggle(context, Settings.BREAK_AFTER_POSTS,
+                    L10n.t("A break also starts once you've scrolled past the number of posts you pick on Home or Feeds, "
+                            + "if that comes first. Each post counts once, and reels and stories don't count."))
+                    .needs(Settings.TAKE_BREAKS));
+            opening.addPreference(breakPostsRow(context));
         }
         if (build.contains(PatchFamily.MARKETPLACE_ONLY)) {
             // Facebook builds the tab bar once, and the hook is asked then and not again.

@@ -4160,8 +4160,20 @@ This phone has %1$s instead. Install the one named above, or patch Facebook agai
 Ambient mode behind reels	Mode ambien di belakang reels
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Bilah hitam di sekitar reel atau video layar penuh yang tidak memenuhi layar menampilkan salinan warnanya yang lembut dan diredupkan. Gambar utuh tetap ada.
 Lock breaks	Kunci istirahat
-Once a break from your time or your reels starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Setelah istirahat karena waktu atau reels-mu dimulai, istirahat itu tidak bisa dipersingkat. Layar istirahat kehilangan 5 menit lagi dan Pengaturan istirahat, dan baris-baris ini, Jeda Hushfacebook, serta Impor pengaturan menunggu sampai istirahat selesai. Total harian dan Jam malam tidak dikunci.
+Once a break from your time, your reels or your posts starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Setelah istirahat karena waktu, reels, atau postinganmu dimulai, istirahat itu tidak bisa dipersingkat. Layar istirahat kehilangan 5 menit lagi dan Pengaturan istirahat, dan baris-baris ini, Jeda Hushfacebook, serta Impor pengaturan menunggu sampai istirahat selesai. Total harian dan Jam malam tidak dikunci.
 Your break is locked until %1$s.	Istirahatmu dikunci sampai %1$s.
 Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	Ambil istirahat dan baris di bawahnya terbuka saat itu, begitu juga Jeda Hushfacebook dan Impor pengaturan.
 Pausing waits until your locked break ends at %1$s.	Jeda menunggu sampai istirahatmu yang terkunci selesai pada %1$s.
 Importing settings waits until your locked break ends at %1$s.	Impor pengaturan menunggu sampai istirahatmu yang terkunci selesai pada %1$s.
+# context: a switch under Take breaks; with it on, scrolling past the picked number of different posts on Home or Feeds also starts a break
+Also break after posts	Istirahat juga setelah postingan
+# context: summary of Also break after posts; the number is picked in Posts before a break
+A break also starts once you've scrolled past the number of posts you pick on Home or Feeds, if that comes first. Each post counts once, and reels and stories don't count.	Istirahat juga dimulai setelah kamu menggulir melewati jumlah postingan yang kamu pilih di Beranda atau Feed, jika itu terjadi lebih dulu. Setiap postingan dihitung sekali, dan reel serta cerita tidak dihitung.
+# context: list row under Also break after posts: 20, 30, 50 or 100 different posts start a break
+Posts before a break	Postingan sebelum istirahat
+# context: an entry in Posts before a break; %1$d is 20, 30, 50 or 100
+%1$d posts	%1$d postingan
+# context: summary of Posts before a break; %1$d is 20, 30, 50 or 100
+A break starts once you've scrolled past %1$d different posts.	Istirahat dimulai setelah kamu menggulir melewati %1$d postingan berbeda.
+# context: settings file import preview; %1$d is 20, 30, 50 or 100
+With Also break after posts on, a break will start after %1$d posts.	Dengan Istirahat juga setelah postingan aktif, istirahat akan dimulai setelah %1$d postingan.
