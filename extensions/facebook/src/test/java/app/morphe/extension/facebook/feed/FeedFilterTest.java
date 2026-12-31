@@ -562,6 +562,40 @@ public class FeedFilterTest {
     }
 
     /** An ENGAGEMENT_QP card of [type] whose tracking names [promotion], the way the feed logs one. */
+    /**
+     * Every one of Facebook's own cards counts once, under what happened to it in the end: one an
+     * ad's rule hid, one that came as an ordinary edge and stayed, and one a later rule took.
+     */
+    @Test
+    public void facebooksOwnCardsCountWhateverRuleHidThem() {
+        FeedFilterCounters.clear();
+        try {
+            Settings.HIDE_SPONSORED_POSTS.save(true);
+            assertTrue(FeedFilter.hideEdge(Category.SPONSORED, engagementCard("QuickPromotionNativeTemplateFeedUnit", "111111111"),
+                    true, true));
+            Settings.HIDE_SUGGESTED_POSTS.save(false);
+            Settings.HIDE_SUGGESTED_GROUPS.save(false);
+            Settings.HIDE_SUGGESTED_FOR_YOU.save(false);
+            assertFalse(FeedFilter.hideEdge(Category.ORGANIC, engagementCard("QuickPromotionNativeTemplateFeedUnit", "222222222"),
+                    true, true));
+            Settings.HIDE_PEOPLE_YOU_MAY_KNOW.save(true);
+            assertTrue(FeedFilter.hideEdge(Category.ENGAGEMENT_QP, engagementCard(FeedFilter.PEOPLE_YOU_MAY_KNOW_TYPE, "333333333"),
+                    true, true));
+
+            String cards = null;
+            for (String line : FeedFilterCounters.report()) {
+                if (line.startsWith(FeedFilter.PROMOTIONS_ROUTE)) cards = line;
+            }
+            assertNotNull(String.join("\n", FeedFilterCounters.report()), cards);
+            assertTrue(cards, cards.contains("3 items, 2 removed"));
+            for (String each : new String[] {"111111111", "222222222", "333333333"}) {
+                assertTrue(cards, cards.contains(FeedFilter.campaign(each) + " 1"));
+            }
+        } finally {
+            FeedFilterCounters.clear();
+        }
+    }
+
     private static BaseModelWithTree engagementCard(String type, String promotion) {
         return new BaseModelWithTree(type) { }.with("tracking", "{\"qid\":\"-6066084948626958425\",\"sty\":1351,"
                 + "\"quick_promotion_id\":\"" + promotion + "\",\"qp_log\":{\"" + promotion + "\":{\"nux_id\":\"2798\"}}}");

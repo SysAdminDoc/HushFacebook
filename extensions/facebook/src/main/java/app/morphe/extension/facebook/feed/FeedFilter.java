@@ -533,7 +533,7 @@ public final class FeedFilter {
                         + (aiPatched ? " genai=" + flagValue(GenAiLabel.FLAG, feedUnit, aiAccessor)
                                 + " ailabel=" + flagValue(GenAiLabel.SELF_LABEL, feedUnit, aiLabelAccessor)
                                 + sharedFlags(feedUnit, attachedAccessor, aiAccessor, aiLabelAccessor) : "")
-                        + (ENGAGEMENT_PROMO.equals(categoryName) || (type != null && type.startsWith(PROMOTION_TYPES))
+                        + (ownCard(categoryName, type)
                                 ? " qp=" + campaign(promotionId(feedUnit)) : "")
                         + (wordsPatched ? " author=" + PostSources.authorKind(feedUnit, PostSources.ACTORS)
                                 + " friend=" + PostSources.friendKind(feedUnit, PostSources.ACTORS) : "")
@@ -570,9 +570,6 @@ public final class FeedFilter {
                     } else if (suggestedGroups && GROUPS_PROMOTION_ID.equals(promotionId(feedUnit))) {
                         reason = ENGAGEMENT_PROMO + ":" + GROUPS_PROMOTION_ID;
                     }
-                }
-                if (ENGAGEMENT_PROMO.equals(categoryName) || (reason != null && reason.contains(PROMOTION_TYPES))) {
-                    countPromotion(feedUnit, reason != null);
                 }
                 if (reason == null && withFriendsOnly(Settings.HIDE_SUGGESTED_FOR_YOU)) {
                     reason = suggestedCategory(categoryName);
@@ -679,7 +676,9 @@ public final class FeedFilter {
             // for it, so whatever rule would hide it stands aside, the ad rules too. Facebook serves
             // a boosted page post the link opens as a sponsored edge, so holding ads back hid the
             // linked post and spent the link on the suggested post after it.
-            if (LinkedPost.isPost(feedUnit) && LinkedPost.takeFirst()) {
+            boolean linked = LinkedPost.isPost(feedUnit) && LinkedPost.takeFirst();
+            if (suggestedPatched && ownCard(categoryName, unitType.get())) countPromotion(feedUnit, reason != null && !linked);
+            if (linked) {
                 FeedEndHint.kept();
                 if (reason == null) return false;
                 FeedFilterCounters.sawKind(FEED_ROUTE, LinkedPost.KEPT_KIND);
@@ -901,7 +900,12 @@ public final class FeedFilter {
         return id.substring(0, half) + "-" + id.substring(half);
     }
 
-    /** Counts one of Facebook's own cards under its campaign id, and as hidden when it [went]. */
+    /** Whether an edge is one of Facebook's own cards, by its category or its type. */
+    private static boolean ownCard(@Nullable String categoryName, @Nullable String type) {
+        return ENGAGEMENT_PROMO.equals(categoryName) || type != null && type.startsWith(PROMOTION_TYPES);
+    }
+
+    /** Counts one of Facebook's own cards under its campaign id, and as hidden when it [went], whatever rule took it. */
     private static void countPromotion(Object feedUnit, boolean went) {
         String kind = campaign(promotionId(feedUnit));
         FeedFilterCounters.sawList(PROMOTIONS_ROUTE, 1);
