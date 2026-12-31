@@ -1177,6 +1177,9 @@ final class SettingsNavigation extends BaseAdapter {
             // Only in a build that lacks another default patch: the card's own line under it.
             Preference missing = screen.findPreference(HushfacebookPreferenceFragment.MISSING_DEFAULTS);
             if (missing != null) visible.add(missing);
+            // Only while the phone lacks the MicroG GmsCore support talks to (#782).
+            Preference microG = screen.findPreference(HushfacebookPreferenceFragment.MICROG_MISSING);
+            if (microG != null) visible.add(microG);
             boolean tiles = tiles();
             // With own pages the chips belong to a section's page, and the main page shows every group.
             if (ownPages()) shownGroup = -1;

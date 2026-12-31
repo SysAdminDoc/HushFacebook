@@ -333,6 +333,39 @@ public class HushfacebookPreferenceFragmentTest {
         }
     }
 
+    /**
+     * #782: a GmsCore build on a phone without its MicroG gets no push, and 0.30.0's default moved to
+     * Morphe MicroG, so the overview says so under the card, names the other MicroG when that's the
+     * one the phone has, and drops the line once the right one is installed.
+     */
+    @Test
+    public void aPhoneWithoutThisBuildsMicroGIsToldUnderTheCard() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.GMS_CORE, PatchFamily.POST_WORDS);
+        android.content.pm.PackageManager packages = RuntimeEnvironment.getApplication().getPackageManager();
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(controller);
+            Preference line = rows.get(indexOfKey(rows, HushfacebookPreferenceFragment.MICROG_MISSING));
+            assertEquals("Push notifications need " + L10n.isolate("Morphe MicroG (MicroG 8)"), String.valueOf(line.getTitle()));
+            assertEquals("This phone doesn't have it. Install it, then restart Facebook.", String.valueOf(line.getSummary()));
+            assertFalse("a line, not a button", line.isSelectable());
+
+            android.content.pm.PackageInfo microG7 = new android.content.pm.PackageInfo();
+            microG7.packageName = "app.revanced.android.gms";
+            Shadows.shadowOf(packages).installPackage(microG7);
+            rows = rowsOf(controller);
+            assertTrue(String.valueOf(rows.get(indexOfKey(rows, HushfacebookPreferenceFragment.MICROG_MISSING)).getSummary())
+                    .startsWith("This phone has " + L10n.isolate("microG-RE (MicroG 7)") + " instead."));
+
+            android.content.pm.PackageInfo microG8 = new android.content.pm.PackageInfo();
+            microG8.packageName = "app.morphe.android.gms";
+            Shadows.shadowOf(packages).installPackage(microG8);
+            assertEquals(-1, indexOfKey(rowsOf(controller), HushfacebookPreferenceFragment.MICROG_MISSING));
+        } finally {
+            Shadows.shadowOf(packages).removePackage("app.revanced.android.gms");
+            Shadows.shadowOf(packages).removePackage("app.morphe.android.gms");
+        }
+    }
+
     private static int indexOfKey(List<Preference> rows, String key) {
         for (int i = 0; i < rows.size(); i++) {
             if (key.equals(rows.get(i).getKey())) return i;

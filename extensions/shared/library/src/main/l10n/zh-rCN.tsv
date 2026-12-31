@@ -4149,3 +4149,6 @@ Show seen posts until Facebook restarts	在 Facebook 重启前显示看过的帖
 Seen posts are hidden again.	看过的帖子已重新隐藏。
 Seen posts show on Home until Facebook restarts. Pull Home down to load them.	在 Facebook 重启前，看过的帖子会显示在主页上。下拉主页即可加载。
 Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	暂时让看过的帖子回到主页。开关和列表保持不变。
+Push notifications need %1$s	推送通知需要 %1$s
+This phone doesn't have it. Install it, then restart Facebook.	这部手机没有安装。请安装，然后重启 Facebook。
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	这部手机装的是 %1$s。请安装上面提到的那个，或在 %2$s 中选择 %1$s 后重新修补 Facebook。

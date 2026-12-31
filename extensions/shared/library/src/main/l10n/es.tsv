@@ -4154,3 +4154,6 @@ Show seen posts until Facebook restarts	Mostrar publicaciones vistas hasta que F
 Seen posts are hidden again.	Las publicaciones vistas vuelven a ocultarse.
 Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Las publicaciones vistas aparecen en Inicio hasta que Facebook se reinicie. Desliza Inicio hacia abajo para cargarlas.
 Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	Devuelve por ahora a Inicio las publicaciones que ya viste. El interruptor y la lista no cambian.
+Push notifications need %1$s	Las notificaciones push necesitan %1$s
+This phone doesn't have it. Install it, then restart Facebook.	Este teléfono no lo tiene. Instálalo y luego reinicia Facebook.
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Este teléfono tiene %1$s en su lugar. Instala el indicado arriba o vuelve a parchear Facebook con %1$s elegido en %2$s.

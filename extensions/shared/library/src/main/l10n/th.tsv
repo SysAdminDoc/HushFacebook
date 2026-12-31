@@ -4154,3 +4154,6 @@ Show seen posts until Facebook restarts	แสดงโพสต์ที่เ�
 Seen posts are hidden again.	ซ่อนโพสต์ที่เห็นแล้วอีกครั้งแล้ว
 Seen posts show on Home until Facebook restarts. Pull Home down to load them.	โพสต์ที่เห็นแล้วจะแสดงในหน้าหลักจนกว่า Facebook จะเริ่มใหม่ ดึงหน้าหลักลงเพื่อโหลด
 Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	นำโพสต์ที่คุณเห็นแล้วกลับมาที่หน้าหลักชั่วคราว สวิตช์และรายการยังคงเหมือนเดิม
+Push notifications need %1$s	การแจ้งเตือนแบบพุชต้องใช้ %1$s
+This phone doesn't have it. Install it, then restart Facebook.	โทรศัพท์เครื่องนี้ไม่มี ติดตั้งแล้วเริ่ม Facebook ใหม่
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	โทรศัพท์เครื่องนี้มี %1$s แทน ติดตั้งตัวที่ระบุข้างบน หรือแพตช์ Facebook อีกครั้งโดยเลือก %1$s ใน %2$s

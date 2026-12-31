@@ -72,6 +72,8 @@ import org.robolectric.shadows.ShadowToast;
 @SuppressWarnings("deprecation")
 public class SettingsNavigationTest {
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
+    /** Morphe MicroG, the MicroG a build with GmsCore support talks to by default. */
+    private static final String MICROG = "app.morphe.android.gms";
     private ActivityController<Activity> controller;
     private SettingsDialog dialog;
     private HushfacebookPreferenceFragment page;
@@ -88,6 +90,10 @@ public class SettingsNavigationTest {
                 exportState.getClass().getEnumConstants()[0]);
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
+        // A build with GmsCore support runs beside its MicroG; without it a line joins the card (#782).
+        PackageInfo microG = new PackageInfo();
+        microG.packageName = MICROG;
+        shadowOf(RuntimeEnvironment.getApplication().getPackageManager()).installPackage(microG);
         PauseForTests.resume();
         // Sections opening in place under their headers, as they do with own pages off.
         Settings.CATEGORY_OWN_PAGE.save(false);
@@ -100,6 +106,7 @@ public class SettingsNavigationTest {
     @After public void close() {
         controller.close();
         PatchFamily.inBuildForTests = null;
+        shadowOf(RuntimeEnvironment.getApplication().getPackageManager()).removePackage(MICROG);
         Settings.CATEGORY_OWN_PAGE.resetToDefault();
         Settings.TAP_TO_PLAY.resetToDefault();
         Settings.DOWNLOAD_COMPATIBLE.resetToDefault();

@@ -4154,3 +4154,6 @@ Show seen posts until Facebook restarts	Facebook을 다시 시작할 때까지 �
 Seen posts are hidden again.	본 게시물을 다시 숨겼어요.
 Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Facebook을 다시 시작할 때까지 본 게시물이 홈에 표시돼요. 홈을 아래로 당겨 불러오세요.
 Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	본 게시물을 잠시 홈에 다시 보여 줘요. 스위치와 목록은 그대로예요.
+Push notifications need %1$s	푸시 알림에는 %1$s이(가) 필요해요
+This phone doesn't have it. Install it, then restart Facebook.	이 휴대폰에는 없어요. 설치한 다음 Facebook을 다시 시작하세요.
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	이 휴대폰에는 대신 %1$s이(가) 있어요. 위에 적힌 것을 설치하거나 %2$s에서 %1$s을(를) 골라 Facebook을 다시 패치하세요.

@@ -86,7 +86,7 @@ Some people get through the password and then land on a browser or Google verifi
 
 `GmsCore support` gets Facebook's push notifications through MicroG. Since 0.30.0 it talks to Morphe MicroG (MicroG 8, `app.morphe.android.gms`) unless you pick microG-RE (MicroG 7, `app.revanced.android.gms`) under its MicroG option in Manager. The two install side by side. So if your phone only has microG-RE and you patched with the default, notifications stop. Install Morphe MicroG, or patch again with MicroG 7 picked and the same signing key. Pausing Hushfacebook won't bring them back, since a pause leaves every patch's code in place.
 
-The `GmsCore support` line of the diagnostic report says which MicroG your build talks to and whether the phone has it. If it says installed and notifications still don't come, attach that report to a [bug report](https://github.com/SysAdminDoc/Hushfacebook/issues/new?template=bug_report.yml). It shows whether Facebook's push registration went through.
+While the phone doesn't have the MicroG your build talks to, the Hush settings page says so in a line under the status card, and names the other MicroG if that's the one you have. The `GmsCore support` line of the diagnostic report says which MicroG your build talks to and whether the phone has it. If it says installed and notifications still don't come, attach that report to a [bug report](https://github.com/SysAdminDoc/Hushfacebook/issues/new?template=bug_report.yml). It shows whether Facebook's push registration went through.
 
 ## Facebook through VLESS or another proxy
 

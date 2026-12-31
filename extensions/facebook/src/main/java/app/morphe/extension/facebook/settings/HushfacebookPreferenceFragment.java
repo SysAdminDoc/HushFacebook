@@ -82,6 +82,7 @@ import app.morphe.extension.facebook.media.SurfaceQuality;
 import app.morphe.extension.facebook.misc.AppIconChoice;
 import app.morphe.extension.facebook.misc.AppLock;
 import app.morphe.extension.facebook.misc.BreakTimer;
+import app.morphe.extension.facebook.misc.GmsCore;
 import app.morphe.extension.facebook.misc.HeaderText;
 import app.morphe.extension.facebook.misc.IconDensity;
 import app.morphe.extension.facebook.misc.LogoEmoji;
@@ -213,6 +214,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     static final String LINKS_CARD = "action_links_card";
     /** The key of the row naming the default patches this build lacks. It stores nothing either. */
     static final String MISSING_DEFAULTS = "action_missing_default_patches";
+    /** The key of the row saying the phone lacks the MicroG this build talks to. It stores nothing either. */
+    static final String MICROG_MISSING = "action_microg_missing";
     /** How many of the missing patches that row names before it counts the rest. */
     static final int MISSING_NAMES_SHOWN = 8;
 
@@ -456,6 +459,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         if (soft != null) screen.addPreference(soft);
         Preference lacking = missingDefaultsRow(context, build);
         if (lacking != null) screen.addPreference(lacking);
+        Preference microG = microGRow(context, build);
+        if (microG != null) screen.addPreference(microG);
         // The list shows it after Import, as HushGram does (SettingsNavigation.addBottom). It reads the
         // sections above, so it comes once they're built, and it's left out when none is marked.
         Preference metaSees = MetaSeesScreen.row(this, screen, context);
@@ -727,6 +732,24 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
                         + "Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every "
                         + "screen."));
         row.setKey(SOFT_ICONS);
+        return row;
+    }
+
+    /**
+     * Push notifications go through the MicroG GmsCore support picked, so while a build with it runs
+     * on a phone without that MicroG, a line under the card names it and, when the phone has the
+     * other one, how to patch for that one (#782). The diagnostic report said so; few people read it.
+     */
+    @Nullable
+    static Preference microGRow(Context context, Set<PatchFamily> build) {
+        if (!build.contains(PatchFamily.GMS_CORE) || GmsCore.present(context)) return null;
+        String name = L10n.isolate(GmsCore.name());
+        String other = GmsCore.otherPresent(context);
+        Preference row = info(context, L10n.f("Push notifications need %1$s", name), other == null
+                ? L10n.t("This phone doesn't have it. Install it, then restart Facebook.")
+                : L10n.f("This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s "
+                        + "picked under %2$s.", L10n.isolate(other), L10n.t("GmsCore support")));
+        row.setKey(MICROG_MISSING);
         return row;
     }
 

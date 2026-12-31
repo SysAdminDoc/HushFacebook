@@ -66,6 +66,28 @@ public final class GmsCore {
         return MORPHE_VENDOR.equals(chosenVendor()) ? "Morphe MicroG (MicroG 8)" : "microG-RE (MicroG 7)";
     }
 
+    /** The name of the MicroG this build talks to, as Manager's MicroG option lists it. */
+    public static String name() {
+        return microGName();
+    }
+
+    /** Whether the phone has the MicroG this build talks to, which push notifications go through. */
+    public static boolean present(Context context) {
+        return installed(context, microG());
+    }
+
+    /**
+     * The name of the other MicroG when the phone has that one instead, or null. 0.30.0 moved the
+     * default to Morphe MicroG (#782), so a phone that kept microG-RE and patched again with the
+     * default has the wrong one.
+     */
+    @Nullable
+    public static String otherPresent(Context context) {
+        boolean morphe = MORPHE_VENDOR.equals(chosenVendor());
+        if (!installed(context, morphe ? MICROG_RE_PACKAGE : MORPHE_PACKAGE)) return null;
+        return morphe ? "microG-RE (MicroG 7)" : "Morphe MicroG (MicroG 8)";
+    }
+
     private static boolean installed(Context context, String packageName) {
         try {
             context.getPackageManager().getPackageInfo(packageName, 0);
@@ -103,10 +125,8 @@ public final class GmsCore {
         if (context == null) return line;
         if (installed(context, microG())) return line + ", installed";
         line += ", not installed: install " + name + " for push notifications";
-        boolean morphe = MORPHE_VENDOR.equals(chosenVendor());
-        String other = morphe ? MICROG_RE_PACKAGE : MORPHE_PACKAGE;
-        if (!installed(context, other)) return line;
-        String otherName = morphe ? "microG-RE (MicroG 7)" : "Morphe MicroG (MicroG 8)";
-        return line + ", or patch again with GmsCore support's MicroG option on " + otherName + ", which this phone has";
+        String other = otherPresent(context);
+        if (other == null) return line;
+        return line + ", or patch again with GmsCore support's MicroG option on " + other + ", which this phone has";
     }
 }

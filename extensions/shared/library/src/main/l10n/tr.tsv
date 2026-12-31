@@ -4154,3 +4154,6 @@ Show seen posts until Facebook restarts	Facebook yeniden başlayana kadar görü
 Seen posts are hidden again.	Görülen gönderiler yeniden gizli.
 Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Görülen gönderiler Facebook yeniden başlayana kadar Ana Sayfa'da görünür. Yüklemek için Ana Sayfa'yı aşağı çek.
 Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	Gördüğün gönderileri şimdilik Ana Sayfa'ya geri getirir. Anahtar ve liste olduğu gibi kalır.
+Push notifications need %1$s	Anlık bildirimler için %1$s gerekir
+This phone doesn't have it. Install it, then restart Facebook.	Bu telefonda yok. Yükle, sonra Facebook'u yeniden başlat.
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Bu telefonda onun yerine %1$s var. Yukarıda adı geçeni yükle ya da Facebook'u %2$s altında %1$s seçili olarak yeniden yamala.
