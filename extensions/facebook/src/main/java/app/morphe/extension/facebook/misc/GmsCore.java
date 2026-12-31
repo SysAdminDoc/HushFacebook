@@ -6,14 +6,15 @@ package app.morphe.extension.facebook.misc;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.pm.PermissionInfo;
 
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.Utils;
 
 /**
- * GmsCore support's answers to Play services' availability check and to androidx Credential
- * Manager's framework provider. The patch points every Play services name at the MicroG its option
+ * GmsCore support's answers to Play services' availability check, to androidx Credential
+ * Manager's framework provider and to Facebook's push receiver. The patch points every Play services name at the MicroG its option
  * picked, so the check passes only while that MicroG is installed. Without it Facebook carries on
  * the way it does on a phone with no Play services at all, instead of going on to ask the package
  * manager for MicroG's version, which closed the signed-out login screen.
@@ -30,6 +31,8 @@ public final class GmsCore {
     static final String MORPHE_PACKAGE = MORPHE_VENDOR + ".android.gms";
     /** microG-RE's package. */
     static final String MICROG_RE_PACKAGE = MICROG_RE_VENDOR + ".android.gms";
+    /** Cloud Messaging's send permission after the vendor, the one a push sender has to hold. */
+    static final String SEND_PERMISSION = ".android.c2dm.permission.SEND";
     /** Play services' ConnectionResult.SUCCESS. */
     static final int SUCCESS = 0;
     /** Play services' ConnectionResult.SERVICE_MISSING. */
@@ -112,6 +115,26 @@ public final class GmsCore {
      */
     public static boolean signsInThroughMicroG() {
         return Utils.settingsReady() && availability(Utils.getContext()) == SUCCESS;
+    }
+
+    /**
+     * Runs in Facebook's push receiver right before it compares the certificate of the app that
+     * owns Cloud Messaging's send permission with Google's own two. The patch renames that
+     * permission to this build's MicroG's, so the owner is MicroG, its certificate is never
+     * Google's, and every push MicroG delivered was dropped (#801). True when that permission
+     * belongs to this build's MicroG package and only apps signed like it can hold it: Android
+     * then let the push in only from MicroG, and it goes on to the Firebase receiver the way Play
+     * services' does. False otherwise, and Facebook's own check decides as before.
+     */
+    public static boolean trustsPush(@Nullable Context context) {
+        if (context == null) return false;
+        try {
+            PermissionInfo send = context.getPackageManager().getPermissionInfo(chosenVendor() + SEND_PERMISSION, 0);
+            return microG().equals(send.packageName)
+                    && (send.protectionLevel & PermissionInfo.PROTECTION_MASK_BASE) == PermissionInfo.PROTECTION_SIGNATURE;
+        } catch (PackageManager.NameNotFoundException missing) {
+            return false;
+        }
     }
 
     /**

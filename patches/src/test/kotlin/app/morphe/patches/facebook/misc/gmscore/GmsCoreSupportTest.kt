@@ -29,7 +29,11 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedValue
 import org.junit.Assert.assertEquals
@@ -93,7 +97,23 @@ class GmsCoreSupportTest {
             listOf(ImmutableField(registrationOwner, "A01", "Ljava/lang/String;", AccessFlags.STATIC.value,
                 ImmutableStringEncodedValue("com.google.android.gms"), null, null)))
 
-    private fun supported(): List<ClassDef> = listOf(availability(), provider(), registration())
+    /**
+     * 591's push receiver cut down to its certificate check: a Set load and its branch to the drop, the load of
+     * Google's certificates and its branch to the drop, the call on to the receiver it extends, then the drop. Eight
+     * registers with this, a Context and an Intent: this is v5, the Context v6 (p1), the Intent v7.
+     */
+    private fun pushReceiver() = classDef(TRUSTED_PUSH_RECEIVER, listOf(method(TRUSTED_PUSH_RECEIVER, "onReceive",
+        listOf("Landroid/content/Context;", "Landroid/content/Intent;"), "V", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, 8,
+        ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, ImmutableFieldReference("LX/0ya4;", "A01", "Ljava/util/Set;")),
+        ImmutableInstruction21t(Opcode.IF_EQZ, 0, 10),
+        ImmutableInstruction21c(Opcode.SGET_OBJECT, 1, ImmutableFieldReference("LX/0ya4;", "A00", "Ljava/util/List;")),
+        ImmutableInstruction21t(Opcode.IF_EQZ, 1, 6),
+        ImmutableInstruction35c(Opcode.INVOKE_SUPER, 3, 5, 6, 7, 0, 0, ImmutableMethodReference("LX/00uH;", "onReceive",
+            listOf("Landroid/content/Context;", "Landroid/content/Intent;"), "V")),
+        ImmutableInstruction10x(Opcode.RETURN_VOID),
+        ImmutableInstruction10x(Opcode.RETURN_VOID))))
+
+    private fun supported(): List<ClassDef> = listOf(availability(), provider(), registration(), pushReceiver())
 
     /** The extension's GmsCore class, which holds the vendor mark the patch rewrites. */
     private val markOwner = GMS_CORE_VENDOR_MARK.substringBefore("->")
@@ -248,7 +268,7 @@ class GmsCoreSupportTest {
 
     @Test
     fun anInstanceCheckHandsTheExtensionItsContextNotItself() {
-        val classes = listOf(availability(flags = AccessFlags.PUBLIC.value, registers = 5), provider(), registration(), mark())
+        val classes = listOf(availability(flags = AccessFlags.PUBLIC.value, registers = 5), provider(), registration(), pushReceiver(), mark())
         val context = PatchContexts.of(classes)
         applyGmsCore(planGmsCore(classes))
         // Five registers with this, a Context and an int as parameters: this is v2 (p0) and the Context v3 (p1).
@@ -257,7 +277,7 @@ class GmsCoreSupportTest {
 
     @Test
     fun theExtensionCarriesTheMethodsTheChecksCall() {
-        for (reference in listOf(GMS_CORE_AVAILABILITY, GMS_CORE_SIGNS_IN_THROUGH_MICROG)) {
+        for (reference in listOf(GMS_CORE_AVAILABILITY, GMS_CORE_SIGNS_IN_THROUGH_MICROG, GMS_CORE_TRUSTS_PUSH)) {
             val owner = reference.substringBefore("->")
             val name = reference.substringAfter("->").substringBefore("(")
             val answering = ExtensionDex.classDef(owner).methods.filter { it.name == name }
@@ -306,6 +326,36 @@ class GmsCoreSupportTest {
         // A provider whose one register is this has no local to answer in.
         assertTrue(failure(listOf(availability(), provider(registers = 1), registration()))
             .contains("framework provider has no local register"))
+        assertTrue(failure(listOf(availability(), provider(), registration())).contains("push receiver has 0 matches"))
+    }
+
+    /**
+     * #801: Facebook's push receiver drops every push whose send permission isn't owned by an app signed with Google's
+     * certificates, so with MicroG every push went nowhere. The extension answers right before the certificate load,
+     * with the Context from p1, and a yes lands on the call that delivers the push. A no falls through to the stock check.
+     */
+    @Test
+    fun microgsPushesReachTheReceiverFacebookExtends() {
+        val plan = planGmsCore(supported())
+        assertEquals(TRUSTED_PUSH_RECEIVER, plan.pushTrust.method.definingClass)
+        assertEquals("the certificate load, then the delivering call", 2 to 4, plan.pushTrust.certificates to plan.pushTrust.deliver)
+
+        val context = PatchContexts.of(supported() + mark())
+        applyGmsCore(plan)
+        val code = context.mutableClassDefBy(TRUSTED_PUSH_RECEIVER).methods.single().instructions()
+        assertEquals(10, code.size)
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, code[2].opcode)
+        val call = code[2] as RegisterRangeInstruction
+        assertEquals("the call takes the Context (p1) alone", 6 to 1, call.startRegister to call.registerCount)
+        val called = (code[2] as ReferenceInstruction).reference as MethodReference
+        assertEquals(GMS_CORE_TRUSTS_PUSH, "${called.definingClass}->${called.name}(${called.parameterTypes.joinToString("")})${called.returnType}")
+        assertEquals("the answer goes in the load's own register", Opcode.MOVE_RESULT to 1, code[3].opcode to (code[3] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.IF_NEZ to 1, code[4].opcode to (code[4] as OneRegisterInstruction).registerA)
+        assertEquals("a yes lands on the delivering call", 7, (code[4] as BuilderOffsetInstruction).target.location.index)
+        assertEquals(Opcode.INVOKE_SUPER, code[7].opcode)
+        assertEquals("the stock certificate load is kept", Opcode.SGET_OBJECT, code[5].opcode)
+        assertEquals("the stock drop branches still land on the drop", listOf(9, 9),
+            listOf(code[1], code[6]).map { (it as BuilderOffsetInstruction).target.location.index })
     }
 
     @Test

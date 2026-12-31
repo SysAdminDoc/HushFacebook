@@ -11,6 +11,7 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.content.Context;
 import android.content.pm.PackageInfo;
+import android.content.pm.PermissionInfo;
 
 import app.morphe.extension.shared.SettingsContextRule;
 
@@ -60,6 +61,29 @@ public class GmsCoreTest {
     @Test public void beforeTheApplicationHasAContextTheFrameworkProviderAnswersForItself() {
         installMicroG();
         SettingsContextRule.withoutContext(() -> assertFalse(GmsCore.signsInThroughMicroG()));
+    }
+
+    private void sendPermission(String owner, int protection) {
+        PermissionInfo send = new PermissionInfo();
+        send.name = GmsCore.MORPHE_VENDOR + GmsCore.SEND_PERMISSION;
+        send.packageName = owner;
+        send.protectionLevel = protection;
+        shadowOf(context.getPackageManager()).addPermissionInfo(send);
+    }
+
+    /** #801: Facebook's push receiver lets MicroG's pushes through only when MicroG itself owns the send permission. */
+    @Test public void pushesAreTrustedOnlyFromTheMicroGThatOwnsTheSendPermission() {
+        assertFalse("no send permission at all", GmsCore.trustsPush(context));
+        sendPermission(GmsCore.MORPHE_PACKAGE, PermissionInfo.PROTECTION_SIGNATURE);
+        assertTrue("Morphe MicroG owns it, signature only", GmsCore.trustsPush(context));
+        assertFalse("before Facebook hands over a Context", GmsCore.trustsPush(null));
+        sendPermission(GmsCore.MORPHE_PACKAGE, PermissionInfo.PROTECTION_NORMAL);
+        assertFalse("any app could hold it", GmsCore.trustsPush(context));
+        sendPermission("com.example.first", PermissionInfo.PROTECTION_SIGNATURE);
+        assertFalse("another app defined it first", GmsCore.trustsPush(context));
+        sendPermission(GmsCore.MORPHE_PACKAGE, PermissionInfo.PROTECTION_SIGNATURE);
+        GmsCore.vendorForTests = GmsCore.MICROG_RE_VENDOR;
+        assertFalse("a MicroG 7 build asks about microG-RE's permission", GmsCore.trustsPush(context));
     }
 
     @Test public void withoutMicroGTheCheckSaysPlayServicesIsMissing() {

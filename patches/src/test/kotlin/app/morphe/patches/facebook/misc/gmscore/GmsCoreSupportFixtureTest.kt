@@ -54,6 +54,9 @@ class GmsCoreSupportFixtureTest {
                 assertEquals("${bundle.name}: the indexed plan's fields", plan.fields, indexed.fields)
                 assertEquals("${bundle.name}: the indexed plan's checks",
                     listOf(plan.availability.at(), plan.frameworkProvider.at()), listOf(indexed.availability.at(), indexed.frameworkProvider.at()))
+                // #801: the push receiver's certificate check, found the same way by both.
+                fun GmsCorePushTrust.at() = Triple(method.at(), certificates, deliver)
+                assertEquals("${bundle.name}: the push receiver's check", plan.pushTrust.at(), indexed.pushTrust.at())
                 // MicroG 7 (#782) rewrites the same sites and fields, each under app.revanced where the default has app.morphe.
                 val microG7 = planGmsCore(classes, MICROG_RE_VENDOR)
                 assertEquals("${bundle.name}: MicroG 7's texts",

@@ -38,8 +38,11 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
@@ -105,6 +108,7 @@ internal const val SPOOFED_SIGNATURE_METADATA = "$GMS_CORE_PACKAGE.SPOOFED_PACKA
 internal const val FACEBOOK_CERTIFICATE_SHA1 = "8a3c4b262d721acd49a4bf97d5213199c86fa2b9"
 
 private const val CONTEXT = "Landroid/content/Context;"
+private const val INTENT = "Landroid/content/Intent;"
 private const val CREDENTIAL_MANAGER = "Landroid/credentials/CredentialManager;"
 
 /** Hushfacebook's own classes, which keep Google's names: they ask about the real Play services. */
@@ -115,6 +119,16 @@ internal const val GMS_CORE_AVAILABILITY = "Lapp/morphe/extension/facebook/misc/
 
 /** The extension's answer for the framework provider: true while microG-RE is installed, so the provider steps aside. */
 internal const val GMS_CORE_SIGNS_IN_THROUGH_MICROG = "Lapp/morphe/extension/facebook/misc/GmsCore;->signsInThroughMicroG()Z"
+
+/** The extension's answer for Facebook's push receiver: true while this build's MicroG owns the send permission. */
+internal const val GMS_CORE_TRUSTS_PUSH = "Lapp/morphe/extension/facebook/misc/GmsCore;->trustsPush(${CONTEXT})Z"
+
+/**
+ * Facebook's own receiver for Cloud Messaging pushes, a manifest component, so its name stays. Before handing a push
+ * on to the Firebase receiver it extends, it checks the app owning the send permission is signed with one of Google's
+ * two certificates, which MicroG never is (#801).
+ */
+internal const val TRUSTED_PUSH_RECEIVER = "Lcom/facebook/push/fcm/TrustedFirebaseInstanceIdReceiver;"
 
 /**
  * The extension's mark naming the MicroG vendor the build talks to: `return "app.morphe"` as built, which the patch
@@ -422,18 +436,26 @@ internal data class GmsCoreText(val method: Method, val index: Int, val text: St
 /** One static String field whose value gets rewritten: its class, its name, and the text it gets. */
 internal data class GmsCoreField(val type: String, val name: String, val text: String)
 
+/**
+ * Where Facebook's push receiver ([TRUSTED_PUSH_RECEIVER]) checks the sender's certificate: its onReceive, the index
+ * of its one load of a List field (Google's certificates), and the index of its one call on to the receiver it
+ * extends, which delivers the push.
+ */
+internal data class GmsCorePushTrust(val method: Method, val certificates: Int, val deliver: Int)
+
 /** Everything the patch edits, found before any edit. */
 internal data class GmsCorePlan(
     val availability: Method,
     val frameworkProvider: Method,
     val texts: List<GmsCoreText>,
     val fields: List<GmsCoreField>,
+    val pushTrust: GmsCorePushTrust,
     /** The MicroG vendor every text was rewritten for. */
     val vendor: String = GMS_CORE_VENDOR,
 )
 
 /**
- * Finds the three edits in [classes], refusing when any of them isn't where 585 has it:
+ * Finds the four edits in [classes], refusing when any of them isn't where 585 has it (the push receiver's, 591):
  *
  * - Play services' availability check, the one method taking a Context and the minimum version that reads the
  *   version metadata ("MetadataValueReader") and Play services' package. It answers through the extension: success
@@ -448,6 +470,8 @@ internal data class GmsCorePlan(
  *   missing there too, and answering unavailable left androidx with no credential provider at all.
  * - Every const-string outside Hushfacebook's own classes that [gmsCoreText] rewrites for [vendor], and every static
  *   String field value it rewrites.
+ * - Facebook's push receiver's certificate check ([pushTrust]), which drops every push MicroG delivers unless the
+ *   extension answers first (#801).
  *
  * Every class's static fields are read, and the bodies of the classes [readsBodies] picks, all of them unless told.
  * Bodies are read without building the patcher's editable copy ([readOnly]); the plan keeps those read-only views.
@@ -459,6 +483,7 @@ internal fun planGmsCore(
 ): GmsCorePlan {
     val availability = mutableListOf<Method>()
     val providers = mutableListOf<Method>()
+    val receivers = mutableListOf<Method>()
     val texts = mutableListOf<GmsCoreText>()
     val fields = mutableListOf<GmsCoreField>()
     for (owner in classes) {
@@ -484,6 +509,9 @@ internal fun planGmsCore(
             if (holdsCredentialManager && method.name == "isAvailableOnDevice" && method.returnType == "Z" &&
                 method.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags)
             ) providers += method
+            if (owner.type == TRUSTED_PUSH_RECEIVER && method.name == "onReceive" && method.returnType == "V" &&
+                method.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, INTENT)
+            ) receivers += method
         }
     }
     shape(availability.size == 1, "Play services' availability check has ${availability.size} matches")
@@ -492,17 +520,45 @@ internal fun planGmsCore(
     shape(providers.single().implementation!!.registerCount > 1, "Credential Manager's framework provider has no local register")
     val rewritten = texts.map { text -> text.method.texts()[text.index] }.toSet()
     GMS_CORE_REQUIRED_TEXTS.firstOrNull { it !in rewritten }?.let { shape(false, "Facebook no longer names $it") }
-    return GmsCorePlan(availability.single(), providers.single(), texts, fields, vendor)
+    shape(receivers.size == 1, "Facebook's push receiver has ${receivers.size} matches")
+    return GmsCorePlan(availability.single(), providers.single(), texts, fields, pushTrust(receivers.single()), vendor)
+}
+
+/**
+ * Finds where [receiver], Facebook's push receiver, compares the sender's certificate with Google's, refusing unless
+ * it's the shape 591 has: one load of a List field (the certificates) before one call on to the onReceive it extends.
+ * The extension's answer goes in right before that load, so nothing may branch onto it, and it reads the Context
+ * from p1, so nothing before it may write that register.
+ */
+private fun pushTrust(receiver: Method): GmsCorePushTrust {
+    val implementation = receiver.implementation!!
+    val code = implementation.instructions.toList()
+    val certificates = code.indices.filter { code[it].opcode == Opcode.SGET_OBJECT &&
+        ((code[it] as ReferenceInstruction).reference as FieldReference).type == "Ljava/util/List;" }
+    val delivers = code.indices.filter { code[it].opcode == Opcode.INVOKE_SUPER &&
+        ((code[it] as ReferenceInstruction).reference as MethodReference).name == "onReceive" }
+    shape(certificates.size == 1 && delivers.size == 1 && certificates.single() < delivers.single(),
+        "Facebook's push receiver no longer checks certificates the way 591 does")
+    val at = certificates.single()
+    val offsets = code.runningFold(0) { offset, instruction -> offset + instruction.codeUnits }
+    val landings = code.indices.mapNotNull { i -> (code[i] as? OffsetInstruction)?.let { offsets[i] + it.codeOffset } }.toSet() +
+        implementation.tryBlocks.flatMap { block -> block.exceptionHandlers.map { it.handlerCodeAddress } }
+    shape(offsets[at] !in landings, "something in Facebook's push receiver branches onto its certificate check")
+    val context = implementation.registerCount - 2
+    shape(code.take(at).none { it is OneRegisterInstruction &&
+        (it.opcode.setsRegister() && it.registerA == context || it.opcode.setsWideRegister() && it.registerA == context - 1) },
+        "Facebook's push receiver reuses its Context register before the certificate check")
+    return GmsCorePushTrust(receiver, at, delivers.single())
 }
 
 /**
  * [planGmsCore] over the app, reading only the bodies that can hold something it looks for: a class loading one of
- * the exact texts or the availability check's, one naming Credential Manager, or one loading a content:// address of
- * an authority (the patcher's string index). Reading every body of the app twice, once in the preflight and once in
- * the patch, cost about 3.5 s of the patch step on Facebook 589.
+ * the exact texts or the availability check's, one naming Credential Manager, one loading a content:// address of
+ * an authority (the patcher's string index), or Facebook's push receiver. Reading every body of the app twice, once
+ * in the preflight and once in the patch, cost about 3.5 s of the patch step on Facebook 589.
  */
 internal fun planGmsCore(vendor: String = GMS_CORE_VENDOR): GmsCorePlan {
-    val named = HashSet<String>()
+    val named = hashSetOf(TRUSTED_PUSH_RECEIVER)
     classDefForEachReferencing(types = listOf(CREDENTIAL_MANAGER), strings = GMS_CORE_TEXTS.keys + AVAILABILITY_TEXTS) { named += it.type }
     for (authority in GMS_AUTHORITIES) {
         classDefByStrings("content://$authority", StringComparisonType.STARTS_WITH).mapTo(named) { it.type }
@@ -513,7 +569,7 @@ internal fun planGmsCore(vendor: String = GMS_CORE_VENDOR): GmsCorePlan {
 /** The texts besides Play services' package that only the availability check loads. */
 private val AVAILABILITY_TEXTS = listOf("MetadataValueReader", "This should never happen.")
 
-/** Rewrites every planned text and field, then answers the two checks. Texts go first: they keep every index. */
+/** Rewrites every planned text and field, then answers the three checks. Texts go first: they keep every index. */
 internal fun applyGmsCore(plan: GmsCorePlan) {
     for ((type, sites) in plan.texts.groupBy { it.method.definingClass }) {
         val owner = mutableClassDefBy(type)
@@ -550,6 +606,17 @@ internal fun applyGmsCore(plan: GmsCorePlan) {
         const/4 v0, 0x0
         return v0
     """, ExternalLabel("framework", provider.getInstruction(0)))
+    // Facebook's push receiver asks the extension right before comparing the sender's certificate with Google's. True
+    // while this build's MicroG owns the send permission, and the push goes straight on to the receiver it extends;
+    // otherwise Facebook's own check runs. The load's register is written next anyway, so it holds the answer.
+    val trust = plan.pushTrust
+    val receiver = mutableClassDefBy(trust.method.definingClass).methods.single { it.same(trust.method) }
+    val answer = (receiver.implementation!!.instructions[trust.certificates] as OneRegisterInstruction).registerA
+    receiver.addInstructions(trust.certificates, """
+        invoke-static/range { p1 .. p1 }, $GMS_CORE_TRUSTS_PUSH
+        move-result v$answer
+        if-nez v$answer, :deliver
+    """, ExternalLabel("deliver", receiver.getInstruction(trust.deliver)))
     // The extension's mark answers the plan's vendor, so its own check asks for the same MicroG the reroute names.
     val mark = gmsCoreVendorMark()
     mark.replaceInstruction(0, BuilderInstruction21c(Opcode.CONST_STRING,
