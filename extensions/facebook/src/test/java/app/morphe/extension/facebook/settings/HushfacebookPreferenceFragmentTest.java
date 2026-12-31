@@ -1609,6 +1609,19 @@ public class HushfacebookPreferenceFragmentTest {
                         assertTrue(usable.key + " is greyed out by a locked break", rows.get(usable.key).isEnabled());
                     }
                 }
+                // The page can stay open past the break's end: the line goes and the rows unlock then.
+                try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                    HushfacebookPreferenceFragment page = new HushfacebookPreferenceFragment();
+                    controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
+                    assertNotNull(page.findPreference("note_breaks_locked"));
+                    assertFalse(page.findPreference(Settings.BREAK_AFTER.key).isEnabled());
+                    Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMinutes(Settings.BREAK_LENGTH.get().minutes + 1));
+                    assertNull("the line outlasted the break", page.findPreference("note_breaks_locked"));
+                    for (Setting<?> back : new Setting<?>[]{Settings.TAKE_BREAKS, Settings.BREAK_AFTER, Settings.BREAK_LENGTH,
+                            Settings.BREAK_SNOOZE, Settings.BREAK_LOCK, Settings.BREAK_AFTER_POSTS, Settings.BREAK_POSTS}) {
+                        assertTrue(back.key + " stayed greyed after the break", page.findPreference(back.key).isEnabled());
+                    }
+                }
             });
         } finally {
             for (Setting<?> each : on) each.resetToDefault();

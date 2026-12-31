@@ -276,7 +276,7 @@ public final class ResumePlayback {
             if (Utils.settingsReady() && Settings.COPY_TEXT_LENS.get()) lensPlayer = new WeakReference<>(player);
             if (!resumeInstalled) return;
             SkipSilence.started(player, trigger);
-            if (player != null && BreakTimer.switchedOn()) reelStarted(player);
+            if (player != null && BreakTimer.takesReels()) reelStarted(player);
             if (!on() || player == null) return;
             HookStatus.bound(FAMILY, "player start");
             start(player, trigger, SystemClock.uptimeMillis(), System.currentTimeMillis());

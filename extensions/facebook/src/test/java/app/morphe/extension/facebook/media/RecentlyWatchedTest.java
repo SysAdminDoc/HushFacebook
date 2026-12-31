@@ -185,6 +185,18 @@ public class RecentlyWatchedTest {
         }
     }
 
+    /** The player's hook hands a reel to a locked break with Take breaks off, and to nothing once it's over. */
+    @Test
+    public void aLockedBreakTakesTheReelsStartsWithTakeBreaksOff() {
+        for (boolean lock : new boolean[]{true, false}) {
+            assertEquals("lock " + lock, lock, BreakTimerForTests.aReelIsCoveredAfterTakeBreaksWentOff(lock, () -> {
+                Params params = new Params("locked", 30_000);
+                params.reel = true;
+                ResumePlayback.started(new Player(params), Trigger.BY_USER);
+            }));
+        }
+    }
+
     @Test
     public void aVideoScrolledPastOrSwappedIsNotKept() {
         playedTo(started("still", false, 0), 1_000);

@@ -343,6 +343,8 @@ public final class BreakTimer {
     private static long breakLengthMs = NEVER;
     /** Whether the break under way is locked: Lock breaks was on as it started, or came on during it. */
     private static boolean locked;
+    /** Whether the last tick found a locked break running on with Take breaks off, for the player's thread. */
+    private static volatile boolean lockedWhileOff;
     /** Browsing counted on {@link #day} with Daily total on. */
     private static long dayUsedMs;
     /** The local day {@link #dayUsedMs} is for, as days since 1970-01-01, or NEVER. */
@@ -409,6 +411,11 @@ public final class BreakTimer {
         return Utils.settingsReady() && Settings.TAKE_BREAKS.get();
     }
 
+    /** Whether a reel's start matters here: Take breaks is on, or a locked break runs on without it. From any thread. */
+    public static boolean takesReels() {
+        return switchedOn() || lockedWhileOff;
+    }
+
     static void resumed(Activity activity) {
         front = new WeakReference<>(activity);
         countedAt = NEVER;
@@ -433,6 +440,7 @@ public final class BreakTimer {
         Cover cover = covers.remove(activity);
         if (cover != null) cover.close();
         if (reelScreen.get() == activity) reelScreen = new WeakReference<>(null);
+        TodayReadout.clear(activity);
     }
 
     /**
@@ -447,7 +455,7 @@ public final class BreakTimer {
                 return;
             }
             Activity activity = front.get();
-            if (activity == null || !switchedOn()) return;
+            if (activity == null || !switchedOn() && !lockHolds(activity)) return;
             reelScreen = new WeakReference<>(activity);
             tick();
         } catch (Throwable failure) {
@@ -585,7 +593,8 @@ public final class BreakTimer {
         if (activity == null) return;
         try {
             if (!switchedOn()) {
-                if (lockHolds(activity)) {
+                lockedWhileOff = lockHolds(activity);
+                if (lockedWhileOff) {
                     // Take breaks went off another way, a reset or Favorite switches: the locked break runs on.
                     long now = clock.getAsLong();
                     onBreak(activity, now);
@@ -962,6 +971,16 @@ public final class BreakTimer {
         } catch (Throwable failure) {
             Logger.printException(() -> "Breaks: could not read the lock", failure);
             return null;
+        }
+    }
+
+    /** How long the locked break under way has left, or 0 with none. */
+    public static long lockedForMs(Context context) {
+        try {
+            return lockHolds(context) ? Math.max(0, endsAt - clock.getAsLong()) : 0;
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Breaks: could not read the lock", failure);
+            return 0;
         }
     }
 
@@ -1369,6 +1388,7 @@ public final class BreakTimer {
         reelBreaks = 0;
         savedAt = NEVER;
         loaded = false;
+        lockedWhileOff = false;
         front = new WeakReference<>(null);
         reelScreen = new WeakReference<>(null);
         main.removeCallbacks(tick);

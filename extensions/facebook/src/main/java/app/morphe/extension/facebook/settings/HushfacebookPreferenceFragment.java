@@ -338,6 +338,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         showSupportedLinks();
         SaveControl.watch(saves);
         showSaves();
+        FeedPages.unlockWhenOver(this);
     }
 
     @Override

@@ -37,10 +37,12 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
+import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
 import android.text.TextUtils;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -73,6 +75,9 @@ import app.morphe.extension.shared.settings.StringSetting;
  */
 @SuppressWarnings("deprecation")
 final class FeedPages {
+    /** The key of the line that says until when a break is locked. */
+    static final String LOCKED_LINE = "note_breaks_locked";
+
     private FeedPages() {
     }
 
@@ -111,7 +116,7 @@ final class FeedPages {
         String lockedUntil = BreakTimer.lockedUntil(context);
         if (lockedUntil != null) {
             Row locked = new Row(context);
-            locked.setKey("note_breaks_locked");
+            locked.setKey(LOCKED_LINE);
             locked.setTitle(L10n.f("Your break is locked until %1$s.", lockedUntil));
             locked.setSummary(L10n.t("Take breaks and the greyed-out rows under it unlock then, and so do Pause Hushfacebook and "
                     + "Import settings."));
@@ -251,6 +256,27 @@ final class FeedPages {
             opening.addPreference(following);
             opening.addPreference(homeFeed);
         }
+    }
+
+    /**
+     * Each time [page] comes up, and again when the locked break it shows should be over: the line
+     * saying until when goes then, and the rows it greyed work again.
+     */
+    static void unlockWhenOver(HushfacebookPreferenceFragment page) {
+        Preference line = page.isAdded() ? page.findPreference(LOCKED_LINE) : null;
+        if (line == null) return;
+        long left = BreakTimer.lockedForMs(line.getContext());
+        if (left > 0) {
+            WeakReference<HushfacebookPreferenceFragment> open = new WeakReference<>(page);
+            Utils.runOnMainThreadDelayed(() -> {
+                HushfacebookPreferenceFragment shown = open.get();
+                if (shown != null) unlockWhenOver(shown);
+            }, left);
+            return;
+        }
+        PreferenceGroup group = line.getParent();
+        if (group != null) group.removePreference(line);
+        page.refreshSwitches();
     }
 
     /** News feed: the ads, suggestions, prompts and words the feed can leave out. */

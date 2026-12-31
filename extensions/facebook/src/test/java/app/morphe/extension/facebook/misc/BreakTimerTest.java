@@ -918,6 +918,27 @@ public class BreakTimerTest {
         assertFalse("Pause was refused after the break", BreakTimer.refusesWhileLocked(feed, until -> "never"));
     }
 
+    /** A reel opened during a locked break is covered with Take breaks off too: a reset used to let reels opened after it through. */
+    @Test
+    public void aLockedBreakCoversAReelOpenedAfterTakeBreaksWentOff() {
+        bootCount(9);
+        Settings.BREAK_LOCK.save(true);
+        Feed feed = onABreak();
+        Settings.TAKE_BREAKS.save(false);
+        BreakTimer.switched();
+        BreakTimer.paused(feed);
+        Page reels = screen(Page.class);
+        BreakTimer.resumed(reels);
+        BreakTimer.destroyed(feed);
+        assertFalse("a page with no reel is covered", BreakTimer.covering());
+        BreakTimer.reelStarted();
+        assertTrue("the reel plays through the locked break", BreakTimer.covering());
+        pass(Duration.ofMinutes(5).toMillis());
+        assertFalse(BreakTimer.covering());
+        BreakTimer.reelStarted();
+        assertFalse("a reel after the break was covered", BreakTimer.covering());
+    }
+
     /**
      * Night hours and Daily total stay usable while a break is locked, and either puts its own cover
      * up. The locked break runs on under it: no "5 more minutes" there, and once the night's cover is
@@ -1206,6 +1227,14 @@ public class BreakTimerTest {
         BreakTimer.switched();
         pass(1_000);
         assertNull("the line outlasted its switch", TodayReadout.shown(feed));
+
+        Settings.BREAK_TODAY_READOUT.save(true);
+        BreakTimer.switched();
+        pass(1_000);
+        assertNotNull(TodayReadout.shown(feed));
+        BreakTimer.paused(feed);
+        BreakTimer.destroyed(feed);
+        assertNull("a closed screen was still held by its line", TodayReadout.shown(feed));
     }
 
     /**

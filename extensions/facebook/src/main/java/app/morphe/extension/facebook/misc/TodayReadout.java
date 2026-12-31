@@ -134,7 +134,8 @@ final class TodayReadout {
         return line == null || line.getParent() == null ? null : line.getContentDescription();
     }
 
-    private static void clear(Activity activity) {
+    /** Takes the line off [activity], and lets go of a screen that closed: the line would hold it. */
+    static void clear(Activity activity) {
         TextView line = lines.remove(activity);
         if (line != null && line.getParent() instanceof ViewGroup) ((ViewGroup) line.getParent()).removeView(line);
     }
