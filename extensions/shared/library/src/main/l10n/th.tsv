@@ -2815,7 +2815,10 @@ Couldn't open Block for this comment.	ไม่สามารถเปิดห
 Block button on reaction lists	ปุ่มบล็อกในรายการผู้แสดงความรู้สึก
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	ในรายการผู้ที่แสดงความรู้สึกต่อโพสต์ ปุ่มในแต่ละแถว เช่น "เพิ่มเพื่อน" หรือ "ส่งข้อความ" จะเปลี่ยนเป็น "บล็อก" แตะหนึ่งครั้งจะเปิดหน้าจอบล็อกของ Facebook
 Hold a profile picture to see it bigger	กดค้างที่รูปโปรไฟล์เพื่อดูให้ใหญ่ขึ้น
-In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	ในรายการผู้ที่แสดงความรู้สึกต่อโพสต์ ให้กดค้างที่รูปของคนนั้นเพื่อดูรูปขนาดใหญ่ แตะหรือกดย้อนกลับเพื่อปิด และการแตะตามปกติยังเปิดโปรไฟล์ของเขาเหมือนเดิม ระหว่างที่เปิดตัวเลือกนี้ รายการจะโหลดรูปที่ใหญ่ขึ้น
+In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	ในรายการผู้ที่แสดงความรู้สึกต่อโพสต์ ให้กดค้างที่รูปของคนนั้นเพื่อดูรูปขนาดใหญ่ ปุ่มก่อนหน้าและถัดไปจะเลื่อนดูรูปของทุกคนตามลำดับในรายการ แตะหรือกดย้อนกลับเพื่อปิด และการแตะตามปกติยังเปิดโปรไฟล์ของเขาเหมือนเดิม ระหว่างที่เปิดตัวเลือกนี้ รายการจะโหลดรูปที่ใหญ่ขึ้น
+# context: buttons at the top of one person's picture shown big, to the person before or after them in the list
+Previous	ก่อนหน้า
+Next	ถัดไป
 Open the picture with a tap	แตะเพื่อเปิดรูปภาพ
 With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	เมื่อเปิด "กดค้างที่รูปโปรไฟล์เพื่อดูให้ใหญ่ขึ้น" การแตะรูปของใครสักคนเพียงครั้งเดียวก็จะเปิดรูปให้ใหญ่ได้เช่นกัน การแตะชื่อหรือส่วนอื่นของแถวยังคงเปิดโปรไฟล์ของคนนั้น
 Couldn't open Block for this person.	ไม่สามารถเปิดหน้าจอบล็อกสำหรับบุคคลนี้ได้

@@ -1640,7 +1640,7 @@ final class FeedPages {
             comments.addPreference(toggle(context, Settings.REACTOR_BLOCK_BUTTON,
                     L10n.t("In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.")));
             comments.addPreference(toggle(context, Settings.HOLD_REACTOR_PICTURE,
-                    L10n.t("In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.")));
+                    L10n.t("In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.")));
             comments.addPreference(toggle(context, Settings.TAP_REACTOR_PICTURE,
                     L10n.t("With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile."))
                     .needs(Settings.HOLD_REACTOR_PICTURE));

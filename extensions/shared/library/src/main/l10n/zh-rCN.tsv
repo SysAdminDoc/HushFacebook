@@ -2810,7 +2810,10 @@ Couldn't open Block for this comment.	无法为这条评论打开屏蔽。
 Block button on reaction lists	心情列表上的屏蔽按钮
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	在对帖子发表心情的用户列表中，每一行的按钮（如加好友或发消息）会变成屏蔽。点一下就会打开 Facebook 自己的屏蔽页面。
 Hold a profile picture to see it bigger	长按头像查看大图
-In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	在对帖子发表心情的用户列表中，长按某人的头像即可查看大图。点一下或按返回即可关闭，普通点按仍会打开对方的主页。开启后，列表会加载更大的头像。
+In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	在对帖子发表心情的用户列表中，长按某人的头像即可查看大图。“上一张”和“下一张”会按列表顺序依次查看所有人的头像。点一下或按返回即可关闭，普通点按仍会打开对方的主页。开启后，列表会加载更大的头像。
+# context: buttons at the top of one person's picture shown big, to the person before or after them in the list
+Previous	上一张
+Next	下一张
 Open the picture with a tap	点按即可打开头像
 With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	开启长按头像查看大图后，点按一下某人的头像也会打开大图。点按名字或这一行的其他位置仍会打开对方的主页.
 Couldn't open Block for this person.	无法为这个人打开屏蔽。

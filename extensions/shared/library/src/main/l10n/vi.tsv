@@ -2815,7 +2815,10 @@ Couldn't open Block for this comment.	Không mở được Chặn cho bình lu�
 Block button on reaction lists	Nút chặn ở danh sách cảm xúc
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Trong danh sách những người đã bày tỏ cảm xúc với bài viết, nút ở mỗi dòng, như Thêm bạn bè hoặc Nhắn tin, trở thành Chặn. Chạm một lần sẽ mở màn hình chặn của Facebook.
 Hold a profile picture to see it bigger	Nhấn giữ ảnh đại diện để xem lớn hơn
-In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Trong danh sách những người đã bày tỏ cảm xúc về bài viết, nhấn giữ ảnh của một người để xem ảnh lớn. Chạm hoặc Quay lại để đóng, còn chạm thường vẫn mở trang cá nhân của họ. Khi bật tùy chọn này, danh sách tải ảnh lớn hơn.
+In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Trong danh sách những người đã bày tỏ cảm xúc về bài viết, nhấn giữ ảnh của một người để xem ảnh lớn. Trước và Tiếp lần lượt mở ảnh của mọi người theo thứ tự danh sách. Chạm hoặc Quay lại để đóng, còn chạm thường vẫn mở trang cá nhân của họ. Khi bật tùy chọn này, danh sách tải ảnh lớn hơn.
+# context: buttons at the top of one person's picture shown big, to the person before or after them in the list
+Previous	Trước
+Next	Tiếp
 Open the picture with a tap	Chạm để mở ảnh
 With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Khi bật Nhấn giữ ảnh đại diện để xem lớn hơn, chạm một lần vào ảnh của một người cũng mở ảnh lớn. Chạm vào tên hoặc chỗ khác trên hàng vẫn mở trang cá nhân của họ.
 Couldn't open Block for this person.	Không mở được Chặn cho người này.

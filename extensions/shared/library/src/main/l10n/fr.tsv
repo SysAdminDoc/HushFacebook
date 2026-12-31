@@ -2815,7 +2815,10 @@ Couldn't open Block for this comment.	Impossible d'ouvrir Bloquer pour ce commen
 Block button on reaction lists	Bouton Bloquer dans les listes de réactions
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Dans la liste des personnes qui ont réagi à une publication, le bouton de chaque ligne, comme Ajouter en ami(e) ou Envoyer un message, devient Bloquer. Un toucher ouvre l'écran de blocage de Facebook.
 Hold a profile picture to see it bigger	Maintenir une photo de profil pour l'agrandir
-In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Dans la liste des personnes qui ont réagi à une publication, maintenez la photo d'une personne pour la voir en grand. Un appui ou Retour la ferme, et un appui simple ouvre toujours son profil. Tant que c'est activé, la liste charge des photos plus grandes.
+In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Dans la liste des personnes qui ont réagi à une publication, maintenez la photo d'une personne pour la voir en grand. Précédente et Suivante parcourent les photos de tout le monde dans l'ordre de la liste. Un appui ou Retour la ferme, et un appui simple ouvre toujours son profil. Tant que c'est activé, la liste charge des photos plus grandes.
+# context: buttons at the top of one person's picture shown big, to the person before or after them in the list
+Previous	Précédente
+Next	Suivante
 Open the picture with a tap	Ouvrir la photo d'un simple appui
 With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Avec Maintenir une photo de profil pour l'agrandir activé, un simple appui sur la photo d'une personne l'ouvre aussi en grand. Un appui sur son nom ou ailleurs sur la ligne ouvre toujours son profil.
 Couldn't open Block for this person.	Impossible d'ouvrir Bloquer pour cette personne.

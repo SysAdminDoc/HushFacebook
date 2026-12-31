@@ -2815,7 +2815,10 @@ Couldn't open Block for this comment.	„Блокирай“ не можа да 
 Block button on reaction lists	Бутон „Блокирай“ в списъците с реакции
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	В списъка с хората, реагирали на публикация, бутонът на всеки ред, например „Добави приятел“ или „Съобщение“, става „Блокирай“. Едно докосване отваря екрана на Facebook за блокиране.
 Hold a profile picture to see it bigger	Задръжте профилна снимка, за да я видите по-голяма
-In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	В списъка с хората, реагирали на публикация, задръжте снимката на човек, за да я видите голяма. Докосване или Назад я затваря, а обикновено докосване пак отваря профила му. Докато това е включено, списъкът зарежда по-големи снимки.
+In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	В списъка с хората, реагирали на публикация, задръжте снимката на човек, за да я видите голяма. Предишна и Следваща минават през снимките на всички в реда на списъка. Докосване или Назад я затваря, а обикновено докосване пак отваря профила му. Докато това е включено, списъкът зарежда по-големи снимки.
+# context: buttons at the top of one person's picture shown big, to the person before or after them in the list
+Previous	Предишна
+Next	Следваща
 Open the picture with a tap	Отваряне на снимката с докосване
 With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	При включено „Задръжте профилна снимка, за да я видите по-голяма“ едно докосване на снимката на човек също я отваря голяма. Докосване на името или другаде в реда все още отваря профила.
 Couldn't open Block for this person.	„Блокирай“ не можа да се отвори за този човек.

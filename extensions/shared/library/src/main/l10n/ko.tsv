@@ -2815,7 +2815,10 @@ Couldn't open Block for this comment.	이 댓글의 차단을 열지 못했어�
 Block button on reaction lists	감정 표현 목록의 차단 버튼
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	게시물에 감정 표현을 남긴 사람 목록에서 각 줄의 친구 추가나 메시지 같은 버튼이 차단으로 바뀌어요. 한 번 탭하면 Facebook 자체 차단 화면이 열려요.
 Hold a profile picture to see it bigger	프로필 사진을 길게 눌러 크게 보기
-In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	게시물에 감정 표현을 남긴 사람 목록에서 사람의 사진을 길게 누르면 크게 보여요. 탭하거나 뒤로를 누르면 닫히고, 그냥 탭하면 여전히 프로필이 열려요. 이 기능이 켜져 있는 동안 목록은 더 큰 사진을 불러와요.
+In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	게시물에 감정 표현을 남긴 사람 목록에서 사람의 사진을 길게 누르면 크게 보여요. 이전과 다음을 누르면 목록 순서대로 모든 사람의 사진을 넘겨 볼 수 있어요. 탭하거나 뒤로를 누르면 닫히고, 그냥 탭하면 여전히 프로필이 열려요. 이 기능이 켜져 있는 동안 목록은 더 큰 사진을 불러와요.
+# context: buttons at the top of one person's picture shown big, to the person before or after them in the list
+Previous	이전
+Next	다음
 Open the picture with a tap	한 번 탭해서 사진 열기
 With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	"프로필 사진을 길게 눌러 크게 보기"가 켜져 있으면 사람의 사진을 한 번 탭해도 크게 열립니다. 이름이나 줄의 다른 곳을 탭하면 여전히 프로필이 열립니다.
 Couldn't open Block for this person.	이 사람의 차단을 열지 못했어요.

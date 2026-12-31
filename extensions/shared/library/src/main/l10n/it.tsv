@@ -2815,7 +2815,10 @@ Couldn't open Block for this comment.	Impossibile aprire Blocca per questo comme
 Block button on reaction lists	Pulsante Blocca negli elenchi delle reazioni
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Nell'elenco delle persone che hanno reagito a un post, il pulsante di ogni riga, come Aggiungi agli amici o Messaggio, diventa Blocca. Un tocco apre la schermata di blocco di Facebook.
 Hold a profile picture to see it bigger	Tieni premuta un'immagine del profilo per vederla più grande
-In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Nell'elenco delle persone che hanno reagito a un post, tieni premuta l'immagine di una persona per vederla in grande. Un tocco o Indietro la chiude, e un tocco normale apre ancora il suo profilo. Finché è attivo, l'elenco carica immagini più grandi.
+In the list of people who reacted to a post, hold a person's picture to see it big. Previous and Next go through everyone's pictures in the list's order. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Nell'elenco delle persone che hanno reagito a un post, tieni premuta l'immagine di una persona per vederla in grande. Precedente e Successiva scorrono le immagini di tutti nell'ordine dell'elenco. Un tocco o Indietro la chiude, e un tocco normale apre ancora il suo profilo. Finché è attivo, l'elenco carica immagini più grandi.
+# context: buttons at the top of one person's picture shown big, to the person before or after them in the list
+Previous	Precedente
+Next	Successiva
 Open the picture with a tap	Apri l'immagine con un tocco
 With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Con Tieni premuta un'immagine del profilo per vederla più grande attivo, anche un solo tocco sull'immagine di una persona la apre in grande. Un tocco sul nome o in un altro punto della riga apre ancora il suo profilo.
 Couldn't open Block for this person.	Impossibile aprire Blocca per questa persona.
