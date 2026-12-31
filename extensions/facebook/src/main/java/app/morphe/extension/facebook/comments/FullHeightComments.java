@@ -203,6 +203,20 @@ public final class FullHeightComments {
     private static float aboveX;
     private static float aboveY;
 
+    /**
+     * The down time of the last finger the screen behind a sheet got, so a sheet told of a touch
+     * outside it ({@link Outside}) can see whether the screen got that touch too. Main thread; the
+     * tests reset it.
+     */
+    static long screenDownAt = Long.MIN_VALUE;
+
+    /**
+     * How long a sheet told of a touch outside it waits to see whether the screen got the same
+     * touch, and how far apart in time the two copies of one touch may be. A tap's own timeout.
+     */
+    static final long OUTSIDE_WAIT_MS = 100;
+    private static final long SAME_TOUCH_MS = 20;
+
     private FullHeightComments() {
     }
 
@@ -400,10 +414,15 @@ public final class FullHeightComments {
             Window window = dialog.getWindow();
             if (window == null) return false;
             dialog.setCanceledOnTouchOutside(false);
-            window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL);
+            // On the reporter's Poco (HyperOS, Android 17) no touch above the sheet reached the screen
+            // behind it, though its window was 1080x1201 and passed them on (#731). Told of a touch
+            // outside it, the sheet plays or pauses the reel itself when the screen never got that touch.
+            window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                    | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);
             THROUGH.put(dialog, Boolean.TRUE);
             HookStatus.counted(FAMILY, TAPS_THROUGH);
             View sheet = window.getDecorView();
+            sheet.setOnTouchListener(new Outside(dialog));
             // Once it has settled: a window as tall as the screen keeps every tap for itself (#731).
             sheet.postDelayed(() -> Logger.printDebug(() -> "Tap a reel above its comments: the sheet's window is "
                     + sheet.getWidth() + "x" + sheet.getHeight() + ", flags "
@@ -430,6 +449,7 @@ public final class FullHeightComments {
             if (activity == null || event == null) return;
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    screenDownAt = event.getDownTime();
                     aboveSheet = !THROUGH.isEmpty() && Utils.settingsReady() && Settings.TAP_REELS_ABOVE_COMMENTS.get()
                             && sheetOver(activity);
                     if (aboveSheet && onButton(activity, event.getX(), event.getY())) {
@@ -475,6 +495,66 @@ public final class FullHeightComments {
             }
         }
         return false;
+    }
+
+    /**
+     * On a sheet {@link #tapThrough} set up, told of a finger coming down outside it. The screen
+     * behind gets that touch too on most phones, and {@link #touchAboveSheet} tells a tap from a
+     * drag there, so this waits {@link #OUTSIDE_WAIT_MS} and acts only when the screen never got it.
+     * Android tells the sheet only where the finger came down, so here a drag counts as a tap; on a
+     * phone that drops those touches nothing else gets them either. Every touch stays the sheet's own.
+     */
+    private static final class Outside implements View.OnTouchListener {
+        private final Dialog dialog;
+
+        Outside(Dialog dialog) {
+            this.dialog = dialog;
+        }
+
+        @Override
+        public boolean onTouch(View view, MotionEvent event) {
+            try {
+                if (event.getActionMasked() != MotionEvent.ACTION_OUTSIDE) return false;
+                long downAt = event.getEventTime();
+                float rawX = event.getRawX();
+                float rawY = event.getRawY();
+                view.postDelayed(() -> outsideTouch(dialog, downAt, rawX, rawY), OUTSIDE_WAIT_MS);
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, TAP_THROUGH, failure);
+            }
+            return false;
+        }
+    }
+
+    /**
+     * A finger came down at [rawX],[rawY] on the screen at [downAt], outside [dialog]'s sheet. When
+     * the screen behind never got that touch, a touch on the reel there plays or pauses it, and one
+     * on a button is left alone, as {@link #touchAboveSheet} does with the touches it gets.
+     */
+    static void outsideTouch(Dialog dialog, long downAt, float rawX, float rawY) {
+        try {
+            if (Math.abs(screenDownAt - downAt) <= SAME_TOUCH_MS) return;
+            if (!dialog.isShowing() || !Utils.settingsReady() || !Settings.TAP_REELS_ABOVE_COMMENTS.get()) return;
+            Activity activity = activityOf(dialog.getContext());
+            Window window = activity == null ? null : activity.getWindow();
+            if (window == null) return;
+            int[] at = new int[2];
+            window.getDecorView().getLocationOnScreen(at);
+            float x = rawX - at[0];
+            float y = rawY - at[1];
+            Logger.printDebug(() -> "Tap a reel above its comments: the screen behind a part-height sheet got no touch at "
+                    + Math.round(x) + "," + Math.round(y) + ", so the sheet takes it");
+            if (onButton(activity, x, y)) {
+                logButton(activity, x, y);
+            } else if (!reelTap.getAsBoolean()) {
+                Logger.printDebug(() -> "Tap a reel above its comments: a tap above a part-height sheet found no reel");
+            } else {
+                HookStatus.counted(FAMILY, REEL_TAPPED);
+                Logger.printDebug(() -> "Tap a reel above its comments: a tap above a part-height sheet went to the reel");
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, TAP_THROUGH, failure);
+        }
     }
 
     @Nullable

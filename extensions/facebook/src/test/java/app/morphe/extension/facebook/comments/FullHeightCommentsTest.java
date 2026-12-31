@@ -36,6 +36,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import java.time.Duration;
 import java.util.function.BooleanSupplier;
 
 import app.morphe.extension.facebook.media.TapClock;
@@ -123,6 +124,7 @@ public class FullHeightCommentsTest {
     @Before
     public void start() {
         HookStatus.clear();
+        FullHeightComments.screenDownAt = Long.MIN_VALUE;
         bridge = FullHeightComments.reelTap;
         FullHeightComments.reelTap = () -> {
             reelTaps++;
@@ -723,6 +725,49 @@ public class FullHeightCommentsTest {
         assertEquals("Facebook still got the lift", MotionEvent.ACTION_CANCEL, tapOn(screen, 200, 150, 0));
         assertEquals(2, reelTaps);
         assertTrue(statusLine(), statusLine().contains(FullHeightComments.REEL_TAPPED + " 2"));
+        sheetOver.dismiss();
+    }
+
+    /** A finger down at [x],[y] outside [sheetOver]'s window, the way Android tells a sheet watching for them, then the wait. */
+    private void touchOutside(long down, float x, float y) {
+        View decor = sheetOver.getWindow().getDecorView();
+        MotionEvent outside = MotionEvent.obtain(down, down, MotionEvent.ACTION_OUTSIDE, x, y, 0);
+        decor.dispatchTouchEvent(outside);
+        outside.recycle();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FullHeightComments.OUTSIDE_WAIT_MS + 50));
+    }
+
+    /**
+     * #731 on a Poco with Android 17: no touch above the half-height sheet reached the screen behind
+     * it, so the sheet, told of a touch outside it, plays or pauses the reel itself. A touch on a
+     * button there is left alone, and the sheet stays open.
+     */
+    @Test
+    public void aTouchTheScreenNeverGetsGoesToTheReelThroughTheSheet() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        reelUnderSheet();
+        assertTrue("the sheet isn't told of touches outside it",
+                (sheetOver.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH) != 0);
+        touchOutside(SystemClock.uptimeMillis(), 200, 150);
+        assertEquals(1, reelTaps);
+        assertTrue("the sheet closed", sheetOver.isShowing());
+        int[] at = new int[2];
+        buttonAbove.getLocationOnScreen(at);
+        touchOutside(SystemClock.uptimeMillis(), at[0] + 30, at[1] + 30);
+        assertEquals("a button above the sheet played or paused the reel", 1, reelTaps);
+        assertTrue(statusLine(), statusLine().contains(FullHeightComments.REEL_TAPPED + " 1"));
+        sheetOver.dismiss();
+    }
+
+    /** Where the screen behind the sheet gets the touch too, as on the S22, only the screen's own check decides. */
+    @Test
+    public void aTouchTheScreenGetsTooIsLeftToTheScreensCheck() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = reelUnderSheet();
+        long down = SystemClock.uptimeMillis();
+        assertEquals("the screen took a drag for a tap", MotionEvent.ACTION_UP, tapOn(screen, 200, 150, 200));
+        touchOutside(down, 200, 150);
+        assertEquals("a drag the screen saw went to the reel through the sheet", 0, reelTaps);
         sheetOver.dismiss();
     }
 
