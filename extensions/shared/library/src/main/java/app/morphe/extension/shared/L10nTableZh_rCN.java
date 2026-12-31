@@ -430,8 +430,8 @@ final class L10nTableZh_rCN {
                 "\u6ca1\u6709\u6587\u5b57\u7684\u5206\u4eab\u5e16\u5b50");
         table.put("A small label at the top of Reels shows the minutes you've watched. Time on other tabs doesn't count, and 15 minutes away starts it over.",
                 "Reels \u9876\u90e8\u7684\u5c0f\u6807\u7b7e\u663e\u793a\u4f60\u5df2\u89c2\u770b\u7684\u5206\u949f\u6570\u3002\u5728\u5176\u4ed6\u6807\u7b7e\u9875\u7684\u65f6\u95f4\u4e0d\u8ba1\u5165\uff0c\u79bb\u5f00 Reels 15 \u5206\u949f\u540e\u4f1a\u4ece\u5934\u8ba1\u7b97.");
-        table.put("A small line at the top of Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.",
-                "\u4e3b\u9875\u3001\u52a8\u6001\u3001\u89c6\u9891\u548c Reels \u9876\u90e8\u4f1a\u7528\u4e00\u5c0f\u884c\u663e\u793a\u4f60\u4eca\u5929\u6d4f\u89c8\u5b83\u4eec\u7684\u65f6\u957f\u3002\u5b83\u548c\u6bcf\u65e5\u603b\u65f6\u957f\u7528\u7684\u662f\u540c\u4e00\u4e2a\u8ba1\u6570\uff0c\u5348\u591c\u4f1a\u91cd\u65b0\u5f00\u59cb\u3002");
+        table.put("A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.",
+                "\u4e3b\u9875\u3001\u52a8\u6001\u3001\u89c6\u9891\u548c Reels \u4e0a\u4f1a\u7528\u4e00\u5c0f\u884c\u663e\u793a\u4f60\u4eca\u5929\u6d4f\u89c8\u5b83\u4eec\u7684\u65f6\u957f\u3002\u5b83\u548c\u6bcf\u65e5\u603b\u65f6\u957f\u7528\u7684\u662f\u540c\u4e00\u4e2a\u8ba1\u6570\uff0c\u5348\u591c\u4f1a\u91cd\u65b0\u5f00\u59cb\u3002");
         table.put("A song you add to a photo for your Story plays for up to 30 seconds instead of 15. Applies to the next song you pick.",
                 "\u4f60\u4e3a\u5feb\u62cd\u7167\u7247\u6dfb\u52a0\u7684\u6b4c\u66f2\u6700\u957f\u53ef\u64ad\u653e 30 \u79d2\uff0c\u800c\u4e0d\u662f 15 \u79d2\u3002\u5bf9\u4f60\u4e0b\u6b21\u9009\u62e9\u7684\u6b4c\u66f2\u751f\u6548\u3002");
         table.put("A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.",

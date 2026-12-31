@@ -430,8 +430,8 @@ final class L10nTableIn {
                 "Postingan yang dibagikan tanpa teks");
         table.put("A small label at the top of Reels shows the minutes you've watched. Time on other tabs doesn't count, and 15 minutes away starts it over.",
                 "Label kecil di bagian atas Reels menampilkan berapa menit kamu menonton. Waktu di tab lain tidak dihitung, dan 15 menit di luar Reels memulainya lagi dari nol.");
-        table.put("A small line at the top of Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.",
-                "Baris kecil di atas Beranda, Feed, Video, dan Reels menampilkan berapa lama kamu menjelajahinya hari ini. Ini hitungan yang sama dengan Total harian, dan dimulai lagi pada tengah malam.");
+        table.put("A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.",
+                "Baris kecil di Beranda, Feed, Video, dan Reels menampilkan berapa lama kamu menjelajahinya hari ini. Ini hitungan yang sama dengan Total harian, dan dimulai lagi pada tengah malam.");
         table.put("A song you add to a photo for your Story plays for up to 30 seconds instead of 15. Applies to the next song you pick.",
                 "Lagu yang Anda tambahkan ke foto untuk cerita Anda diputar hingga 30 detik, bukan 15. Berlaku untuk lagu berikutnya yang Anda pilih.");
         table.put("A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.",

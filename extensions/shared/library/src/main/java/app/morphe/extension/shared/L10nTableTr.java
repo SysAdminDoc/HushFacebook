@@ -430,8 +430,8 @@ final class L10nTableTr {
                 "Yaz\u0131s\u0131z payla\u015f\u0131lan g\u00f6nderi");
         table.put("A small label at the top of Reels shows the minutes you've watched. Time on other tabs doesn't count, and 15 minutes away starts it over.",
                 "Reels'in \u00fcst\u00fcndeki k\u00fc\u00e7\u00fck bir etiket ka\u00e7 dakika izledi\u011fini g\u00f6sterir. Di\u011fer sekmelerde ge\u00e7en s\u00fcre say\u0131lmaz ve 15 dakika uzak kal\u0131nca s\u0131f\u0131rdan ba\u015flar.");
-        table.put("A small line at the top of Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.",
-                "Ana Sayfa, Ak\u0131\u015flar, Video ve Reels'in \u00fcst\u00fcndeki k\u00fc\u00e7\u00fck bir sat\u0131r, bug\u00fcn bunlarda ne kadar zaman ge\u00e7irdi\u011fini g\u00f6sterir. G\u00fcnl\u00fck toplam'\u0131n kulland\u0131\u011f\u0131 say\u0131mla ayn\u0131d\u0131r ve gece yar\u0131s\u0131 ba\u015ftan ba\u015flar.");
+        table.put("A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.",
+                "Ana Sayfa, Ak\u0131\u015flar, Video ve Reels'teki k\u00fc\u00e7\u00fck bir sat\u0131r, bug\u00fcn bunlarda ne kadar zaman ge\u00e7irdi\u011fini g\u00f6sterir. G\u00fcnl\u00fck toplam'\u0131n kulland\u0131\u011f\u0131 say\u0131mla ayn\u0131d\u0131r ve gece yar\u0131s\u0131 ba\u015ftan ba\u015flar.");
         table.put("A song you add to a photo for your Story plays for up to 30 seconds instead of 15. Applies to the next song you pick.",
                 "Hikayeniz i\u00e7in bir foto\u011frafa ekledi\u011finiz \u015fark\u0131 15 yerine 30 saniyeye kadar \u00e7alar. Se\u00e7ece\u011finiz bir sonraki \u015fark\u0131dan itibaren ge\u00e7erlidir.");
         table.put("A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.",

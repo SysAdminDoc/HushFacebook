@@ -4133,7 +4133,7 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_break_daily", FALSE, Setting.parent(TAKE_BREAKS));
 
     /**
-     * {@link #TAKE_BREAKS} shows today's browsing time in a small line at the top of Home, Feeds,
+     * {@link #TAKE_BREAKS} shows today's browsing time in a small line on Home, Feeds,
      * Video and Reels. It's the count {@link #BREAK_DAILY} goes by, kept while either is on, and it
      * starts over at local midnight. The line takes no touches. The settings entry's own, like Take
      * breaks. Off by default.

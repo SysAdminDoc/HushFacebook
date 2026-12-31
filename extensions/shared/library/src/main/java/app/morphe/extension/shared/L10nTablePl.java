@@ -486,8 +486,8 @@ final class L10nTablePl {
                 "Udost\u0119pniony post bez tekstu");
         table.put("A small label at the top of Reels shows the minutes you've watched. Time on other tabs doesn't count, and 15 minutes away starts it over.",
                 "Ma\u0142a etykieta na g\u00f3rze Reels pokazuje minuty ogl\u0105dania. Czas na innych kartach si\u0119 nie liczy, a 15 minut przerwy zeruje licznik.");
-        table.put("A small line at the top of Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.",
-                "Ma\u0142y wiersz u g\u00f3ry Strony g\u0142\u00f3wnej, Kana\u0142\u00f3w, Wideo i Reels pokazuje dzisiejszy czas przegl\u0105dania. To ten sam licznik, kt\u00f3rego u\u017cywa Dzienny limit, i zaczyna si\u0119 od nowa o p\u00f3\u0142nocy.");
+        table.put("A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.",
+                "Ma\u0142y wiersz na Stronie g\u0142\u00f3wnej, w Kana\u0142ach, Wideo i Reels pokazuje dzisiejszy czas przegl\u0105dania. To ten sam licznik, kt\u00f3rego u\u017cywa Dzienny limit, i zaczyna si\u0119 od nowa o p\u00f3\u0142nocy.");
         table.put("A song you add to a photo for your Story plays for up to 30 seconds instead of 15. Applies to the next song you pick.",
                 "Utw\u00f3r dodany do zdj\u0119cia w relacji gra do 30 sekund zamiast 15. Dotyczy nast\u0119pnego wybranego utworu.");
         table.put("A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.",

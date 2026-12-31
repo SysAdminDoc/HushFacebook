@@ -165,7 +165,7 @@ final class FeedPages {
                 .needs(Settings.TAKE_BREAKS));
         opening.addPreference(breakDailyRow(context));
         Preference today = toggle(context, Settings.BREAK_TODAY_READOUT,
-                L10n.t("A small line at the top of Home, Feeds, Video and Reels shows how long you've browsed them today. "
+                L10n.t("A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. "
                         + "It's the count Daily total uses, and it starts over at midnight."))
                 .needs(Settings.TAKE_BREAKS);
         today.setOnPreferenceChangeListener((preference, value) -> {

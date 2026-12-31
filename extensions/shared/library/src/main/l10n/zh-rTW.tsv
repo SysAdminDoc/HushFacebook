@@ -4196,10 +4196,10 @@ On mobile data, videos follow the Default quality row.	使用行動數據時，�
 On mobile data, videos will play at the Default quality.	使用行動數據時，影片將以預設畫質播放。
 # context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
 Quality on mobile data will be set to %1$s.	行動數據畫質將設為 %1$s。
-# context: a switch under Take breaks; with it on, a small line at the top of Home, Feeds, Video and Reels shows how long they've been browsed today
+# context: a switch under Take breaks; with it on, a small line on Home, Feeds, Video and Reels shows how long they've been browsed today
 Show today's time	顯示今日時長
 # context: summary of Show today's time
-A small line at the top of Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	首頁、動態消息、影片和 Reels 頂端會以一小行顯示你今天瀏覽它們的時長。它和每日總時長用的是同一個計數，午夜會重新開始。
+A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	首頁、動態消息、影片和 Reels 上會以一小行顯示你今天瀏覽它們的時長。它和每日總時長用的是同一個計數，午夜會重新開始。
 # context: a time of an hour or more, short form; %1$d is hours and %2$d is minutes, as in 1 h 5 min
 %1$d h %2$d min	%1$d 小時 %2$d 分鐘
 # context: the small line at the top of Home with Show today's time on; %1$s is a time such as 12 min or 1 h 5 min

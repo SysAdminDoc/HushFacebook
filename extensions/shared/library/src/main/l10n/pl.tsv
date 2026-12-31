@@ -4252,10 +4252,10 @@ On mobile data, videos follow the Default quality row.	Przy danych komórkowych 
 On mobile data, videos will play at the Default quality.	Przy danych komórkowych filmy będą odtwarzane w domyślnej jakości.
 # context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
 Quality on mobile data will be set to %1$s.	Jakość przy danych komórkowych zostanie ustawiona na %1$s.
-# context: a switch under Take breaks; with it on, a small line at the top of Home, Feeds, Video and Reels shows how long they've been browsed today
+# context: a switch under Take breaks; with it on, a small line on Home, Feeds, Video and Reels shows how long they've been browsed today
 Show today's time	Pokazuj dzisiejszy czas
 # context: summary of Show today's time
-A small line at the top of Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	Mały wiersz u góry Strony głównej, Kanałów, Wideo i Reels pokazuje dzisiejszy czas przeglądania. To ten sam licznik, którego używa Dzienny limit, i zaczyna się od nowa o północy.
+A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	Mały wiersz na Stronie głównej, w Kanałach, Wideo i Reels pokazuje dzisiejszy czas przeglądania. To ten sam licznik, którego używa Dzienny limit, i zaczyna się od nowa o północy.
 # context: a time of an hour or more, short form; %1$d is hours and %2$d is minutes, as in 1 h 5 min
 %1$d h %2$d min	%1$d godz. %2$d min
 # context: the small line at the top of Home with Show today's time on; %1$s is a time such as 12 min or 1 h 5 min

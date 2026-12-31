@@ -4192,10 +4192,10 @@ On mobile data, videos follow the Default quality row.	Khi dùng dữ liệu di 
 On mobile data, videos will play at the Default quality.	Khi dùng dữ liệu di động, video sẽ phát ở Chất lượng mặc định.
 # context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
 Quality on mobile data will be set to %1$s.	Chất lượng khi dùng dữ liệu di động sẽ được đặt thành %1$s.
-# context: a switch under Take breaks; with it on, a small line at the top of Home, Feeds, Video and Reels shows how long they've been browsed today
+# context: a switch under Take breaks; with it on, a small line on Home, Feeds, Video and Reels shows how long they've been browsed today
 Show today's time	Hiện thời gian hôm nay
 # context: summary of Show today's time
-A small line at the top of Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	Một dòng nhỏ ở đầu Trang chủ, Bảng feed, Video và Reels cho biết hôm nay bạn đã lướt chúng bao lâu. Đây là cùng bộ đếm mà Tổng thời gian mỗi ngày dùng, và nó bắt đầu lại lúc nửa đêm.
+A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.	Một dòng nhỏ trên Trang chủ, Bảng feed, Video và Reels cho biết hôm nay bạn đã lướt chúng bao lâu. Đây là cùng bộ đếm mà Tổng thời gian mỗi ngày dùng, và nó bắt đầu lại lúc nửa đêm.
 # context: a time of an hour or more, short form; %1$d is hours and %2$d is minutes, as in 1 h 5 min
 %1$d h %2$d min	%1$d giờ %2$d phút
 # context: the small line at the top of Home with Show today's time on; %1$s is a time such as 12 min or 1 h 5 min

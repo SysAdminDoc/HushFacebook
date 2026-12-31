@@ -704,7 +704,7 @@ public final class BreakTimer {
             TodayReadout.clearAll();
             return;
         }
-        TodayReadout.show(activity, dayUsedMs);
+        TodayReadout.show(activity, dayUsedMs, postsScreen.test(activity));
     }
 
     private static void count(Activity activity, long now) {

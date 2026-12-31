@@ -118,6 +118,12 @@ public final class GroupTabBar {
         logged = false;
     }
 
+    /** Facebook's tab bar in the window of [decor], or null with none. */
+    @Nullable
+    public static View tabBarOn(View decor) {
+        return tabBarIn(decor, TAB_BAR_LEVELS);
+    }
+
     /** The tab bar under [view], looked for [levels] deep. */
     @Nullable
     static View tabBarIn(@Nullable View view, int levels) {

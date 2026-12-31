@@ -17,21 +17,29 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.facebook.navigation.GroupTabBar;
 import app.morphe.extension.shared.L10n;
 
 /**
- * Show today's time: a small line at the top center of Home, Feeds, Video and Reels with the time
- * browsed today, as {@link BreakTimer} counts it for Daily total. It sits in the screen's own
- * window, under the status bar, takes no touches, and TalkBack reads it in full words. Main thread
- * only.
+ * Show today's time: a small line on Home, Feeds, Video and Reels with the time browsed today, as
+ * {@link BreakTimer} counts it for Daily total. It sits in the middle of the screen's own window:
+ * under the status bar on Reels, whose header leaves the middle free, and just above the tabs on
+ * Home and Feeds, where the top holds the logo and the composer. It takes no touches, and TalkBack
+ * reads it in full words. Main thread only.
  */
 final class TodayReadout {
     /** The line on each screen that has one. */
     private static final Map<Activity, TextView> lines = new WeakHashMap<>();
+
+    /** Facebook's tab bar as last found, and how many more times a screen is searched for one. */
+    private static WeakReference<View> tabs = new WeakReference<>(null);
+    private static int searches;
+    private static final int SEARCHES = 20;
 
     private TodayReadout() {
     }
@@ -48,38 +56,68 @@ final class TodayReadout {
         return L10n.f("%1$s today", duration(usedMs));
     }
 
-    /** Puts the line up on [activity], or brings it to [usedMs], and takes it off every other screen. */
-    static void show(Activity activity, long usedMs) {
+    /** Puts the line up on [activity], low down on a feed ([onFeed]), or brings it to [usedMs], and takes it off every other screen. */
+    static void show(Activity activity, long usedMs, boolean onFeed) {
         for (Activity other : new ArrayList<>(lines.keySet())) {
             if (other != activity) clear(other);
         }
+        View decor = activity.getWindow().getDecorView();
+        if (!(decor instanceof ViewGroup)) return;
         TextView line = lines.get(activity);
         if (line == null || line.getParent() == null) {
-            View decor = activity.getWindow().getDecorView();
-            if (!(decor instanceof ViewGroup)) return;
             line = line(activity);
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             ((ViewGroup) decor).addView(line, params);
             lines.put(activity, line);
+            searches = SEARCHES;
         }
         String text = text(usedMs);
         if (!text.contentEquals(line.getText())) {
             line.setText(text);
             line.setContentDescription(L10n.f("Time on Facebook today, %1$s", duration(usedMs)));
         }
-        int top = statusBarTop(activity) + dp(activity, 4);
-        ViewGroup.LayoutParams params = line.getLayoutParams();
-        if (params instanceof ViewGroup.MarginLayoutParams && ((ViewGroup.MarginLayoutParams) params).topMargin != top) {
-            ((ViewGroup.MarginLayoutParams) params).topMargin = top;
-            line.setLayoutParams(params);
+        if (!(line.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) line.getLayoutParams();
+        int gravity = (onFeed ? Gravity.BOTTOM : Gravity.TOP) | Gravity.CENTER_HORIZONTAL;
+        int top = onFeed ? 0 : statusBarTop(activity) + dp(activity, 4);
+        int bottom = onFeed ? aboveTabs(activity, (ViewGroup) decor) : 0;
+        if (params.gravity == gravity && params.topMargin == top && params.bottomMargin == bottom) return;
+        params.gravity = gravity;
+        params.topMargin = top;
+        params.bottomMargin = bottom;
+        line.setLayoutParams(params);
+    }
+
+    /**
+     * How far up from the bottom of [activity]'s window the line sits on a feed: over the tabs' place
+     * at the bottom, which it keeps while they're scrolled away, or over the phone's own bar with the
+     * tabs at the top, down the side or not found.
+     */
+    @SuppressWarnings("deprecation")
+    private static int aboveTabs(Activity activity, ViewGroup decor) {
+        View bar = tabs.get();
+        if (bar == null || !bar.isAttachedToWindow() || bar.getRootView() != decor.getRootView()) {
+            bar = searches-- > 0 ? GroupTabBar.tabBarOn(decor) : null;
+            tabs = new WeakReference<>(bar);
         }
+        if (bar != null && bar.getHeight() > 0) {
+            // Where it's laid out, without the shift that scrolls it away.
+            int top = 0;
+            for (View each = bar; each != decor && each.getParent() instanceof View; each = (View) each.getParent()) {
+                top += each.getTop() - ((View) each.getParent()).getScrollY();
+            }
+            if (top > decor.getHeight() / 2) return Math.max(0, decor.getHeight() - top) + dp(activity, 6);
+        }
+        WindowInsets insets = decor.getRootWindowInsets();
+        return (insets == null ? 0 : Math.max(0, insets.getStableInsetBottom())) + dp(activity, 8);
     }
 
     /** Takes the line off every screen. */
     static void clearAll() {
         for (Activity activity : new ArrayList<>(lines.keySet())) clear(activity);
         lines.clear();
+        tabs = new WeakReference<>(null);
     }
 
     /** The text the line on [activity] shows, or null with none up. */
@@ -111,6 +149,8 @@ final class TodayReadout {
         GradientDrawable back = new GradientDrawable();
         back.setColor(0xB3000000);
         back.setCornerRadius(dp(activity, 6));
+        // An edge, so it reads as one piece over a black page.
+        back.setStroke(Math.max(1, dp(activity, 1) / 2), 0x4DFFFFFF);
         line.setBackground(back);
         // Touches go to Facebook under it, and TalkBack still reads it.
         line.setClickable(false);

@@ -430,8 +430,8 @@ final class L10nTablePt_rBR {
                 "Uma publica\u00e7\u00e3o compartilhada sem texto");
         table.put("A small label at the top of Reels shows the minutes you've watched. Time on other tabs doesn't count, and 15 minutes away starts it over.",
                 "Uma pequena etiqueta no topo dos Reels mostra quantos minutos voc\u00ea assistiu. O tempo em outras abas n\u00e3o conta, e 15 minutos longe recome\u00e7am do zero.");
-        table.put("A small line at the top of Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.",
-                "Uma linha pequena no topo de P\u00e1gina inicial, Feeds, V\u00eddeo e Reels mostra quanto tempo voc\u00ea navegou neles hoje. \u00c9 a mesma contagem que o Total di\u00e1rio usa, e ela recome\u00e7a \u00e0 meia-noite.");
+        table.put("A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.",
+                "Uma linha pequena em P\u00e1gina inicial, Feeds, V\u00eddeo e Reels mostra quanto tempo voc\u00ea navegou neles hoje. \u00c9 a mesma contagem que o Total di\u00e1rio usa, e ela recome\u00e7a \u00e0 meia-noite.");
         table.put("A song you add to a photo for your Story plays for up to 30 seconds instead of 15. Applies to the next song you pick.",
                 "A m\u00fasica que voc\u00ea adiciona a uma foto do seu Story toca por at\u00e9 30 segundos em vez de 15. Vale a partir da pr\u00f3xima m\u00fasica que voc\u00ea escolher.");
         table.put("A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.",

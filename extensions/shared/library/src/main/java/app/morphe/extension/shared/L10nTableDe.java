@@ -430,8 +430,8 @@ final class L10nTableDe {
                 "Ein geteilter Beitrag ohne Text");
         table.put("A small label at the top of Reels shows the minutes you've watched. Time on other tabs doesn't count, and 15 minutes away starts it over.",
                 "Eine kleine Anzeige oben in Reels zeigt, wie viele Minuten du geschaut hast. Zeit auf anderen Tabs z\u00e4hlt nicht, und nach 15 Minuten Pause beginnt sie wieder bei null.");
-        table.put("A small line at the top of Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.",
-                "Eine kleine Zeile oben auf Startseite, Feeds, Video und Reels zeigt, wie lange du sie heute genutzt hast. Es ist dieselbe Z\u00e4hlung wie beim Tageslimit, und sie beginnt um Mitternacht neu.");
+        table.put("A small line on Home, Feeds, Video and Reels shows how long you've browsed them today. It's the count Daily total uses, and it starts over at midnight.",
+                "Eine kleine Zeile auf Startseite, Feeds, Video und Reels zeigt, wie lange du sie heute genutzt hast. Es ist dieselbe Z\u00e4hlung wie beim Tageslimit, und sie beginnt um Mitternacht neu.");
         table.put("A song you add to a photo for your Story plays for up to 30 seconds instead of 15. Applies to the next song you pick.",
                 "Ein Song, den du einem Foto f\u00fcr deine Story hinzuf\u00fcgst, l\u00e4uft bis zu 30 statt 15 Sekunden. Gilt ab dem n\u00e4chsten Song, den du ausw\u00e4hlst.");
         table.put("A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.",

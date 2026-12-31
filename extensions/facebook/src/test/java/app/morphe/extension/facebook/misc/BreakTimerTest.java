@@ -18,12 +18,16 @@ import android.content.Intent;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.TextView;
+
+import com.facebook.navigation.tabbar.ui.TabBarContainerLayout;
 
 import org.junit.After;
 import org.junit.Before;
@@ -1147,7 +1151,7 @@ public class BreakTimerTest {
     }
 
     /**
-     * Show today's time puts the day's count at the top of a feed with Daily total off. TalkBack
+     * Show today's time puts the day's count on a feed with Daily total off. TalkBack
      * reads it and touches go past it, a page takes it down and doesn't count, Daily total coming on
      * goes by the same count and its cover takes the line down, and midnight starts it over.
      */
@@ -1202,6 +1206,58 @@ public class BreakTimerTest {
         BreakTimer.switched();
         pass(1_000);
         assertNull("the line outlasted its switch", TodayReadout.shown(feed));
+    }
+
+    /**
+     * On a feed the line sits just above the tabs, scrolled away or not, clear of the logo and the
+     * composer at the top, or at the bottom with the tabs at the top. On Reels it's under the status
+     * bar.
+     */
+    @Test
+    public void todaysTimeSitsAboveTheTabsOnAFeedAndAtTheTopOfReels() {
+        Settings.BREAK_AFTER.save(BreakTimer.Use.SIXTY_MINUTES);
+        Settings.BREAK_TODAY_READOUT.save(true);
+        Feed feed = screen(Feed.class);
+        FrameLayout page = new FrameLayout(feed);
+        TabBarContainerLayout tabs = new TabBarContainerLayout(feed);
+        FrameLayout.LayoutParams low = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 60, Gravity.BOTTOM);
+        page.addView(tabs, low);
+        feed.setContentView(page);
+        pass(100);
+        BreakTimer.resumed(feed);
+        pass(2_000);
+        View decor = feed.getWindow().getDecorView();
+        TextView line = lineOn(feed);
+        int[] tabsAt = new int[2];
+        tabs.getLocationInWindow(tabsAt);
+        assertTrue("the tabs aren't at the bottom", tabsAt[1] > decor.getHeight() / 2);
+        assertTrue("the line is over the tabs", line.getBottom() <= tabsAt[1]);
+        assertTrue("the line is far from the tabs", line.getBottom() > tabsAt[1] - 60);
+        int resting = line.getBottom();
+
+        // Scrolled away, the tabs leave the line where it was, so they don't come back under it.
+        tabs.setTranslationY(60);
+        pass(2_000);
+        assertEquals(resting, line.getBottom());
+        tabs.setTranslationY(0);
+
+        tabs.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 60, Gravity.TOP));
+        pass(2_000);
+        assertTrue("the line stayed over tabs that moved to the top", line.getBottom() > resting);
+        assertTrue("the line ran off the screen", line.getBottom() <= decor.getHeight());
+
+        BreakTimer.postsScreen = activity -> false;
+        pass(2_000);
+        assertTrue("the line isn't at the top of Reels", line.getTop() < decor.getHeight() / 4);
+        assertTrue("the line isn't in the middle", Math.abs(line.getLeft() + line.getRight() - decor.getWidth()) <= 2);
+    }
+
+    private TextView lineOn(Activity screen) {
+        String shown = TodayReadout.shown(screen);
+        for (TextView text : texts(screen.getWindow().getDecorView(), new ArrayList<>())) {
+            if (shown != null && shown.contentEquals(text.getText())) return text;
+        }
+        throw new AssertionError("no line on the screen");
     }
 
     @Test
