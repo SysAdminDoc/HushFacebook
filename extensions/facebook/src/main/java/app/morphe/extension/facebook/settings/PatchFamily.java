@@ -205,7 +205,7 @@ public enum PatchFamily {
             Settings.SAVED_VIDEOS_IN_PLAYER, Settings.SAVED_COLLECTIONS_AZ,
             Settings.SAVED_VIDEOS_IN_ORDER, Settings.SAVED_VIDEOS_STAY_ON_END,
             Settings.SAVED_POSTS_IN_ROW, Settings.SAVED_POSTS_SLIDE, Settings.FEED_REELS_ROW_IN_ORDER, Settings.SKIP_STILL_WATCHING,
-            Settings.FILL_REELS, Settings.FILL_EVERY_REEL, Settings.PINCH_HIDE_REEL_DETAILS, Settings.PLAY_FEED_REELS_WHOLE,
+            Settings.FILL_REELS, Settings.FILL_EVERY_REEL, Settings.REEL_AMBIENT, Settings.PINCH_HIDE_REEL_DETAILS, Settings.PLAY_FEED_REELS_WHOLE,
             Settings.UNCROPPED_FEED_REELS, Settings.REELS_BEHIND_TAB_BAR),
     REEL_PROMPTS(FamilyNames.REEL_PROMPTS, "reelPrompts", null,
             Settings.HIDE_REEL_PROMPTS),

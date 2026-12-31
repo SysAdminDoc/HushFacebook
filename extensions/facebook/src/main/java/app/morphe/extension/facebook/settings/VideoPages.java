@@ -423,6 +423,10 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.FILL_EVERY_REEL,
                     L10n.t("With Fill the screen with reels on, every reel fills the screen, even when that cuts a lot "
                             + "off the edges. Made for foldables and tablets, where most reels would keep their bars.")));
+            // Read on each look, so a change shows within moments (#799).
+            reels.addPreference(toggle(context, Settings.REEL_AMBIENT,
+                    L10n.t("The black bars around a reel or full-screen video that doesn't fill the screen show a soft, "
+                            + "dimmed copy of its colors instead. The whole picture stays.")));
             reels.addPreference(toggle(context, Settings.PINCH_HIDE_REEL_DETAILS,
                     L10n.t("Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring "
                             + "both back. With Pinch to zoom reels on, spreading zooms, so pinch together to hide them "

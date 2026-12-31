@@ -88,9 +88,13 @@ public final class LandscapeFill {
         @Override public void onActivityStarted(Activity activity) { }
         @Override public void onActivityResumed(Activity activity) {
             ReelFill.front(activity);
+            ReelAmbient.front(activity);
             resumed(activity);
         }
-        @Override public void onActivityPaused(Activity activity) { ReelFill.left(activity); }
+        @Override public void onActivityPaused(Activity activity) {
+            ReelFill.left(activity);
+            ReelAmbient.left(activity);
+        }
         @Override public void onActivityStopped(Activity activity) { }
         @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
         @Override public void onActivityDestroyed(Activity activity) { watched.remove(activity); }

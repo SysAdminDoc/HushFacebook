@@ -1777,6 +1777,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting FILL_EVERY_REEL =
             new BooleanSetting("hushfacebook_fill_every_reel", FALSE);
 
+    /**
+     * Ambient mode (#799): the bars around a reel or full-screen video that doesn't fill the screen
+     * show a soft, dimmed copy of its picture instead of black. Off by default. Read on each of
+     * {@link app.morphe.extension.facebook.reels.ReelAmbient}'s looks, so a change shows within moments.
+     */
+    public static final BooleanSetting REEL_AMBIENT =
+            new BooleanSetting("hushfacebook_reel_ambient", FALSE);
+
     /** Hide a reel's buttons and caption with a pinch, unless the pinch already zooms or fits it (#177). */
     public static final BooleanSetting PINCH_HIDE_REEL_DETAILS =
             new BooleanSetting("hushfacebook_pinch_hide_reel_details", FALSE);

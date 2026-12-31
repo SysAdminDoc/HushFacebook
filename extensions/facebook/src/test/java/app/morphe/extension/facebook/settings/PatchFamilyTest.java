@@ -602,7 +602,7 @@ public class PatchFamilyTest {
                         + "hushfacebook_saved_videos_stay_on_end=off, hushfacebook_saved_posts_in_row=off, hushfacebook_saved_posts_slide=off, "
                         + "hushfacebook_feed_reels_row_in_order=off, "
                         + "hushfacebook_skip_still_watching=off, hushfacebook_fill_reels=off, "
-                        + "hushfacebook_fill_every_reel=off, hushfacebook_pinch_hide_reel_details=off, "
+                        + "hushfacebook_fill_every_reel=off, hushfacebook_reel_ambient=off, hushfacebook_pinch_hide_reel_details=off, "
                         + "hushfacebook_play_feed_reels_whole=off, hushfacebook_uncropped_feed_reels=off, "
                         + "hushfacebook_reels_behind_tab_bar=off)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.REEL_DECLUTTER), false).get(0));
