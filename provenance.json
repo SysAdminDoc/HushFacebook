@@ -2929,6 +2929,16 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook from Facebook Lite 545 and 544: Hide the Reels tab and tab badges in Lite. The patch finds the one method that builds the tab bar's data by the strings it holds, hands the counts by tab to the extension first thing and the tab list right after Lite reads it, and reads the Reels tab's surface id from Lite's own link to that tab. The extension leaves the Reels entry out of the list, or answers no counts."
+    },
+    {
+      "paths": [
+        "extensions/facebooklite/src/main/java/app/morphe/extension/facebooklite/ads/ReelAds.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebooklite/ads/ReelAds.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook Lite 545 and 544: Hide sponsored posts in Lite counts the reels Lite itself marks as ads, and changes nothing in Reels. The patch finds the action that reports where a reel ad sits on the screen by what it asks Android for, and hands its arguments to the extension, which counts each ad once and shows the count on Lite's settings page."
     }
   ]
 }

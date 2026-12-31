@@ -19,6 +19,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import app.morphe.extension.facebooklite.ads.ReelAds;
 import app.morphe.extension.facebooklite.tabs.LiteTabs;
 
 /**
@@ -59,6 +60,8 @@ public final class LiteSettingsPage {
             if (LiteSettings.Toggle.HIDE_TAB_BADGES.patched() && !LiteTabs.built()) {
                 list.addView(note(context, TABS_NOT_BUILT));
             }
+            int reelAds = ReelAds.count();
+            if (reelAds > 0) list.addView(note(context, reelAds(reelAds)));
             if (list.getChildCount() == 0) {
                 TextView none = new TextView(context);
                 none.setText(NONE);
@@ -82,6 +85,11 @@ public final class LiteSettingsPage {
             // The screen went away between the request and the page.
             Log.w(TAG, "The settings page didn't open (" + closed.getClass().getSimpleName() + ")");
         }
+    }
+
+    /** For someone who reports a sponsored reel: whether Lite marks the reels they saw as ads. */
+    static String reelAds(int count) {
+        return "For bug reports: Lite marked " + count + (count == 1 ? " reel as an ad" : " reels as ads") + " since it opened.";
     }
 
     private static LinearLayout row(Context context, LiteSettings.Toggle toggle) {

@@ -89,6 +89,8 @@ val hideSponsoredPostsInLitePatch = patch(
         val sites = hideLiteSponsoredUnits()
         // Ads Lite's feed labels "Sponsored" or "Ad" (#791), found as the feed list lays out its rows.
         fillLiteFeedStubs(hookLiteFeedLayout(sites.unitClass))
+        // Reels stay as they are. This only counts the ones Lite itself marks as ads.
+        hookLiteReelAds()
         markLitePatched("hideSponsoredPatched")
     }
 }

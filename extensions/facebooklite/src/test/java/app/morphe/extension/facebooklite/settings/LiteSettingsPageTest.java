@@ -18,6 +18,8 @@ import android.view.ViewGroup;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import app.morphe.extension.facebooklite.ads.ReelAds;
+
 import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -41,6 +43,7 @@ public class LiteSettingsPageTest {
     public void tearDown() {
         LiteSettings.patchAllForTests(false);
         LiteSettings.useForTests(null);
+        ReelAds.startOverForTests();
     }
 
     /**
@@ -109,6 +112,26 @@ public class LiteSettingsPageTest {
         for (TextView text : texts(ShadowDialog.getLatestDialog().getWindow().getDecorView(), new ArrayList<>())) {
             assertFalse("the note is gone", LiteSettingsPage.TABS_NOT_BUILT.contentEquals(text.getText()));
         }
+    }
+
+    @Test
+    public void theReelAdCountShowsOnlyOnceLiteMarkedOne() {
+        LiteSettings.patchAllForTests(true);
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        assertFalse(shows(activity, "For bug reports"));
+        ReelAds.reported(new Object[] {null, "first", "", ""});
+        assertTrue(shows(activity, "For bug reports: Lite marked 1 reel as an ad since it opened."));
+        ReelAds.reported(new Object[] {null, "second", "", ""});
+        assertTrue(shows(activity, "For bug reports: Lite marked 2 reels as ads since it opened."));
+        assertFalse("the ad's own key stays off the page", shows(activity, "second"));
+    }
+
+    private static boolean shows(Activity activity, String words) {
+        LiteSettingsPage.show(activity);
+        for (TextView text : texts(ShadowDialog.getLatestDialog().getWindow().getDecorView(), new ArrayList<>())) {
+            if (text.getText().toString().contains(words)) return true;
+        }
+        return false;
     }
 
     @Test
