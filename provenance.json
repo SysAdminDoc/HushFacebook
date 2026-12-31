@@ -1193,6 +1193,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/notifications/NotificationTabAds.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/ads/sponsoredposts/NotificationTabAds.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: the ads in the Notifications tab's list. One static factory turns each row Facebook sends into what the tab draws, by its row_type, and answers null for a type it doesn't know. The patch asks the extension first there, and a row whose rvpv_logging_metadata holds an ad_tracking_token, the token its wrapper logs as ad_client_token, gets that null. The factory behind the unread count and the next page's request is left alone."
+    },
+    {
+      "paths": [
         "patches/src/main/kotlin/app/morphe/patches/facebook/feed/suggested/NotificationFooter.kt"
       ],
       "origin": "original",

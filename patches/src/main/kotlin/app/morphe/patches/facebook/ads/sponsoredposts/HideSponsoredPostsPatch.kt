@@ -60,6 +60,14 @@ val hideSponsoredPostsPatch = patch(
             patchLog.warning("${moved.message}. The patch goes on without hiding the ads under a post opened from a notification.")
         }
 
+        // The Notifications tab's own rows aren't feed units either. An ad among them carries the
+        // token Facebook logs an ad's views under, and only a row with one is ever left out.
+        try {
+            hookNotificationTabAds()
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. The patch goes on without hiding ads in the Notifications tab.")
+        }
+
         enableStatus("sponsoredPosts")
     }
 }

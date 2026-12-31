@@ -62,6 +62,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * **Tooling:** Manager's description of a release names both Facebook Lite builds when the 32-bit and 64-bit ones differ, as 545 and 544 do now. 0.30.0's description named only 545, which 64-bit phones can't get. (#771)
 * **Tooling:** When a Facebook popup takes the focus in the middle of the phone walk, the walk sends one Back to close it and carries on. It used to stop there without sending any input. A popup from any other app still stops the walk.
 * With `Hide sponsored posts` on, the page a notification opens no longer has ads between your friends' posts. That's the one titled "From Notifications", then "More from your friends". Facebook loads that page apart from Home, so the switch never saw its ads. The posts stay, and so does the post the notification was about. `Hide more posts under notification posts` doesn't have to be on. Checked in tests, not yet on a phone. (#163)
+* `Hide sponsored posts` also takes ads out of the Notifications tab's own list. Only a row Facebook itself marks with an ad's tracking token goes. Every other notification stays, and the unread count and older notifications load as before. Diagnostics now counts which kinds of rows the tab gets, by type name only. Checked in tests, not yet on a phone. (#163)
 
 ## 0.30.0 (2026-12-29)
 
