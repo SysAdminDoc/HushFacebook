@@ -46,6 +46,10 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * RelayPrefetcher module asks the extension before it hands Relay a home answer Facebook fetched
  * ahead of time (MarketplacePrefetchAnchors.kt), and React Native's storage asks it about each key
  * it reads, so the home Facebook saved last time stays unread (MarketplaceStorageAnchors.kt).
+ *
+ * With debug logging on, a line says how each Marketplace search opened and what it asked for
+ * (#805): React Native's navigation module hands the extension each address it's given
+ * (MarketplaceRouteAnchors.kt), and the request hook reads the rest.
  */
 @Suppress("unused")
 val hideSponsoredMarketplaceListingsPatch = patch(
@@ -124,6 +128,10 @@ val hideSponsoredMarketplaceListingsPatch = patch(
         // (MarketplaceStorageAnchors.kt).
         forgetSavedHomes().forEach { refused ->
             patchLog.warning("$PATCH: $refused, so Today's picks can show the home Facebook saved last time.")
+        }
+        // Only a debug line reads these, so a build without them loses nothing anyone sees.
+        watchSearchRoutes().forEach { refused ->
+            patchLog.info("$PATCH: $refused, so the debug log can't say how a Marketplace search opened.")
         }
 
         // A listing's date also goes on a line under its price (MarketplacePriceLineAnchors.kt). A

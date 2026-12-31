@@ -302,6 +302,7 @@ public final class MarketplaceAdFilter {
                 return null;
             }
             if (searchQuery(RELAY + query) != null) {
+                MarketplaceFilterTrace.request(query, body);
                 // Read before the rules are taken out of its text, since "free" can be one of them.
                 if (hidesFree()) log(query + ": " + MarketplacePrices.searched(variablesUtf8(body), resultsQuery(query)) + ".");
                 // Every search query has its text rewritten alike, so none of them tells Facebook a
