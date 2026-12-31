@@ -189,6 +189,29 @@ public class MarketplaceFilterMemoryTest {
         assertOpensPlain(opened(address("floor lamp", TYPED, "prefetch_typing")));
     }
 
+    /** Off, only a page whose answer already went out with filters opens with them. Every other address and search is Facebook's own. */
+    @Test
+    public void offOnlyAnAnswerAlreadyAskedForWithFiltersKeepsThem() throws Exception {
+        Settings.MARKETPLACE_FILTERS_KEPT.save("");
+        sent(HEAD, body("chair", TYPED, "prefetch_typing", PLAIN));
+        Settings.MARKETPLACE_FILTERS_KEPT.save(KEPT);
+        sent(HEAD, body("lamp", TYPED, "prefetch_typing", PLAIN));
+        Settings.REMEMBER_MARKETPLACE_FILTERS.save(false);
+
+        for (String words : new String[] {"chair", "a new search"}) {
+            String url = address(words, TYPED, "prefetch_typing");
+            assertSame(words, url, MarketplaceFilterMemory.routeOpened(url));
+        }
+        assertOpensWithKept(opened(address("lamp", TYPED, "prefetch_typing")));
+        assertTrue("its next page lost them", browse(sent(NEXT_PAGE, body("lamp", TYPED, "prefetch_typing", PLAIN)))
+                .has("commerce_search_sort_by"));
+
+        String again = body("lamp", TYPED, "prefetch_typing", PLAIN);
+        assertEquals(again, sent(HEAD, again));
+        String url = address("lamp", TYPED, "prefetch_typing");
+        assertSame("asked again without them", url, MarketplaceFilterMemory.routeOpened(url));
+    }
+
     /** A fast Enter asks right before the address opens, and a tapped suggestion as it's pressed. */
     @Test
     public void eachKindOfRequestAheadOfAnAddressIsKeptApart() throws Exception {

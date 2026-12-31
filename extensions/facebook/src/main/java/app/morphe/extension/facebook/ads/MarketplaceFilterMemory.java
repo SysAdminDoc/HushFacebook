@@ -176,6 +176,8 @@ public final class MarketplaceFilterMemory {
         Map<String, Filters> asked = asked(kind);
         if (picked || words == null || asked == null || !fromSearchBox(surface)) return url;
         Filters filters = asked.get(key(surface, words));
+        // Off, only an answer that already went out with filters still opens with them.
+        if (!on && (filters == null || filters.isEmpty())) return url;
         if (filters == null) filters = Filters.NONE;
         shown = !filters.isEmpty();
         set(names, values, "query_type", FROM_CACHE);
@@ -274,7 +276,12 @@ public final class MarketplaceFilterMemory {
         Map<String, Filters> list = asked(kind);
         if (words == null || list == null || !fromSearchBox(surface)) return body;
         String key = key(surface, words);
-        Filters filters = first ? on && !picked ? Filters.parse(Settings.MARKETPLACE_FILTERS_KEPT.savedValue()) : Filters.NONE
+        if (first && !on) {
+            // This answer comes without them, whatever an earlier one for the text had.
+            list.remove(key);
+            return body;
+        }
+        Filters filters = first ? !picked ? Filters.parse(Settings.MARKETPLACE_FILTERS_KEPT.savedValue()) : Filters.NONE
                 : picked ? Filters.NONE : list.get(key);
         // Until the filters are in, the text counts as sent without them.
         if (first) list.put(key, Filters.NONE);
