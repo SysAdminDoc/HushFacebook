@@ -2512,9 +2512,9 @@ final class L10nTableDe {
         table.put("Home asks Facebook for the posts %1$s shows in the Feeds tab. When there's nothing new there, Facebook can fill Home with suggested posts and reels, which %2$s and %3$s take out. If Facebook doesn't have that feed, Home shows All.",
                 "Start fragt Facebook nach den Beitr\u00e4gen, die %1$s im Feeds-Tab zeigt. Gibt es dort nichts Neues, kann Facebook Start mit vorgeschlagenen Beitr\u00e4gen und Reels f\u00fcllen, die %2$s und %3$s entfernen. Hat Facebook diesen Feed nicht, zeigt Start Alle.");
         table.put("Home ends here. Posts past it are ones you've seen.",
-                "Die Startseite endet hier. Die Beitr\u00e4ge danach hast du schon gesehen.");
-        table.put("Home ends here. Suggested and seen posts past it are hidden.",
-                "Die Startseite endet hier. Vorschl\u00e4ge und gesehene Beitr\u00e4ge sind versteckt.");
+                "Die Startseite endet hier. Den Rest kennst du schon.");
+        table.put("Home ends here. Suggested and seen posts are hidden.",
+                "Die Startseite endet hier. Der Rest ist ausgeblendet.");
         table.put("Home ends here. Suggested posts past it are hidden.",
                 "Die Startseite endet hier. Vorschl\u00e4ge sind versteckt.");
         table.put("Home feed picture",
@@ -2956,7 +2956,7 @@ final class L10nTableDe {
         table.put("Mark new settings",
                 "Neue Einstellungen markieren");
         table.put("Marked as read. Home won't show it again.",
-                "Als gelesen markiert. Die Startseite zeigt ihn nicht mehr.");
+                "Als gelesen markiert. Wird nicht mehr gezeigt.");
         table.put("Marked as seen",
                 "Als gesehen markiert");
         table.put("Marked as seen and sent",

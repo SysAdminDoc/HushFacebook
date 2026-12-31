@@ -2512,9 +2512,9 @@ final class L10nTableTr {
         table.put("Home asks Facebook for the posts %1$s shows in the Feeds tab. When there's nothing new there, Facebook can fill Home with suggested posts and reels, which %2$s and %3$s take out. If Facebook doesn't have that feed, Home shows All.",
                 "Ana Sayfa, Ak\u0131\u015flar sekmesinde %1$s filtresinin g\u00f6sterdi\u011fi g\u00f6nderileri Facebook'tan ister. Orada yeni bir \u015fey yoksa Facebook Ana Sayfa'y\u0131 \u00f6nerilen g\u00f6nderiler ve reels videolar\u0131yla doldurabilir. %2$s ve %3$s bunlar\u0131 kald\u0131r\u0131r. Facebook'ta bu ak\u0131\u015f yoksa Ana Sayfa T\u00fcm\u00fc'n\u00fc g\u00f6sterir.");
         table.put("Home ends here. Posts past it are ones you've seen.",
-                "Ana Sayfa burada bitiyor. Sonraki g\u00f6nderileri zaten g\u00f6rd\u00fcn.");
-        table.put("Home ends here. Suggested and seen posts past it are hidden.",
-                "Ana Sayfa burada bitiyor. \u00d6neriler ve g\u00f6r\u00fclen g\u00f6nderiler gizli.");
+                "Ana Sayfa burada bitiyor. Gerisini zaten g\u00f6rd\u00fcn.");
+        table.put("Home ends here. Suggested and seen posts are hidden.",
+                "Ana Sayfa burada bitiyor. \u00d6neri ve g\u00f6r\u00fclenler gizli.");
         table.put("Home ends here. Suggested posts past it are hidden.",
                 "Ana Sayfa burada bitiyor. \u00d6neriler gizli.");
         table.put("Home feed picture",
@@ -2956,7 +2956,7 @@ final class L10nTableTr {
         table.put("Mark new settings",
                 "Yeni ayarlar\u0131 i\u015faretle");
         table.put("Marked as read. Home won't show it again.",
-                "Okundu olarak i\u015faretlendi. Ana Sayfa bunu bir daha g\u00f6stermeyecek.");
+                "Okundu i\u015faretlendi. Ana Sayfa'da art\u0131k g\u00f6r\u00fcnmez.");
         table.put("Marked as seen",
                 "G\u00f6r\u00fcld\u00fc olarak i\u015faretlendi");
         table.put("Marked as seen and sent",

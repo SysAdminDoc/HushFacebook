@@ -2512,9 +2512,9 @@ final class L10nTablePt_rBR {
         table.put("Home asks Facebook for the posts %1$s shows in the Feeds tab. When there's nothing new there, Facebook can fill Home with suggested posts and reels, which %2$s and %3$s take out. If Facebook doesn't have that feed, Home shows All.",
                 "O In\u00edcio pede ao Facebook as publica\u00e7\u00f5es que %1$s mostra na aba Feeds. Quando n\u00e3o h\u00e1 nada novo ali, o Facebook pode preencher o In\u00edcio com publica\u00e7\u00f5es e reels sugeridos, que %2$s e %3$s tiram. Se o Facebook n\u00e3o tiver esse feed, o In\u00edcio mostra Tudo.");
         table.put("Home ends here. Posts past it are ones you've seen.",
-                "A P\u00e1gina inicial termina aqui. Voc\u00ea j\u00e1 viu as publica\u00e7\u00f5es seguintes.");
-        table.put("Home ends here. Suggested and seen posts past it are hidden.",
-                "A P\u00e1gina inicial termina aqui. Sugest\u00f5es e publica\u00e7\u00f5es vistas ocultas.");
+                "A P\u00e1gina inicial termina aqui. O resto voc\u00ea j\u00e1 viu.");
+        table.put("Home ends here. Suggested and seen posts are hidden.",
+                "A P\u00e1gina inicial termina aqui. O resto est\u00e1 oculto.");
         table.put("Home ends here. Suggested posts past it are hidden.",
                 "A P\u00e1gina inicial termina aqui. Sugest\u00f5es ocultas.");
         table.put("Home feed picture",
@@ -2956,7 +2956,7 @@ final class L10nTablePt_rBR {
         table.put("Mark new settings",
                 "Marcar configura\u00e7\u00f5es novas");
         table.put("Marked as read. Home won't show it again.",
-                "Marcado como lido. A P\u00e1gina inicial n\u00e3o vai mostrar de novo.");
+                "Marcado como lido. N\u00e3o vai aparecer de novo.");
         table.put("Marked as seen",
                 "Marcado como visto");
         table.put("Marked as seen and sent",

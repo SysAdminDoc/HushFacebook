@@ -107,7 +107,7 @@ public class FeedEndHintTest {
         // #790: Hide seen posts emptied Home and the feed looked stuck with nothing said.
         for (int i = 0; i < FeedEndHint.SHOWN_AFTER; i++) FeedEndHint.hid(HiddenTally.Kind.SEEN);
         assertEquals("Home ends here. Posts past it are ones you've seen.", reachTheBottom());
-        assertEquals("Home ends here. Suggested and seen posts past it are hidden.",
+        assertEquals("Home ends here. Suggested and seen posts are hidden.",
                 FeedEndHint.message(FeedEndHint.SHOWN_AFTER, 4));
     }
 

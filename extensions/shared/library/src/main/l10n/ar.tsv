@@ -1053,8 +1053,8 @@ How much of the buttons, caption and bars still shows once they dim, in percent,
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	ما يحتفظ به الشريط الشفاف من لونه، بالنسبة المئوية، من %1$s إلى %2$s. الأقل يُظهر أكثر من الخلاصة وضبابها. اتركه فارغًا لِـ %3$s، أو %4$s فوق الضباب.
 How to block Reels	كيف تحجب الريلز
 Home ends here. Suggested posts past it are hidden.	الرئيسية تنتهي هنا. المقترحات مخفية.
-Home ends here. Posts past it are ones you've seen.	الرئيسية تنتهي هنا. المنشورات بعدها شاهدتها من قبل.
-Home ends here. Suggested and seen posts past it are hidden.	الرئيسية تنتهي هنا. المقترحات والمنشورات التي شاهدتها مخفية.
+Home ends here. Posts past it are ones you've seen.	الرئيسية تنتهي هنا. وما بعدها شاهدته.
+Home ends here. Suggested and seen posts are hidden.	الرئيسية تنتهي هنا. البقية مخفية.
 Hushfacebook %1$s is out. Update it in Morphe Manager.	صدر Hushfacebook %1$s. حدّثه في Morphe Manager.
 Hushfacebook %1$s on Facebook %2$s	Hushfacebook %1$s على فيسبوك %2$s
 Hushfacebook %1$s targets Facebook %2$s.	Hushfacebook %1$s يستهدف فيسبوك %2$s.

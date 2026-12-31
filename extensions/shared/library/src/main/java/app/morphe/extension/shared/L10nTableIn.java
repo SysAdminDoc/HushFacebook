@@ -2512,9 +2512,9 @@ final class L10nTableIn {
         table.put("Home asks Facebook for the posts %1$s shows in the Feeds tab. When there's nothing new there, Facebook can fill Home with suggested posts and reels, which %2$s and %3$s take out. If Facebook doesn't have that feed, Home shows All.",
                 "Beranda meminta Facebook postingan yang ditampilkan %1$s di tab Feed. Jika di sana tidak ada yang baru, Facebook bisa mengisi Beranda dengan postingan dan reel yang disarankan, yang dihapus oleh %2$s dan %3$s. Jika Facebook tidak punya feed itu, Beranda menampilkan Semua.");
         table.put("Home ends here. Posts past it are ones you've seen.",
-                "Beranda berakhir di sini. Postingan setelahnya sudah kamu lihat.");
-        table.put("Home ends here. Suggested and seen posts past it are hidden.",
-                "Beranda berakhir di sini. Saran dan postingan yang sudah dilihat disembunyikan.");
+                "Beranda berakhir di sini. Sisanya sudah dilihat.");
+        table.put("Home ends here. Suggested and seen posts are hidden.",
+                "Beranda berakhir di sini. Sisanya disembunyikan.");
         table.put("Home ends here. Suggested posts past it are hidden.",
                 "Beranda berakhir di sini. Saran disembunyikan.");
         table.put("Home feed picture",
@@ -2956,7 +2956,7 @@ final class L10nTableIn {
         table.put("Mark new settings",
                 "Tandai pengaturan baru");
         table.put("Marked as read. Home won't show it again.",
-                "Ditandai sudah dibaca. Beranda tidak akan menampilkannya lagi.");
+                "Ditandai dibaca. Tidak muncul lagi di Beranda.");
         table.put("Marked as seen",
                 "Ditandai sudah dilihat");
         table.put("Marked as seen and sent",

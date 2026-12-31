@@ -2512,9 +2512,9 @@ final class L10nTableVi {
         table.put("Home asks Facebook for the posts %1$s shows in the Feeds tab. When there's nothing new there, Facebook can fill Home with suggested posts and reels, which %2$s and %3$s take out. If Facebook doesn't have that feed, Home shows All.",
                 "Trang ch\u1ee7 y\u00eau c\u1ea7u Facebook g\u1eedi c\u00e1c b\u00e0i vi\u1ebft m\u00e0 %1$s hi\u1ec7n trong tab B\u1ea3ng feed. Khi \u1edf \u0111\u00f3 kh\u00f4ng c\u00f3 g\u00ec m\u1edbi, Facebook c\u00f3 th\u1ec3 l\u1ea5p Trang ch\u1ee7 b\u1eb1ng b\u00e0i vi\u1ebft v\u00e0 th\u01b0\u1edbc phim \u0111\u01b0\u1ee3c g\u1ee3i \u00fd, m\u00e0 %2$s v\u00e0 %3$s s\u1ebd \u1ea9n \u0111i. N\u1ebfu Facebook kh\u00f4ng c\u00f3 b\u1ea3ng feed \u0111\u00f3, Trang ch\u1ee7 hi\u1ec7n T\u1ea5t c\u1ea3.");
         table.put("Home ends here. Posts past it are ones you've seen.",
-                "Trang ch\u1ee7 k\u1ebft th\u00fac \u1edf \u0111\u00e2y. B\u1ea1n \u0111\u00e3 xem c\u00e1c b\u00e0i sau \u0111\u00f3 r\u1ed3i.");
-        table.put("Home ends here. Suggested and seen posts past it are hidden.",
-                "Trang ch\u1ee7 k\u1ebft th\u00fac \u1edf \u0111\u00e2y. B\u00e0i g\u1ee3i \u00fd v\u00e0 b\u00e0i \u0111\u00e3 xem \u0111\u00e3 b\u1ecb \u1ea9n.");
+                "Trang ch\u1ee7 k\u1ebft th\u00fac \u1edf \u0111\u00e2y. Ph\u1ea7n c\u00f2n l\u1ea1i b\u1ea1n \u0111\u00e3 xem.");
+        table.put("Home ends here. Suggested and seen posts are hidden.",
+                "Trang ch\u1ee7 k\u1ebft th\u00fac \u1edf \u0111\u00e2y. \u0110\u00e3 \u1ea9n b\u00e0i g\u1ee3i \u00fd v\u00e0 \u0111\u00e3 xem.");
         table.put("Home ends here. Suggested posts past it are hidden.",
                 "Trang ch\u1ee7 k\u1ebft th\u00fac \u1edf \u0111\u00e2y. B\u00e0i g\u1ee3i \u00fd \u0111\u00e3 b\u1ecb \u1ea9n.");
         table.put("Home feed picture",
@@ -2956,7 +2956,7 @@ final class L10nTableVi {
         table.put("Mark new settings",
                 "\u0110\u00e1nh d\u1ea5u c\u00e0i \u0111\u1eb7t m\u1edbi");
         table.put("Marked as read. Home won't show it again.",
-                "\u0110\u00e3 \u0111\u00e1nh d\u1ea5u l\u00e0 \u0111\u00e3 \u0111\u1ecdc. Trang ch\u1ee7 s\u1ebd kh\u00f4ng hi\u1ec7n l\u1ea1i b\u00e0i n\u00e0y.");
+                "\u0110\u00e3 \u0111\u00e1nh d\u1ea5u \u0111\u00e3 \u0111\u1ecdc. Trang ch\u1ee7 s\u1ebd kh\u00f4ng hi\u1ec7n l\u1ea1i.");
         table.put("Marked as seen",
                 "\u0110\u00e3 \u0111\u00e1nh d\u1ea5u \u0111\u00e3 xem");
         table.put("Marked as seen and sent",

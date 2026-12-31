@@ -124,7 +124,7 @@ public final class FeedEndHint {
     static String message(long hidden, long seen) {
         if (seen <= 0) return L10n.t("Home ends here. Suggested posts past it are hidden.");
         if (seen >= hidden) return L10n.t("Home ends here. Posts past it are ones you've seen.");
-        return L10n.t("Home ends here. Suggested and seen posts past it are hidden.");
+        return L10n.t("Home ends here. Suggested and seen posts are hidden.");
     }
 
     static void resetForTests() {

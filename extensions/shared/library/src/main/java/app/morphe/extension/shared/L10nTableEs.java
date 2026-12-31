@@ -2512,9 +2512,9 @@ final class L10nTableEs {
         table.put("Home asks Facebook for the posts %1$s shows in the Feeds tab. When there's nothing new there, Facebook can fill Home with suggested posts and reels, which %2$s and %3$s take out. If Facebook doesn't have that feed, Home shows All.",
                 "Inicio le pide a Facebook las publicaciones que muestra %1$s en la pesta\u00f1a Feeds. Cuando ah\u00ed no hay nada nuevo, Facebook puede llenar Inicio con publicaciones y reels sugeridos, que %2$s y %3$s quitan. Si Facebook no tiene ese feed, Inicio muestra Todo.");
         table.put("Home ends here. Posts past it are ones you've seen.",
-                "Inicio termina aqu\u00ed. Ya viste las publicaciones que siguen.");
-        table.put("Home ends here. Suggested and seen posts past it are hidden.",
-                "Inicio termina aqu\u00ed. Se ocultan las sugerencias y las publicaciones vistas.");
+                "Inicio termina aqu\u00ed. Lo que sigue ya lo viste.");
+        table.put("Home ends here. Suggested and seen posts are hidden.",
+                "Inicio termina aqu\u00ed. Oculto: lo sugerido y lo visto.");
         table.put("Home ends here. Suggested posts past it are hidden.",
                 "Inicio termina aqu\u00ed. Se ocultan las sugerencias.");
         table.put("Home feed picture",

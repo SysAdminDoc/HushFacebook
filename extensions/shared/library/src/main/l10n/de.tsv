@@ -322,8 +322,8 @@ Only reels from accounts I follow	Nur Reels von Konten, denen ich folge
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Der Reels-Tab zeigt nur Reels von Personen und Seiten, denen du folgst, ab dem nächsten Schwung, den Facebook lädt. Der Tab kann dann länger brauchen, bis er voll ist. Standardmäßig aus.
 Filters ran out of reels, so these aren't filtered.	Keine passenden Reels mehr, diese sind ungefiltert.
 Home ends here. Suggested posts past it are hidden.	Die Startseite endet hier. Vorschläge sind versteckt.
-Home ends here. Posts past it are ones you've seen.	Die Startseite endet hier. Die Beiträge danach hast du schon gesehen.
-Home ends here. Suggested and seen posts past it are hidden.	Die Startseite endet hier. Vorschläge und gesehene Beiträge sind versteckt.
+Home ends here. Posts past it are ones you've seen.	Die Startseite endet hier. Den Rest kennst du schon.
+Home ends here. Suggested and seen posts are hidden.	Die Startseite endet hier. Der Rest ist ausgeblendet.
 Download quality	Download-Qualität
 Choose quality on each save	Qualität bei jedem Speichern wählen
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Der Download-Button eines Reels und „Aufs Handy herunterladen“ eines Videos zeigen zuerst die Qualitäten, und gespeichert wird die gewählte. Die Download-Qualität bleibt, wie sie ist.
@@ -4149,7 +4149,7 @@ How big the reaction faces under posts, at the top of comments and on comments a
 Reaction faces show at %1$s percent of Facebook's size.	Reaktionssymbole erscheinen mit %1$s Prozent der Größe bei Facebook.
 Full-screen videos and reels lose the count under their Like icon too.	Auch Videos im Vollbild und Reels verlieren die Zahl unter dem Symbol Gefällt mir.
 Mark as read	Als gelesen markieren
-Marked as read. Home won't show it again.	Als gelesen markiert. Die Startseite zeigt ihn nicht mehr.
+Marked as read. Home won't show it again.	Als gelesen markiert. Wird nicht mehr gezeigt.
 Show seen posts until Facebook restarts	Gesehene Beiträge bis zum Neustart von Facebook zeigen
 Seen posts are hidden again.	Gesehene Beiträge sind wieder versteckt.
 Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Gesehene Beiträge erscheinen auf der Startseite bis zum Neustart von Facebook. Zieh die Startseite nach unten, um sie zu laden.

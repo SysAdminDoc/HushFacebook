@@ -328,8 +328,8 @@ Only reels from accounts I follow	Tylko rolki z obserwowanych kont
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Karta Reels pokazuje tylko rolki od osób i Stron, które obserwujesz, począwszy od następnej partii wczytanej przez Facebooka. Zapełnienie karty może potrwać dłużej. Domyślnie wyłączony.
 Filters ran out of reels, so these aren't filtered.	Filtrom zabrakło rolek, więc te nie są filtrowane.
 Home ends here. Suggested posts past it are hidden.	Tu kończy się Strona główna. Dalsze propozycje są ukryte.
-Home ends here. Posts past it are ones you've seen.	Tu kończy się Strona główna. Dalsze posty są już obejrzane.
-Home ends here. Suggested and seen posts past it are hidden.	Tu kończy się Strona główna. Dalsze propozycje i obejrzane posty są ukryte.
+Home ends here. Posts past it are ones you've seen.	Tu kończy się Strona główna. Dalsze posty są obejrzane.
+Home ends here. Suggested and seen posts are hidden.	Tu kończy się Strona główna. Reszta jest ukryta.
 Download quality	Jakość pobierania
 Choose quality on each save	Wybieraj jakość przy każdym zapisie
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Przycisk Pobierz na rolce i Pobierz na telefon przy filmie najpierw pokazują dostępne jakości, a zapis używa tej, którą wybierzesz. „Jakość pobierania” pozostaje bez zmian.
@@ -4209,7 +4209,7 @@ How big the reaction faces under posts, at the top of comments and on comments a
 Reaction faces show at %1$s percent of Facebook's size.	Ikony reakcji mają %1$s procent rozmiaru z Facebooka.
 Full-screen videos and reels lose the count under their Like icon too.	Liczba pod ikoną Lubię to! znika też z filmów na pełnym ekranie i z rolek.
 Mark as read	Oznacz jako przeczytane
-Marked as read. Home won't show it again.	Oznaczono jako przeczytane. Strona główna już tego nie pokaże.
+Marked as read. Home won't show it again.	Oznaczono jako przeczytane. Nie pokaże się ponownie.
 Show seen posts until Facebook restarts	Pokazuj obejrzane posty do ponownego uruchomienia Facebooka
 Seen posts are hidden again.	Obejrzane posty są znowu ukryte.
 Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Obejrzane posty są widoczne na Stronie głównej do ponownego uruchomienia Facebooka. Przeciągnij Stronę główną w dół, aby je wczytać.

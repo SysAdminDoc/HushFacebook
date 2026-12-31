@@ -2513,8 +2513,8 @@ final class L10nTableIt {
                 "La Home chiede a Facebook i post che %1$s mostra nella scheda Feed. Quando l\u00ec non c'\u00e8 niente di nuovo, Facebook pu\u00f2 riempire la Home con post e reel suggeriti, che %2$s e %3$s tolgono. Se Facebook non ha quel feed, la Home mostra Tutti.");
         table.put("Home ends here. Posts past it are ones you've seen.",
                 "La Home finisce qui. I post successivi li hai gi\u00e0 visti.");
-        table.put("Home ends here. Suggested and seen posts past it are hidden.",
-                "La Home finisce qui. Suggerimenti e post gi\u00e0 visti nascosti.");
+        table.put("Home ends here. Suggested and seen posts are hidden.",
+                "La Home finisce qui. Nascosti suggeriti e visti.");
         table.put("Home ends here. Suggested posts past it are hidden.",
                 "La Home finisce qui. Suggerimenti nascosti.");
         table.put("Home feed picture",

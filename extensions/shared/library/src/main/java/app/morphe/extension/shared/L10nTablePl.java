@@ -2576,9 +2576,9 @@ final class L10nTablePl {
         table.put("Home asks Facebook for the posts %1$s shows in the Feeds tab. When there's nothing new there, Facebook can fill Home with suggested posts and reels, which %2$s and %3$s take out. If Facebook doesn't have that feed, Home shows All.",
                 "Strona g\u0142\u00f3wna prosi Facebooka o posty, kt\u00f3re filtr %1$s pokazuje na karcie Kana\u0142y. Gdy nie ma tam nic nowego, Facebook mo\u017ce wype\u0142ni\u0107 Stron\u0119 g\u0142\u00f3wn\u0105 proponowanymi postami i rolkami, kt\u00f3re usuwaj\u0105 \u201e%2$s\u201d i \u201e%3$s\u201d. Je\u015bli Facebook nie ma tego kana\u0142u, Strona g\u0142\u00f3wna pokazuje Wszystkie.");
         table.put("Home ends here. Posts past it are ones you've seen.",
-                "Tu ko\u0144czy si\u0119 Strona g\u0142\u00f3wna. Dalsze posty s\u0105 ju\u017c obejrzane.");
-        table.put("Home ends here. Suggested and seen posts past it are hidden.",
-                "Tu ko\u0144czy si\u0119 Strona g\u0142\u00f3wna. Dalsze propozycje i obejrzane posty s\u0105 ukryte.");
+                "Tu ko\u0144czy si\u0119 Strona g\u0142\u00f3wna. Dalsze posty s\u0105 obejrzane.");
+        table.put("Home ends here. Suggested and seen posts are hidden.",
+                "Tu ko\u0144czy si\u0119 Strona g\u0142\u00f3wna. Reszta jest ukryta.");
         table.put("Home ends here. Suggested posts past it are hidden.",
                 "Tu ko\u0144czy si\u0119 Strona g\u0142\u00f3wna. Dalsze propozycje s\u0105 ukryte.");
         table.put("Home feed picture",
@@ -3024,7 +3024,7 @@ final class L10nTablePl {
 
     private static void fill24(Map<String, String> table) {
         table.put("Marked as read. Home won't show it again.",
-                "Oznaczono jako przeczytane. Strona g\u0142\u00f3wna ju\u017c tego nie poka\u017ce.");
+                "Oznaczono jako przeczytane. Nie poka\u017ce si\u0119 ponownie.");
         table.put("Marked as seen",
                 "Oznaczono jako obejrzane");
         table.put("Marked as seen and sent",

@@ -328,8 +328,8 @@ Only reels from accounts I follow	Только Reels от аккаунтов, н
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	На вкладке Reels остаются только ролики людей и Страниц, на которые вы подписаны, начиная со следующей порции, которую загрузит Facebook. Вкладка может заполняться дольше. По умолчанию выключено.
 Filters ran out of reels, so these aren't filtered.	Фильтрам не хватило роликов, эти не фильтруются.
 Home ends here. Suggested posts past it are hidden.	Главная заканчивается здесь. Рекомендации скрыты.
-Home ends here. Posts past it are ones you've seen.	Главная заканчивается здесь. Дальнейшие публикации вы уже видели.
-Home ends here. Suggested and seen posts past it are hidden.	Главная заканчивается здесь. Рекомендации и просмотренные публикации скрыты.
+Home ends here. Posts past it are ones you've seen.	Главная заканчивается здесь. Остальное вы уже видели.
+Home ends here. Suggested and seen posts are hidden.	Главная заканчивается здесь. Остальное скрыто.
 Download quality	Качество скачивания
 Choose quality on each save	Выбирать качество при каждом сохранении
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Кнопка «Скачать» у Reels и «Скачать на телефон» у видео сначала показывают варианты качества, и сохраняется выбранный. Качество скачивания остаётся прежним.
@@ -4209,7 +4209,7 @@ How big the reaction faces under posts, at the top of comments and on comments a
 Reaction faces show at %1$s percent of Facebook's size.	Значки реакций показываются в %1$s процентах от размера Facebook.
 Full-screen videos and reels lose the count under their Like icon too.	Полноэкранные видео и Reels тоже теряют число под значком «Нравится».
 Mark as read	Отметить как прочитанное
-Marked as read. Home won't show it again.	Отмечено как прочитанное. Главная больше это не покажет.
+Marked as read. Home won't show it again.	Отмечено прочитанным. Больше не появится.
 Show seen posts until Facebook restarts	Показывать просмотренные публикации до перезапуска Facebook
 Seen posts are hidden again.	Просмотренные публикации снова скрыты.
 Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Просмотренные публикации показываются на Главной до перезапуска Facebook. Потяните Главную вниз, чтобы загрузить их.
