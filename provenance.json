@@ -2038,6 +2038,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/theme/PickerText.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/layout/theme/PickerTextHooks.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook. Fix dark text in dark mode: the rows of React Native's native picker, which Android draws in its light theme's text color, turn light on a screen Facebook laid its dark style on."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/TodayReadout.java"
       ],
       "origin": "original",

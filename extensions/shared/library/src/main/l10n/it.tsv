@@ -4199,3 +4199,5 @@ A small line at the top of Home, Feeds, Video and Reels shows how long you've br
 %1$s today	%1$s oggi
 # context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
 Time on Facebook today, %1$s	Tempo su Facebook oggi, %1$s
+Fix dark text in dark mode	Correggi il testo scuro in modalità scura
+Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	Alcuni filtri, come la fascia d'età in Dating, mantengono il testo scuro sulle pagine scure di Facebook. Così diventa chiaro. La modalità chiara resta uguale.

@@ -630,6 +630,7 @@ final class SwitchLabels {
         if (setting == Settings.CLASSIC_TABS_KEEP_PROFILE) return L10n.t("Keep the profile tab");
         if (setting == Settings.SEARCH_WITH_PICTURE) return L10n.t("Search with a picture");
         if (setting == Settings.FORCE_DARK_MODE) return L10n.t("Force dark mode");
+        if (setting == Settings.READABLE_PICKERS) return L10n.t("Fix dark text in dark mode");
         if (setting == Settings.AMOLED_BLACK) return L10n.t("AMOLED black theme");
         if (setting == Settings.AMOLED_FLAT_CARDS) return L10n.t("Black cards");
         if (setting == Settings.AMOLED_FEED_GAPS) return L10n.t("Lines between posts");

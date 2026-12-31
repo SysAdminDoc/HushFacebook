@@ -17,17 +17,21 @@ import app.morphe.patches.shared.compat.AppCompatibilities
  * extension turns a light answer dark there, before it keeps it, so the themes see dark mode on.
  * Meta's end-to-end tests force dark mode in the same method: it answers dark before it reads the
  * setting when their switch is set. With a theme in the build too, the one hook serves both.
+ *
+ * It also carries the pickers whose text Facebook leaves dark in its own dark mode (#806), in
+ * [pickerTextPatch].
  */
 @Suppress("unused")
 val forceDarkModePatch = patch(
     // The README table check reads this literal.
     name = "Force dark mode",
     description = "Keeps Facebook in dark mode whatever its own setting says. Useful on tablets, where " +
-        "Facebook's settings have no Dark mode. Starts off. Turn it on in Hushfacebook settings > Appearance, " +
-        "then restart Facebook.",
+        "Facebook's settings have no Dark mode. Another switch turns dark text light where Facebook forgets " +
+        "to in dark mode, like the age range in Dating's filters. Both start off. Turn them on in " +
+        "Hushfacebook settings > Appearance, then restart Facebook.",
 ) {
     category("Theme")
-    dependsOn(settingsPatch, facebookExtensionPatch)
+    dependsOn(settingsPatch, facebookExtensionPatch, pickerTextPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     execute {

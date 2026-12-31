@@ -307,6 +307,10 @@ final class HushfacebookPages {
             appearance.addPreference(toggle(context, Settings.FORCE_DARK_MODE,
                     L10n.t("Keeps Facebook dark no matter its own setting. Meant for tablets where Facebook has no Dark mode "
                             + "switch. Restart Facebook to see the change.")));
+            // Asked as each picker's row draws (#806).
+            appearance.addPreference(toggle(context, Settings.READABLE_PICKERS,
+                    L10n.t("Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This "
+                            + "makes it light. Light mode stays the same.")));
         }
         if (build.contains(PatchFamily.AMOLED_THEME)) {
             // Its resources go back as Facebook starts, which needs Android 11's resource loaders, and

@@ -4199,3 +4199,5 @@ A small line at the top of Home, Feeds, Video and Reels shows how long you've br
 %1$s today	Hôm nay %1$s
 # context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
 Time on Facebook today, %1$s	Thời gian trên Facebook hôm nay, %1$s
+Fix dark text in dark mode	Sửa chữ tối trong chế độ tối
+Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	Một số bộ lọc, như khoảng tuổi trong Hẹn hò, vẫn giữ chữ tối trên các trang tối của Facebook. Tùy chọn này làm chữ sáng lên. Chế độ sáng không đổi.

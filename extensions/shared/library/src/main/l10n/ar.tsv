@@ -3297,3 +3297,5 @@ A small line at the top of Home, Feeds, Video and Reels shows how long you've br
 %1$s today	%1$s اليوم
 # context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
 Time on Facebook today, %1$s	الوقت على فيسبوك اليوم، %1$s
+Fix dark text in dark mode	إصلاح النص الداكن في الوضع الداكن
+Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	بعض الفلاتر، مثل نطاق العمر في المواعدة، تُبقي نصها داكنًا على صفحات فيسبوك الداكنة. هذا يجعله فاتحًا. لا يتغير شيء في الوضع الفاتح.

@@ -4203,3 +4203,5 @@ A small line at the top of Home, Feeds, Video and Reels shows how long you've br
 %1$s today	今天 %1$s
 # context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
 Time on Facebook today, %1$s	今天在 Facebook 上的時間，%1$s
+Fix dark text in dark mode	修正深色模式下的深色文字
+Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	有些篩選條件，例如交友的年齡範圍，在 Facebook 的深色頁面上仍是深色文字。開啟後文字會變成淺色。淺色模式不變。

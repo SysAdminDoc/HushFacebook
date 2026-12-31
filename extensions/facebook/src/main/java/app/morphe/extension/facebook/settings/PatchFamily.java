@@ -377,7 +377,7 @@ public enum PatchFamily {
             Settings.SEARCH_TAB_CLASSIC_ICON, Settings.CLASSIC_TABS, Settings.CLASSIC_TABS_KEEP_PROFILE,
             Settings.SEARCH_WITH_PICTURE),
     FORCE_DARK_MODE(FamilyNames.FORCE_DARK_MODE, "forceDarkMode", null,
-            Settings.FORCE_DARK_MODE),
+            Settings.FORCE_DARK_MODE, Settings.READABLE_PICKERS),
     MESSENGER_CARD(FamilyNames.MESSENGER_CARD, "messengerCard", null,
             Settings.HIDE_GET_MESSENGER_CARD),
     CHAT_LIST(FamilyNames.CHAT_LIST, "chatListCleanup", null,

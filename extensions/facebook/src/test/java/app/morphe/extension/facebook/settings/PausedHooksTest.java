@@ -239,6 +239,7 @@ import app.morphe.extension.facebook.theme.DarkMode;
 import app.morphe.extension.facebook.theme.FeedGapsForTests;
 import app.morphe.extension.facebook.theme.ForceDarkModeForTests;
 import app.morphe.extension.facebook.theme.MaterialYouForTests;
+import app.morphe.extension.facebook.theme.PickerTextForTests;
 import app.morphe.extension.facebook.updates.UpdatePrompts;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
@@ -1314,8 +1315,9 @@ public class PausedHooksTest {
                     TopBarButtons.facebookLogo(logo);
                     return logo.getAlpha() == 0f;
                 }));
-        // Facebook's dark mode controller answers dark where it answered light.
-        probes.put(PatchFamily.FORCE_DARK_MODE, Collections.singletonList(ForceDarkModeForTests::forcesDark));
+        // Facebook's dark mode controller answers dark where it answered light, and a picker's dark row turns light.
+        probes.put(PatchFamily.FORCE_DARK_MODE, Arrays.asList(ForceDarkModeForTests::forcesDark,
+                PickerTextForTests::turnsLight));
         // Black cards: a card's dark grey takes the page's black, where the theme alone keeps it near black.
         // Lines between posts: a feed row paints the gap under its content.
         probes.put(PatchFamily.AMOLED_THEME, Arrays.asList(

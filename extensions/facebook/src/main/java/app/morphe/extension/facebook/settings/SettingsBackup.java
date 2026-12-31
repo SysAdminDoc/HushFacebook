@@ -709,6 +709,7 @@ public final class SettingsBackup {
             Settings.CLASSIC_TABS_KEEP_PROFILE,
             Settings.SEARCH_WITH_PICTURE,
             Settings.FORCE_DARK_MODE,
+            Settings.READABLE_PICKERS,
             Settings.AMOLED_BLACK,
             Settings.AMOLED_FLAT_CARDS,
             Settings.AMOLED_FEED_GAPS,

@@ -4199,3 +4199,5 @@ A small line at the top of Home, Feeds, Video and Reels shows how long you've br
 %1$s today	วันนี้ %1$s
 # context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
 Time on Facebook today, %1$s	เวลาบน Facebook วันนี้ %1$s
+Fix dark text in dark mode	แก้ไขข้อความสีเข้มในโหมดมืด
+Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	ตัวกรองบางอย่าง เช่น ช่วงอายุในการหาคู่ ยังใช้ข้อความสีเข้มบนหน้าสีมืดของ Facebook ตัวเลือกนี้ทำให้ข้อความเป็นสีอ่อน โหมดสว่างยังเหมือนเดิม

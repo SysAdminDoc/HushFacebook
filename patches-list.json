@@ -1430,7 +1430,7 @@
     },
     {
       "name": "Force dark mode",
-      "description": "Keeps Facebook in dark mode whatever its own setting says. Useful on tablets, where Facebook's settings have no Dark mode. Starts off. Turn it on in Hushfacebook settings > Appearance, then restart Facebook.",
+      "description": "Keeps Facebook in dark mode whatever its own setting says. Useful on tablets, where Facebook's settings have no Dark mode. Another switch turns dark text light where Facebook forgets to in dark mode, like the age range in Dating's filters. Both start off. Turn them on in Hushfacebook settings > Appearance, then restart Facebook.",
       "category": "Theme",
       "use": true,
       "dependencies": [

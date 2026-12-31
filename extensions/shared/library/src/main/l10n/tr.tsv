@@ -4199,3 +4199,5 @@ A small line at the top of Home, Feeds, Video and Reels shows how long you've br
 %1$s today	Bugün %1$s
 # context: what TalkBack reads for that line; %1$s is a time such as 12 min or 1 h 5 min
 Time on Facebook today, %1$s	Bugün Facebook'ta geçen süre, %1$s
+Fix dark text in dark mode	Karanlık moddaki koyu yazıyı düzelt
+Some filters, like the age range in Dating, keep dark text on Facebook's dark pages. This makes it light. Light mode stays the same.	Flört'teki yaş aralığı gibi bazı filtreler Facebook'un koyu sayfalarında koyu yazıyla kalır. Bu seçenek yazıyı açık renk yapar. Açık mod aynı kalır.

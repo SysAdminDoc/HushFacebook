@@ -4822,6 +4822,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_force_dark_mode", FALSE, true);
 
     /**
+     * While Facebook is dark, the pickers on its React Native screens (Dating's age range,
+     * Marketplace's ranges) show light text, where Facebook leaves Android's near black
+     * ({@link app.morphe.extension.facebook.theme.PickerText}, #806). Asked as each row draws, so a
+     * change shows on the next screen opened. Starts off.
+     */
+    public static final BooleanSetting READABLE_PICKERS =
+            new BooleanSetting("hushfacebook_readable_pickers", FALSE);
+
+    /**
      * With the AMOLED black theme, a card, a comment or a popover takes the page's colour instead of
      * the near black that keeps its edge, and a secondary button takes an input's fill so it still
      * shows ({@link app.morphe.extension.facebook.theme.AmoledTheme}, issue #191). Facebook asks for
