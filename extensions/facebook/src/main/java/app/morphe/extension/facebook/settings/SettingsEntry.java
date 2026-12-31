@@ -73,6 +73,7 @@ import app.morphe.extension.facebook.misc.AppLock;
 import app.morphe.extension.facebook.misc.BreakTimer;
 import app.morphe.extension.facebook.misc.BlockedListPictures;
 import app.morphe.extension.facebook.misc.CloseWhenLeft;
+import app.morphe.extension.facebook.misc.GmsCore;
 import app.morphe.extension.facebook.misc.IconDensity;
 import app.morphe.extension.facebook.misc.OpeningPause;
 import app.morphe.extension.facebook.misc.RefreshRate;
@@ -294,6 +295,8 @@ public final class SettingsEntry {
         ReleaseCheck.onFacebookStart();
         StartsOffNote.onFacebookStart(context);
         IconDensity.onFacebookStart(context);
+        // A push registration from a MicroG the phone no longer has is dropped, so Facebook asks for a new one.
+        if (SettingsStatus.gmsCore()) GmsCore.onFacebookStart(context);
         SaveLeftovers.sweepAfterStart(context);
         ResumePlayback.onFacebookStart();
         BackupFile.onFacebookStart();

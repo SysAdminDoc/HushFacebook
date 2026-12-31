@@ -5,11 +5,14 @@
 package app.morphe.extension.facebook.misc;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PermissionInfo;
 
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 
 /**
@@ -37,6 +40,16 @@ public final class GmsCore {
     static final int SUCCESS = 0;
     /** Play services' ConnectionResult.SERVICE_MISSING. */
     static final int SERVICE_MISSING = 1;
+
+    /** Where Facebook's Firebase client keeps its push registrations, each under a key holding {@link #TOKEN_KEY}. */
+    static final String TOKEN_STORE = "com.google.android.gms.appid";
+    static final String TOKEN_KEY = "|T|";
+    /** Our own note of the MicroG those registrations came from. */
+    static final String OWN_STORE = "hushfacebook_microg";
+    /** That MicroG's package and when it was installed. An update in place leaves both as they were. */
+    static final String ISSUER = "issuer";
+    /** How often a registration from an earlier MicroG was dropped, for the report. */
+    static final String RENEWED = "renewed";
 
     /** Stands in for the patch's MicroG choice in tests. */
     @Nullable
@@ -137,6 +150,58 @@ public final class GmsCore {
         }
     }
 
+    /** Called once per Facebook start with GmsCore support in the build. Reads two small files, on a worker. */
+    public static void onFacebookStart(Context context) {
+        Utils.runOnBackgroundThread(() -> renewPushToken(context));
+    }
+
+    /**
+     * Drops the push registrations Facebook saved when they came from another MicroG than the one
+     * the phone has now. Firebase hands a saved registration out again for seven days, or until
+     * Facebook itself is updated, and never looks at who issued it. So after MicroG was uninstalled
+     * and installed again, or the build moved to the other MicroG, pushes went to a registration
+     * nobody listens to and none arrived for up to a week. With nothing saved, Firebase asks this
+     * MicroG for a new one the next time it starts or is asked. The first start with this in the
+     * build does it once too, since nothing says which MicroG the saved one came from.
+     */
+    static void renewPushToken(Context context) {
+        try {
+            PackageInfo microG = context.getPackageManager().getPackageInfo(microG(), 0);
+            String issuer = microG.packageName + " " + microG.firstInstallTime;
+            SharedPreferences own = context.getSharedPreferences(OWN_STORE, Context.MODE_PRIVATE);
+            if (issuer.equals(own.getString(ISSUER, null))) return;
+            SharedPreferences saved = context.getSharedPreferences(TOKEN_STORE, Context.MODE_PRIVATE);
+            SharedPreferences.Editor without = saved.edit();
+            int dropped = 0;
+            for (String key : saved.getAll().keySet()) {
+                if (!key.contains(TOKEN_KEY)) continue;
+                without.remove(key);
+                dropped++;
+            }
+            // Noted only once they're gone, so a start cut short here does it again.
+            if (dropped > 0 && !without.commit()) return;
+            SharedPreferences.Editor note = own.edit().putString(ISSUER, issuer);
+            if (dropped > 0) note.putInt(RENEWED, own.getInt(RENEWED, 0) + 1);
+            note.apply();
+            int count = dropped;
+            Logger.printDebug(() -> "GmsCore: another MicroG than before, dropped " + count + " saved push registrations");
+        } catch (PackageManager.NameNotFoundException missing) {
+            // No MicroG to ask for a new one. The one installed later is another one, so it's done then.
+        } catch (RuntimeException ex) {
+            Logger.printException(() -> "GmsCore: could not renew the push registration", ex);
+        }
+    }
+
+    /** What the report adds after an installed MicroG: how often a push registration was renewed for it. */
+    private static String renewed(Context context) {
+        try {
+            int times = context.getSharedPreferences(OWN_STORE, Context.MODE_PRIVATE).getInt(RENEWED, 0);
+            return times == 0 ? "" : ", push registration renewed after a MicroG change: " + times;
+        } catch (RuntimeException unreadable) {
+            return "";
+        }
+    }
+
     /**
      * The diagnostic report's readiness line: which MicroG this build talks to, whether the phone has
      * it, and what to install when it doesn't. The two install side by side and a build answers to
@@ -146,7 +211,7 @@ public final class GmsCore {
         String name = microGName();
         String line = "talks to " + name + ", " + microG();
         if (context == null) return line;
-        if (installed(context, microG())) return line + ", installed";
+        if (installed(context, microG())) return line + ", installed" + renewed(context);
         line += ", not installed: install " + name + " for push notifications";
         String other = otherPresent(context);
         if (other == null) return line;

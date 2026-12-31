@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PermissionInfo;
 
@@ -32,6 +33,75 @@ public class GmsCoreTest {
         GmsCore.vendorForTests = null;
         shadowOf(context.getPackageManager()).removePackage(GmsCore.MORPHE_PACKAGE);
         shadowOf(context.getPackageManager()).removePackage(GmsCore.MICROG_RE_PACKAGE);
+        saved().edit().clear().commit();
+        context.getSharedPreferences(GmsCore.OWN_STORE, Context.MODE_PRIVATE).edit().clear().commit();
+    }
+
+    private static final String TOKEN = "|T|622912139302|*";
+
+    private SharedPreferences saved() {
+        return context.getSharedPreferences(GmsCore.TOKEN_STORE, Context.MODE_PRIVATE);
+    }
+
+    private void installAt(String packageName, long firstInstall, long lastUpdate) {
+        PackageInfo microG = new PackageInfo();
+        microG.packageName = packageName;
+        microG.firstInstallTime = firstInstall;
+        microG.lastUpdateTime = lastUpdate;
+        shadowOf(context.getPackageManager()).installPackage(microG);
+    }
+
+    /** Facebook registers through the MicroG that's there: Firebase saves what it got, as it does in 591. */
+    private void register() {
+        saved().edit().putString(TOKEN, "{\"token\":\"t\",\"appVersion\":\"708120120\",\"timestamp\":1}")
+                .putString("|S|cre", "1").commit();
+    }
+
+    /** One Facebook start, and whether the saved push registration is still there after it. */
+    private boolean keptByAStart() {
+        GmsCore.renewPushToken(context);
+        assertEquals("the app's own identity went too", "1", saved().getString("|S|cre", null));
+        return saved().contains(TOKEN);
+    }
+
+    /**
+     * Firebase reuses a saved push registration for seven days whoever issued it, so one from a
+     * MicroG that's gone meant no notifications for up to a week. Installing MicroG again or moving
+     * to the other one drops it. A later start, or an update of MicroG in place, leaves it alone.
+     */
+    @Test public void aPushRegistrationGoesOnlyWhenItsMicroGDoes() {
+        installAt(GmsCore.MORPHE_PACKAGE, 1_000, 1_000);
+        register();
+        assertFalse("nothing says which MicroG it came from", keptByAStart());
+        register();
+        assertTrue("a plain start dropped it", keptByAStart());
+        installAt(GmsCore.MORPHE_PACKAGE, 1_000, 2_000);
+        assertTrue("an update in place dropped it", keptByAStart());
+        assertEquals("talks to Morphe MicroG (MicroG 8), app.morphe.android.gms, installed, push registration "
+                + "renewed after a MicroG change: 1", GmsCore.readiness(context));
+
+        shadowOf(context.getPackageManager()).removePackage(GmsCore.MORPHE_PACKAGE);
+        assertTrue("without a MicroG there's nobody to ask for another", keptByAStart());
+        installAt(GmsCore.MORPHE_PACKAGE, 3_000, 3_000);
+        assertFalse("MicroG installed again kept the old registration", keptByAStart());
+        register();
+        assertTrue(keptByAStart());
+
+        // The other MicroG was on the phone all along, and the build was patched again for it.
+        installAt(GmsCore.MICROG_RE_PACKAGE, 500, 500);
+        assertTrue("another MicroG beside it is no change", keptByAStart());
+        GmsCore.vendorForTests = GmsCore.MICROG_RE_VENDOR;
+        assertFalse("a build for the other MicroG kept the old registration", keptByAStart());
+        assertTrue(GmsCore.readiness(context), GmsCore.readiness(context).endsWith("renewed after a MicroG change: 3"));
+    }
+
+    /** With nothing saved yet a start only notes the MicroG, and the report has nothing to add. */
+    @Test public void aStartWithNoRegistrationCountsNothing() {
+        installAt(GmsCore.MORPHE_PACKAGE, 1_000, 1_000);
+        GmsCore.renewPushToken(context);
+        assertEquals("talks to Morphe MicroG (MicroG 8), app.morphe.android.gms, installed", GmsCore.readiness(context));
+        register();
+        assertTrue("the registration made after it went", keptByAStart());
     }
 
     private void install(String packageName) {

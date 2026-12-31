@@ -37,6 +37,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With `GmsCore support`, push notifications come back after you uninstall MicroG and install it again, or patch for the other MicroG. Facebook kept using the notification registration the old MicroG gave it for up to a week, so nothing arrived. It now asks the MicroG you have for a new one. Updating MicroG in place changes nothing. Checked in tests, not yet on a phone.
 * `Hide promoted posts` now also covers Reels while `Hide sponsored reels` is on. Facebook keeps promotions it shows between reels in a list of their own, apart from the ads, so neither switch stopped them. The diagnostic report counts each time that list is held. Checked in tests, not yet on a phone.
 * `Hide posts you've already seen` knows a post by its comments now. Facebook can bring a post back as a new story, like when a friend comments on it, and the old check took that for a different post. Posts already on your list carry over. The diagnostic report counts how many came back that way. Checked in tests, not yet on a phone. (#790)
 * `Export settings` and `Import settings` keep their hold on the file you picked until it's written or read. That hold used to end with the small screen the file picker answers to, which closes right away, so on a slow phone Facebook could lose the file first and leave it empty. `Close Facebook when you leave it` now waits for a settings file too, as it already does for downloads. Checked in tests, not yet on a phone. (#623)
