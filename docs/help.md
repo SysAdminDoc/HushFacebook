@@ -16,6 +16,10 @@ A patch couldn't find the code it changes. The log's `Source:` lines name each p
 
 If Hushfacebook still stops on the supported bundle with the other sources off, please [report it](https://github.com/SysAdminDoc/Hushfacebook/issues/new?template=bug_report.yml) with the full error, every `Source:` line and the patches you picked.
 
+## This Facebook Lite APK still has its code packed
+
+The Lite APK went to Manager straight from APKMirror. Lite ships only a few hundred classes of start-up code that the patcher can read and keeps the rest in a compressed archive, so none of the Lite patches can find what they change. Open the APK in Hush Unpacker, patch the APK it saves, and tap **Proceed anyway** when Manager says it [fails its signature check](#fails-its-signature-check). Hushfacebook 0.30.0 stopped with "Could not find class: Lcom/facebook/lite/MainActivity;" here instead.
+
 ## The log says a patch goes on without something
 
 Four patches work down a list of separate targets, `Block background ad prefetch`, `Block ad telemetry`, `Disable Audience Network` and `Hide suggested and promoted posts`. They stop only when a build has none of their list, so a `WARNING:` line naming a missing target means the patch still applied to the rest. `Hide suggested and promoted posts` also says in one plain line how many of its feed units left Facebook before the supported build. That's expected and isn't a warning. Any warning is worth [reporting](https://github.com/SysAdminDoc/Hushfacebook/issues/new?template=bug_report.yml) with the log.

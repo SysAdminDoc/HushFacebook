@@ -6,6 +6,7 @@ package app.morphe.patches.facebooklite
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
@@ -16,8 +17,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.io.File
 import java.nio.ByteBuffer
+import java.util.Locale
 import java.util.zip.ZipFile
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -60,6 +64,24 @@ class LiteSettingsEntryFixtureTest {
                 assertEquals("$name ${original.name}: p0 and the parameters it names", if (original.name == "onCreate") 1 else 2, range.registerCount)
             }
             checked += name
+        }
+        assertEquals("both declared ABIs", 2, checked.size)
+    }
+
+    @Test
+    fun `APKMirror's Lite APK that skipped Hush Unpacker is refused in words`() {
+        val checked = mutableListOf<String>()
+        for (unpacked in Fixtures.liteApks()) {
+            // APKMirror's APK sits beside the copy Hush Unpacker saved, under the same name without -storeless.
+            val packed = File(unpacked.parentFile, unpacked.name.replace("-storeless.apk", ".apk"))
+            val classes = liteClasses(packed)
+            val extension = liteExtensionClasses()
+            PatchContexts.of(classes + extension)
+            val refusal = assertThrows(PatchException::class.java) { hookLiteSettingsEntry() }.message.orEmpty()
+            assertTrue("${packed.name}: $refusal", refusal.contains("Run the APK through Hush Unpacker first"))
+            val count = String.format(Locale.US, "%,d", classes.size + extension.size)
+            assertTrue("${packed.name} names the $count classes it read: $refusal", refusal.contains("read $count classes"))
+            checked += packed.name
         }
         assertEquals("both declared ABIs", 2, checked.size)
     }

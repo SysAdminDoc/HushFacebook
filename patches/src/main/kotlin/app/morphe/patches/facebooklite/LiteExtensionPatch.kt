@@ -6,12 +6,16 @@ package app.morphe.patches.facebooklite
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import java.util.Locale
 
 /** Lite's launcher activity, a name Lite's manifest keeps. Lite keeps one instance of it. */
 internal const val LITE_MAIN_ACTIVITY = "Lcom/facebook/lite/MainActivity;"
@@ -29,11 +33,39 @@ internal val liteExtensionPatch = patch {
 }
 
 /**
+ * Why this Lite APK can't be patched, or null when the patcher can read Lite's launcher activity.
+ * [mainActivity] is that activity as the APK's readable dex carries it, and [readableClasses]
+ * counts the classes the patcher could read.
+ *
+ * APKMirror's Lite APK ships only its start-up code as dex, 782 classes in 545.0.0.8.109 for
+ * armeabi-v7a and 763 in 544.0.0.11.106 for arm64-v8a, and packs the rest, MainActivity included,
+ * into a Superpack store, `assets/secondary-program-dex-jars/store-0.dex.spo`. Hush Unpacker's copy
+ * carries 18,844 and 18,398 (checked 2026-12-31). Without this, a Lite APK that skipped Hush Unpacker
+ * stopped with the patcher's own "Could not find class" for MainActivity (#802).
+ */
+internal fun packedLiteRefusal(mainActivity: ClassDef?, readableClasses: () -> Int): String? {
+    if (mainActivity != null) return null
+    val classes = readableClasses()
+    val noun = if (classes == 1) "class" else "classes"
+    return "This Facebook Lite APK still has its code packed. The patcher could read " +
+        "${String.format(Locale.US, "%,d", classes)} $noun of code in it, where an unpacked Lite has over 18,000, " +
+        "and Lite's MainActivity isn't among them. Lite keeps all but its start-up code in a compressed archive " +
+        "(assets/secondary-program-dex-jars/store-0.dex.spo) that the patcher can't read. Run the APK through " +
+        "Hush Unpacker first, then patch the APK it saves."
+}
+
+/**
  * Calls the settings entry first thing in Lite's launcher activity's onCreate and onNewIntent, each
  * with the activity's own `this` and, for onNewIntent, the new intent. The range form reaches them
- * however many registers the method has, and no local is borrowed.
+ * however many registers the method has, and no local is borrowed. A Lite APK whose code is still
+ * packed is refused first, in words ([packedLiteRefusal]).
  */
 internal fun hookLiteSettingsEntry() {
+    packedLiteRefusal(classDefByOrNull(LITE_MAIN_ACTIVITY)) {
+        var classes = 0
+        classDefForEach { classes++ }
+        classes
+    }?.let { throw PatchException(it) }
     val activity = mutableClassDefBy(LITE_MAIN_ACTIVITY)
     activity.ownLifecycleMethod("onCreate", "Landroid/os/Bundle;")
         .addInstruction(0, "invoke-static/range { p0 .. p0 }, $LITE_SETTINGS_ENTRY->onCreate(Landroid/app/Activity;)V")
