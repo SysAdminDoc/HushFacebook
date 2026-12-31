@@ -20,6 +20,7 @@ import android.view.MotionEvent;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -628,6 +629,22 @@ public class FullHeightCommentsTest {
         assertEquals("a drag closed the sheet", 0, closed);
     }
 
+    /** Holding the reel tab's sheet above its comments is no tap either, however still the finger stays. */
+    @Test
+    public void aLongHoldAboveTheReelsTabsCommentsIsNoTap() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = screen();
+        ViewGroup sheet = reelsTabSheet(screen);
+        show(screen, sheet);
+        FullHeightComments.watchHeader(sheet, HEADER, true);
+        long down = SystemClock.uptimeMillis();
+        sheet.dispatchTouchEvent(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, 30, 30, 0));
+        sheet.dispatchTouchEvent(MotionEvent.obtain(down, down + ViewConfiguration.getLongPressTimeout() + 50,
+                MotionEvent.ACTION_UP, 30, 30, 0));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("a hold played or paused the reel", 0, reelTaps);
+    }
+
     @Test
     public void withNoReelFoundATapAboveTheCommentsClosesTheSheetAsBefore() {
         Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
@@ -669,7 +686,19 @@ public class FullHeightCommentsTest {
 
     /** The reel's screen, its page taking taps, under a part-height sheet [tapThrough] let taps through, as on 590 (#731). */
     private Activity reelUnderSheet() {
-        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        return reelUnderSheet(Activity.class);
+    }
+
+    /** A screen sharing the display with another app. */
+    public static final class InSplitScreen extends Activity {
+        @Override
+        public boolean isInMultiWindowMode() {
+            return true;
+        }
+    }
+
+    private Activity reelUnderSheet(Class<? extends Activity> type) {
+        Activity screen = Robolectric.buildActivity(type).setup().get();
         FrameLayout page = new FrameLayout(screen);
         page.setClickable(true);
         buttonAbove = new View(screen);
@@ -756,6 +785,44 @@ public class FullHeightCommentsTest {
         touchOutside(SystemClock.uptimeMillis(), at[0] + 30, at[1] + 30);
         assertEquals("a button above the sheet played or paused the reel", 1, reelTaps);
         assertTrue(statusLine(), statusLine().contains(FullHeightComments.REEL_TAPPED + " 1"));
+        sheetOver.dismiss();
+    }
+
+    /**
+     * The sheet is told of touches in other apps too, beside Facebook in split screen or on the
+     * phone's own bars, and Android gives those no place, 0,0. None of them is a tap on the reel.
+     */
+    @Test
+    public void aTouchInAnotherAppIsNoTapOnTheReel() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = reelUnderSheet();
+        touchOutside(SystemClock.uptimeMillis(), 0, 0);
+        assertEquals("a touch Android gave no place played or paused the reel", 0, reelTaps);
+        touchOutside(SystemClock.uptimeMillis(), 200, screen.getWindow().getDecorView().getHeight() + 40);
+        assertEquals("a touch below Facebook's window played or paused the reel", 0, reelTaps);
+        sheetOver.dismiss();
+
+        reelUnderSheet(InSplitScreen.class);
+        touchOutside(SystemClock.uptimeMillis(), 200, 150);
+        assertEquals("a touch in split screen played or paused the reel", 0, reelTaps);
+        sheetOver.dismiss();
+    }
+
+    /** Holding the reel above the sheet is Facebook's own hold, not a tap, so it neither plays nor pauses it. */
+    @Test
+    public void aLongHoldAboveTheSheetIsNoTap() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = reelUnderSheet();
+        long down = SystemClock.uptimeMillis();
+        MotionEvent press = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, 200, 150, 0);
+        TapClock.touch(screen, press);
+        press.recycle();
+        MotionEvent lift = MotionEvent.obtain(down, down + ViewConfiguration.getLongPressTimeout() + 50, MotionEvent.ACTION_UP,
+                200, 150, 0);
+        TapClock.touch(screen, lift);
+        assertEquals("Facebook lost the end of the hold", MotionEvent.ACTION_UP, lift.getActionMasked());
+        lift.recycle();
+        assertEquals("a hold played or paused the reel", 0, reelTaps);
         sheetOver.dismiss();
     }
 

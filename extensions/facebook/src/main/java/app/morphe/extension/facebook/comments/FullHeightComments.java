@@ -463,7 +463,7 @@ public final class FullHeightComments {
      * the sheet swipes, Facebook gets cancels until it lifts, and the reel stays. A tap on a button
      * (a view taking taps that covers less than half the screen's width or of the room above the
      * sheet), a sideways drag on one, like the video bar's, a second finger that comes down before
-     * the first one moves, and a tap with no reel found stay Facebook's.
+     * the first one moves, a hold, and a tap with no reel found stay Facebook's.
      */
     public static void touchAboveSheet(@Nullable Activity activity, @Nullable MotionEvent event) {
         try {
@@ -484,7 +484,7 @@ public final class FullHeightComments {
                     break;
                 case MotionEvent.ACTION_UP:
                     holdSwipe(activity, event);
-                    boolean tap = above == Above.ON_REEL;
+                    boolean tap = above == Above.ON_REEL && !held(event);
                     above = Above.FACEBOOKS;
                     if (!tap) break;
                     if (!reelTap.getAsBoolean()) {
@@ -531,6 +531,11 @@ public final class FullHeightComments {
         event.setAction(MotionEvent.ACTION_CANCEL);
     }
 
+    /** Whether the finger lifting with [event] rested as long as a hold, which Facebook has its own uses for. */
+    private static boolean held(MotionEvent event) {
+        return event.getEventTime() - event.getDownTime() > ViewConfiguration.getLongPressTimeout();
+    }
+
     /** Whether a sheet {@link #tapThrough} let taps through is open over [activity]. */
     private static boolean sheetOver(Activity activity) {
         synchronized (THROUGH) {
@@ -574,18 +579,25 @@ public final class FullHeightComments {
      * A finger came down at [rawX],[rawY] on the screen at [downAt], outside [dialog]'s sheet. When
      * the screen behind never got that touch, a touch on the reel there plays or pauses it, and one
      * on a button is left alone, as {@link #touchAboveSheet} does with the touches it gets.
+     *
+     * <p>Android tells the sheet of touches in other apps too, beside Facebook in split screen or on
+     * the phone's own bars. Those come without a place, as 0,0, and never count, nor does anything
+     * while Facebook shares the display or outside its window.
      */
     static void outsideTouch(Dialog dialog, long downAt, float rawX, float rawY) {
         try {
             if (Math.abs(screenDownAt - downAt) <= SAME_TOUCH_MS) return;
+            if (rawX == 0 && rawY == 0) return;
             if (!dialog.isShowing() || !Utils.settingsReady() || !Settings.TAP_REELS_ABOVE_COMMENTS.get()) return;
             Activity activity = activityOf(dialog.getContext());
-            Window window = activity == null ? null : activity.getWindow();
+            Window window = activity == null || activity.isInMultiWindowMode() ? null : activity.getWindow();
             if (window == null) return;
+            View behind = window.getDecorView();
             int[] at = new int[2];
-            window.getDecorView().getLocationOnScreen(at);
+            behind.getLocationOnScreen(at);
             float x = rawX - at[0];
             float y = rawY - at[1];
+            if (x < 0 || y < 0 || x >= behind.getWidth() || y >= behind.getHeight()) return;
             Logger.printDebug(() -> "Tap a reel above its comments: the screen behind a part-height sheet got no touch at "
                     + Math.round(x) + "," + Math.round(y) + ", so the sheet takes it");
             if (onButton(activity, x, y)) {
@@ -794,7 +806,7 @@ public final class FullHeightComments {
                         if (tap && moved(view, event)) tap = false;
                         break;
                     case MotionEvent.ACTION_UP:
-                        if (tap && !moved(view, event)) tapped(view);
+                        if (tap && !held(event) && !moved(view, event)) tapped(view);
                         tap = false;
                         break;
                     case MotionEvent.ACTION_CANCEL:
