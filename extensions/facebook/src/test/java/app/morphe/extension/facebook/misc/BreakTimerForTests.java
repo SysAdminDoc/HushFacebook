@@ -35,9 +35,23 @@ public final class BreakTimerForTests {
         return onABreak(BreakTimer::covering);
     }
 
-    /** Whether a break, put up as {@link #aBreakCovers} puts one, offers 5 more minutes. */
+    /**
+     * Whether a break, put up as {@link #aBreakCovers} puts one, offers 5 more minutes. Lock breaks
+     * is held off for it, since a locked break never offers one.
+     */
     public static boolean aBreakOffersASnooze() {
-        return onABreak(() -> BreakTimer.covering() && BreakTimer.snoozeOffered());
+        boolean lock = Settings.BREAK_LOCK.savedValue();
+        Settings.BREAK_LOCK.save(false);
+        try {
+            return onABreak(() -> BreakTimer.covering() && BreakTimer.snoozeOffered());
+        } finally {
+            Settings.BREAK_LOCK.save(lock);
+        }
+    }
+
+    /** Whether a break, put up as {@link #aBreakCovers} puts one, is locked and says until when. */
+    public static boolean aBreakIsLocked() {
+        return browsed(Duration.ofSeconds(1), activity -> BreakTimer.covering() && BreakTimer.lockedUntil(activity) != null);
     }
 
     /** Whether a feed screen browsed as {@link #aBreakCovers} browses one, but 30 seconds short of its break, is faded. */

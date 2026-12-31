@@ -3257,3 +3257,9 @@ This phone doesn't have it. Install it, then restart Facebook.	هذا الهات
 This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	يحتوي هذا الهاتف على %1$s بدلًا منه. ثبّت المذكور أعلاه، أو عدّل فيسبوك مرة أخرى مع اختيار %1$s ضمن %2$s.
 Ambient mode behind reels	الوضع المحيطي خلف الريلز
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	تعرض الأشرطة السوداء حول الريلز أو الفيديو بملء الشاشة الذي لا يملأ الشاشة نسخة ناعمة ومعتمة من ألوانه بدلًا منها. تبقى الصورة كاملة.
+Lock breaks	قفل الاستراحات
+Once a break from your time or your reels starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	بعد بدء استراحة بسبب وقتك أو الريلز، لا يمكن تقصيرها. تختفي من شاشة الاستراحة أزرار 5 دقائق إضافية وإعدادات الاستراحة، وتنتظر هذه الصفوف وإيقاف Hushfacebook مؤقتًا واستيراد الإعدادات حتى تنتهي. الإجمالي اليومي وساعات الليل غير مقفلة.
+Your break is locked until %1$s.	استراحتك مقفلة حتى %1$s.
+Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	يُفتح خذ استراحات والصفوف التي تحته حينها، وكذلك إيقاف Hushfacebook مؤقتًا واستيراد الإعدادات.
+Pausing waits until your locked break ends at %1$s.	الإيقاف المؤقت ينتظر حتى تنتهي استراحتك المقفلة عند %1$s.
+Importing settings waits until your locked break ends at %1$s.	استيراد الإعدادات ينتظر حتى تنتهي استراحتك المقفلة عند %1$s.

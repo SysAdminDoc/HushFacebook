@@ -4163,3 +4163,9 @@ This phone doesn't have it. Install it, then restart Facebook.	這支手機沒�
 This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	這支手機裝的是 %1$s。請安裝上面提到的那個，或在 %2$s 中選擇 %1$s 後重新修補 Facebook。
 Ambient mode behind reels	Reels 背後的氛圍模式
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Reels 或全螢幕影片沒有填滿螢幕時，周圍的黑邊會改為顯示它顏色的柔和暗化版本。整個畫面保持完整。
+Lock breaks	鎖定休息
+Once a break from your time or your reels starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	因使用時長或 Reels 開始的休息一旦開始，就無法縮短。休息畫面不再顯示「再用 5 分鐘」和「休息設定」，這些設定列、「暫停 Hushfacebook」和「匯入設定」要等休息結束後才能使用。「每日總時長」和「夜間時段」不會鎖定。
+Your break is locked until %1$s.	休息已鎖定，直到 %1$s。
+Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	屆時「定時休息」及其下方各列會解鎖，「暫停 Hushfacebook」和「匯入設定」也一樣。
+Pausing waits until your locked break ends at %1$s.	暫停要等鎖定的休息在 %1$s 結束後才能進行。
+Importing settings waits until your locked break ends at %1$s.	匯入設定要等鎖定的休息在 %1$s 結束後才能進行。

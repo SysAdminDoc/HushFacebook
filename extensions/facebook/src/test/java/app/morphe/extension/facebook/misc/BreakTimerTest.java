@@ -114,6 +114,7 @@ public class BreakTimerTest {
         Settings.BREAK_LENGTH.resetToDefault();
         Settings.BREAK_AFTER_REELS.resetToDefault();
         Settings.BREAK_SNOOZE.resetToDefault();
+        Settings.BREAK_LOCK.resetToDefault();
         Settings.BREAK_FADE.resetToDefault();
         Settings.BREAK_REELS.resetToDefault();
         Settings.BREAK_REELS_LONGER.resetToDefault();
@@ -816,6 +817,48 @@ public class BreakTimerTest {
         pass(Duration.ofMinutes(1).toMillis());
         assertTrue(BreakTimer.covering());
         assertEquals(View.VISIBLE, button("5 more minutes").getVisibility());
+    }
+
+    /**
+     * Lock breaks: the cover keeps only its ways to leave, Take breaks switched off another way (a
+     * reset, Favorite switches) doesn't end the break, a restart of Facebook keeps the lock, Pause
+     * and an import are refused with the time it ends, and at that time it all ends.
+     */
+    @Test
+    public void aLockedBreakCantBeCutShortAndEndsOnTime() {
+        bootCount(7);
+        // Half a minute past the hour, so the end's minute doesn't hang on a millisecond.
+        wall[0] += 30_000;
+        Settings.BREAK_SNOOZE.save(true);
+        Settings.BREAK_LOCK.save(true);
+        Feed feed = onABreak();
+        assertEquals("a locked break offered a snooze", View.GONE, button("5 more minutes").getVisibility());
+        assertEquals("a locked break offered its settings", View.GONE, button("Break settings").getVisibility());
+        assertEquals(View.VISIBLE, button("Close Facebook").getVisibility());
+        assertEquals(View.VISIBLE, button("Go to the Menu").getVisibility());
+        // The break started this moment and lasts the default 5 minutes, by a wall clock that stands still.
+        String ends = BreakTimer.timeLabel(java.time.Instant.ofEpochMilli(wall[0] + 300_000).atZone(ZoneId.systemDefault()));
+        assertEquals(ends, BreakTimer.lockedUntil(feed));
+        List<String> said = new ArrayList<>();
+        assertTrue("Pause went ahead during a locked break",
+                BreakTimer.refusesWhileLocked(feed, until -> { said.add(until); return "waits until " + until; }));
+        assertEquals(Arrays.asList(ends), said);
+
+        Settings.TAKE_BREAKS.save(false);
+        BreakTimer.switched();
+        pass(60_000);
+        assertTrue("Take breaks off ended the locked break", BreakTimer.covering());
+
+        restartFacebook();
+        BreakTimer.resumed(screen(Feed.class));
+        pass(1_000);
+        assertTrue("a restart of Facebook ended the locked break", BreakTimer.covering());
+        assertEquals(View.GONE, button("Break settings").getVisibility());
+
+        pass(Duration.ofMinutes(4).toMillis());
+        assertFalse("the locked break ran past its length", BreakTimer.covering());
+        assertEquals(null, BreakTimer.lockedUntil(feed));
+        assertFalse("Pause was refused after the break", BreakTimer.refusesWhileLocked(feed, until -> "never"));
     }
 
     /** A drag on [feed]'s window from x [from] to [to], and where the move reached the screen. */

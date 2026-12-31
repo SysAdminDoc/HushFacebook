@@ -1590,7 +1590,7 @@ public class HushfacebookPreferenceFragmentTest {
             collect(page.getPreferenceScreen(), rows);
             // Right under the status card, the section jump, Switches that are on and the three backup
             // rows (#608): the heading, the opening pause with its length and title, Take breaks with
-            // its two lists, its snooze and fade, Daily total with its list and Night hours with its two, the
+            // its two lists, its snooze, lock and fade, Daily total with its list and Night hours with its two, the
             // switch, then the list.
             assertEquals("Jump to a section", String.valueOf(page.getPreferenceScreen().getPreference(1).getTitle()));
             assertEquals("Switches that are on", String.valueOf(page.getPreferenceScreen().getPreference(2).getTitle()));
@@ -1609,29 +1609,32 @@ public class HushfacebookPreferenceFragmentTest {
             assertFalse("the break lists work with Take breaks off", rows.get(10).isEnabled() || rows.get(11).isEnabled());
             assertEquals(Settings.BREAK_SNOOZE.key, rows.get(12).getKey());
             assertFalse("the snooze works with Take breaks off", rows.get(12).isEnabled());
-            assertEquals(Settings.BREAK_FADE.key, rows.get(13).getKey());
-            assertFalse("the fade works with Take breaks off", rows.get(13).isEnabled());
-            assertEquals(Settings.BREAK_DAILY.key, rows.get(14).getKey());
-            assertEquals("Daily total", String.valueOf(rows.get(14).getTitle()));
-            assertEquals(Settings.BREAK_DAILY_LIMIT.key, rows.get(15).getKey());
-            assertEquals("Time per day", String.valueOf(rows.get(15).getTitle()));
-            assertEquals(Settings.BREAK_NIGHT.key, rows.get(16).getKey());
-            assertEquals("Night hours", String.valueOf(rows.get(16).getTitle()));
-            assertEquals(Settings.BREAK_NIGHT_FROM.key, rows.get(17).getKey());
-            assertEquals("Night hours start", String.valueOf(rows.get(17).getTitle()));
-            assertEquals(Settings.BREAK_NIGHT_UNTIL.key, rows.get(18).getKey());
-            assertEquals("Night hours end", String.valueOf(rows.get(18).getTitle()));
-            for (int i = 14; i <= 18; i++) {
+            assertEquals(Settings.BREAK_LOCK.key, rows.get(13).getKey());
+            assertEquals("Lock breaks", String.valueOf(rows.get(13).getTitle()));
+            assertFalse("the lock works with Take breaks off", rows.get(13).isEnabled());
+            assertEquals(Settings.BREAK_FADE.key, rows.get(14).getKey());
+            assertFalse("the fade works with Take breaks off", rows.get(14).isEnabled());
+            assertEquals(Settings.BREAK_DAILY.key, rows.get(15).getKey());
+            assertEquals("Daily total", String.valueOf(rows.get(15).getTitle()));
+            assertEquals(Settings.BREAK_DAILY_LIMIT.key, rows.get(16).getKey());
+            assertEquals("Time per day", String.valueOf(rows.get(16).getTitle()));
+            assertEquals(Settings.BREAK_NIGHT.key, rows.get(17).getKey());
+            assertEquals("Night hours", String.valueOf(rows.get(17).getTitle()));
+            assertEquals(Settings.BREAK_NIGHT_FROM.key, rows.get(18).getKey());
+            assertEquals("Night hours start", String.valueOf(rows.get(18).getTitle()));
+            assertEquals(Settings.BREAK_NIGHT_UNTIL.key, rows.get(19).getKey());
+            assertEquals("Night hours end", String.valueOf(rows.get(19).getTitle()));
+            for (int i = 15; i <= 19; i++) {
                 assertFalse(rows.get(i).getKey() + " works with Take breaks off", rows.get(i).isEnabled());
             }
             List<String> perDay = new ArrayList<>();
-            for (CharSequence entry : ((ListPreference) rows.get(15)).getEntries()) perDay.add(String.valueOf(entry));
+            for (CharSequence entry : ((ListPreference) rows.get(16)).getEntries()) perDay.add(String.valueOf(entry));
             assertEquals(Arrays.asList("30 minutes", "1 hour", "2 hours", "3 hours", "4 hours"), perDay);
-            assertEquals(24, ((ListPreference) rows.get(17)).getEntries().length);
-            assertEquals(Settings.OPEN_ON_CHOSEN_TAB.key, rows.get(19).getKey());
-            assertEquals("Open on a chosen tab", String.valueOf(rows.get(19).getTitle()));
-            assertTrue(rows.get(20) instanceof ValueRows.StartTabRow);
-            ValueRows.StartTabRow start = (ValueRows.StartTabRow) rows.get(20);
+            assertEquals(24, ((ListPreference) rows.get(18)).getEntries().length);
+            assertEquals(Settings.OPEN_ON_CHOSEN_TAB.key, rows.get(20).getKey());
+            assertEquals("Open on a chosen tab", String.valueOf(rows.get(20).getTitle()));
+            assertTrue(rows.get(21) instanceof ValueRows.StartTabRow);
+            ValueRows.StartTabRow start = (ValueRows.StartTabRow) rows.get(21);
             assertEquals(Settings.START_TAB.key, start.getKey());
             assertEquals("Tab to open on", String.valueOf(start.getTitle()));
 
@@ -1699,9 +1702,9 @@ public class HushfacebookPreferenceFragmentTest {
             controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
-            assertTrue(rows.get(20) instanceof ValueRows.StartTabRow);
-            assertTrue(rows.get(21) instanceof ValueRows.FeedsSubtabRow);
-            ValueRows.FeedsSubtabRow subtab = (ValueRows.FeedsSubtabRow) rows.get(21);
+            assertTrue(rows.get(21) instanceof ValueRows.StartTabRow);
+            assertTrue(rows.get(22) instanceof ValueRows.FeedsSubtabRow);
+            ValueRows.FeedsSubtabRow subtab = (ValueRows.FeedsSubtabRow) rows.get(22);
             assertEquals(Settings.FEEDS_SUBTAB.key, subtab.getKey());
             assertEquals("Feeds opens on", String.valueOf(subtab.getTitle()));
 

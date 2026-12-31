@@ -4159,3 +4159,9 @@ This phone doesn't have it. Install it, then restart Facebook.	Bu telefonda yok.
 This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Bu telefonda onun yerine %1$s var. Yukarıda adı geçeni yükle ya da Facebook'u %2$s altında %1$s seçili olarak yeniden yamala.
 Ambient mode behind reels	Reels arkasında ortam modu
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Ekranı doldurmayan bir reel'in ya da tam ekran videonun çevresindeki siyah şeritler bunun yerine renklerinin yumuşak, karartılmış bir kopyasını gösterir. Görüntünün tamamı kalır.
+Lock breaks	Molaları kilitle
+Once a break from your time or your reels starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Süren ya da reels'ların yüzünden bir mola başladığında kısaltılamaz. Mola ekranında 5 dakika daha ve Mola ayarları olmaz. Bu satırlar, Hushfacebook'u duraklat ve Ayarları içe aktar mola bitene kadar bekler. Günlük toplam ve Gece saatleri kilitlenmez.
+Your break is locked until %1$s.	Molan %1$s saatine kadar kilitli.
+Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	Mola ver ve altındaki satırlar o zaman açılır, Hushfacebook'u duraklat ve Ayarları içe aktar da öyle.
+Pausing waits until your locked break ends at %1$s.	Duraklatma, kilitli molan %1$s saatinde bitene kadar bekler.
+Importing settings waits until your locked break ends at %1$s.	Ayarları içe aktarma, kilitli molan %1$s saatinde bitene kadar bekler.

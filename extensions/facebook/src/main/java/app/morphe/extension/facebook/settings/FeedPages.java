@@ -106,7 +106,19 @@ final class FeedPages {
                         + "Chats, your profile and the Menu still work, and time away as long as a break counts as one."));
         Preference breakAfter = breakAfterRow(context);
         Preference breakLength = breakLengthRow(context);
-        boolean breaksOn = Settings.TAKE_BREAKS.savedValue();
+        // A locked break greys every break row until it ends (Lock breaks), and says when.
+        String lockedUntil = BreakTimer.lockedUntil(context);
+        if (lockedUntil != null) {
+            Row locked = new Row(context);
+            locked.setKey("note_breaks_locked");
+            locked.setTitle(L10n.f("Your break is locked until %1$s.", lockedUntil));
+            locked.setSummary(L10n.t("Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and "
+                    + "Import settings."));
+            locked.setSelectable(false);
+            opening.addPreference(locked);
+            breaks.setEnabled(false);
+        }
+        boolean breaksOn = Settings.TAKE_BREAKS.savedValue() && lockedUntil == null;
         breakAfter.setEnabled(breaksOn);
         breakLength.setEnabled(breaksOn);
         breaks.setOnPreferenceChangeListener((preference, value) -> {
@@ -123,6 +135,17 @@ final class FeedPages {
                 L10n.t("Adds a 5 more minutes button to the break screen. It works once per break, and the break "
                         + "then comes back at full length."))
                 .needs(Settings.TAKE_BREAKS));
+        Preference lock = toggle(context, Settings.BREAK_LOCK,
+                L10n.t("Once a break from your time or your reels starts, it can't be cut short. The break screen loses "
+                        + "5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait "
+                        + "until it ends. Daily total and Night hours aren't locked."))
+                .needs(Settings.TAKE_BREAKS);
+        lock.setOnPreferenceChangeListener((preference, value) -> {
+            // The screen under the settings stays resumed, so a break under way locks at once.
+            BreakTimer.switched();
+            return true;
+        });
+        opening.addPreference(lock);
         Preference fade = toggle(context, Settings.BREAK_FADE,
                 L10n.t("Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step at a time "
                         + "and scrolling slows, so the break doesn't come all at once. The break still comes on time."))

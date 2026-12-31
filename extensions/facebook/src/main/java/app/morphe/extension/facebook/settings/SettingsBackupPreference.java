@@ -1442,6 +1442,9 @@ public class SettingsBackupPreference extends Preference {
     private static void apply(HushfacebookPreferenceFragment page, @Nullable Bundle chosen) {
         SettingsBackup.Snapshot snapshot = SettingsBackup.Snapshot.fromBundle(chosen);
         if (snapshot == null) return;
+        // An import could turn Take breaks off or Pause on, so a locked break has to end first (Lock breaks).
+        if (BreakTimer.refusesWhileLocked(page.getActivity(),
+                until -> L10n.f("Importing settings waits until your locked break ends at %1$s.", until))) return;
         Run run = start(IMPORT, L10n.t("Importing settings"));
         if (run == null) return;
         // The page shows what the store now holds rather than reading its own switches back into it.

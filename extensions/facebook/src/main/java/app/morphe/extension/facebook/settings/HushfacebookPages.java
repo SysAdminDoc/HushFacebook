@@ -36,6 +36,7 @@ import android.widget.TextView;
 
 import java.util.Set;
 
+import app.morphe.extension.facebook.misc.BreakTimer;
 import app.morphe.extension.facebook.misc.OpenScreen;
 import app.morphe.extension.facebook.navigation.HiddenTabs;
 import app.morphe.extension.facebook.navigation.TabBadges;
@@ -574,10 +575,14 @@ final class HushfacebookPages {
                 SettingsIcons.BUG));
         // Pause is a troubleshooting step too. Every switch it turns off sits above it, crash saving
         // included, and what stays on while paused sits below it.
-        hushfacebook.addPreference(mark(toggle(context, BaseSettings.PAUSED, L10n.t("Pause Hushfacebook"),
+        Preference pause = mark(toggle(context, BaseSettings.PAUSED, L10n.t("Pause Hushfacebook"),
                 L10n.t("Try Facebook without Hushfacebook. From the next start, switches act as if off, except Debug "
                         + "logging and Lock Facebook. Your choices stay saved.")),
-                SettingsIcons.PATCHED));
+                SettingsIcons.PATCHED);
+        // A locked break has to end first (Lock breaks), or a restart would end it.
+        pause.setOnPreferenceChangeListener((preference, value) -> !Boolean.TRUE.equals(value)
+                || !BreakTimer.refusesWhileLocked(context, until -> L10n.f("Pausing waits until your locked break ends at %1$s.", until)));
+        hushfacebook.addPreference(pause);
         // Debug logging also fills the exported report and turns on error toasts (Logger).
         hushfacebook.addPreference(mark(toggle(context, BaseSettings.DEBUG, L10n.t("Debug logging"),
                 L10n.t("Records what the patches do and shows error messages, to help with a bug report. Leave it off for "

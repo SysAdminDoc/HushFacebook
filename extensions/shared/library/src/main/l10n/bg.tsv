@@ -4159,3 +4159,9 @@ This phone doesn't have it. Install it, then restart Facebook.	Този теле
 This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Този телефон има %1$s вместо него. Инсталирайте посочения по-горе или пачнете Facebook отново с избран %1$s в %2$s.
 Ambient mode behind reels	Фонов режим зад клиповете
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Черните ленти около клип или видео на цял екран, което не запълва екрана, показват мек, приглушен отпечатък от цветовете му. Цялата картина остава.
+Lock breaks	Заключване на почивките
+Once a break from your time or your reels starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Щом почивка заради времето или клиповете ти започне, тя не може да се съкрати. Екранът за почивка губи Още 5 минути и Настройки на почивките, а тези редове, Пауза на Hushfacebook и Импортиране на настройки чакат, докато свърши. Дневно време и Нощни часове не се заключват.
+Your break is locked until %1$s.	Почивката ти е заключена до %1$s.
+Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	Почивки и редовете под него се отключват тогава, както и Пауза на Hushfacebook и Импортиране на настройки.
+Pausing waits until your locked break ends at %1$s.	Паузата чака, докато заключената ти почивка свърши в %1$s.
+Importing settings waits until your locked break ends at %1$s.	Импортирането на настройки чака, докато заключената ти почивка свърши в %1$s.

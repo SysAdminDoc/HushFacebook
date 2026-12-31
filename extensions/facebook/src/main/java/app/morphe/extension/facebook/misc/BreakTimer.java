@@ -47,6 +47,7 @@ import java.util.Set;
 import java.util.TimeZone;
 import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -61,6 +62,7 @@ import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ToastText;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.HushfacebookPause;
 
 /**
  * Take breaks. With its switch on, time spent browsing counts toward the use time picked in
@@ -96,6 +98,13 @@ import app.morphe.extension.shared.Utils;
  * away after that counts toward it. A restart of Facebook keeps the snooze; a phone restart drops it
  * with the use time.
  *
+ * <p>With {@link Settings#BREAK_LOCK} on as a break from the use time or the reels starts, or
+ * coming on while one runs, that break is locked until it ends, kept on disk with it: its cover
+ * offers neither "5 more minutes" nor Break settings, and Take breaks switched off any other way, a
+ * reset or Favorite switches, doesn't end it. The settings page greys the break rows and Pause and
+ * a settings import wait ({@link #lockedUntil}). Hushfacebook paused, by safe mode or its file,
+ * lifts it, and the daily and night covers are never locked.
+ *
  * <p>With {@link Settings#BREAK_DAILY} on, browsing also counts toward the day's
  * {@link Settings#BREAK_DAILY_LIMIT}, and once it's used the same cover stays over Home, Feeds,
  * Video and Reels until local midnight. With {@link Settings#BREAK_NIGHT} on, it's over them from
@@ -125,7 +134,7 @@ public final class BreakTimer {
     static final String USED = "used_ms", BROWSED_AT = "browsed_at", ENDS_AT = "ends_at",
             LEFT = "left_ms", WALL_ENDS_AT = "wall_ends_at", BOOT = "boot", REELS = "reels",
             SNOOZE_ENDS_AT = "snooze_ends_at", SNOOZED = "snoozed", DAY_USED = "day_used_ms", DAY = "day",
-            LIMIT_SNOOZED_FOR = "limit_snoozed_for", LIMIT_SNOOZE_ENDS_AT = "limit_snooze_ends_at";
+            LIMIT_SNOOZED_FOR = "limit_snoozed_for", LIMIT_SNOOZE_ENDS_AT = "limit_snooze_ends_at", LOCKED = "locked";
 
     /** How long "5 more minutes" holds a break off. */
     static final long SNOOZE_MS = 5 * 60_000L;
@@ -285,6 +294,8 @@ public final class BreakTimer {
     private static boolean snoozed;
     /** How long the break under way or snoozed lasts, or NEVER where this process didn't start it. */
     private static long breakLengthMs = NEVER;
+    /** Whether the break under way is locked: Lock breaks was on as it started, or came on during it. */
+    private static boolean locked;
     /** Browsing counted on {@link #day} with Daily total on. */
     private static long dayUsedMs;
     /** The local day {@link #dayUsedMs} is for, as days since 1970-01-01, or NEVER. */
@@ -479,6 +490,14 @@ public final class BreakTimer {
         if (activity == null) return;
         try {
             if (!switchedOn()) {
+                if (lockHolds(activity)) {
+                    // Take breaks went off another way, a reset or Favorite switches: the locked break runs on.
+                    long now = clock.getAsLong();
+                    onBreak(activity, now);
+                    BreakFade.clearAll();
+                    main.postDelayed(tick, nextTickMs(now));
+                    return;
+                }
                 if (loaded && (endsAt != NEVER || snoozeEndsAt != NEVER || usedMs > 0 || !reelsWatched.isEmpty()
                         || limitEndsAt != NEVER || limitSnoozeEndsAt != NEVER)) {
                     Logger.printDebug(() -> "Breaks: switched off, so the count and any break end");
@@ -506,6 +525,11 @@ public final class BreakTimer {
             }
             if (endsAt != NEVER) {
                 if (now < endsAt) {
+                    if (!locked && Settings.BREAK_LOCK.get()) {
+                        locked = true;
+                        Logger.printDebug(() -> "Breaks: Lock breaks came on, this break is locked");
+                        save(activity);
+                    }
                     onBreak(activity, now);
                     BreakFade.clearAll();
                     main.postDelayed(tick, nextTickMs(now));
@@ -667,6 +691,7 @@ public final class BreakTimer {
         if (endsAt != NEVER || snoozeEndsAt != NEVER) {
             // The longer cover takes over, and the use time starts over as after any break.
             endsAt = NEVER;
+            locked = false;
             snoozeEndsAt = NEVER;
             snoozed = false;
             breakLengthMs = NEVER;
@@ -722,6 +747,7 @@ public final class BreakTimer {
     private static void startBreak(Activity activity, long now, long length, String why) {
         endsAt = now + length;
         breakLengthMs = length;
+        locked = Settings.BREAK_LOCK.get();
         snoozed = false;
         usedMs = 0;
         countedAt = NEVER;
@@ -781,7 +807,45 @@ public final class BreakTimer {
     static boolean snoozeOffered() {
         if (!Settings.BREAK_SNOOZE.get()) return false;
         if (limitEndsAt != NEVER) return limitSnoozedFor != limitKey;
-        return endsAt != NEVER && !snoozed;
+        return endsAt != NEVER && !snoozed && !locked;
+    }
+
+    /**
+     * Whether a locked break holds [context]'s screens now: one Lock breaks was on for, not over
+     * yet, with Hushfacebook running. Reads the count back once a process.
+     */
+    static boolean lockHolds(Context context) {
+        if (!Utils.settingsReady() || HushfacebookPause.isPaused()) return false;
+        load(context);
+        return locked && endsAt != NEVER && clock.getAsLong() < endsAt;
+    }
+
+    /**
+     * When the locked break under way ends, as the phone's language writes a time such as 11:45 AM,
+     * or null with none. The settings page greys the break rows and says this while it's non-null.
+     */
+    @Nullable
+    public static String lockedUntil(Context context) {
+        try {
+            if (!lockHolds(context)) return null;
+            long ends = wallClock.getAsLong() + endsAt - clock.getAsLong();
+            return timeLabel(Instant.ofEpochMilli(ends).atZone(zone.get()));
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Breaks: could not read the lock", failure);
+            return null;
+        }
+    }
+
+    /**
+     * Whether a locked break stops what the user just asked for, Pause or a settings import. If so
+     * a toast says why with [line], which gets the time the break ends.
+     */
+    public static boolean refusesWhileLocked(Context context, Function<String, String> line) {
+        String until = lockedUntil(context);
+        if (until == null) return false;
+        Logger.printDebug(() -> "Breaks: refused while the break is locked, until " + until);
+        ToastText.show(context, line.apply(until), Toast.LENGTH_LONG);
+        return true;
     }
 
     /**
@@ -790,6 +854,7 @@ public final class BreakTimer {
      */
     private static void snoozeOver(Activity activity) {
         endsAt = snoozeEndsAt + (breakLengthMs != NEVER ? breakLengthMs : breakMs());
+        locked = Settings.BREAK_LOCK.get();
         snoozeEndsAt = NEVER;
         usedMs = 0;
         countedAt = NEVER;
@@ -800,6 +865,7 @@ public final class BreakTimer {
 
     private static void breakOver(Activity activity, long now) {
         endsAt = NEVER;
+        locked = false;
         snoozed = false;
         usedMs = 0;
         browsedAt = now;
@@ -877,6 +943,7 @@ public final class BreakTimer {
         usedMs = 0;
         browsedAt = NEVER;
         endsAt = NEVER;
+        locked = false;
         snoozeEndsAt = NEVER;
         snoozed = false;
         breakLengthMs = NEVER;
@@ -943,6 +1010,7 @@ public final class BreakTimer {
         dayUsedMs = day == NEVER ? 0 : Math.max(0, stored.getLong(DAY_USED, 0));
         limitSnoozedFor = stored.getLong(LIMIT_SNOOZED_FOR, NEVER);
         snoozed = (endsAt != NEVER || snoozeEndsAt != NEVER) && stored.getBoolean(SNOOZED, false);
+        locked = endsAt != NEVER && stored.getBoolean(LOCKED, false);
         Logger.printDebug(() -> "Breaks: read back " + usedMs / 1000 + " s used, " + dayUsedMs / 1000 + " s today, "
                 + reelsWatched.size() + " reels"
                 + (endsAt == NEVER ? "" : ", a break with " + (endsAt - now) / 1000 + " s left"));
@@ -962,6 +1030,7 @@ public final class BreakTimer {
                 .putStringSet(REELS, new HashSet<>(reelsWatched))
                 .putLong(SNOOZE_ENDS_AT, snoozeEndsAt)
                 .putBoolean(SNOOZED, snoozed)
+                .putBoolean(LOCKED, locked)
                 .putLong(DAY_USED, dayUsedMs)
                 .putLong(DAY, day)
                 .putLong(LIMIT_SNOOZED_FOR, limitSnoozedFor)
@@ -996,6 +1065,7 @@ public final class BreakTimer {
         private final TextView time;
         private final TextView left;
         private final Button snooze;
+        private final Button settings;
 
         Cover(Activity activity) {
             super(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
@@ -1066,7 +1136,8 @@ public final class BreakTimer {
             snooze.setOnClickListener(view -> snooze(activity));
             column.addView(snooze);
 
-            Button settings = new Button(getContext());
+            // Gone while the break is locked (showLeft).
+            settings = new Button(getContext());
             settings.setText(L10n.t("Break settings"));
             settings.setMinHeight(target);
             settings.setOnClickListener(view -> SettingsEntry.open(activity, Settings.TAKE_BREAKS.key));
@@ -1086,6 +1157,7 @@ public final class BreakTimer {
         /** [millis] left of the break. */
         void showLeft(long millis) {
             snooze.setVisibility(snoozeOffered() ? View.VISIBLE : View.GONE);
+            settings.setVisibility(locked ? View.GONE : View.VISIBLE);
             time.setText(clockText(millis));
             long minutes = (Math.max(0, millis) + 59_999) / 60_000;
             if (minutes > 1) {
@@ -1102,6 +1174,7 @@ public final class BreakTimer {
          */
         void showLimit(long millis, boolean night, String opens) {
             snooze.setVisibility(snoozeOffered() ? View.VISIBLE : View.GONE);
+            settings.setVisibility(View.VISIBLE);
             time.setText(clockText(millis));
             left.setText(night ? L10n.f("It's night hours. Home, Feeds, Video and Reels open again at %1$s.", opens)
                     : L10n.f("Today's time is used up. Home, Feeds, Video and Reels open again at %1$s.", opens));

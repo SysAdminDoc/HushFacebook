@@ -395,6 +395,21 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         updateUIToSettingValues();
     }
 
+    /** A locked break keeps Take breaks and every row under it greyed out whatever else changes on the page. */
+    @Override
+    protected void updatePreferenceAvailability(Preference pref, Setting<?> setting) {
+        if (breakSetting(setting) && BreakTimer.lockedUntil(pref.getContext()) != null) {
+            pref.setEnabled(false);
+            return;
+        }
+        super.updatePreferenceAvailability(pref, setting);
+    }
+
+    /** Whether [setting] is Take breaks or works under it. */
+    static boolean breakSetting(Setting<?> setting) {
+        return setting == Settings.TAKE_BREAKS || setting.getParentSettings().contains(Settings.TAKE_BREAKS);
+    }
+
     @Override
     protected void initialize() {
         refreshWaysIn = null;

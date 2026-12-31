@@ -4159,3 +4159,9 @@ This phone doesn't have it. Install it, then restart Facebook.	Ce téléphone ne
 This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Ce téléphone a %1$s à la place. Installez celui nommé ci-dessus, ou repatchez Facebook avec %1$s choisi dans %2$s.
 Ambient mode behind reels	Mode ambiance derrière les reels
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Les bandes noires autour d'un reel ou d'une vidéo plein écran qui ne remplit pas l'écran affichent à la place une copie douce et assombrie de ses couleurs. L'image entière reste.
+Lock breaks	Verrouiller les pauses
+Once a break from your time or your reels starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Une fois qu'une pause liée à votre temps ou à vos reels commence, elle ne peut pas être écourtée. L'écran de pause perd Encore 5 minutes et Paramètres des pauses, et ces lignes, Mettre Hushfacebook en pause et Importer les paramètres attendent sa fin. Total quotidien et Heures de nuit ne sont pas verrouillés.
+Your break is locked until %1$s.	Votre pause est verrouillée jusqu'à %1$s.
+Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	Faire des pauses et les lignes en dessous se déverrouillent alors, tout comme Mettre Hushfacebook en pause et Importer les paramètres.
+Pausing waits until your locked break ends at %1$s.	La mise en pause attend la fin de votre pause verrouillée à %1$s.
+Importing settings waits until your locked break ends at %1$s.	L'importation des paramètres attend la fin de votre pause verrouillée à %1$s.

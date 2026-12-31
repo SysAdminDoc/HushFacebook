@@ -4045,6 +4045,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_break_snooze", FALSE, Setting.parent(TAKE_BREAKS));
 
     /**
+     * A {@link #TAKE_BREAKS} break from the use time or the reels count, started with this on or
+     * running when it comes on, is locked until it ends: its cover offers neither "5 more minutes"
+     * nor Break settings, the break rows are greyed out, Pause Hushfacebook and a settings import
+     * wait, and Take breaks turned off another way doesn't end it. Daily total and Night hours aren't
+     * locked. Safe mode still lifts it. The settings entry's own, like Take breaks. Off by default.
+     */
+    public static final BooleanSetting BREAK_LOCK =
+            new BooleanSetting("hushfacebook_break_lock", FALSE, Setting.parent(TAKE_BREAKS));
+
+    /**
      * Over the last 5 minutes before a {@link #TAKE_BREAKS} break, the browsing screen in front turns
      * gray a step a minute and a drag on it moves the page less (BreakFade). The settings entry's
      * own, like Take breaks. Off by default.

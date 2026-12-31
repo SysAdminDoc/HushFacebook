@@ -4159,3 +4159,9 @@ This phone doesn't have it. Install it, then restart Facebook.	Ponsel ini tidak 
 This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Ponsel ini punya %1$s sebagai gantinya. Pasang yang disebut di atas, atau patch Facebook lagi dengan %1$s dipilih di %2$s.
 Ambient mode behind reels	Mode ambien di belakang reels
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Bilah hitam di sekitar reel atau video layar penuh yang tidak memenuhi layar menampilkan salinan warnanya yang lembut dan diredupkan. Gambar utuh tetap ada.
+Lock breaks	Kunci istirahat
+Once a break from your time or your reels starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	Setelah istirahat karena waktu atau reels-mu dimulai, istirahat itu tidak bisa dipersingkat. Layar istirahat kehilangan 5 menit lagi dan Pengaturan istirahat, dan baris-baris ini, Jeda Hushfacebook, serta Impor pengaturan menunggu sampai istirahat selesai. Total harian dan Jam malam tidak dikunci.
+Your break is locked until %1$s.	Istirahatmu dikunci sampai %1$s.
+Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	Ambil istirahat dan baris di bawahnya terbuka saat itu, begitu juga Jeda Hushfacebook dan Impor pengaturan.
+Pausing waits until your locked break ends at %1$s.	Jeda menunggu sampai istirahatmu yang terkunci selesai pada %1$s.
+Importing settings waits until your locked break ends at %1$s.	Impor pengaturan menunggu sampai istirahatmu yang terkunci selesai pada %1$s.

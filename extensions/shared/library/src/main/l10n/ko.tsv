@@ -4159,3 +4159,9 @@ This phone doesn't have it. Install it, then restart Facebook.	이 휴대폰에�
 This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	이 휴대폰에는 대신 %1$s이(가) 있어요. 위에 적힌 것을 설치하거나 %2$s에서 %1$s을(를) 골라 Facebook을 다시 패치하세요.
 Ambient mode behind reels	릴스 뒤 앰비언트 모드
 The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	화면을 채우지 않는 릴스나 전체 화면 동영상 주위의 검은 막대에 대신 그 색을 부드럽고 어둡게 비춘 배경이 보여요. 화면 전체는 그대로예요.
+Lock breaks	휴식 잠그기
+Once a break from your time or your reels starts, it can't be cut short. The break screen loses 5 more minutes and Break settings, and these rows, Pause Hushfacebook and Import settings wait until it ends. Daily total and Night hours aren't locked.	사용 시간이나 릴스 때문에 휴식이 시작되면 줄일 수 없어요. 휴식 화면에서 5분 더와 휴식 설정이 사라지고, 이 항목들과 Hushfacebook 일시 정지, 설정 가져오기는 휴식이 끝날 때까지 기다려요. 하루 총 사용 시간과 야간 시간은 잠기지 않아요.
+Your break is locked until %1$s.	휴식이 %1$s까지 잠겨 있어요.
+Take breaks and the rows under it unlock then, and so do Pause Hushfacebook and Import settings.	그때 휴식 시간 갖기와 그 아래 항목들이 풀리고, Hushfacebook 일시 정지와 설정 가져오기도 풀려요.
+Pausing waits until your locked break ends at %1$s.	일시 정지는 잠긴 휴식이 %1$s에 끝날 때까지 기다려요.
+Importing settings waits until your locked break ends at %1$s.	설정 가져오기는 잠긴 휴식이 %1$s에 끝날 때까지 기다려요.

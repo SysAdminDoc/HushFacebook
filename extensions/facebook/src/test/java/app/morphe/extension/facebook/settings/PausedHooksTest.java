@@ -455,6 +455,8 @@ public class PausedHooksTest {
         probes.put(Settings.TAKE_BREAKS, app.morphe.extension.facebook.misc.BreakTimerForTests::aBreakCovers);
         // That break's cover offers 5 more minutes.
         probes.put(Settings.BREAK_SNOOZE, app.morphe.extension.facebook.misc.BreakTimerForTests::aBreakOffersASnooze);
+        // With Lock breaks on, that break is locked.
+        probes.put(Settings.BREAK_LOCK, app.morphe.extension.facebook.misc.BreakTimerForTests::aBreakIsLocked);
         // The last minutes before that break turn the feed gray.
         probes.put(Settings.BREAK_FADE, app.morphe.extension.facebook.misc.BreakTimerForTests::aBreakFades);
         // A day whose time is used up, and an hour of the night hours, put the cover over a feed.

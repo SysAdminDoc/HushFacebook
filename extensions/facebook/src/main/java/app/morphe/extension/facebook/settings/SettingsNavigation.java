@@ -45,6 +45,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import app.morphe.extension.facebook.misc.BreakTimer;
 import app.morphe.extension.facebook.misc.OpenScreen;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
@@ -1777,6 +1778,8 @@ final class SettingsNavigation extends BaseAdapter {
             if (nextPaused) {
                 page.resumeFromOverview();
             } else {
+                if (BreakTimer.refusesWhileLocked(screen.getContext(),
+                        until -> L10n.f("Pausing waits until your locked break ends at %1$s.", until))) return;
                 Preference pause = page.findPreference(BaseSettings.PAUSED.key);
                 if (pause instanceof SwitchPreference) ((SwitchPreference) pause).setChecked(!nextPaused);
             }
