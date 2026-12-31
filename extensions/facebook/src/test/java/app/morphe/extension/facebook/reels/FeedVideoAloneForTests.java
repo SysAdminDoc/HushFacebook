@@ -4,9 +4,16 @@
  */
 package app.morphe.extension.facebook.reels;
 
-/** Hands the reels loading page hook a feed reel's viewer, for tests in any package. */
+import android.app.Activity;
+
+/** A feed reel's viewer for the reels loading page hook, and the screen in front, for tests in any package. */
 public final class FeedVideoAloneForTests {
     private FeedVideoAloneForTests() {
+    }
+
+    /** Records [screen] as the Facebook screen in front, as its being created or resumed does. Null for none. */
+    public static void inFront(Activity screen) {
+        FeedVideoAlone.inFront(screen);
     }
 
     /**

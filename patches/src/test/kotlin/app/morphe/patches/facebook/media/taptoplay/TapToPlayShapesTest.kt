@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.media.backgroundplay.backgroundPlayPatch
 import app.morphe.patches.facebook.media.pip.pictureInPicturePatch
+import app.morphe.patches.facebook.misc.extension.PatchLogCapture
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.media.progressbar.LIVE_LATENCY_LOG
@@ -665,6 +666,65 @@ class TapToPlayShapesTest {
         assertEquals(0, (events[cleanup + 1] as OneRegisterInstruction).registerA)
         assertSame("non-playing states bypass the cleanup", events[events.lastIndex - 1],
             (events[2] as BuilderOffsetInstruction).target.location.instruction)
+    }
+
+    private val coordinator = "Lfixture/DisplayCoordinator;"
+    private val videoController = "Lfixture/VideoController;"
+    private val switchParameters = listOf(VIEW, VIEW, coordinator, videoController, videoController, "Z", "Z")
+
+    /** 591's switch of the video on display, or a near miss of it. */
+    private fun displaySwitch(
+        name: String = "switch",
+        parameters: List<String> = switchParameters,
+        returns: String = "V",
+        body: String = holding(DISPLAY_SWITCH),
+        static: Boolean = true,
+    ) = method(coordinator, name, parameters, returns, body, registers = 18, static = static)
+
+    private fun coordinating(vararg methods: Method) = classDef(coordinator, "Ljava/lang/Object;", *methods)
+
+    @Test
+    fun `the switch of the video on display is told from its near misses`() {
+        assertEquals(1, displaySwitches(coordinating(displaySwitch())).size)
+        val misses = mapOf(
+            "not static" to displaySwitch(static = false),
+            "without the trace" to displaySwitch(body = holding("vdc_async_runnable_executed")),
+            "answering" to displaySwitch(returns = "Z", body = "const-string v0, \"$DISPLAY_SWITCH\"\nconst/4 v0, 0x0\nreturn v0"),
+            "one view" to displaySwitch(parameters = switchParameters.drop(1)),
+            "another class's" to displaySwitch(parameters = switchParameters.toMutableList().also { it[2] = player }),
+            "two kinds of controller" to displaySwitch(parameters = switchParameters.toMutableList().also { it[4] = player }),
+            "a number for a yes or no" to displaySwitch(parameters = switchParameters.dropLast(1) + "I"),
+        )
+        misses.forEach { (miss, candidate) -> assertEquals(miss, 0, displaySwitches(coordinating(candidate)).size) }
+    }
+
+    @Test
+    fun `a switch of the video on display hands both views to the extension first`() {
+        val context = PatchContexts.of(listOf(coordinating(displaySwitch())))
+        hookDisplaySwitch()
+        val switch = patched(context, coordinator, "switch")
+        val code = switch.implementation!!.instructions.toList()
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, code[0].opcode)
+        assertEquals(DISPLAY_SWITCHED, code[0].call.toString())
+        val first = switch.localRegisterCount()
+        assertEquals("the view going off, then the one coming on", listOf(first, first + 1), code[0].registers())
+        assertEquals("Facebook's own code follows", Opcode.CONST_STRING, code[1].opcode)
+        assertEquals(3, code.size)
+    }
+
+    @Test
+    fun `without one switch of the video on display the patch says so and goes on`() {
+        listOf(emptyList<ClassDef>(), listOf(coordinating(displaySwitch(), displaySwitch("another")))).forEach { classes ->
+            val message = assertThrows(PatchException::class.java) {
+                PatchContexts.of(classes).run { hookDisplaySwitch() }
+            }.message.orEmpty()
+            assertTrue(message, message.contains("expected one switch of the video on display"))
+        }
+        val context = build()
+        val warnings = PatchLogCapture.warnings { tapToPlayPatch.execute(context) }
+        assertEquals(warnings.toString(), 1, warnings.count { it.contains("expected one switch of the video on display") })
+        assertEquals("the player's pause is still hooked", PAUSED,
+            patched(context, player, "pauseFor").implementation!!.instructions.first().call.toString())
     }
 
     @Test

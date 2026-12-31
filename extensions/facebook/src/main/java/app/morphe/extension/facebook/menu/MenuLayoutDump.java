@@ -23,6 +23,8 @@ import java.util.regex.Pattern;
 
 import app.morphe.extension.facebook.misc.AppLock;
 import app.morphe.extension.facebook.navigation.FacebookTabs;
+import app.morphe.extension.facebook.navigation.StartTabRoute;
+import app.morphe.extension.facebook.reels.FeedVideoAlone;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BaseSettings;
@@ -36,8 +38,10 @@ import app.morphe.extension.shared.settings.BaseSettings;
  * Hidden tabs are skipped, and a parent's own text is left out, so little else on screen gets
  * into the report. Off, it does nothing at all.
  *
- * <p>At most {@link #DUMPS_MAX} times a run, {@link #GAP_MS} apart, since Facebook can build the
- * Menu before it's on screen, and never again once one found the card.
+ * <p>At most {@link #DUMPS_MAX} times a run, {@link #GAP_MS} apart, and never again once one found
+ * the card. Facebook can build the Menu before it's on screen. With another tab or another Facebook
+ * screen in front by the time the read comes, nothing is read and the read isn't counted: it would
+ * only walk what's in front on the main thread, a reel that just opened among them (#800).
  *
  * <p>A reel's long-press menu lists Muse first among its share targets (see the roadmap's Hide
  * Muse as a share target), and no hook sees that row either. After a long press on a reel, every
@@ -74,6 +78,7 @@ public final class MenuLayoutDump {
     private static int dumps;
     private static long lastDump = -GAP_MS;
     private static boolean found;
+    private static boolean asideLogged;
     private static int reelDumps;
     private static long lastReelDump = -GAP_MS;
     private static boolean reelFound;
@@ -144,6 +149,18 @@ public final class MenuLayoutDump {
             Window window = activity == null ? null : activity.getWindow();
             if (window == null) {
                 Logger.printDebug(() -> "Menu layout: no main screen to read");
+                return;
+            }
+            if (StartTabRoute.menuTabAside(activity) || FeedVideoAlone.covered(activity)) {
+                boolean first;
+                synchronized (MenuLayoutDump.class) {
+                    // Menu's next build plans the read again, once it's the one on screen.
+                    dumps--;
+                    lastDump = -GAP_MS;
+                    first = !asideLogged;
+                    asideLogged = true;
+                }
+                if (first) Logger.printDebug(() -> "Menu layout: left unread, something else is in front of Menu");
                 return;
             }
             if (dump(window.getDecorView())) {
@@ -289,6 +306,7 @@ public final class MenuLayoutDump {
         dumps = 0;
         lastDump = -GAP_MS;
         found = false;
+        asideLogged = false;
         reelDumps = 0;
         lastReelDump = -GAP_MS;
         reelFound = false;

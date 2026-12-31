@@ -646,6 +646,26 @@ public final class StartTabRoute {
         }
     }
 
+    /**
+     * Whether the main screen [activity] has a Menu tab in its bar and shows another tab. False when
+     * the bar can't be read, and on an account whose Menu isn't a tab but a panel over the others.
+     * Never throws.
+     */
+    public static boolean menuTabAside(Activity activity) {
+        try {
+            String shown = shownTab(activity);
+            if (shown == null || FacebookTabs.MENU_CLASS.equals(shown)) return false;
+            List<Object> tabs = TabBar.tabs(activity);
+            if (tabs == null) return false;
+            for (Object tab : tabs) {
+                if (FacebookTabs.MENU_CLASS.equals(tab.getClass().getName())) return true;
+            }
+            return false;
+        } catch (Throwable unreadable) {
+            return false;
+        }
+    }
+
     /** Whether [className] names the tab called Reels or Video. */
     public static boolean isReelsTab(@Nullable String className) {
         return StartTab.VIDEO.isTab(className);

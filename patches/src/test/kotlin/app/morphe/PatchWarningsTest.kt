@@ -95,7 +95,7 @@ class PatchWarningsTest {
         "facebook/media/progressbar/KeepProgressBarPatch.kt" to 3,
         "facebook/media/reelspeed/KeepReelSpeedPatch.kt" to 6,
         "facebook/media/silence/SkipSilentPartsPatch.kt" to 2,
-        "facebook/media/taptoplay/TapToPlayPatch.kt" to 8,
+        "facebook/media/taptoplay/TapToPlayPatch.kt" to 9,
         "facebook/menu/HideMenuPromotionsPatch.kt" to 9,
         "facebook/menu/MenuSubpagesPatch.kt" to 1,
         "facebook/misc/analytics/AnalyticsEventsPatch.kt" to 1,
@@ -165,6 +165,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(385, listed.values.sum())
+        assertEquals(386, listed.values.sum())
     }
 }

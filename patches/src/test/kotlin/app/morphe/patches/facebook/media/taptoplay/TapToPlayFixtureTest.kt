@@ -67,6 +67,48 @@ class TapToPlayFixtureTest {
         else -> emptyList()
     }
 
+    /**
+     * #800: the one switch of the video on display, and the hook run on Facebook's own class for it,
+     * reading the two views out of the registers the method keeps its first arguments in.
+     */
+    @Test
+    fun `each declared build tells the extension of the one switch of the video on display`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (fixture in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = fixture.name
+                val holders = FixtureDex.classesHolding(fixture, DISPLAY_SWITCH).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                val switches = holders.flatMap(::displaySwitches)
+                assertEquals("$name: switches of the video on display holding \"$DISPLAY_SWITCH\"", 1, switches.size)
+                val switch = switches.single()
+                val original = switch.implementation!!.instructions.toList()
+
+                val context = PatchContexts.of(holders + ExtensionDex.classDef(TAP_TO_PLAY))
+                hookDisplaySwitch()
+
+                val patched = context.mutableClassDefBy(switch.definingClass).methods.single {
+                    it.name == switch.name && it.returnType == switch.returnType &&
+                        it.parameterTypes.map(CharSequence::toString) == switch.parameterTypes.map(CharSequence::toString)
+                }
+                val code = patched.implementation!!.instructions.toList()
+                assertEquals("$name: the hook is one instruction", original.size + 1, code.size)
+                assertEquals("$name: the hook's form", Opcode.INVOKE_STATIC_RANGE, code[0].opcode)
+                assertEquals("$name: the hook's target", DISPLAY_SWITCHED, code[0].call.toString())
+                val first = patched.localRegisterCount()
+                assertEquals("$name: the hook's arguments", listOf(first, first + 1), code[0].registers())
+                assertEquals("$name: Facebook's own first instruction follows", original[0].opcode, code[1].opcode)
+                val hook = context.classDefBy(TAP_TO_PLAY).methods.single { it.name == "displaySwitched" }
+                assertEquals("$name: the extension's hook", DISPLAY_SWITCHED,
+                    "$TAP_TO_PLAY->${hook.name}(${hook.parameterTypes.joinToString("")})${hook.returnType}")
+                assertTrue("$name: the extension's hook isn't static", AccessFlags.STATIC.isSet(hook.accessFlags))
+                checked += version
+            }
+        }
+        assertEquals("builds checked", versions, checked)
+    }
+
     @Test
     fun `each declared build has every hook once, and the patch goes in on its own classes`() {
         val versions = Fixtures.versions()

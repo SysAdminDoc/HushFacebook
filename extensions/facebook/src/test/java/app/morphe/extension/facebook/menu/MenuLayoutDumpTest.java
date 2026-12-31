@@ -9,12 +9,15 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
 import android.content.Context;
 import android.os.Looper;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import com.facebook.bookmark.tab.BookmarkTab;
+import com.facebook.feed.tab.FeedTab;
 import com.facebook.katana.activity.FbMainTabActivity;
 import com.facebook.litho.BaseMountingView;
 
@@ -31,6 +34,8 @@ import org.robolectric.annotation.Config;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 
+import app.morphe.extension.facebook.navigation.StartTabRouteForTests;
+import app.morphe.extension.facebook.reels.FeedVideoAloneForTests;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
@@ -71,6 +76,7 @@ public class MenuLayoutDumpTest {
         BaseSettings.DEBUG_LOG_FILTERS.save("all");
         LogBufferManager.clearLogBuffer();
         MenuSectionsForTests.newProcess();
+        FeedVideoAloneForTests.inFront(null);
     }
 
     @After
@@ -78,6 +84,7 @@ public class MenuLayoutDumpTest {
         BaseSettings.DEBUG.resetToDefault();
         LogBufferManager.clearLogBuffer();
         MenuSectionsForTests.newProcess();
+        FeedVideoAloneForTests.inFront(null);
     }
 
     @Test
@@ -169,6 +176,72 @@ public class MenuLayoutDumpTest {
         MenuSectionsForTests.hidesServerUpgrades();
         shadowOf(Looper.getMainLooper()).idleFor(MenuLayoutDump.DELAY_MS, TimeUnit.MILLISECONDS);
         assertFalse("read again after the card was found", LogBufferManager.buildExportText().contains("Menu layout"));
+    }
+
+    /** The main screen with Menu's card in it, [shown] the tab in front and [tabs] the ones in its bar. */
+    private static FbMainTabActivity mainScreen(Object shown, Object... tabs) {
+        FbMainTabActivity screen = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        BaseMountingView menu = new BaseMountingView(screen);
+        menu.description = MENU;
+        screen.setContentView(menu);
+        StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(tabs), null);
+        screen.currentTab = shown;
+        MenuLayoutDump.screenCreated(screen);
+        return screen;
+    }
+
+    /** Menu builds, and the moment passes after which its layout is read. The log since then. */
+    private static String menuBuilds() {
+        LogBufferManager.clearLogBuffer();
+        MenuSectionsForTests.hidesUpgrades();
+        shadowOf(Looper.getMainLooper()).idleFor(MenuLayoutDump.DELAY_MS, TimeUnit.MILLISECONDS);
+        return LogBufferManager.buildExportText();
+    }
+
+    /**
+     * #800: Facebook builds Menu with Home in front, and the read a moment later walked Home's trees
+     * on the main thread, with a reel just opened. Now nothing is read, however often Menu builds
+     * there, and none of it counts: Menu's first build with Menu on screen is read right away.
+     */
+    @Test
+    public void aMenuBuiltBehindAnotherTabIsReadOnceItIsTheOneOnScreen() {
+        BaseSettings.DEBUG.save(true);
+        FbMainTabActivity screen = mainScreen(new FeedTab(), new FeedTab(), new BookmarkTab());
+
+        String behind = menuBuilds();
+        assertFalse("read with Home in front: " + behind, behind.contains("litho.MuseCard{4"));
+        assertTrue(behind, behind.contains("Menu layout: left unread, something else is in front of Menu"));
+        for (int build = 0; build < 2 * MenuLayoutDump.DUMPS_MAX; build++) {
+            String again = menuBuilds();
+            assertFalse("read with Home in front, or said twice: " + again, again.contains("Menu layout"));
+        }
+
+        screen.currentTab = new BookmarkTab();
+        String shown = menuBuilds();
+        assertTrue("not read with Menu on screen: " + shown, shown.contains("litho.MuseCard{4"));
+    }
+
+    @Test
+    public void aMenuBehindAnotherScreenIsLeftUnread() {
+        BaseSettings.DEBUG.save(true);
+        FbMainTabActivity screen = mainScreen(new BookmarkTab(), new FeedTab(), new BookmarkTab());
+
+        FeedVideoAloneForTests.inFront(Robolectric.buildActivity(Activity.class).get());
+        String behind = menuBuilds();
+        assertFalse("read behind another screen: " + behind, behind.contains("litho.MuseCard{4"));
+
+        FeedVideoAloneForTests.inFront(screen);
+        String shown = menuBuilds();
+        assertTrue("not read with the main screen back: " + shown, shown.contains("litho.MuseCard{4"));
+    }
+
+    /** With no Menu tab in the bar, Menu is a panel over the other tabs, so the tab shown says nothing. */
+    @Test
+    public void aMenuThatIsNoTabIsReadOverTheOthers() {
+        BaseSettings.DEBUG.save(true);
+        mainScreen(new FeedTab(), new FeedTab());
+        String report = menuBuilds();
+        assertTrue(report, report.contains("litho.MuseCard{4"));
     }
 
     @Test

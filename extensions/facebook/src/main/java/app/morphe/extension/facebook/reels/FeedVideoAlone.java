@@ -323,6 +323,15 @@ public final class FeedVideoAlone {
         }
     }
 
+    /**
+     * Whether another Facebook screen came in front of [screen], a reels viewer or a full-screen
+     * player in a screen of its own among them. False before any screen was seen. Never throws.
+     */
+    public static boolean covered(Activity screen) {
+        Activity shown = front.get();
+        return shown != null && shown != screen;
+    }
+
     /** Whether a feed video opened within WINDOW_MS, with nothing else opening since. */
     private static boolean feedOpenedLately() {
         long opened = FEED_OPENED_AT.get();

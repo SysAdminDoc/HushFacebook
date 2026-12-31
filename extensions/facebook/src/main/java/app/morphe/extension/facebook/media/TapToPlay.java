@@ -16,6 +16,7 @@ import androidx.annotation.Nullable;
 import java.lang.ref.Reference;
 import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -276,6 +277,7 @@ public final class TapToPlay {
         // A reel can play with the kept bar left on another one (#575).
         if (allowed) {
             ProgressBar.reelPlays(player);
+            watchReel(player);
         } else {
             ProgressBar.reelHeld(player);
         }
@@ -352,42 +354,199 @@ public final class TapToPlay {
     static final int PAUSES_LOGGED = 12;
     /** How many frames under the hook {@link #notePause} names. */
     static final int PAUSE_FRAMES = 16;
-    /** A BY_USER pause this soon after a tap ended came from that tap, and isn't logged. */
+    /** A BY_USER pause this soon after a tap ended is most likely that tap's, and has a count of its own. */
     static final long USER_PAUSE_TAP_MS = 1_000;
-    private static int pausesLogged;
-    private static int userPausesLogged;
+    /** The pauses logged so far: Facebook's own, BY_USER ones and BY_USER ones a tap explains, videos then reels. */
+    private static final int[] PAUSES = new int[6];
 
     /**
-     * A pause Facebook sent a player by itself while diagnostic logging is on. The first
-     * {@link #PAUSES_LOGGED} in a process are logged with the trigger, where the player stood and
-     * the frames that sent it, so a report names what stopped a reel nobody touched (#800: reels
-     * opened from Home stopped a second or two in, and no Hush line came before Facebook's pause).
-     * A BY_USER pause counts too unless a tap ended in the last {@link #USER_PAUSE_TAP_MS}, with
-     * its own {@link #PAUSES_LOGGED}: pass 17 of #800 logged nothing for the stopped reel's player
-     * while the window's hook on the same pause saw it, so Facebook most likely labels that stop
-     * as the person's.
+     * A pause a player got while diagnostic logging is on. The first {@link #PAUSES_LOGGED} of each
+     * kind in a process are logged with the trigger, where the player stood, the frames that sent it
+     * and what took a video off display just before ({@link #displaySwitched}), so a report names
+     * what stopped a reel nobody touched (#800: reels opened from Home stopped a second or two in,
+     * and no Hush line came before Facebook's pause).
+     *
+     * <p>BY_USER doesn't mean a person: Facebook's video controller pauses a video it takes off
+     * display with the trigger the player last had, and with BY_USER when it had none (591). So
+     * those are logged too, on a count of their own. One that comes within {@link #USER_PAUSE_TAP_MS}
+     * of a tap can still be Facebook's, since the tap that opens a reel ends a few hundred ms before
+     * the reel stops, so it's logged on a third count, which the person's own pauses can't take from
+     * the others. A reel's pauses are counted apart from other videos', which a scroll through Home
+     * would use up first.
      */
     static void notePause(Object player, @Nullable String trigger, Supplier<StackTraceElement[]> frames) {
         if (!Utils.settingsReady() || !Settings.DEBUG.get()) return;
+        long now = SystemClock.uptimeMillis();
         boolean byUser = BY_USER.equals(trigger);
-        long sinceTap = byUser ? TapClock.msSinceTap(SystemClock.uptimeMillis()) : -1;
-        if (byUser && sinceTap >= 0 && sinceTap <= USER_PAUSE_TAP_MS) return;
+        long sinceTap = byUser ? TapClock.msSinceTap(now) : -1;
+        boolean tapped = sinceTap >= 0 && sinceTap <= USER_PAUSE_TAP_MS;
+        boolean reel = playsReel(player);
+        int kind = (tapped ? 2 : byUser ? 1 : 0) + (reel ? 3 : 0);
         synchronized (LOG_LOCK) {
-            if (byUser) {
-                if (userPausesLogged >= PAUSES_LOGGED) return;
-                userPausesLogged++;
-            } else {
-                if (pausesLogged >= PAUSES_LOGGED) return;
-                pausesLogged++;
-            }
+            if (PAUSES[kind] >= PAUSES_LOGGED) return;
+            PAUSES[kind]++;
         }
         String sent = senders(frames.get(), PAUSE_FRAMES);
         int at = position(player);
-        String kind = playsReel(player) ? "reel" : "video";
         String tap = !byUser ? "" : sinceTap < 0 ? " with no tap before it" : " " + sinceTap + " ms after a tap";
-        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: " + kind + " player "
+        String offDisplay = offDisplayNote(now);
+        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: " + (reel ? "reel" : "video") + " player "
                 + System.identityHashCode(player) + " got a " + (trigger == null ? "pause" : trigger + " pause")
-                + tap + (at == NO_POSITION ? "" : " " + at + " ms in") + ", sent by " + sent);
+                + tap + (at == NO_POSITION ? "" : " " + at + " ms in") + ", sent by " + sent + offDisplay);
+    }
+
+    /** The hook status name of {@link #displaySwitched}. */
+    static final String DISPLAY_SWITCH = "video display switch";
+    /** How long before a pause a video can have gone off display and still be named in its line. */
+    static final long OFF_DISPLAY_MS = 1_000;
+    /** How long after going off display a video coming back on still gets a line. */
+    static final long BACK_ON_DISPLAY_MS = 5_000;
+    /** How many of the last videos taken off display are remembered: Home and a viewer each switch their own. */
+    static final int OFF_DISPLAY_KEPT = 3;
+    /** The last videos taken off display while diagnostic logging is on, newest first. */
+    private static final ArrayDeque<OffDisplay> OFF_DISPLAY = new ArrayDeque<>();
+
+    /** One video taken off display: when, on which thread and by whom, and what went on instead. */
+    private static final class OffDisplay {
+        final long at;
+        final String thread;
+        final StackTraceElement[] frames;
+        final WeakReference<Object> view;
+        final String instead;
+        /** Whether a pause's line named it, so its coming back on display is worth a line too. */
+        boolean named;
+
+        OffDisplay(long at, String thread, StackTraceElement[] frames, Object view, String instead) {
+            this.at = at;
+            this.thread = thread;
+            this.frames = frames;
+            this.view = new WeakReference<>(view);
+            this.instead = instead;
+        }
+    }
+
+    /**
+     * The hook, first thing where Facebook's VideoDisplayedCoordinator takes the video in [off] off
+     * display and puts the one in [on] on, either of them null for none. Taking one off pauses it,
+     * and Facebook can hand that work to another thread, where the pause's own frames no longer say
+     * who asked for it (#800: one report's pause came on a handler thread). So with diagnostic
+     * logging on, who asked is kept here for the pause's line. Only reads. Never throws.
+     */
+    public static void displaySwitched(@Nullable View off, @Nullable View on) {
+        try {
+            if (!Utils.settingsReady() || !Settings.DEBUG.get()) return;
+            HookStatus.bound(FamilyNames.TAP_TO_PLAY, DISPLAY_SWITCH);
+            noteDisplaySwitch(off, on, () -> new Throwable().getStackTrace());
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.TAP_TO_PLAY, DISPLAY_SWITCH, failure);
+        }
+    }
+
+    static void noteDisplaySwitch(@Nullable Object off, @Nullable Object on, Supplier<StackTraceElement[]> frames) {
+        long now = SystemClock.uptimeMillis();
+        OffDisplay gone = off == null ? null : new OffDisplay(now, Thread.currentThread().getName(), frames.get(), off,
+                on == null ? "with nothing in its place" : on == off ? "with the same view put back" : "with another in its place");
+        long back = -1;
+        synchronized (LOG_LOCK) {
+            for (OffDisplay before : OFF_DISPLAY) {
+                if (on == null || !before.named || before.view.get() != on) continue;
+                before.named = false;
+                if (now - before.at <= BACK_ON_DISPLAY_MS) back = now - before.at;
+            }
+            if (gone != null) {
+                OFF_DISPLAY.addFirst(gone);
+                if (OFF_DISPLAY.size() > OFF_DISPLAY_KEPT) OFF_DISPLAY.removeLast();
+            }
+        }
+        if (back < 0) return;
+        long later = back;
+        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE,
+                () -> "Tap to play: a video that paused as it went off display is back on display " + later + " ms later");
+    }
+
+    /** Each video that went off display in the {@link #OFF_DISPLAY_MS} before [now] and who asked, for a pause's line. */
+    private static String offDisplayNote(long now) {
+        StringBuilder note = new StringBuilder();
+        synchronized (LOG_LOCK) {
+            for (OffDisplay gone : OFF_DISPLAY) {
+                long ago = now - gone.at;
+                if (ago > OFF_DISPLAY_MS) continue;
+                gone.named = true;
+                note.append(". A video went off display ").append(ago).append(" ms before, ").append(gone.instead)
+                        .append(", asked on ").append(gone.thread).append(" by ").append(senders(gone.frames, PAUSE_FRAMES));
+            }
+        }
+        return note.toString();
+    }
+
+    /** How often {@link #watchStart} looks at a reel that started, and how many times: its first five seconds. */
+    static final long STOP_LOOK_MS = 500;
+    static final int STOP_LOOKS = 10;
+    /** How many reels that stopped with no pause a process logs. */
+    static final int STOPS_LOGGED = 12;
+    private static int stopsLogged;
+    /** The reels watched since a start, until a pause comes through the hook or another video is bound. */
+    private static final ArmedPlayers WATCHED = new ArmedPlayers();
+
+    /** Reads whether a player plays, from the reader the patch fills. Tests put a stand-in here. */
+    interface Playing {
+        boolean now(Object player);
+    }
+
+    static volatile Playing playing = FeedVideoControls::isPlaying;
+
+    /** With diagnostic logging on, a reel whose start went ahead is watched for a stop no pause explains. */
+    private static void watchReel(Object player) {
+        try {
+            if (player == null || !Utils.settingsReady() || !Settings.DEBUG.get() || !playsReel(player)) return;
+            watchStart(player);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.TAP_TO_PLAY, "reel stop watch", failure);
+        }
+    }
+
+    /**
+     * Looks at [player] every {@link #STOP_LOOK_MS} for its first seconds. A stop sent straight to
+     * what plays the video never comes through FbGrootPlayer's pause, so {@link #notePause} would
+     * say nothing and a report would look as if the reel had played on (#800). A reel seen playing
+     * and then not on two looks in a row, with no pause through the hook in between, gets a line. One
+     * look can fall where a short reel starts over.
+     */
+    static void watchStart(Object player) {
+        synchronized (LOG_LOCK) {
+            if (stopsLogged >= STOPS_LOGGED) return;
+        }
+        long started = SystemClock.uptimeMillis();
+        WATCHED.arm(player, started);
+        look(new WeakReference<>(player), started, NOT_SEEN_PLAYING, 1);
+    }
+
+    /** What {@link #look} starts from: the reel wasn't seen playing yet, so its not playing says nothing. */
+    private static final int NOT_SEEN_PLAYING = -1;
+
+    /** [stopped] counts the looks in a row that found the reel stopped after it was seen playing. */
+    private static void look(WeakReference<Object> watched, long started, int stopped, int turn) {
+        Utils.runOnMainThreadDelayed(() -> {
+            Object player = watched.get();
+            // A pause, another video or a newer start ended this watch.
+            if (player == null || WATCHED.since(player) != started) return;
+            int found = playing.now(player) ? 0 : stopped == NOT_SEEN_PLAYING ? NOT_SEEN_PLAYING : stopped + 1;
+            if (found < 2) {
+                if (turn < STOP_LOOKS) look(watched, started, found, turn + 1);
+                else WATCHED.disarm(player);
+                return;
+            }
+            WATCHED.disarm(player);
+            synchronized (LOG_LOCK) {
+                if (stopsLogged >= STOPS_LOGGED) return;
+                stopsLogged++;
+            }
+            long now = SystemClock.uptimeMillis();
+            String offDisplay = offDisplayNote(now);
+            Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: reel player "
+                    + System.identityHashCode(player) + " stopped by " + (now - started)
+                    + " ms after its start, and no pause came through its player" + offDisplay);
+        }, STOP_LOOK_MS);
     }
 
     /** The first [limit] of [frames] outside the extension, nearest first, joined with " < ". */
@@ -426,6 +585,7 @@ public final class TapToPlay {
             HookStatus.invoked(FamilyNames.TAP_TO_PLAY);
             HookStatus.bound(FamilyNames.TAP_TO_PLAY, "player pause");
             ARMED.disarm(player);
+            WATCHED.disarm(player);
             if (player != null && player == windowPlayer.get()) {
                 if (inPictureInPicture(windowScreen.get())) forgetWindow();
                 else backFromWindowAt = SystemClock.uptimeMillis();
@@ -438,8 +598,8 @@ public final class TapToPlay {
     /**
      * The hook, first thing in FbGrootPlayer's pause, ahead of {@link #paused}. False, and the pause
      * returns before it does anything: with Keep reels playing under their menu on, a reel's player
-     * paused because a menu opened over it plays on (#475). With diagnostic logging on, a pause
-     * Facebook sent by itself is noted first ({@link #notePause}).
+     * paused because a menu opened over it plays on (#475). With diagnostic logging on, the pause is
+     * noted first ({@link #notePause}).
      */
     public static boolean allowPause(Object player, Object trigger) {
         try {
@@ -488,7 +648,9 @@ public final class TapToPlay {
         try {
             HookStatus.invoked(FamilyNames.TAP_TO_PLAY);
             HookStatus.bound(FamilyNames.TAP_TO_PLAY, "player rebind");
-            ARMED.disarmUnlessArmedSince(player, SystemClock.uptimeMillis() - BIND_GRACE_MS);
+            long since = SystemClock.uptimeMillis() - BIND_GRACE_MS;
+            ARMED.disarmUnlessArmedSince(player, since);
+            WATCHED.disarmUnlessArmedSince(player, since);
             // The story viewer can bind the next story to the same player: it waits on its own.
             if (player != null && player == heldStory.get()) heldStory = new WeakReference<>(null);
         } catch (Throwable failure) {
@@ -1248,6 +1410,7 @@ public final class TapToPlay {
     /** Forgets every armed player and the log's counts. For tests. */
     static void forget() {
         ARMED.clear();
+        WATCHED.clear();
         front = new WeakReference<>(null);
         heldReel = new WeakReference<>(null);
         reelRun = false;
@@ -1256,6 +1419,7 @@ public final class TapToPlay {
         StoryPicturePrompt.forget();
         origins = FeedVideoControls::playerOrigin;
         views = FeedVideoControls::playerView;
+        playing = FeedVideoControls::isPlaying;
         forgetWindow();
         LINK_OPENED_AT.set(NO_LINK);
         dropTappedScreen();
@@ -1271,8 +1435,9 @@ public final class TapToPlay {
             partwayLogged = 0;
             userResumeLogged = false;
             reelPausesLogged = 0;
-            pausesLogged = 0;
-            userPausesLogged = 0;
+            Arrays.fill(PAUSES, 0);
+            stopsLogged = 0;
+            OFF_DISPLAY.clear();
         }
         failNext = null;
         VideoStarts.forget();
@@ -1310,6 +1475,13 @@ public final class TapToPlay {
         synchronized boolean armed(Object player) {
             purge();
             return player != null && armedAt.containsKey(new Key(player, null));
+        }
+
+        /** When [player] was armed, or Long.MIN_VALUE when it isn't. */
+        synchronized long since(Object player) {
+            purge();
+            Long at = player == null ? null : armedAt.get(new Key(player, null));
+            return at == null ? Long.MIN_VALUE : at;
         }
 
         synchronized void disarm(Object player) {

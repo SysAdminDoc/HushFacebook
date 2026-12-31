@@ -9,11 +9,13 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.widget.FrameLayout;
@@ -29,6 +31,8 @@ import org.robolectric.annotation.Config;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.morphe.extension.facebook.media.TapToPlayForTests.Autoplay;
 import app.morphe.extension.facebook.media.TapToPlayForTests.Trigger;
@@ -881,8 +885,8 @@ public class TapToPlayTest {
 
     /**
      * #800: a pause Facebook sends by itself is logged with its trigger and the frames that sent it,
-     * under the patch's own, for the first few in a process. A BY_USER pause right after a tap, or
-     * any pause with diagnostic logging off, never even builds the frames.
+     * under the patch's own, for the first few in a process. With diagnostic logging off, or past the
+     * first few, the frames are never even built.
      */
     @Test
     public void aPauseFacebookSendsByItselfNamesItsSender() {
@@ -893,15 +897,14 @@ public class TapToPlayTest {
         TapToPlay.notePause(player, "BY_AUTOPLAY", never);
         BaseSettings.DEBUG.save(true);
         LogBufferManager.clearLogBuffer();
-        tapEndedAt(SystemClock.uptimeMillis() - 200);
-        TapToPlay.notePause(player, "BY_USER", never);
         StackTraceElement[] frames = {
                 new StackTraceElement("app.morphe.extension.facebook.media.TapToPlay", "allowPause", "TapToPlay.java", 1),
                 new StackTraceElement("com.facebook.video.player.FbGrootPlayer", "pause", null, -1),
                 new StackTraceElement("X.0Ab1", "A02", null, -1),
         };
         TapToPlay.notePause(player, "BY_AUTOPLAY", () -> frames);
-        for (int pause = 0; pause < TapToPlay.PAUSES_LOGGED + 3; pause++) TapToPlay.notePause(player, null, () -> frames);
+        for (int pause = 1; pause < TapToPlay.PAUSES_LOGGED; pause++) TapToPlay.notePause(player, null, () -> frames);
+        TapToPlay.notePause(player, null, never);
         String log = LogBufferManager.buildExportText();
         assertEquals(log, 1, occurrences(log, "Tap to play: video player " + System.identityHashCode(player)
                 + " got a BY_AUTOPLAY pause, sent by com.facebook.video.player.FbGrootPlayer.pause < X.0Ab1.A02"));
@@ -935,6 +938,164 @@ public class TapToPlayTest {
         assertEquals(log, 1, occurrences(log, head + " 1800 ms after a tap" + sent));
         assertEquals(log, TapToPlay.PAUSES_LOGGED - 1, occurrences(log, head + " with no tap before it" + sent));
         assertEquals(log, 1, occurrences(log, " got a BY_AUTOPLAY pause" + sent));
+    }
+
+    /**
+     * #800: the reel stops a few hundred ms after the tap that opened it ended, and Facebook labels a
+     * pause it sends for a video going off display BY_USER, so a BY_USER pause right after a tap is
+     * logged as well. The person's own pauses there have their own count: they can't use up the count
+     * of the ones no tap explains.
+     */
+    @Test
+    public void aUserPauseRightAfterATapIsLoggedOnItsOwnCount() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        Object player = new Object();
+        StackTraceElement[] frames = {
+                new StackTraceElement("com.facebook.video.player.FbGrootPlayer", "pause", null, -1),
+                new StackTraceElement("X.0Cd2", "A07", null, -1),
+        };
+        tapEndedAt(SystemClock.uptimeMillis() - 200);
+        for (int pause = 0; pause < TapToPlay.PAUSES_LOGGED + 3; pause++) TapToPlay.notePause(player, "BY_USER", () -> frames);
+        TapClock.forget();
+        TapToPlay.notePause(player, "BY_USER", () -> frames);
+        String log = LogBufferManager.buildExportText();
+        String head = "Tap to play: video player " + System.identityHashCode(player) + " got a BY_USER pause";
+        String sent = ", sent by com.facebook.video.player.FbGrootPlayer.pause < X.0Cd2.A07";
+        assertEquals(log, TapToPlay.PAUSES_LOGGED, occurrences(log, head + " 200 ms after a tap" + sent));
+        assertEquals(log, 1, occurrences(log, head + " with no tap before it" + sent));
+    }
+
+    /**
+     * #800: Facebook takes a video off display on one thread and can pause it on another, where the
+     * pause's own frames no longer say who asked. The pause's line names who did, on which thread and
+     * what went on instead, and the video coming back on display soon after gets a line too.
+     */
+    @Test
+    public void aPauseNamesWhatTookAVideoOffDisplayJustBefore() throws Exception {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        Object player = new Object();
+        Object view = new Object();
+        StackTraceElement[] pause = {new StackTraceElement("X.0Ab1", "run", null, -1)};
+        StackTraceElement[] asker = {
+                new StackTraceElement("app.morphe.extension.facebook.media.TapToPlay", "displaySwitched", "TapToPlay.java", 1),
+                new StackTraceElement("X.0Ef3", "A06", null, -1),
+                new StackTraceElement("X.0Gh4", "onUnmount", null, -1),
+        };
+        Thread switches = new Thread(() -> TapToPlay.noteDisplaySwitch(view, null, () -> asker), "CombinedHandlers");
+        switches.start();
+        switches.join();
+        SystemClock.sleep(40);
+        TapToPlay.notePause(player, "BY_USER", () -> pause);
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, " got a BY_USER pause with no tap before it, sent by X.0Ab1.run. A video went off "
+                + "display 40 ms before, with nothing in its place, asked on CombinedHandlers by X.0Ef3.A06 < X.0Gh4.onUnmount"));
+        assertFalse(log, log.contains("is back on display"));
+
+        // Another video going on says nothing about this one. This one coming back is said once.
+        TapToPlay.noteDisplaySwitch(null, new Object(), () -> asker);
+        SystemClock.sleep(260);
+        TapToPlay.noteDisplaySwitch(null, view, () -> asker);
+        TapToPlay.noteDisplaySwitch(null, view, () -> asker);
+        log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, " is back on display "));
+        assertEquals(log, 1, occurrences(log, "Tap to play: a video that paused as it went off display is back on display 300 ms later"));
+    }
+
+    @Test
+    public void aPauseLongAfterAVideoWentOffDisplayDoesNotNameIt() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        Object view = new Object();
+        StackTraceElement[] frames = {new StackTraceElement("X.0Ef3", "A06", null, -1)};
+        TapToPlay.noteDisplaySwitch(view, new Object(), () -> frames);
+        SystemClock.sleep(TapToPlay.OFF_DISPLAY_MS + 1);
+        TapToPlay.notePause(new Object(), "BY_AUTOPLAY", () -> frames);
+        TapToPlay.noteDisplaySwitch(null, view, () -> frames);
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, " got a BY_AUTOPLAY pause, sent by X.0Ef3.A06"));
+        assertFalse(log, log.contains("off display"));
+        assertFalse(log, log.contains("is back on display"));
+    }
+
+    /** The hook Facebook's switch calls keeps nothing with diagnostic logging off, and who asked with it on. */
+    @Test
+    public void theDisplaySwitchHookOnlyWorksWithDebugLoggingOn() {
+        FrameLayout off = new FrameLayout(Robolectric.buildActivity(Activity.class).get());
+        StackTraceElement[] frames = {new StackTraceElement("X.0Ab1", "run", null, -1)};
+        TapToPlay.displaySwitched(off, null);
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        TapToPlay.notePause(new Object(), "BY_AUTOPLAY", () -> frames);
+        String log = LogBufferManager.buildExportText();
+        assertFalse(log, log.contains("off display"));
+
+        TapToPlay.displaySwitched(off, off);
+        TapToPlay.notePause(new Object(), "BY_AUTOPLAY", () -> frames);
+        log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, ". A video went off display 0 ms before, with the same view put back, asked on "
+                + Thread.currentThread().getName() + " by "));
+        // Both null is what Facebook's own switch gets when neither view is there. Nothing to keep.
+        TapToPlay.displaySwitched(null, null);
+    }
+
+    /**
+     * #800: a stop sent straight to what plays the video never reaches the player's pause, so the
+     * reel is looked at for its first seconds. One seen playing and then stopped twice in a row gets
+     * a line. One that a pause stopped, one that plays on, one that starts over between two looks and
+     * one that never played don't.
+     */
+    @Test
+    public void aReelThatStopsWithoutAPauseIsLogged() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        AtomicBoolean plays = new AtomicBoolean(true);
+        TapToPlay.playing = player -> plays.get();
+        String line = " and no pause came through its player";
+
+        Object reel = new Object();
+        TapToPlay.watchStart(reel);
+        looksPass(2);
+        plays.set(false);
+        looksPass(1);
+        assertFalse(LogBufferManager.buildExportText(), LogBufferManager.buildExportText().contains(line));
+        looksPass(1);
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, "Tap to play: reel player " + System.identityHashCode(reel) + " stopped by "
+                + 4 * TapToPlay.STOP_LOOK_MS + " ms after its start," + line));
+        looksPass(TapToPlay.STOP_LOOKS);
+        assertEquals("said twice", 1, occurrences(LogBufferManager.buildExportText(), line));
+
+        LogBufferManager.clearLogBuffer();
+        plays.set(true);
+        TapToPlay.watchStart(reel);
+        looksPass(2);
+        plays.set(false);
+        TapToPlay.paused(reel);
+        looksPass(TapToPlay.STOP_LOOKS);
+        assertFalse("a pause stopped it", LogBufferManager.buildExportText().contains(line));
+
+        plays.set(true);
+        TapToPlay.watchStart(reel);
+        looksPass(2);
+        plays.set(false);
+        looksPass(1);
+        plays.set(true);
+        looksPass(TapToPlay.STOP_LOOKS);
+        plays.set(false);
+        looksPass(TapToPlay.STOP_LOOKS);
+        assertFalse("it played on through its first seconds", LogBufferManager.buildExportText().contains(line));
+
+        TapToPlay.watchStart(reel);
+        looksPass(TapToPlay.STOP_LOOKS + 1);
+        assertFalse("it never played", LogBufferManager.buildExportText().contains(line));
+    }
+
+    private static void looksPass(int looks) {
+        for (int look = 0; look < looks; look++) {
+            shadowOf(Looper.getMainLooper()).idleFor(TapToPlay.STOP_LOOK_MS, TimeUnit.MILLISECONDS);
+        }
     }
 
     /** A tap that ended at [upAt] on the uptime clock, as TapClock records one. */

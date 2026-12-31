@@ -92,6 +92,12 @@ val tapToPlayPatch = patch(
             patchLog.warning("${moved.message}. The patch goes on without saying where a reel's start came.")
         }
         try {
+            hookDisplaySwitch()
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. The patch goes on, and with Debug logging on a paused video's line can't " +
+                "say who took it off display.")
+        }
+        try {
             hookCenteredFullscreen()
         } catch (moved: PatchException) {
             patchLog.warning("${moved.message}. The patch goes on, and full screen videos open as Facebook lays them out.")
@@ -237,6 +243,24 @@ internal fun fillPositionReader(owner: ClassDef) {
             return p0
         """,
     )
+}
+
+/**
+ * First thing where Facebook switches the video on display, the view going off and the one coming on
+ * go to the extension, which only reads them, and only with Debug logging on: a video taken off
+ * display is paused with a trigger that can say BY_USER, on whichever thread the switch ends up on,
+ * so this is the one place that still knows who asked (#800).
+ */
+internal fun hookDisplaySwitch() {
+    val switches = classDefByStrings(DISPLAY_SWITCH, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+        .flatMap(::displaySwitches)
+    val switch = switches.singleOrNull() ?: throw PatchException(
+        "$PATCH: expected one switch of the video on display holding \"$DISPLAY_SWITCH\", found ${switches.size}",
+    )
+    // The range form names the first two arguments wherever they sit and borrows no register.
+    mutableClassDefBy(switch.definingClass).findMutableMethodOf(switch)
+        .addInstruction(0, "invoke-static/range { p0 .. p1 }, $DISPLAY_SWITCHED")
 }
 
 /** The older Rich Video Player's playback controller: its play and its pause. */
