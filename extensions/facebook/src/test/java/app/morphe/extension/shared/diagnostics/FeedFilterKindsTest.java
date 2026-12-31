@@ -54,6 +54,16 @@ public class FeedFilterKindsTest {
         assertFalse("a kind past the cap was named", line.contains("too many"));
     }
 
+    /** The code names about 125 routes. One reached late in a long session still gets its line. */
+    @Test public void aRouteReachedLateStillHasItsLine() {
+        for (int i = 0; i < 200; i++) FeedFilterCounters.sawList("Route " + i, 1);
+        assertEquals("Route 199: 1 lists, 1 items, 0 removed", lineFor("Route 199"));
+
+        for (int i = 200; i < FeedFilterCounters.MAX_SOURCES + 10; i++) FeedFilterCounters.sawList("Route " + i, 1);
+        assertEquals("names from Facebook can grow the list without end",
+                FeedFilterCounters.MAX_SOURCES, FeedFilterCounters.report().size());
+    }
+
     @Test public void kindsGoWithAClearAndComeBackWithItsUndo() {
         FeedFilterCounters.sawList("Route", 1);
         FeedFilterCounters.sawKind("Route", "type 96 product");
