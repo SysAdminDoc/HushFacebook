@@ -920,6 +920,18 @@ public class FeedVideoControlsTest {
         assertNotNull(bar());
     }
 
+    @Test public void aSheetDrawnOverTheVideoTakesTheButtonsOffUntilItGoes() {
+        refreshAfterLayout();
+        assertNotNull(button());
+        // Share comes up over the feed in the same window, and the button showed on top of it (#795).
+        View sheet = paint(root, 0, 2300);
+        refreshAfterLayout();
+        assertNull("the sheet covers the buttons' row", button());
+        sheet.setVisibility(View.GONE);
+        refreshAfterLayout();
+        assertNotNull("closed", button());
+    }
+
     @Test public void anOpenCommentSheetTakesTheBarOffUntilItCloses() {
         barOn();
         FrameLayout sheet = new FrameLayout(activity);

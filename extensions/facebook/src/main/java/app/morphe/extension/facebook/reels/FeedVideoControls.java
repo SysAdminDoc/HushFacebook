@@ -688,6 +688,11 @@ public final class FeedVideoControls {
                 + (skip && !live ? 2 : 0) + (speed && !live ? 1 : 0));
         int across = size * buttons + margin * (buttons + 1);
         if (visible.width() < across || visible.height() < down + size + margin) return miss(control, "too little of it shows");
+        // A sheet Facebook draws over the feed in the same window, such as Share, had the buttons showing on top of it
+        // (#795), so they go while anything lies across their row.
+        if (over(list, content, new Rect(visible.left, visible.top + down, visible.right, visible.top + down + size)) != null) {
+            return miss(control, "something is drawn over its buttons");
+        }
         int[] at = new int[2];
         // A surface can be taller than its container, which crops it, so the video runs between the inner edges of the two.
         surface.getLocationInWindow(at);
