@@ -206,6 +206,8 @@ internal const val HAND_OVER_HELD_STUB = "handOverHeld"
 internal const val HAND_OVER_HELD_HELPER = "hushfacebookHandOverHeld"
 internal const val BAR_RELEASED = "$PROGRESS_BAR->barReleased(Ljava/lang/Object;Landroid/view/View;)V"
 internal const val SEEK_BAR_LISTENER = "Landroid/widget/SeekBar\$OnSeekBarChangeListener;"
+internal const val ON_START_TRACKING = "onStartTrackingTouch(Landroid/widget/SeekBar;)V"
+internal const val ON_PROGRESS_CHANGED = "onProgressChanged(Landroid/widget/SeekBar;IZ)V"
 internal const val ON_STOP_TRACKING = "onStopTrackingTouch(Landroid/widget/SeekBar;)V"
 internal const val LOOK_FOR = "$PROGRESS_BAR->lookFor(Landroid/view/ViewGroup;Ljava/lang/Integer;)Ljava/lang/Integer;"
 internal const val LOOKS_AGAIN = "$PROGRESS_BAR->looksAgain(Landroid/view/ViewGroup;)Z"
@@ -240,6 +242,10 @@ internal const val TAKES_TOUCH =
 internal const val TAKES_ACTION =
     "Lapp/morphe/extension/facebook/media/TapToSeek;->takesAction(${SEEK_BAR}ILandroid/os/Bundle;)Z"
 internal const val ON_ACTION = "performAccessibilityAction(ILandroid/os/Bundle;)Z"
+internal const val STEP_TARGET = "Lapp/morphe/extension/facebook/media/TapToSeek;->stepTarget(I)I"
+
+/** An accessibility delegate's answer to an action, a kept name. */
+internal const val ON_DELEGATE_ACTION = "performAccessibilityAction(Landroid/view/View;ILandroid/os/Bundle;)Z"
 internal const val VIEW_GROUP = "Landroid/view/ViewGroup;"
 
 internal const val ON_TOUCH = "onTouchEvent(Landroid/view/MotionEvent;)Z"
@@ -385,6 +391,12 @@ internal const val INVALIDATE = "Landroid/view/View;->invalidate()V"
  * the account ran drag-anywhere, where a hook at the thumb check never ran. On 583 (bar
  * `LX/9GA;`) the scrubber's listener can post its start of a scrub as a drag starts, so the
  * played drag lifts a moment later, after that start ran (#120).
+ *
+ * TalkBack's seek is a set progress, which on 591 no code of Facebook's answers: the bar's
+ * accessibility delegate (`LX/0D8s;`) only takes a step forward or back, and hands anything else to
+ * Android, which moves the thumb and tells the listener. The listener seeks as a drag ends, so the
+ * video stayed. The step does start and end a drag, on the listener itself. So the extension runs that
+ * step for a set progress ([takesActionsToSeek]), and [stepsToTarget] has it land on the one asked for.
  *
  * Opening a reel from the feed, the bar faded in about a second after the reel was playing (#359).
  * The bar is a Litho component (585 `LX/08NB;`, [reelVideoRead]) whose render looks up the player
@@ -573,7 +585,9 @@ val keepProgressBarPatch = patch(
         val barType = scrubberSeekBar(progress.base, scrubber.barField)
         // The extension takes the bar as a SeekBar, and the verifier holds the class to that.
         if (!extendsType(barType, SEEK_BAR) { classDefByOrNull(it)?.superclass }) refuse("$barType, the scrubber's bar, isn't a SeekBar")
-        val touch = barTouch(classDefByOrNull(barType) ?: refuse("$barType, the scrubber's SeekBar, isn't in this APK"))
+        val bar = classDefByOrNull(barType) ?: refuse("$barType, the scrubber's SeekBar, isn't in this APK")
+        val touch = barTouch(bar)
+        val step = barStep(bar, touch) { classDefByOrNull(it) }
         val release = barRelease(barListeners, progress.base.type)
         val seek = playerSeek(
             classDefByStrings(PLAYER_SEEK, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) },
@@ -685,6 +699,7 @@ val keepProgressBarPatch = patch(
         mutableClassDefBy(hider.type).methods.single { it.sameAs(hiderRun) }.noTimerWhileKept()
         mutableClassDefBy(barType).methods.single { it.sameAs(touch) }.takesTapsToSeek()
         mutableClassDefBy(barType).takesActionsToSeek()
+        mutableClassDefBy(step.method.definingClass).methods.single { it.sameAs(step.method) }.stepsToTarget(step)
         mutableClassDefBy(seek.definingClass).methods.single { it.sameAs(seek) }.requestsExactTap()
         val listener = mutableClassDefBy(release.method.definingClass)
         listener.methods.single { it.name == "onProgressChanged" }.releaseOnly(release, liveCheck)
@@ -4954,6 +4969,74 @@ internal fun MutableMethod.takesTapsToSeek() {
             return v$register
         """,
         ExternalLabel("facebook", getInstruction(0)),
+    )
+}
+
+/**
+ * Facebook's own step of its bar for an accessibility service: the delegate's [method], and [at], the
+ * index in it where [register] holds the progress the step lands on and nothing has used it yet.
+ */
+internal class BarStep(val method: Method, val at: Int, val register: Int)
+
+/**
+ * The step in the accessibility delegate [bar] makes for itself in its constructor (591 `LX/0D8s;`).
+ * It starts a drag on the bar's listener, sets the progress, reports it as the user's and ends the
+ * drag, once each and in that order, which is what moves the video. Before that it works out where
+ * the step lands and compares that with where the bar is, and the hook goes between the two. It also
+ * has to leave the step out while a finger drags the bar: it reads a flag of the bar's that [touch]
+ * writes, and jumps past the drag's end when it's set. Refuses unless one method of one delegate does
+ * all of that.
+ */
+internal fun barStep(bar: ClassDef, touch: Method, classOf: (String) -> ClassDef?): BarStep {
+    val made = bar.methods.filter { it.name == "<init>" }.flatMap { it.code() }.mapNotNull { instruction ->
+        if (instruction.opcode != Opcode.INVOKE_DIRECT) return@mapNotNull null
+        val target = (instruction as ReferenceInstruction).reference as MethodReference
+        target.definingClass.takeIf { target.name == "<init>" && target.parameterTypes.map(CharSequence::toString) == listOf(bar.type) }
+    }.distinct()
+    val methods = made.mapNotNull(classOf).flatMap { it.methods }.filter {
+        "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == ON_DELEGATE_ACTION && it.implementation != null
+    }
+    val method = methods.singleOrNull()
+        ?: refuse("${methods.size} accessibility delegates ${bar.type} makes answer an action, expected one")
+    val where = "${method.definingClass}->${method.name}"
+    val code = method.code()
+    fun only(call: String) = code.indices.singleOrNull { code[it].reference() == call } ?: refuse("$where doesn't call $call once")
+    val start = only("$SEEK_BAR_LISTENER->$ON_START_TRACKING")
+    val set = only(SET_PROGRESS)
+    val changed = only("$SEEK_BAR_LISTENER->$ON_PROGRESS_CHANGED")
+    val stop = only("$SEEK_BAR_LISTENER->$ON_STOP_TRACKING")
+    if (!(start < set && set < changed && changed < stop)) refuse("$where doesn't step the bar as a drag that starts, moves and ends")
+    val register = (code[set] as? FiveRegisterInstruction)?.registerD ?: refuse("$where sets the progress with ${code[set].opcode}")
+    if ((code[changed] as? FiveRegisterInstruction)?.registerE != register) refuse("$where reports another progress than the one it sets")
+    val at = (1 until start).singleOrNull {
+        val compared = code[it].takeIf { op -> op.opcode == Opcode.IF_EQ } as? TwoRegisterInstruction ?: return@singleOrNull false
+        val worked = code[it - 1].takeIf { op -> op.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction ?: return@singleOrNull false
+        worked.registerA == register && (compared.registerA == register) != (compared.registerB == register)
+    } ?: refuse("$where has no one place where it compares the progress it steps to")
+    if (at in branchTargets(code)) refuse("$where jumps onto its comparison of the progress it steps to")
+    if (code.subList(at, stop).any { writes(it, register) }) refuse("$where writes the progress it steps to again before its drag ends")
+    val flags = touch.code().filter { it.opcode == Opcode.IPUT_BOOLEAN }.map { it.reference() }
+    val guarded = (0 until at - 1).any {
+        code[it].opcode == Opcode.IGET_BOOLEAN && code[it].reference() in flags && code[it + 1].opcode == Opcode.IF_NEZ &&
+            (code[it + 1] as OneRegisterInstruction).registerA == (code[it] as TwoRegisterInstruction).registerA &&
+            (branchTarget(code, it + 1) ?: -1) > stop
+    }
+    if (!guarded) refuse("$where doesn't leave the step out while a finger drags the bar")
+    return BarStep(method, at, register)
+}
+
+/**
+ * Has the step land where the extension says: on the progress TalkBack set, while the extension runs
+ * the step for one, or on the step's own spot, handed back as it was. The comparison after it, the
+ * drag and everything else stay Facebook's.
+ */
+internal fun MutableMethod.stepsToTarget(step: BarStep) {
+    addInstructions(
+        step.at,
+        """
+            invoke-static { v${step.register} }, $STEP_TARGET
+            move-result v${step.register}
+        """,
     )
 }
 

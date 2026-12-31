@@ -16,13 +16,14 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /**
- * Where the scrubber's progress update checks for a drag before its time writer, and where the newer
- * player's controls extension posts its hide, on each shape Facebook has shipped, beside the near
- * misses refused.
+ * Where the scrubber's progress update checks for a drag before its time writer, where the newer
+ * player's controls extension posts its hide, and where the bar's step for TalkBack works out its
+ * spot, on each shape Facebook has shipped, beside the near misses refused.
  */
 class KeepProgressBarShapesTest {
     private val base = "Lfixture/Base;"
@@ -306,5 +307,102 @@ class KeepProgressBarShapesTest {
             return-void
         """)
         assertThrows(PatchException::class.java) { dragCheck(update, found) }
+    }
+
+    private val seekBar = "Lfixture/Bar;"
+    private val stepper = "Lfixture/Stepper;"
+    private val listener = SEEK_BAR_LISTENER
+
+    /** 591's step (`LX/0D8s;`) without the checks of which action it is and the events it sends. */
+    private val steps = """
+        iget-object v3, p0, $stepper->bar:$seekBar
+        const/4 v5, 0x1
+        const/16 v2, 0xb
+        iget-boolean v0, v3, $seekBar->dragged:Z
+        if-nez v0, :done
+        invoke-virtual {v3}, $GET_PROGRESS
+        move-result v4
+        add-int/2addr v2, v4
+        invoke-static {v2}, Lfixture/Clamp;->within(I)I
+        move-result v2
+        if-eq v2, v4, :done
+        iget-object v1, v3, $seekBar->listener:$listener
+        if-eqz v1, :done
+        invoke-interface {v1, v3}, $listener->$ON_START_TRACKING
+        invoke-virtual {v3, v2}, $SET_PROGRESS
+        invoke-interface {v1, v3, v2, v5}, $listener->$ON_PROGRESS_CHANGED
+        invoke-interface {v1, v3}, $listener->$ON_STOP_TRACKING
+        :done
+        return v5
+    """
+
+    /** A method of [type] answering a boolean, with six locals. */
+    private fun answering(type: String, name: String, parameters: List<String>, body: String) = ImmutableMethod.of(
+        MutableMethod(
+            ImmutableMethod(
+                type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, "Z",
+                AccessFlags.PUBLIC.value, null, null,
+                ImmutableMethodImplementation(7 + parameters.size, emptyList(), null, null),
+            ),
+        ).apply { addInstructions(0, body.trimIndent()) },
+    )
+
+    private fun stepperClass(body: String) = ImmutableClassDef(
+        stepper, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
+        listOf(answering(stepper, "performAccessibilityAction", listOf("Landroid/view/View;", "I", "Landroid/os/Bundle;"), body)),
+    )
+
+    /** The step of a bar that makes itself a [stepper], and whose touch handler keeps its drag flag. */
+    private fun stepOf(classes: Map<String, ImmutableClassDef>): BarStep {
+        val bar = ImmutableClassDef(
+            seekBar, AccessFlags.PUBLIC.value, SEEK_BAR, null, null, null, null,
+            listOf(
+                instance(seekBar, "<init>", listOf("Landroid/content/Context;"), """
+                    invoke-direct {p0, p1}, $SEEK_BAR-><init>(Landroid/content/Context;)V
+                    new-instance v0, $stepper
+                    invoke-direct {v0, p0}, $stepper-><init>($seekBar)V
+                    invoke-static {p0, v0}, Lfixture/Compat;->answers(Landroid/view/View;$stepper)V
+                    return-void
+                """),
+                answering(seekBar, "onTouchEvent", listOf("Landroid/view/MotionEvent;"), """
+                    const/4 v0, 0x1
+                    iput-boolean v0, p0, $seekBar->dragged:Z
+                    return v0
+                """),
+            ),
+        )
+        return barStep(bar, barTouch(bar), classes::get)
+    }
+
+    @Test
+    fun `591's step is hooked where it compares the spot it lands on`() {
+        val step = stepOf(mapOf(stepper to stepperClass(steps)))
+        assertEquals(stepper, step.method.definingClass)
+        assertEquals("the comparison isn't where the hook goes", 10, step.at)
+        assertEquals("the spot isn't in v2", 2, step.register)
+    }
+
+    /** Each change leaves a step the hook would seek twice with, seek in a drag with, or not land with. */
+    @Test
+    fun `a step that isn't one whole drag to the spot it worked out is refused`() {
+        val stop = "invoke-interface {v1, v3}, $listener->$ON_STOP_TRACKING"
+        val set = "invoke-virtual {v3, v2}, $SET_PROGRESS"
+        val misses = mapOf(
+            "no check for a finger's drag" to steps.replace("if-nez v0, :done", "nop"),
+            "a check of a flag no touch writes" to steps.replace("$seekBar->dragged:Z", "$seekBar->other:Z"),
+            "a drag that never ends" to steps.replace(stop, "nop"),
+            "a drag that ends twice" to steps.replace(stop, "$stop\n$stop"),
+            "a drag that ends before the bar moves" to steps.replace(stop, "nop").replace(set, "$stop\n$set"),
+            "another progress reported" to steps.replace("{v1, v3, v2, v5}", "{v1, v3, v4, v5}"),
+            "the spot worked out again" to steps.replace("if-eqz v1, :done", "if-eqz v1, :done\nconst/4 v2, 0x0"),
+            "no comparison of the spot" to steps.replace("if-eq v2, v4, :done", "nop"),
+            "a jump onto the comparison" to steps.replace("const/4 v5, 0x1", "const/4 v5, 0x1\nif-eqz v5, :compare")
+                .replace("if-eq v2, v4, :done", ":compare\nif-eq v2, v4, :done"),
+        )
+        for ((miss, body) in misses) {
+            assertNotEquals("$miss changed nothing", steps, body)
+            assertThrows(miss, PatchException::class.java) { stepOf(mapOf(stepper to stepperClass(body))) }
+        }
+        assertThrows("no delegate", PatchException::class.java) { stepOf(emptyMap()) }
     }
 }

@@ -47,16 +47,21 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * played at once seeked before that start ran, which then put the video back (#120). A press that
  * comes before the lift finishes the drag first.
  *
- * <p>TalkBack seeks without a touch: it sets the bar's progress, or steps it up or down. Android's
- * SeekBar moves its thumb for that and tells the listener, but Facebook only moves the video as a
- * drag ends, so the bar moved and the video stayed. {@link #takesAction} plays those as a drag too.
+ * <p>TalkBack seeks without a touch: it sets the bar's progress, or steps it up or down. A step
+ * goes through code of Facebook's own (591 {@code LX/0D8s;}) that starts a drag, moves the bar, ends
+ * the drag and so moves the video. A set progress has none, so Android's SeekBar moves its thumb and
+ * tells the listener, and Facebook only moves the video as a drag ends: the bar moved and the video
+ * stayed. {@link #takesAction} runs Facebook's step for it, and {@link #stepTarget} has that step
+ * land on the progress asked for. No touch is played, so it works the same for a bar that only takes
+ * its thumb, one with no thumb drawn, and one that counts a drag in pixels moved and not in where
+ * the finger is.
  */
 public final class TapToSeek {
     /** Counted each time a tap is played to the bar as a drag from its thumb. */
     static final String TAPPED = "Seek bar tap played as a drag";
     /** Counted each time a drag that started off the thumb is handed to the bar. */
     static final String DRAGGED = "Seek bar drag started off the thumb";
-    /** Counted each time TalkBack's seek, or a step of the bar, is played to the bar as a drag. */
+    /** Counted each time a progress TalkBack set goes to Facebook's own step of the bar. */
     static final String ACTED = "Seek bar moved by an accessibility service";
     /** How long a played drag holds before it lifts, so work Facebook posts as it starts runs first. */
     static final long LIFT_DELAY_MS = 100;
@@ -73,6 +78,10 @@ public final class TapToSeek {
     private static int playingAction = -1;
     /** The lift of the last played drag, until it's played. */
     @Nullable private static Lift lift;
+    /** The progress an accessibility service set, until Facebook's step takes it. Main thread only. */
+    @Nullable private static Integer actionTarget;
+    /** Set while Facebook's step runs with that progress. */
+    private static boolean acting;
 
     private static float downX;
     private static float downY;
@@ -83,9 +92,12 @@ public final class TapToSeek {
     private TapToSeek() {
     }
 
-    /** The release listener runs synchronously inside play() only for a tap's synthetic lift. */
+    /**
+     * Whether the release running now is a tap's played lift or a progress an accessibility service
+     * set, which both name the spot to land on. Facebook's listener runs inside either call.
+     */
     static boolean playingLift() {
-        return playingAction == MotionEvent.ACTION_UP;
+        return playingAction == MotionEvent.ACTION_UP || acting;
     }
 
     /**
@@ -127,72 +139,68 @@ public final class TapToSeek {
     }
 
     /**
-     * The hook in the bar's accessibility action. True means the action was played as a drag, and
-     * the bar answers true. False runs Android's own handling, which is all Facebook has.
+     * The hook in the bar's accessibility action. True means the action was dealt with here, and the
+     * bar answers true. False runs whatever the bar has for it. A step always goes there, since
+     * Facebook's own moves the video.
      */
     public static boolean takesAction(@Nullable SeekBar bar, int action, @Nullable Bundle arguments) {
+        if (action != android.R.id.accessibilityActionSetProgress) return false;
         try {
-            if (bar == null || playingAction != -1) return false;
-            Float target = target(bar, action, arguments);
+            if (bar == null || playingAction != -1 || actionTarget != null || acting) return false;
+            Integer target = target(bar, arguments);
             if (target == null) return false;
             HookStatus.invoked(FAMILY);
-            // A finger on the bar is seeking already. A press left over from a bar that went away isn't one.
-            if ((held != null && held.get() == bar) || !Utils.settingsReady() || !Settings.TAP_TO_SEEK.get()) return false;
-            Rect thumb = thumbBounds(bar);
-            if (!bar.isEnabled() || thumb == null) return false;
+            if (!Utils.settingsReady() || !Settings.TAP_TO_SEEK.get() || !bar.isEnabled()) return false;
+            // A finger on the bar is seeking already. Facebook's step does nothing in a drag either.
+            if (held != null && held.get() == bar) return true;
             finishLift();
             ProgressBar.barPressed(bar);
-            int[] at = new int[2];
-            bar.getLocationOnScreen(at);
-            rawOffsetX = at[0];
-            rawOffsetY = at[1];
-            downTime = SystemClock.uptimeMillis();
-            downY = (bar.getHeight() + bar.getPaddingTop() - bar.getPaddingBottom()) / 2f;
             HookStatus.bound(FAMILY, "seek bar accessibility action");
-            dragsTo(bar, thumb, spotOf(bar, thumb, target), downTime);
-            HookStatus.counted(FAMILY, ACTED);
-            return true;
+            int before = bar.getProgress();
+            boolean answered;
+            boolean taken;
+            actionTarget = target;
+            try {
+                answered = bar.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null);
+                taken = acting;
+            } finally {
+                actionTarget = null;
+                acting = false;
+            }
+            if (taken) {
+                HookStatus.counted(FAMILY, ACTED);
+            } else if (bar.getProgress() != before) {
+                // Something else stepped the bar, so Android sets the progress asked for, as in stock.
+                return false;
+            }
+            return answered;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "seek bar accessibility action", failure);
             return false;
         }
     }
 
-    /** The progress [action] asks the bar for, or null when it isn't a seek or leaves the bar where it is. */
-    @Nullable
-    private static Float target(SeekBar bar, int action, @Nullable Bundle arguments) {
-        int min = bar.getMin();
-        int max = bar.getMax();
-        if (max <= min) return null;
-        float target;
-        if (action == android.R.id.accessibilityActionSetProgress) {
-            String key = AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE;
-            if (arguments == null || !arguments.containsKey(key)) return null;
-            target = arguments.getFloat(key);
-            if (Float.isNaN(target)) return null;
-        } else if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
-                || action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
-            // Android's own step for a SeekBar, a twentieth of it.
-            int step = Math.max(1, Math.round((max - min) / 20f));
-            target = bar.getProgress() + (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ? step : -step);
-        } else {
-            return null;
-        }
-        target = Math.max(min, Math.min(max, target));
-        return Math.round(target) == bar.getProgress() ? null : target;
+    /**
+     * The hook in Facebook's step, right after it works out where the step lands, {@code step}. Hands
+     * back the progress {@link #takesAction} is running the step for, once, or the step's own spot.
+     */
+    public static int stepTarget(int step) {
+        Integer target = actionTarget;
+        if (target == null) return step;
+        actionTarget = null;
+        acting = true;
+        return target;
     }
 
-    /** Where on the bar a finger would be for [progress]. A right-to-left bar runs from its right end. */
-    private static float spotOf(SeekBar bar, Rect thumb, float progress) {
-        int track = bar.getWidth() - bar.getPaddingLeft() - bar.getPaddingRight();
-        float share = (progress - bar.getMin()) / (bar.getMax() - bar.getMin());
-        if (bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) {
-            // Not every bar mirrors itself, so the thumb says which way this one runs.
-            float spot = trackSpot(bar) - bar.getPaddingLeft();
-            float drawn = thumb.exactCenterX() - bar.getPaddingLeft();
-            if (Math.abs(drawn - (track - spot)) <= Math.abs(drawn - spot)) share = 1f - share;
-        }
-        return bar.getPaddingLeft() + share * track;
+    /** The progress [arguments] set on the bar, kept within its length, or null when they name none. */
+    @Nullable
+    private static Integer target(SeekBar bar, @Nullable Bundle arguments) {
+        int min = bar.getMin();
+        int max = bar.getMax();
+        String key = AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE;
+        if (max <= min || arguments == null || !arguments.containsKey(key)) return null;
+        float target = arguments.getFloat(key);
+        return Float.isNaN(target) ? null : Math.max(min, Math.min(max, Math.round(target)));
     }
 
     /** A press: held when it misses the thumb of a bar that can seek, and the switch is on. */
@@ -264,8 +272,8 @@ public final class TapToSeek {
         play(bar, MotionEvent.ACTION_DOWN, press, at);
         int slop = slop(bar);
         if (Math.abs(x - press) <= slop) {
-            // A short step (never a tap, which misses the thumb) goes further first, or it would
-            // read as a tap on the thumb, which Facebook hands to the video.
+            // A spot this close to the press goes further first, or it would read as a tap on the
+            // thumb, which Facebook hands to the video.
             play(bar, MotionEvent.ACTION_MOVE, x + (x < bar.getWidth() / 2f ? 3 : -3) * slop, at);
         }
         play(bar, MotionEvent.ACTION_MOVE, x, at);
