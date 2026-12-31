@@ -27,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,6 +38,7 @@ import java.util.function.LongSupplier;
 
 import app.morphe.extension.facebook.download.PostDetails;
 import app.morphe.extension.facebook.misc.BreakTimer;
+import app.morphe.extension.facebook.misc.ViewerAccount;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.settings.SettingsStatus;
@@ -81,9 +83,14 @@ import app.morphe.extension.shared.settings.preference.LogBufferManager;
  * as after the clock was set far back, counts as past rather than keeping a post hidden longer.
  * Every write is off the main thread, and an empty list leaves no file.
  *
- * <p>Turning the switch off forgets the list: the settings screen empties it as the switch goes
- * off, and a hook that finds the switch off (after an import or a reset turned it off) empties it
- * once. Forget seen posts empties it whatever the switch says.
+ * <p>Each Facebook account signed in here has a list and a file of its own ({@link ViewerAccount}),
+ * read the first time that account's feed asks. Until the account is known nothing is hidden, and a
+ * post seen then goes on its list once it is.
+ *
+ * <p>Turning the switch off forgets every account's list: the settings screen empties them as the
+ * switch goes off, and a hook that finds the switch off (after an import or a reset turned it off)
+ * empties them once. Forget seen posts empties the list of the account you're on, whatever the
+ * switch says.
  *
  * <p>Off, paused, before the settings are ready, or when anything here fails, nothing is hidden and
  * nothing is remembered. A pause keeps the list as it was.
@@ -202,12 +209,28 @@ public final class SeenPosts {
         }
     }
 
-    /** Id to when it was seen and its stage, oldest first. Guarded by itself. */
-    private static final LinkedHashMap<String, Seen> STORE = new LinkedHashMap<>();
+    /** One account's list. Guarded by {@link #STORE}. */
+    private static final class Kept {
+        /** What the account's file name ends in ({@link ViewerAccount#current}). */
+        final String account;
+        /** Id to when it was seen and its stage, oldest first. */
+        final LinkedHashMap<String, Seen> posts = new LinkedHashMap<>();
+        boolean loaded;
+        boolean dirty;
+        /** The file is there and couldn't be read, so it isn't written over until the list is emptied. */
+        boolean unread;
+        /** Emptying the list gives it a new one, which ends the checks of playback that began before. */
+        long generation = ++generations;
+
+        Kept(String account) {
+            this.account = account;
+        }
+    }
+
+    /** Every account's list in this run, by {@link Kept#account}. Guarded by itself, the lists with it. */
+    private static final Map<String, Kept> STORE = new HashMap<>();
     /** Held across a write, so two writes land in the order their lists were taken. */
     private static final Object WRITE = new Object();
-    private static boolean loaded;
-    private static boolean dirty;
     private static boolean writeScheduled;
     /** Writes that didn't land since the last one that did. Guarded by STORE. */
     private static int failedWrites;
@@ -215,12 +238,14 @@ public final class SeenPosts {
     private static volatile boolean flushing;
 
     /**
-     * Whether the list was emptied and nothing has been remembered since, so a hook that finds the
-     * switch off doesn't empty it again for every post.
+     * Whether the switch going off emptied every list and nothing has been remembered since, so a
+     * hook that finds the switch off doesn't empty them again for every post.
      */
     private static volatile boolean forgotten;
-    /** Clear invalidates pending checks for playback that began before it. */
-    private static volatile long generation;
+    /** The last number given to {@link Kept#generation}. Guarded by STORE. */
+    private static long generations;
+    /** {@link #videoGeneration} before the account is known. No list has it. */
+    private static final long ACCOUNT_UNKNOWN = 0;
 
     @Nullable static Boolean inBuildForTests;
     @Nullable static File fileForTests;
@@ -353,16 +378,34 @@ public final class SeenPosts {
 
     /** Puts [id] on the list as seen {@link #AGAIN} at [now], in place of its [older] keys. */
     private static void markRead(String id, String[] older, long now) {
-        synchronized (STORE) {
-            loadLocked();
-            STORE.remove(id);
-            for (String key : older) STORE.remove(key);
-            STORE.put(id, new Seen(now, AGAIN));
-            trimLocked();
-            dirty = true;
-            forgotten = false;
-            scheduleWriteLocked();
+        ViewerAccount.whenKnown(account -> {
+            synchronized (STORE) {
+                Kept list = listLocked(account);
+                loadLocked(list);
+                putLocked(list, id, older, new Seen(now, AGAIN));
+            }
+        });
+    }
+
+    /** The list of the account whose file name ends in [account], not read yet when it's new. */
+    private static Kept listLocked(String account) {
+        Kept list = STORE.get(account);
+        if (list == null) {
+            list = new Kept(account);
+            STORE.put(account, list);
         }
+        return list;
+    }
+
+    /** Puts [seen] on [list] as its newest post under [id], in place of its [older] keys. */
+    private static void putLocked(Kept list, String id, String[] older, Seen seen) {
+        list.posts.remove(id);
+        for (String key : older) list.posts.remove(key);
+        list.posts.put(id, seen);
+        trimLocked(list);
+        list.dirty = true;
+        forgotten = false;
+        scheduleWriteLocked();
     }
 
     /**
@@ -654,9 +697,11 @@ public final class SeenPosts {
         try {
             if (videoId == null || videoId.isEmpty()) return false;
             String key = playbackKey(videoId);
+            String account = ViewerAccount.current();
             synchronized (STORE) {
-                if (!loaded) return false;
-                Seen seen = STORE.get(key);
+                Kept list = STORE.get(account);
+                if (list == null || !list.loaded) return false;
+                Seen seen = list.posts.get(key);
                 return seen != null && seen.stage == BACK;
             }
         } catch (Throwable failure) {
@@ -665,20 +710,45 @@ public final class SeenPosts {
         }
     }
 
-    /** A playback check must begin and finish with hiding on, with no Forget in between. */
+    /**
+     * A playback check must begin and finish with hiding on, with no Forget in between. What it finds
+     * goes on the list of the account it began under, even when another is signed in by then.
+     */
     public static long videoGeneration() {
-        long current = generation;
-        return inBuild() && Utils.settingsReady() && Settings.HIDE_SEEN_POSTS.get() ? current : -1;
+        if (!keepingVideos()) return -1;
+        String account = ViewerAccount.current();
+        if (account == null) return ACCOUNT_UNKNOWN;
+        synchronized (STORE) {
+            return listLocked(account).generation;
+        }
+    }
+
+    private static boolean keepingVideos() {
+        return inBuild() && Utils.settingsReady() && Settings.HIDE_SEEN_POSTS.get();
+    }
+
+    /** The list a check that began under [observedGeneration] is for, or null when it was emptied since. */
+    @Nullable
+    private static Kept beganUnderLocked(long observedGeneration) {
+        for (Kept list : STORE.values()) {
+            if (list.generation == observedGeneration) return list;
+        }
+        return null;
     }
 
     /** The player has played on. Keep the video hash independently of its Home post. */
     public static void watched(String videoId, long observedGeneration) {
         try {
-            if (observedGeneration < 0 || observedGeneration != videoGeneration()) return;
+            if (observedGeneration < 0 || !keepingVideos()) return;
             String id = playbackKey(videoId);
+            long now = clock.getAsLong();
+            if (observedGeneration == ACCOUNT_UNKNOWN) {
+                if (remember(id, now)) HookStatus.counted(FAMILY, WATCHED);
+                return;
+            }
             synchronized (STORE) {
-                if (observedGeneration != generation) return;
-                if (remember(id, clock.getAsLong())) HookStatus.counted(FAMILY, WATCHED);
+                Kept list = beganUnderLocked(observedGeneration);
+                if (list != null && rememberLocked(list, id, NO_KEYS, now)) HookStatus.counted(FAMILY, WATCHED);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "watched video", failure);
@@ -691,7 +761,11 @@ public final class SeenPosts {
      */
     public static void notWatched(long observedGeneration) {
         try {
-            if (observedGeneration >= 0 && observedGeneration == videoGeneration()) HookStatus.counted(FAMILY, NOT_PLAYED_ON);
+            if (observedGeneration < 0 || !keepingVideos()) return;
+            synchronized (STORE) {
+                if (observedGeneration != ACCOUNT_UNKNOWN && beganUnderLocked(observedGeneration) == null) return;
+            }
+            HookStatus.counted(FAMILY, NOT_PLAYED_ON);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "watched video", failure);
         }
@@ -738,7 +812,7 @@ public final class SeenPosts {
     });
 
     /** The first eight bytes of [id]'s SHA-256 as sixteen lowercase hex digits, the form the file has always held. */
-    static String hash(String id) {
+    public static String hash(String id) {
         byte[] digest = SHA_256.get().digest(id.getBytes(StandardCharsets.UTF_8));
         char[] hex = new char[16];
         for (int i = 0; i < 8; i++) {
@@ -758,25 +832,35 @@ public final class SeenPosts {
     }
 
     private static boolean remember(String id, String[] older, long now) {
-        synchronized (STORE) {
-            long keepMs = (Utils.settingsReady() ? Settings.SEEN_POSTS_KEEP.get() : LONGEST).days * DAY_MS;
-            Seen before = livePostLocked(id, older, now, keepMs);
-            STORE.remove(id);
-            for (String key : older) STORE.remove(key);
-            int stage = before == null ? ONCE : before.stage == BACK ? AGAIN : before.stage;
-            STORE.put(id, new Seen(now, stage));
-            trimLocked();
-            dirty = true;
-            forgotten = false;
-            scheduleWriteLocked();
-            return before == null;
+        String account = ViewerAccount.current();
+        if (account == null) {
+            // Nobody known yet. It waits for the account and counts as new until then.
+            ViewerAccount.whenKnown(known -> {
+                synchronized (STORE) {
+                    rememberLocked(listLocked(known), id, older, now);
+                }
+            });
+            return true;
         }
+        synchronized (STORE) {
+            return rememberLocked(listLocked(account), id, older, now);
+        }
+    }
+
+    private static boolean rememberLocked(Kept list, String id, String[] older, long now) {
+        long keepMs = (Utils.settingsReady() ? Settings.SEEN_POSTS_KEEP.get() : LONGEST).days * DAY_MS;
+        Seen before = livePostLocked(list, id, older, now, keepMs);
+        int stage = before == null ? ONCE : before.stage == BACK ? AGAIN : before.stage;
+        putLocked(list, id, older, new Seen(now, stage));
+        return before == null;
     }
 
     /** Whether [id] was seen less than [keepMs] before [now]. An older one is dropped, and so is one seen over a day after [now]. */
     static boolean isRemembered(String id, long now, long keepMs) {
+        String account = ViewerAccount.current();
+        if (account == null) return false;
         synchronized (STORE) {
-            return liveLocked(id, now, keepMs) != null;
+            return liveLocked(listLocked(account), id, now, keepMs) != null;
         }
     }
 
@@ -784,16 +868,20 @@ public final class SeenPosts {
      * What the guard does with [id] at [now]: {@link #SHOW} when it isn't remembered within
      * [keepMs], {@link #HIDE} when it is, unless [comeBackOnce] lets it through. Then a post seen
      * once is {@link #SHOW_ONCE_MORE} and marked {@link #BACK}, one already back stays {@link #SHOW}
-     * until it's scrolled past again, and one seen {@link #AGAIN} is {@link #HIDE}.
+     * until it's scrolled past again, and one seen {@link #AGAIN} is {@link #HIDE}. Before the
+     * account is known every post is {@link #SHOW}.
      */
     private static int judge(String id, String[] older, long now, long keepMs, boolean comeBackOnce) {
+        String account = ViewerAccount.current();
+        if (account == null) return SHOW;
         synchronized (STORE) {
-            Seen seen = livePostLocked(id, older, now, keepMs);
+            Kept list = listLocked(account);
+            Seen seen = livePostLocked(list, id, older, now, keepMs);
             if (seen == null) return SHOW;
             if (!comeBackOnce || seen.stage == AGAIN) return HIDE;
             if (seen.stage != ONCE) return SHOW;
             seen.stage = BACK;
-            dirty = true;
+            list.dirty = true;
             scheduleWriteLocked();
             return SHOW_ONCE_MORE;
         }
@@ -808,23 +896,23 @@ public final class SeenPosts {
      * under a new cache id, brought it back (#790).
      */
     @Nullable
-    private static Seen livePostLocked(String id, String[] older, long now, long keepMs) {
-        Seen post = liveLocked(id, now, keepMs);
+    private static Seen livePostLocked(Kept list, String id, String[] older, long now, long keepMs) {
+        Seen post = liveLocked(list, id, now, keepMs);
         for (String key : older) {
             if (key.equals(id)) continue;
-            Seen old = liveLocked(key, now, keepMs);
+            Seen old = liveLocked(list, key, now, keepMs);
             if (old == null) continue;
             if (post == null) {
                 post = new Seen(old.at, old.stage);
-                STORE.remove(key);
+                list.posts.remove(key);
             } else if (old.stage > post.stage || old.at > post.at) {
                 // A later dwell under an older key also extends the post's retention window.
                 post = new Seen(Math.max(post.at, old.at), Math.max(post.stage, old.stage));
             } else {
                 continue;
             }
-            STORE.put(id, post);
-            dirty = true;
+            list.posts.put(id, post);
+            list.dirty = true;
             scheduleWriteLocked();
         }
         return post;
@@ -832,13 +920,13 @@ public final class SeenPosts {
 
     /** [id]'s entry when it was seen less than [keepMs] before [now], else null. An expired one is dropped. */
     @Nullable
-    private static Seen liveLocked(String id, long now, long keepMs) {
-        loadLocked();
-        Seen seen = STORE.get(id);
+    private static Seen liveLocked(Kept list, String id, long now, long keepMs) {
+        loadLocked(list);
+        Seen seen = list.posts.get(id);
         if (seen == null) return null;
         if (expired(seen.at, now, keepMs)) {
-            STORE.remove(id);
-            dirty = true;
+            list.posts.remove(id);
+            list.dirty = true;
             scheduleWriteLocked();
             return null;
         }
@@ -847,9 +935,12 @@ public final class SeenPosts {
 
     /** [id]'s stage, or 0 when it isn't remembered. For tests. */
     static int stageOf(String id) {
+        String account = ViewerAccount.current();
+        if (account == null) return 0;
         synchronized (STORE) {
-            loadLocked();
-            Seen seen = STORE.get(id);
+            Kept list = listLocked(account);
+            loadLocked(list);
+            Seen seen = list.posts.get(id);
             return seen == null ? 0 : seen.stage;
         }
     }
@@ -865,13 +956,13 @@ public final class SeenPosts {
         return now - Math.min(at, now) >= keepMs;
     }
 
-    /** Drops every post past the days the setting names. Marks the store for a write when it drops one. */
-    private static void pruneLocked(long now) {
+    /** Drops every post past the days the setting names. Marks [list] for a write when it drops one. */
+    private static void pruneLocked(Kept list, long now) {
         long keepMs = savedKeepMs();
-        for (Iterator<Seen> times = STORE.values().iterator(); times.hasNext(); ) {
+        for (Iterator<Seen> times = list.posts.values().iterator(); times.hasNext(); ) {
             if (expired(times.next().at, now, keepMs)) {
                 times.remove();
-                dirty = true;
+                list.dirty = true;
             }
         }
     }
@@ -885,29 +976,52 @@ public final class SeenPosts {
         return (Utils.settingsReady() ? Settings.SEEN_POSTS_KEEP.savedValue() : LONGEST).days * DAY_MS;
     }
 
-    /** How many posts are remembered. */
+    /** How many posts are remembered for the account you're on. */
     static int size() {
+        String account = ViewerAccount.current();
+        if (account == null) return 0;
         synchronized (STORE) {
-            loadLocked();
-            return STORE.size();
+            Kept list = listLocked(account);
+            loadLocked(list);
+            return list.posts.size();
         }
     }
 
     /**
-     * Forget seen posts, and the switch going off: empties the store now and deletes its file on a
+     * Forget seen posts: empties the list of the account you're on now and deletes its file on a
      * background thread. When the workers are all busy, the delete is tried again after a delay
      * rather than dropped, which left the file to bring the posts back on the next start. It gets
      * every retry even when writes before it used them up. Safe to call on the main thread.
      */
     public static void clear() {
+        ViewerAccount.whenKnown(account -> {
+            synchronized (STORE) {
+                emptyLocked(listLocked(account));
+            }
+            writeSoon();
+        });
+    }
+
+    /** The switch went off: empties every account's list as {@link #clear} does the current one. */
+    public static void switchedOff() {
+        List<String> accounts = ViewerAccount.all();
         synchronized (STORE) {
-            generation++;
-            loaded = true;
-            STORE.clear();
-            dirty = true;
+            for (String account : accounts) emptyLocked(listLocked(account));
             forgotten = true;
-            failedWrites = 0;
         }
+        writeSoon();
+    }
+
+    private static void emptyLocked(Kept list) {
+        list.generation = ++generations;
+        list.loaded = true;
+        list.unread = false;
+        list.posts.clear();
+        list.dirty = true;
+        failedWrites = 0;
+    }
+
+    private static void writeSoon() {
         if (background(SeenPosts::writeNow)) return;
         synchronized (STORE) {
             retryLocked();
@@ -923,50 +1037,59 @@ public final class SeenPosts {
     }
 
     /**
-     * A hook found the switch off. A list left from when it was on, or from before an import or a
-     * reset turned it off, is emptied, once until something is remembered again.
+     * A hook found the switch off. The lists left from when it was on, or from before an import or a
+     * reset turned it off, are emptied, once until something is remembered again.
      */
     private static void forgetWhileOff() {
         if (forgotten) return;
-        clear();
+        switchedOff();
     }
 
-    private static void trimLocked() {
-        while (STORE.size() > CAP) {
-            Iterator<String> oldest = STORE.keySet().iterator();
+    private static void trimLocked(Kept list) {
+        while (list.posts.size() > CAP) {
+            Iterator<String> oldest = list.posts.keySet().iterator();
             oldest.next();
             oldest.remove();
         }
     }
 
     /**
-     * Writes the store now, on this thread, which is never the main one: posts past their days are
-     * dropped first, and an empty store deletes the file. A write the disk doesn't take leaves the
-     * last good file as it was and the store marked for another try.
+     * Writes every list that changed to its account's file now, on this thread, which is never the
+     * main one: posts past their days are dropped first, and an empty list deletes the file. A write
+     * the disk doesn't take leaves the last good file as it was and the list marked for another try.
      */
     static void writeNow() {
         try {
             synchronized (WRITE) {
-                List<String> lines = new ArrayList<>();
+                Map<Kept, List<String>> changed = new LinkedHashMap<>();
                 synchronized (STORE) {
                     writeScheduled = false;
-                    if (loaded) pruneLocked(clock.getAsLong());
-                    if (!dirty) return;
-                    dirty = false;
-                    // A post seen once is the line it always was, so a file from before the stages reads the same.
-                    for (Map.Entry<String, Seen> entry : STORE.entrySet()) {
-                        Seen seen = entry.getValue();
-                        lines.add(seen.at + " " + entry.getKey() + (seen.stage == ONCE ? "" : " " + seen.stage));
+                    long now = clock.getAsLong();
+                    for (Kept list : STORE.values()) {
+                        if (list.loaded) pruneLocked(list, now);
+                        if (!list.dirty || list.unread) continue;
+                        list.dirty = false;
+                        List<String> lines = new ArrayList<>();
+                        // A post seen once is the line it always was, so a file from before the stages reads the same.
+                        for (Map.Entry<String, Seen> entry : list.posts.entrySet()) {
+                            Seen seen = entry.getValue();
+                            lines.add(seen.at + " " + entry.getKey() + (seen.stage == ONCE ? "" : " " + seen.stage));
+                        }
+                        changed.put(list, lines);
                     }
                 }
-                boolean stored = store(lines);
+                if (changed.isEmpty()) return;
+                List<Kept> refused = new ArrayList<>();
+                for (Map.Entry<Kept, List<String>> entry : changed.entrySet()) {
+                    if (!store(entry.getKey().account, entry.getValue())) refused.add(entry.getKey());
+                }
                 synchronized (STORE) {
-                    if (stored) {
+                    if (refused.isEmpty()) {
                         failedWrites = 0;
                         return;
                     }
-                    // What changed since the list was taken is in the store too, so one more write covers both.
-                    dirty = true;
+                    // What changed since the lines were taken is on the list too, so one more write covers both.
+                    for (Kept list : refused) list.dirty = true;
                     retryLocked();
                 }
             }
@@ -983,8 +1106,10 @@ public final class SeenPosts {
      */
     public static void flush() {
         try {
+            // Posts still waiting for the account go on its list first, when it's known by now.
+            ViewerAccount.current();
             synchronized (STORE) {
-                if (!dirty) return;
+                if (!dirtyLocked()) return;
                 flushing = true;
             }
             if (background(SeenPosts::writeNow)) return;
@@ -998,14 +1123,22 @@ public final class SeenPosts {
         }
     }
 
+    /** Whether a list has changes its file could take. */
+    private static boolean dirtyLocked() {
+        for (Kept list : STORE.values()) {
+            if (list.dirty && !list.unread) return true;
+        }
+        return false;
+    }
+
     /** Whether a write {@link #flush} started is still running. */
     public static boolean saving() {
         return flushing;
     }
 
-    /** Puts [lines] on disk in place of the store, or deletes it when there are none. False when the disk didn't take it. */
-    private static boolean store(List<String> lines) {
-        File file = file();
+    /** Puts [lines] on disk as [account]'s file, or deletes it when there are none. False when the disk didn't take it. */
+    private static boolean store(String account, List<String> lines) {
+        File file = file(account);
         if (file == null) return false;
         File temporary = new File(file.getPath() + ".tmp");
         if (lines.isEmpty()) {
@@ -1037,7 +1170,7 @@ public final class SeenPosts {
 
     /** A write didn't land or never started: tries it again after the delay, up to {@link #MAX_RETRIES} in a row. */
     private static void retryLocked() {
-        if (!dirty || ++failedWrites > MAX_RETRIES) return;
+        if (!dirtyLocked() || ++failedWrites > MAX_RETRIES) return;
         scheduleWriteLocked();
     }
 
@@ -1065,10 +1198,10 @@ public final class SeenPosts {
         }
     }
 
-    private static void loadLocked() {
-        if (loaded) return;
-        loaded = true;
-        File file = file();
+    private static void loadLocked(Kept list) {
+        if (list.loaded) return;
+        list.loaded = true;
+        File file = file(list.account);
         if (file == null || !file.isFile()) return;
         try (BufferedReader in = new BufferedReader(
                 new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
@@ -1086,26 +1219,28 @@ public final class SeenPosts {
                         id = id.substring(0, second);
                         if (stage < ONCE || stage > AGAIN || id.isEmpty()) continue;
                     }
-                    STORE.put(id, new Seen(at, stage));
+                    list.posts.put(id, new Seen(at, stage));
                 } catch (NumberFormatException skip) {
                     // A damaged line is dropped; the rest still count.
                 }
             }
-            trimLocked();
+            trimLocked(list);
         } catch (IOException failure) {
+            list.unread = true;
             Logger.printDebug(() -> "Seen posts: could not read the store: " + failure.getClass().getSimpleName());
         }
         // Posts that ran out while Facebook was closed go now, and the file follows.
-        pruneLocked(clock.getAsLong());
-        if (dirty) scheduleWriteLocked();
+        pruneLocked(list, clock.getAsLong());
+        if (list.dirty) scheduleWriteLocked();
     }
 
+    /** The file of the account whose files end in [account]. The first account's has the name it always had. */
     @Nullable
-    private static File file() {
+    private static File file(String account) {
         File forTests = fileForTests;
-        if (forTests != null) return forTests;
+        if (forTests != null) return new File(forTests.getPath() + account);
         Context context = Utils.getContext();
-        return context == null ? null : new File(context.getFilesDir(), FILE_NAME);
+        return context == null ? null : new File(context.getFilesDir(), FILE_NAME + account);
     }
 
     /** Forgets what's in memory, so the next use reads the file again. For tests. */
@@ -1113,8 +1248,6 @@ public final class SeenPosts {
         showingThisVisit = false;
         synchronized (STORE) {
             STORE.clear();
-            loaded = false;
-            dirty = false;
             writeScheduled = false;
             failedWrites = 0;
         }

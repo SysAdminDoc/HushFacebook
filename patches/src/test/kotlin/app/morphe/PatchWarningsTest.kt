@@ -98,6 +98,7 @@ class PatchWarningsTest {
         "facebook/media/taptoplay/TapToPlayPatch.kt" to 9,
         "facebook/menu/HideMenuPromotionsPatch.kt" to 9,
         "facebook/menu/MenuSubpagesPatch.kt" to 1,
+        "facebook/misc/account/ViewerAccountPatch.kt" to 1,
         "facebook/misc/analytics/AnalyticsEventsPatch.kt" to 1,
         "facebook/misc/analytics/HoldAnalyticsUploadsPatch.kt" to 1,
         "facebook/misc/appicons/LauncherIconStyle.kt" to 1,
@@ -165,6 +166,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(386, listed.values.sum())
+        assertEquals(387, listed.values.sum())
     }
 }

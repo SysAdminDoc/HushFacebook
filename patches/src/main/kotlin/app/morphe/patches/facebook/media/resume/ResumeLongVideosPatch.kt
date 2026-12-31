@@ -20,6 +20,7 @@ import app.morphe.patches.facebook.media.taptoplay.GROOT_PLAY
 import app.morphe.patches.facebook.media.taptoplay.grootBinds
 import app.morphe.patches.facebook.media.taptoplay.grootPlays
 import app.morphe.patches.facebook.media.taptoplay.isEnumNaming
+import app.morphe.patches.facebook.misc.account.viewerAccountPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -58,7 +59,7 @@ val resumeLongVideosPatch = patch(
     default = true,
 ) {
     category("Playback")
-    dependsOn(settingsPatch, videoStartsPatch, textureVideoPatch)
+    dependsOn(settingsPatch, videoStartsPatch, textureVideoPatch, viewerAccountPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     execute {

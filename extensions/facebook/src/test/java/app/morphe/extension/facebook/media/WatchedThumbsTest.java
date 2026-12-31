@@ -36,7 +36,9 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 import java.util.ArrayDeque;
+import java.util.Collections;
 
+import app.morphe.extension.facebook.misc.ViewerAccountForTests;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.stories.StorySeenButton;
 import app.morphe.extension.facebook.stories.StorySeenForTests;
@@ -86,8 +88,8 @@ public class WatchedThumbsTest {
 
     @Test
     public void aFrameIsKeptSmallAndNamedForItsEntry() {
-        assertTrue(WatchedThumbs.keep(context, RecentlyWatched.REEL, "123", frame(1080, 1920, Color.rgb(30, 140, 200))));
-        File file = WatchedThumbs.of(context, entry(RecentlyWatched.REEL, "123"));
+        assertTrue(WatchedThumbs.keep(context, "", RecentlyWatched.REEL, "123", frame(1080, 1920, Color.rgb(30, 140, 200))));
+        File file = WatchedThumbs.of(context, "", entry(RecentlyWatched.REEL, "123"));
         assertNotNull(file);
         assertEquals(RecentlyWatched.REEL + "_123.jpg", file.getName());
         assertTrue("kept small", file.length() <= WatchedThumbs.MOST_BYTES);
@@ -96,8 +98,8 @@ public class WatchedThumbsTest {
         BitmapFactory.decodeFile(file.getPath(), size);
         assertEquals(WatchedThumbs.LONG_SIDE_PX, size.outHeight);
         assertEquals(108, size.outWidth);
-        assertNotNull(WatchedThumbs.load(context, entry(RecentlyWatched.REEL, "123")));
-        assertNull("another entry has none", WatchedThumbs.of(context, entry(RecentlyWatched.VIDEO, "123")));
+        assertNotNull(WatchedThumbs.load(context, "", entry(RecentlyWatched.REEL, "123")));
+        assertNull("another entry has none", WatchedThumbs.of(context, "", entry(RecentlyWatched.VIDEO, "123")));
         // Each dot and slash of "../x" becomes an underscore after the kind's own.
         assertEquals("an id is never a path", RecentlyWatched.VIDEO + "____x.jpg",
                 WatchedThumbs.fileName(RecentlyWatched.VIDEO, "../x"));
@@ -105,43 +107,43 @@ public class WatchedThumbsTest {
 
     @Test
     public void aBlackFrameIsNotKept() {
-        assertFalse(WatchedThumbs.keep(context, RecentlyWatched.VIDEO, "v1", frame(640, 360, Color.BLACK)));
-        assertNull(WatchedThumbs.of(context, entry(RecentlyWatched.VIDEO, "v1")));
-        assertFalse(WatchedThumbs.keep(context, RecentlyWatched.VIDEO, "v1", null));
+        assertFalse(WatchedThumbs.keep(context, "", RecentlyWatched.VIDEO, "v1", frame(640, 360, Color.BLACK)));
+        assertNull(WatchedThumbs.of(context, "", entry(RecentlyWatched.VIDEO, "v1")));
+        assertFalse(WatchedThumbs.keep(context, "", RecentlyWatched.VIDEO, "v1", null));
     }
 
     @Test
     public void theFolderKeepsToItsCapOldestFirst() throws Exception {
-        assertTrue(WatchedThumbs.keep(context, RecentlyWatched.VIDEO, "old", frame(640, 360, Color.RED)));
-        File old = WatchedThumbs.of(context, entry(RecentlyWatched.VIDEO, "old"));
+        assertTrue(WatchedThumbs.keep(context, "", RecentlyWatched.VIDEO, "old", frame(640, 360, Color.RED)));
+        File old = WatchedThumbs.of(context, "", entry(RecentlyWatched.VIDEO, "old"));
         assertTrue(old.setLastModified(1_000L));
-        File folder = WatchedThumbs.folder(context);
+        File folder = WatchedThumbs.folder(context, "");
         // A stand-in that fills the folder past its cap, newer than the picture.
         File big = new File(folder, "filler.jpg");
         try (java.io.FileOutputStream out = new java.io.FileOutputStream(big)) {
             out.write(new byte[(int) WatchedThumbs.FOLDER_CAP]);
         }
         assertTrue(big.setLastModified(2_000L));
-        assertTrue(WatchedThumbs.keep(context, RecentlyWatched.VIDEO, "new", frame(640, 360, Color.GREEN)));
+        assertTrue(WatchedThumbs.keep(context, "", RecentlyWatched.VIDEO, "new", frame(640, 360, Color.GREEN)));
         assertFalse("the oldest went first", old.exists());
         assertFalse("then the next oldest, until the folder fits", big.exists());
-        assertNotNull("the picture just kept stays", WatchedThumbs.of(context, entry(RecentlyWatched.VIDEO, "new")));
+        assertNotNull("the picture just kept stays", WatchedThumbs.of(context, "", entry(RecentlyWatched.VIDEO, "new")));
     }
 
     @Test
     public void aPictureGoesWithItsEntryAndAllGoWithAClear() {
-        assertTrue(WatchedThumbs.keep(context, RecentlyWatched.REEL, "r1", frame(720, 1280, Color.BLUE)));
-        assertTrue(WatchedThumbs.keep(context, RecentlyWatched.REEL, "r2", frame(720, 1280, Color.BLUE)));
+        assertTrue(WatchedThumbs.keep(context, "", RecentlyWatched.REEL, "r1", frame(720, 1280, Color.BLUE)));
+        assertTrue(WatchedThumbs.keep(context, "", RecentlyWatched.REEL, "r2", frame(720, 1280, Color.BLUE)));
         RecentlyWatchedForTests.watched(RecentlyWatched.REEL, "r1", null, null, null, System.currentTimeMillis(), 0);
         RecentlyWatchedForTests.watched(RecentlyWatched.REEL, "r2", null, null, null, System.currentTimeMillis(), 0);
 
         RecentlyWatched.Entry gone = RecentlyWatched.remove(entry(RecentlyWatched.REEL, "r2"));
         assertNotNull(gone);
         assertNotNull("kept while Undo can still bring it back",
-                WatchedThumbs.of(context, entry(RecentlyWatched.REEL, "r2")));
+                WatchedThumbs.of(context, "", entry(RecentlyWatched.REEL, "r2")));
         RecentlyWatched.age();
-        assertNull("gone with its entry", WatchedThumbs.of(context, entry(RecentlyWatched.REEL, "r2")));
-        assertNotNull(WatchedThumbs.of(context, entry(RecentlyWatched.REEL, "r1")));
+        assertNull("gone with its entry", WatchedThumbs.of(context, "", entry(RecentlyWatched.REEL, "r2")));
+        assertNotNull(WatchedThumbs.of(context, "", entry(RecentlyWatched.REEL, "r1")));
 
         RecentlyWatched.clear();
         assertEquals("every picture goes with the list", 0, WatchedThumbsForTests.count(context));
@@ -168,7 +170,7 @@ public class WatchedThumbsTest {
             StorySeenButton.activityResumed(activity);
             StorySeenForTests.activeCard(story.id);
             RecentlyWatched.storyViewed(story.id, "bucket", null);
-            assertNotNull(WatchedThumbs.of(context, story));
+            assertNotNull(WatchedThumbs.of(context, "", story));
             photo.setImageAlpha(0);
             assertNull("the picture is transparent", WatchedThumbs.largest(screen, true));
             photo.setImageAlpha(255);
@@ -180,7 +182,7 @@ public class WatchedThumbsTest {
             WatchedThumbsForTests.deleteAll(context);
             activity.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
             RecentlyWatched.storyViewed(story.id, "bucket", null);
-            assertNull(WatchedThumbs.of(context, story));
+            assertNull(WatchedThumbs.of(context, "", story));
         } finally {
             WatchedThumbs.activityPaused(activity);
         }
@@ -231,13 +233,38 @@ public class WatchedThumbsTest {
             finish(work);
 
             assertEquals(2, RecentlyWatched.entries().size());
-            Bitmap first = WatchedThumbs.load(context, entry(RecentlyWatched.STORY, "first"));
+            Bitmap first = WatchedThumbs.load(context, "", entry(RecentlyWatched.STORY, "first"));
             assertTrue("first story got the next story's blue image", first == null || Color.red(center(first)) > 200);
-            Bitmap second = WatchedThumbs.load(context, entry(RecentlyWatched.STORY, "second"));
+            Bitmap second = WatchedThumbs.load(context, "", entry(RecentlyWatched.STORY, "second"));
             assertNotNull(second);
             assertTrue(Color.blue(center(second)) > 200);
         } finally {
             WatchedThumbs.activityPaused(activity);
+        }
+    }
+
+    /** A frame taken on one account and written after a switch goes with that account's list. */
+    @Test
+    public void aPictureWrittenAfterASwitchGoesToTheAccountItWasTakenOn() {
+        ViewerAccountForTests.install();
+        ViewerAccountForTests.signIn(ViewerAccountForTests.FIRST);
+        assertEquals("", ViewerAccountForTests.ending());
+        ViewerAccountForTests.signIn(ViewerAccountForTests.SECOND);
+        String second = ViewerAccountForTests.ending();
+        Activity activity = viewer();
+        storyPhoto(activity);
+        try {
+            ArrayDeque<Runnable> work = delayWrites();
+            StorySeenForTests.activeCard("one");
+            RecentlyWatched.storyViewed("one", "bucket", null);
+            ViewerAccountForTests.signIn(ViewerAccountForTests.FIRST);
+            finish(work);
+            assertNull(WatchedThumbs.of(context, "", entry(RecentlyWatched.STORY, "one")));
+            assertNotNull(WatchedThumbs.of(context, second, entry(RecentlyWatched.STORY, "one")));
+        } finally {
+            WatchedThumbs.activityPaused(activity);
+            WatchedThumbs.keepOnly(context, second, Collections.emptyList());
+            ViewerAccountForTests.forget();
         }
     }
 
@@ -250,7 +277,7 @@ public class WatchedThumbsTest {
             StorySeenForTests.activeCard("second");
             RecentlyWatched.storyViewed("first", "bucket", null);
             assertEquals(1, RecentlyWatched.entries().size());
-            assertNull(WatchedThumbs.of(context, entry(RecentlyWatched.STORY, "first")));
+            assertNull(WatchedThumbs.of(context, "", entry(RecentlyWatched.STORY, "first")));
         } finally {
             WatchedThumbs.activityPaused(activity);
         }
@@ -271,7 +298,7 @@ public class WatchedThumbsTest {
             StorySeenForTests.activeCard("one");
             finish(work);
             assertEquals(1, RecentlyWatched.entries().size());
-            assertNull(WatchedThumbs.of(context, entry(RecentlyWatched.STORY, "one")));
+            assertNull(WatchedThumbs.of(context, "", entry(RecentlyWatched.STORY, "one")));
         } finally {
             WatchedThumbs.activityPaused(next);
         }
@@ -299,7 +326,7 @@ public class WatchedThumbsTest {
             assertEquals(photo.getHeight(), old.getHeight());
             StorySeenForTests.activeCard("in-front");
             RecentlyWatched.storyViewed("in-front", "bucket", null);
-            Bitmap image = WatchedThumbs.load(context, entry(RecentlyWatched.STORY, "in-front"));
+            Bitmap image = WatchedThumbs.load(context, "", entry(RecentlyWatched.STORY, "in-front"));
             assertNotNull(image);
             assertTrue("selected the covered video", Color.red(center(image)) > 200);
         } finally {
@@ -320,7 +347,7 @@ public class WatchedThumbsTest {
             assertTrue(photo.getWidth() > old.getWidth());
             StorySeenForTests.activeCard("photo");
             RecentlyWatched.storyViewed("photo", "bucket", null);
-            Bitmap image = WatchedThumbs.load(context, entry(RecentlyWatched.STORY, "photo"));
+            Bitmap image = WatchedThumbs.load(context, "", entry(RecentlyWatched.STORY, "photo"));
             assertNotNull(image);
             assertTrue("stored the outgoing video", Color.red(center(image)) > 200);
         } finally {
@@ -347,13 +374,13 @@ public class WatchedThumbsTest {
             video.color = Color.BLUE;
             finish(work);
 
-            Bitmap first = WatchedThumbs.load(context, entry(RecentlyWatched.REEL, "123"));
+            Bitmap first = WatchedThumbs.load(context, "", entry(RecentlyWatched.REEL, "123"));
             assertTrue("the first reel got a blue frame", first == null || Color.red(center(first)) > 200);
             RecentlyWatched.started(player);
             player.position = 6_000;
             RecentlyWatchedForTests.runChecks();
             finish(work);
-            Bitmap second = WatchedThumbs.load(context, entry(RecentlyWatched.REEL, "456"));
+            Bitmap second = WatchedThumbs.load(context, "", entry(RecentlyWatched.REEL, "456"));
             assertNotNull(second);
             assertTrue(Color.blue(center(second)) > 200);
         } finally {
@@ -380,7 +407,7 @@ public class WatchedThumbsTest {
             video.color = Color.BLUE;
             RecentlyWatchedForTests.runChecks();
             assertEquals(1, RecentlyWatched.entries().size());
-            assertNull(WatchedThumbs.of(context, entry(RecentlyWatched.VIDEO, "123")));
+            assertNull(WatchedThumbs.of(context, "", entry(RecentlyWatched.VIDEO, "123")));
         } finally {
             WatchedThumbs.activityPaused(activity);
         }

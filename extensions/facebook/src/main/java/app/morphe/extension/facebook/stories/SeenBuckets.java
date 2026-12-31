@@ -42,9 +42,11 @@ import java.util.Map;
  * their profile and in search can show as watched too (#666). The bucket's id goes in beside it,
  * since a search result's ring knows the story bucket a tap opens and not always the owner. Each
  * is kept a day, a story's life.
+ *
+ * <p>Each Facebook account has files of its own, which {@link AccountBuckets} names and picks.
  */
-final class SeenBuckets {
-    /** The preferences file, in Facebook's own preferences folder. Only this class writes it. */
+class SeenBuckets {
+    /** The first account's preferences file, in Facebook's own preferences folder. Only this class writes it. */
     static final String FILE = "hushfacebook_seen_story_buckets";
 
     /** The cards' preferences file. */
@@ -85,7 +87,7 @@ final class SeenBuckets {
     private final LinkedHashMap<String, Entry> buckets = new LinkedHashMap<>();
     private boolean loaded;
 
-    SeenBuckets(SharedPreferences store) {
+    SeenBuckets(@Nullable SharedPreferences store) {
         this(store, MAX_BUCKETS);
     }
 

@@ -19,6 +19,7 @@ import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.media.VideoStarts;
 import app.morphe.extension.facebook.misc.AppLock;
 import app.morphe.extension.facebook.misc.GmsCore;
+import app.morphe.extension.facebook.misc.ViewerAccount;
 import app.morphe.extension.facebook.notifications.PushDiagnostics;
 import app.morphe.extension.facebook.reels.BurnInGuard;
 import app.morphe.extension.facebook.reels.BurnInMode;
@@ -892,6 +893,7 @@ public enum PatchFamily {
         LogBufferManager.registerReportSection(BurnInGuard.REPORT);
         LogBufferManager.registerReportSection(MaterialYouTheme.REPORT);
         LogBufferManager.registerReportSection(SeenPosts.REPORT);
+        LogBufferManager.registerReportSection(ViewerAccount.REPORT);
         LogBufferManager.registerReportSection(AppLock.REPORT);
         LogBufferManager.registerReportSection(PushDiagnostics.REPORT);
         LogBufferManager.registerReportSection(NetworkUsage.REPORT);

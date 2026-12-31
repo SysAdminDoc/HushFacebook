@@ -19,6 +19,7 @@ import app.morphe.patches.facebook.feed.followinghome.FEED_QUERY_INNER
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.treeFieldKey
 import app.morphe.patches.facebook.media.taptoplay.isEnumNaming
+import app.morphe.patches.facebook.misc.account.viewerAccountPatch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -119,6 +120,7 @@ val hideSuggestedStoriesPatch = patch(
     category("Stories")
     dependsOn(settingsPatch)
     dependsOn(facebookExtensionPatch)
+    dependsOn(viewerAccountPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     execute {

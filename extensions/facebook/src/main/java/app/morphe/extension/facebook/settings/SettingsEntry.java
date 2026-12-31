@@ -79,6 +79,7 @@ import app.morphe.extension.facebook.misc.OpeningPause;
 import app.morphe.extension.facebook.misc.RefreshRate;
 import app.morphe.extension.facebook.misc.ScreenTransitions;
 import app.morphe.extension.facebook.misc.TextSize;
+import app.morphe.extension.facebook.misc.ViewerAccount;
 import app.morphe.extension.facebook.navigation.CenteredFeed;
 import app.morphe.extension.facebook.navigation.FacebookTabs;
 import app.morphe.extension.facebook.navigation.GroupTabBar;
@@ -1043,6 +1044,7 @@ public final class SettingsEntry {
         @Override
         public void onActivityResumed(Activity activity) {
             resumed = new WeakReference<>(activity);
+            ViewerAccount.screenChanged();
             TextSize.activity(activity);
             RefreshRate.activity(activity);
             ScreenLog.resumed(activity);
@@ -1073,6 +1075,7 @@ public final class SettingsEntry {
 
         @Override
         public void onActivityPaused(Activity activity) {
+            ViewerAccount.screenChanged();
             if (SettingsStatus.sponsoredMarketplace()) MarketplaceFilterButton.activityPaused(activity);
             SavedFileActions.onPaused(activity);
             ClipboardLink.onPaused(activity);

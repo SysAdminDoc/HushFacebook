@@ -5,7 +5,6 @@
 package app.morphe.extension.facebook.stories;
 
 import android.app.Activity;
-import android.content.Context;
 import android.util.Base64;
 
 import androidx.annotation.Nullable;
@@ -33,8 +32,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * an old one, so each tray's buckets are noted here by id with their expiration_time as they pass
  * through {@link SuggestedStories#keptBuckets}, and a tile that comes into view is kept with the
  * expiration_time its bucket had then. A story posted since moves that time, so the bucket comes
- * back. What's kept lives in a preferences file of its own, never in the settings export or the
- * diagnostic report, at most {@link SeenBuckets#MAX_BUCKETS} buckets for {@link SeenBuckets#KEEP_MS}.
+ * back. What's kept lives in a preferences file of its own for each account ({@link AccountBuckets}),
+ * never in the settings export or the diagnostic report, at most {@link SeenBuckets#MAX_BUCKETS}
+ * buckets for {@link SeenBuckets#KEEP_MS}.
  * A topic tile (a trend gathering public stories) gets a new id and expiration_time each time the
  * tray loads, so each of its stories is kept instead, and the topic leaves once all of them came
  * into view. A story that joins it brings it back.
@@ -77,8 +77,8 @@ final class PassedStories {
     private static int started;
     private static boolean left;
 
-    @Nullable
-    private static SeenBuckets store;
+    private static final AccountBuckets store =
+            new AccountBuckets(FILE, SeenBuckets.MAX_BUCKETS, SeenBuckets.KEEP_MS);
 
     private PassedStories() {
     }
@@ -268,14 +268,7 @@ final class PassedStories {
 
     @Nullable
     private static SeenBuckets store() {
-        SeenBuckets kept = store;
-        if (kept != null) return kept;
-        Context context = Utils.getContext();
-        if (context == null) return null;
-        synchronized (PassedStories.class) {
-            if (store == null) store = new SeenBuckets(context.getSharedPreferences(FILE, Context.MODE_PRIVATE));
-            return store;
-        }
+        return store.get();
     }
 
     /** Forgets the trays, the visit and the loaded file, as a fresh start of the app would. */
@@ -285,7 +278,7 @@ final class PassedStories {
             thisVisit.clear();
             started = 0;
             left = false;
-            store = null;
+            store.reset();
         }
     }
 }

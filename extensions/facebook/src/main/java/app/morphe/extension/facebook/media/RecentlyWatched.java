@@ -14,14 +14,18 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 import app.morphe.extension.facebook.download.PostDetails;
 import app.morphe.extension.facebook.feed.SeenPosts;
+import app.morphe.extension.facebook.misc.ViewerAccount;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -43,6 +47,9 @@ import app.morphe.extension.shared.settings.Setting;
  * story viewer's queue of the cards you viewed ({@link #storyViewed}), with the card's poster when
  * the card names one. The params say nothing of a video's poster or caption, so a reel or video is
  * listed by its kind, length and time.
+ *
+ * <p>Each Facebook account signed in here has a list of its own ({@link ViewerAccount}), and a watch
+ * goes on the list of the account it began on. The page shows and clears the one you're on.
  *
  * <p>Off, paused, before the settings are ready, or when anything here throws, nothing is added and
  * the player and the story viewer go on as Facebook runs them. What's listed stays for the time
@@ -208,8 +215,8 @@ public final class RecentlyWatched {
     private static long generation;
     /** The latest start owns the visible frame. Earlier starts can still count as watches. */
     private static volatile WeakReference<Object> latest = new WeakReference<>(null);
-    @Nullable
-    private static WatchedList list;
+    /** Every account's list read in this run, by the ending of its file's name. Guarded by LIST_LOCK. */
+    private static final Map<String, WatchedList> LISTS = new HashMap<>();
     /** Set once the first start in this run has had the list aged. */
     private static volatile boolean agedThisRun;
 
@@ -277,19 +284,22 @@ public final class RecentlyWatched {
     }
 
     /**
-     * Drops what's past its time, and writes the list back when anything went, then the pictures
-     * of entries no longer on the list, taken off or gone with their time (#742). Never throws.
+     * Drops what's past its time from every account's list, and writes a list back when anything
+     * went, then the pictures of entries no longer on it, taken off or gone with their time (#742).
+     * Never throws.
      */
     static void age() {
         try {
-            List<Entry> left = null;
-            synchronized (LIST_LOCK) {
-                WatchedList kept = list();
-                if (kept != null) {
-                    left = kept.newestFirst();
+            for (String account : ViewerAccount.all()) {
+                List<Entry> left = null;
+                synchronized (LIST_LOCK) {
+                    WatchedList kept = list(account);
+                    if (kept != null) {
+                        left = kept.newestFirst();
+                    }
                 }
+                if (left != null) WatchedThumbs.keepOnly(Utils.getContext(), account, left);
             }
-            if (left != null) WatchedThumbs.keepOnly(Utils.getContext(), left);
         } catch (Throwable failure) {
             Logger.printException(() -> "Recently watched: the list couldn't be aged", failure);
         }
@@ -320,6 +330,8 @@ public final class RecentlyWatched {
                 observedGeneration = historyInstalled && keeping() ? generation : -1;
             }
             if (observedGeneration < 0 && seenGeneration < 0) return;
+            // Whose watch this is, however long the checks and the writer take.
+            String account = observedGeneration < 0 ? null : ViewerAccount.current();
             WeakReference<Object> held = new WeakReference<>(player);
             if (observedGeneration >= 0) latest = held;
             ResumePlayback.Facts facts = ResumePlayback.facts(player);
@@ -332,7 +344,7 @@ public final class RecentlyWatched {
             int startedAt = ResumePlayback.access.position(player);
             BooleanSupplier screen = observedGeneration < 0 ? () -> false : WatchedThumbs.sameScreen();
             long seen = facts.live ? -1 : seenGeneration;
-            timer.after(WATCHED_AFTER_MS, () -> stillPlaying(held, kind, videoId, length, startedAt,
+            timer.after(WATCHED_AFTER_MS, () -> stillPlaying(held, kind, videoId, length, startedAt, account,
                     observedGeneration, seen, screen, 1));
             // A reel looked at and swiped past counts for Hide seen posts with its swiped reels switch
             // (#783). A reel back for its one return under Let each post come back once gets the same
@@ -349,14 +361,16 @@ public final class RecentlyWatched {
      * The check after a start: the player still has [videoId] and has played on since [startedAt],
      * or wrapped around to an earlier point the way a looping reel does. A position the patch
      * can't read counts as played on. A player still on [videoId] but short of the mark is looked at
-     * again, up to {@link #WATCH_CHECKS} looks in all, and this is look number [check]. Never throws.
+     * again, up to {@link #WATCH_CHECKS} looks in all, and this is look number [check]. [account] is
+     * whose list it goes on, null when nobody was known at the start. Never throws.
      */
     static void stillPlaying(WeakReference<Object> held, String kind, String videoId, int length, int startedAt,
-                             long observedGeneration, long seenGeneration, BooleanSupplier screen, int check) {
+                             @Nullable String account, long observedGeneration, long seenGeneration,
+                             BooleanSupplier screen, int check) {
         try {
             if (!playedOn(held, videoId, startedAt)) {
                 if (check < WATCH_CHECKS && stillHas(held, videoId)) {
-                    timer.after(WATCHED_AFTER_MS, () -> stillPlaying(held, kind, videoId, length, startedAt,
+                    timer.after(WATCHED_AFTER_MS, () -> stillPlaying(held, kind, videoId, length, startedAt, account,
                             observedGeneration, seenGeneration, screen, check + 1));
                 } else {
                     SeenPosts.notWatched(seenGeneration);
@@ -368,7 +382,7 @@ public final class RecentlyWatched {
                 if (generation != observedGeneration || !keeping()) return;
             }
             keep(new Entry(kind, videoId, null, null, null, clock.getAsLong(), Math.max(0, length)),
-                    observedGeneration, () -> {
+                    account, observedGeneration, () -> {
                         Object player = held.get();
                         if (player == null || latest != held || !screen.getAsBoolean()) return false;
                         ResumePlayback.Facts facts = ResumePlayback.facts(player);
@@ -451,7 +465,7 @@ public final class RecentlyWatched {
             }
             BooleanSupplier screen = WatchedThumbs.sameScreen();
             keep(new Entry(STORY, storyId, posterOf(card), null, bucketId, clock.getAsLong(), 0),
-                    observedGeneration, screen);
+                    ViewerAccount.current(), observedGeneration, screen);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, STORY_HOOK, failure);
         }
@@ -469,25 +483,25 @@ public final class RecentlyWatched {
         }
     }
 
-    private static void keep(Entry entry, long observedGeneration, BooleanSupplier source) {
+    private static void keep(Entry entry, @Nullable String account, long observedGeneration, BooleanSupplier source) {
         // Ask for this frame at watch time. A busy history writer can be several cards behind.
-        CompletableFuture<Boolean> listed = new CompletableFuture<>();
+        CompletableFuture<String> listed = new CompletableFuture<>();
         WatchedThumbs.takeFrame(entry, source, () -> {
             synchronized (LIST_LOCK) {
                 return generation == observedGeneration && keeping();
             }
         }, listed);
-        writer.execute(() -> {
-            boolean saved = false;
+        Consumer<String> write = owner -> writer.execute(() -> {
+            String saved = null;
             try {
                 final boolean added;
                 synchronized (LIST_LOCK) {
                     if (generation != observedGeneration || !keeping()) return;
-                    WatchedList kept = list();
+                    WatchedList kept = list(owner);
                     if (kept == null) return;
                     added = kept.add(entry);
                 }
-                saved = true;
+                saved = owner;
                 HookStatus.counted(FAMILY, KEPT);
                 Logger.printDebug(() -> "Recently watched: " + (added ? "added a " : "moved up a ") + entry.kind);
             } catch (Throwable failure) {
@@ -496,26 +510,33 @@ public final class RecentlyWatched {
                 listed.complete(saved);
             }
         });
+        if (account != null) {
+            write.accept(account);
+        } else {
+            ViewerAccount.whenKnown(write);
+        }
     }
 
     // ------------------------------------------------------------------ what the page reads
 
-    /** Every entry, the one watched last first. Empty outside Facebook's main process. */
+    /** Every entry on your account's list, the one watched last first. Empty outside Facebook's main process. */
     public static List<Entry> entries() {
         WatchedList kept = list();
         return kept == null ? Collections.emptyList() : kept.newestFirst();
     }
 
-    /** Forgets every entry. */
+    /** Forgets every entry on your account's list. */
     public static void clear() {
-        synchronized (LIST_LOCK) {
-            generation++;
-            WatchedList kept = list();
-            if (kept != null) kept.clear();
-        }
-        // The pictures go with the list (#742).
-        writer.execute(RecentlyWatched::age);
-        Logger.printDebug(() -> "Recently watched: cleared");
+        ViewerAccount.whenKnown(account -> {
+            synchronized (LIST_LOCK) {
+                generation++;
+                WatchedList kept = list(account);
+                if (kept != null) kept.clear();
+            }
+            // The pictures go with the list (#742).
+            writer.execute(RecentlyWatched::age);
+            Logger.printDebug(() -> "Recently watched: cleared");
+        });
     }
 
     /**
@@ -524,8 +545,8 @@ public final class RecentlyWatched {
      */
     @Nullable
     public static Entry remove(Entry entry) {
+        WatchedList kept = list();
         synchronized (LIST_LOCK) {
-            WatchedList kept = list();
             return kept == null ? null : kept.remove(entry.kind, entry.id);
         }
     }
@@ -535,8 +556,8 @@ public final class RecentlyWatched {
      * changes, when the video or story was watched again since, or its time is up.
      */
     public static boolean restore(Entry entry) {
+        WatchedList kept = list();
         synchronized (LIST_LOCK) {
-            WatchedList kept = list();
             return kept != null && kept.restore(entry);
         }
     }
@@ -545,18 +566,27 @@ public final class RecentlyWatched {
         return REEL.equals(kind) || VIDEO.equals(kind) || STORY.equals(kind);
     }
 
-    /** The list, read the first time it's needed. Null outside the main process. */
+    /** The list of the account you're on, or null while that isn't known. Don't call it under LIST_LOCK. */
     @Nullable
     private static WatchedList list() {
+        String account = ViewerAccount.current();
+        return account == null ? null : list(account);
+    }
+
+    /** [account]'s list, read the first time it's needed. Null outside the main process. */
+    @Nullable
+    private static WatchedList list(String account) {
         WatchedList forTests = listForTests;
         if (forTests != null) return forTests;
         synchronized (LIST_LOCK) {
-            if (list == null) {
+            WatchedList kept = LISTS.get(account);
+            if (kept == null) {
                 Context context = Utils.getContext();
                 if (context == null || !Utils.isMainProcess()) return null;
-                list = new WatchedList(context.getSharedPreferences(WatchedList.FILE, Context.MODE_PRIVATE));
+                kept = new WatchedList(context.getSharedPreferences(WatchedList.FILE + account, Context.MODE_PRIVATE));
+                LISTS.put(account, kept);
             }
-            return list;
+            return kept;
         }
     }
 
@@ -564,7 +594,7 @@ public final class RecentlyWatched {
     static void forget() {
         synchronized (LIST_LOCK) {
             generation++;
-            list = null;
+            LISTS.clear();
         }
         latest = new WeakReference<>(null);
         listForTests = null;

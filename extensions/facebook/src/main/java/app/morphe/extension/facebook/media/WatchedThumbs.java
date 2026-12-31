@@ -36,6 +36,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
+import app.morphe.extension.facebook.misc.ViewerAccount;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.stories.StorySeenButton;
 import app.morphe.extension.shared.Logger;
@@ -49,11 +50,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * {@link PixelCopy}, scaled down to {@link #LONG_SIDE_PX} on its long side and kept as a JPEG in
  * the app's own files, named for the entry. A picture goes with its entry, every one goes with a
  * cleared list, and the folder keeps to {@link #FOLDER_CAP} bytes, the oldest pictures going
- * first. A video Android keeps from being copied, or a frame that can't be read, leaves its entry
- * without one. In the story viewer a full-size photo can also supply its picture. Nothing leaves the phone.
+ * first. Each Facebook account's pictures are in a folder of their own, as its list is
+ * ({@link ViewerAccount}). A video Android keeps from being copied, or a frame that can't be read,
+ * leaves its entry without one. In the story viewer a full-size photo can also supply its picture.
+ * Nothing leaves the phone.
  */
 public final class WatchedThumbs {
-    /** The folder under the app's files. */
+    /** The folder under the app's files, the first account's. Another's name has the account's ending. */
     static final String FOLDER = "hushfacebook_watched_thumbs";
     /** The picture's long side, in pixels. */
     static final int LONG_SIDE_PX = 192;
@@ -83,10 +86,10 @@ public final class WatchedThumbs {
         if (front.get() == activity) front.clear();
     }
 
-    /** The folder the pictures are in, or null without a context. */
+    /** The folder [account]'s pictures are in, or null without a context. */
     @Nullable
-    static File folder(@Nullable Context context) {
-        return context == null ? null : new File(context.getFilesDir(), FOLDER);
+    static File folder(@Nullable Context context, String account) {
+        return context == null ? null : new File(context.getFilesDir(), FOLDER + account);
     }
 
     /** The file of [kind]'s [id], letters, digits, dashes and underscores only. */
@@ -100,28 +103,29 @@ public final class WatchedThumbs {
         return name.append(".jpg").toString();
     }
 
-    /** [entry]'s picture, or null when it has none. */
+    /** The picture of [entry] on [account]'s list, or null when it has none. */
     @Nullable
-    public static File of(@Nullable Context context, RecentlyWatched.Entry entry) {
-        File folder = folder(context);
+    public static File of(@Nullable Context context, String account, RecentlyWatched.Entry entry) {
+        File folder = folder(context, account);
         if (folder == null) return null;
         File file = new File(folder, fileName(entry.kind, entry.id));
         return file.isFile() ? file : null;
     }
 
-    /** Read files off the UI thread even when rows scroll fast. */
+    /** Read files off the UI thread even when rows scroll fast. The page lists the account you're on. */
     public static void loadAsync(Context context, RecentlyWatched.Entry entry, Consumer<Bitmap> then) {
+        String account = ViewerAccount.current();
         RecentlyWatched.writer.execute(() -> {
-            Bitmap result = load(context, entry);
+            Bitmap result = account == null ? null : load(context, account, entry);
             Utils.runOnMainThreadNowOrLater(() -> then.accept(result));
         });
     }
 
     /** [entry]'s picture, read back small for a row, or null. Never throws. */
     @Nullable
-    static Bitmap load(@Nullable Context context, RecentlyWatched.Entry entry) {
+    static Bitmap load(@Nullable Context context, String account, RecentlyWatched.Entry entry) {
         try {
-            File file = of(context, entry);
+            File file = of(context, account, entry);
             return file == null ? null : BitmapFactory.decodeFile(file.getPath());
         } catch (Throwable failure) {
             Logger.printDebug(() -> "Recently watched: a picture couldn't be read: " + failure);
@@ -130,11 +134,12 @@ public final class WatchedThumbs {
     }
 
     /**
-     * Keeps [frame] as [kind] [id]'s picture, scaled down, in place of any it had, then trims the
-     * folder to its cap. False when nothing was kept. Never throws.
+     * Keeps [frame] as the picture of [kind] [id] on [account]'s list, scaled down, in place of any
+     * it had, then trims the folder to its cap. False when nothing was kept. Never throws.
      */
-    static synchronized boolean keep(@Nullable Context context, String kind, String id, @Nullable Bitmap frame) {
-        File folder = folder(context);
+    static synchronized boolean keep(@Nullable Context context, String account, String kind, String id,
+                                     @Nullable Bitmap frame) {
+        File folder = folder(context, account);
         if (folder == null || frame == null || frame.getWidth() <= 0 || frame.getHeight() <= 0 || blank(frame)) {
             return false;
         }
@@ -202,9 +207,9 @@ public final class WatchedThumbs {
         }
     }
 
-    /** Deletes every picture whose entry isn't one of [kept]: after a clear, every one. Never throws. */
-    static synchronized void keepOnly(@Nullable Context context, Collection<RecentlyWatched.Entry> kept) {
-        File folder = folder(context);
+    /** Deletes every picture of [account]'s whose entry isn't one of [kept]: after a clear, every one. Never throws. */
+    static synchronized void keepOnly(@Nullable Context context, String account, Collection<RecentlyWatched.Entry> kept) {
+        File folder = folder(context, account);
         File[] files = folder == null ? null : folder.listFiles();
         if (files == null) return;
         Set<String> names = new HashSet<>();
@@ -272,9 +277,12 @@ public final class WatchedThumbs {
         return view.getGlobalVisibleRect(bounds) ? (long) bounds.width() * bounds.height() : 0;
     }
 
-    /** Read while the watch is current. Do not write a picture until the history entry has been kept. */
+    /**
+     * Read while the watch is current. Do not write a picture until the history entry has been kept:
+     * [listed] then says on which account's list, or null when it wasn't.
+     */
     static void takeFrame(RecentlyWatched.Entry entry, BooleanSupplier source, BooleanSupplier current,
-                          CompletableFuture<Boolean> listed) {
+                          CompletableFuture<String> listed) {
         Activity activity = front.get();
         if (activity == null) return;
         Window window = activity.getWindow();
@@ -290,11 +298,13 @@ public final class WatchedThumbs {
                             frame.recycle();
                             return;
                         }
-                        listed.thenAcceptAsync(saved -> {
+                        listed.thenAcceptAsync(account -> {
                             try {
                                 synchronized (WatchedThumbs.class) {
                                     // A delayed PixelCopy must not restore a picture after Clear.
-                                    if (saved && current.getAsBoolean()) keep(application, entry.kind, entry.id, frame);
+                                    if (account != null && current.getAsBoolean()) {
+                                        keep(application, account, entry.kind, entry.id, frame);
+                                    }
                                 }
                             } finally {
                                 frame.recycle();

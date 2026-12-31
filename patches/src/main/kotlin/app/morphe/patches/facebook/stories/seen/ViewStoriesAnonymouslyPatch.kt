@@ -13,6 +13,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.feed.resolveStatic
+import app.morphe.patches.facebook.misc.account.viewerAccountPatch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -71,7 +72,7 @@ val viewStoriesAnonymouslyPatch = patch(
         "phone only, until that person posts a new one. Starts off. Turn it on in Hushfacebook settings > Stories.",
 ) {
     category("Privacy")
-    dependsOn(settingsPatch, facebookExtensionPatch)
+    dependsOn(settingsPatch, facebookExtensionPatch, viewerAccountPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     execute {

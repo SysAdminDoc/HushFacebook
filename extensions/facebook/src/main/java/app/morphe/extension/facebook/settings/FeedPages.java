@@ -1153,8 +1153,8 @@ final class FeedPages {
             if (swiped != null) swiped.setEnabled(now && Settings.SEEN_POSTS_IN_REELS.savedValue());
             keep.setEnabled(now);
             visit.setEnabled(now);
-            // Off forgets the list. The file goes on a background thread.
-            if (!now) SeenPosts.clear();
+            // Off forgets every account's list. The files go on a background thread.
+            if (!now) SeenPosts.switchedOff();
             return true;
         });
         feed.addPreference(seen);

@@ -17,17 +17,17 @@ public final class WatchedThumbsForTests {
 
     /** Keeps [frame] as [kind] [id]'s picture, as a counted watch does. */
     public static boolean keep(Context context, String kind, String id, Bitmap frame) {
-        return WatchedThumbs.keep(context, kind, id, frame);
+        return WatchedThumbs.keep(context, "", kind, id, frame);
     }
 
     /** How many pictures the folder holds. */
     public static int count(Context context) {
-        File[] files = WatchedThumbs.folder(context).listFiles();
+        File[] files = WatchedThumbs.folder(context, "").listFiles();
         return files == null ? 0 : files.length;
     }
 
     /** Deletes every picture. */
     public static void deleteAll(Context context) {
-        WatchedThumbs.keepOnly(context, Collections.emptyList());
+        WatchedThumbs.keepOnly(context, "", Collections.emptyList());
     }
 }

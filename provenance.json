@@ -2097,6 +2097,17 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ViewerAccount.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/AccountBuckets.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/misc/account/ViewerAccountPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook. Which Facebook account is signed in, so each keeps its own lists of seen posts, watched videos and watched stories."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/PhotoCleaner.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/PhotoMetadata.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/misc/analytics/PhotoMetadataAnchors.kt"
