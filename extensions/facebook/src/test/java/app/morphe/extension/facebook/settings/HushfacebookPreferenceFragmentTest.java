@@ -1912,7 +1912,7 @@ public class HushfacebookPreferenceFragmentTest {
             assertNotNull(section);
             assertEquals("Video and audio", String.valueOf(section.getTitle()));
             // The quality rows sit under their own heading, which nothing saves.
-            assertEquals(5, section.getPreferenceCount());
+            assertEquals(6, section.getPreferenceCount());
             assertTrue(section.getPreference(0) instanceof SettingsRows.Subheading);
             assertEquals("Video quality", String.valueOf(section.getPreference(0).getTitle()));
             assertEquals(Settings.DEFAULT_PLAYBACK_QUALITY.key, section.getPreference(1).getKey());
@@ -1974,10 +1974,22 @@ public class HushfacebookPreferenceFragmentTest {
             ShadowLooper.idleMainLooper();
             assertEquals("Highest for video stories, whatever Default quality is set to.",
                     String.valueOf(stories.getSummary()));
+
+            // Then the quality on mobile data, the default's until one is picked.
+            ValueRows.SurfaceQualityRow mobile = (ValueRows.SurfaceQualityRow) rows.get(toggle + 4);
+            assertEquals(Settings.MOBILE_DATA_PLAYBACK_QUALITY.key, mobile.getKey());
+            assertEquals("Quality on mobile data", String.valueOf(mobile.getTitle()));
+            assertEquals("On mobile data, videos follow the Default quality row.", String.valueOf(mobile.getSummary()));
+            mobile.setValue("DATA_SAVER");
+            ShadowLooper.idleMainLooper();
+            assertEquals(SurfaceQuality.DATA_SAVER, Settings.MOBILE_DATA_PLAYBACK_QUALITY.savedValue());
+            assertEquals("Data saver on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.",
+                    String.valueOf(mobile.getSummary()));
         } finally {
             Settings.PLAYBACK_QUALITY.resetToDefault();
             Settings.REELS_PLAYBACK_QUALITY.resetToDefault();
             Settings.STORIES_PLAYBACK_QUALITY.resetToDefault();
+            Settings.MOBILE_DATA_PLAYBACK_QUALITY.resetToDefault();
         }
 
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SPONSORED_POSTS);

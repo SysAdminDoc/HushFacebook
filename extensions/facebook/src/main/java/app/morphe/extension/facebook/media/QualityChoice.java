@@ -4,12 +4,18 @@
  */
 package app.morphe.extension.facebook.media;
 
+import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -47,6 +53,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * by the same names, a little wider, so every {@code fb_shorts} player is a reel and every
  * {@code fb_stories} one a story. Anything else plays at the quality every video does.
  *
+ * <p>On mobile data, with a quality picked for it ({@link Settings#MOBILE_DATA_PLAYBACK_QUALITY}),
+ * a video starts at that one instead of the one every video does. A Reels or Stories quality of
+ * their own still wins, and with no network to read, or Wi-Fi, it's the usual one.
+ *
  * <p>It fails open: with the patch not in the build, the switch off, Hushfacebook paused, the
  * settings not ready yet, Auto chosen, or a failure in here, Facebook picks the quality as it plays.
  * A change takes effect for the next video that starts.
@@ -73,6 +83,9 @@ public final class QualityChoice {
 
     /** Counted under the patch's name for each story given the Stories quality rather than the videos' one. */
     static final String STORY_OWN = "story given the Stories quality";
+
+    /** Counted under the patch's name for each video given the mobile data quality. */
+    static final String MOBILE_OWN = "video given the mobile data quality";
 
     /** Where a video plays, as far as which quality it starts at goes. */
     enum Surface {
@@ -154,6 +167,9 @@ public final class QualityChoice {
     /** The quality a test chooses instead of the saved one. The switch is still asked. */
     @Nullable
     static volatile PlaybackQuality qualityForTests;
+
+    /** Whether the phone is on mobile data now. Tests swap it. */
+    static volatile BooleanSupplier mobileData = QualityChoice::onMobileData;
 
     /** How many choices this made, for the log. */
     private static final AtomicInteger choices = new AtomicInteger();
@@ -237,7 +253,8 @@ public final class QualityChoice {
      * patch is in, the settings are ready and the switch is on, which a pause answers off, leaves
      * the quality the video starts at as the label its first choice applies, unless Facebook left
      * one there itself: the Reels or Stories quality for a reel or a story when that has one of its
-     * own, else the one every video starts at. Facebook's Auto leaves no label. Never throws.
+     * own, else on mobile data the mobile data quality when one is picked, else the one every video
+     * starts at. Facebook's Auto leaves no label. Never throws.
      */
     public static void evaluatorBuilt(@Nullable Object evaluator) {
         try {
@@ -248,11 +265,16 @@ public final class QualityChoice {
             SurfaceQuality own = surface == Surface.REEL ? Settings.REELS_PLAYBACK_QUALITY.get()
                     : surface == Surface.STORY ? Settings.STORIES_PLAYBACK_QUALITY.get() : null;
             PlaybackQuality forced = qualityForTests;
-            PlaybackQuality quality = own != null && own.quality != null ? own.quality
+            boolean ownQuality = own != null && own.quality != null;
+            // The network is only asked when a mobile data quality is picked.
+            PlaybackQuality mobile = ownQuality ? null : Settings.MOBILE_DATA_PLAYBACK_QUALITY.get().quality;
+            boolean onMobile = mobile != null && mobileData.getAsBoolean();
+            PlaybackQuality quality = ownQuality ? own.quality : onMobile ? mobile
                     : forced != null ? forced : Settings.PLAYBACK_QUALITY.get();
             if (quality == null || quality == PlaybackQuality.AUTO || access.preselected(evaluator) != null) return;
             access.preselect(evaluator, TOKEN + quality.fileValue);
-            if (own != null && own.quality != null) HookStatus.counted(FAMILY, surface == Surface.REEL ? REEL_OWN : STORY_OWN);
+            if (ownQuality) HookStatus.counted(FAMILY, surface == Surface.REEL ? REEL_OWN : STORY_OWN);
+            else if (onMobile) HookStatus.counted(FAMILY, MOBILE_OWN);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "evaluator built", failure);
         }
@@ -280,6 +302,23 @@ public final class QualityChoice {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "first choice", failure);
             return null;
+        }
+    }
+
+    /**
+     * Whether the network in use is mobile data: a cellular network that isn't Wi-Fi too. No network,
+     * or one that can't be read, isn't.
+     */
+    static boolean onMobileData() {
+        try {
+            Context context = Utils.getContext();
+            ConnectivityManager connectivity = context == null ? null : context.getSystemService(ConnectivityManager.class);
+            Network network = connectivity == null ? null : connectivity.getActiveNetwork();
+            NetworkCapabilities capabilities = network == null ? null : connectivity.getNetworkCapabilities(network);
+            return capabilities != null && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+                    && !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+        } catch (RuntimeException unreadable) {
+            return false;
         }
     }
 

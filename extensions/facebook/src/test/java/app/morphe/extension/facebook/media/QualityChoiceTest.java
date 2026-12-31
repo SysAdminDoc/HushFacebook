@@ -119,12 +119,14 @@ public class QualityChoiceTest {
         QualityChoice.access = QualityChoice.PATCHED;
         QualityChoice.inBuildForTests = null;
         QualityChoice.qualityForTests = null;
+        QualityChoice.mobileData = QualityChoice::onMobileData;
         QualityChoice.forget();
         PauseForTests.resume();
         Settings.DEFAULT_PLAYBACK_QUALITY.resetToDefault();
         Settings.PLAYBACK_QUALITY.resetToDefault();
         Settings.REELS_PLAYBACK_QUALITY.resetToDefault();
         Settings.STORIES_PLAYBACK_QUALITY.resetToDefault();
+        Settings.MOBILE_DATA_PLAYBACK_QUALITY.resetToDefault();
         HookStatus.clear();
         LogBufferManager.clearLogBuffer();
     }
@@ -273,6 +275,35 @@ public class QualityChoiceTest {
     }
 
     /** The acceptance: set, reels and stories each start at their own choice, and other videos keep theirs. */
+    @Test
+    public void onMobileDataVideosStartAtTheMobileDataQualityAndReelsKeepTheirOwn() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.P720);
+        Settings.REELS_PLAYBACK_QUALITY.save(SurfaceQuality.HIGHEST);
+        boolean[] cellular = {true};
+        int[] asked = {0};
+        QualityChoice.mobileData = () -> {
+            asked[0]++;
+            return cellular[0];
+        };
+        assertSame("the mobile data quality starts as the default's", SurfaceQuality.SAME,
+                Settings.MOBILE_DATA_PLAYBACK_QUALITY.get());
+        assertEquals("720p", firstChoice(playing("feed", "feed_story")));
+        assertEquals("the network was asked with no mobile data quality picked", 0, asked[0]);
+
+        Settings.MOBILE_DATA_PLAYBACK_QUALITY.save(SurfaceQuality.DATA_SAVER);
+        assertEquals("240p", firstChoice(playing("feed", "feed_story")));
+        assertEquals("a reel's own quality lost to mobile data", "1080p",
+                firstChoice(playing("fb_shorts_tab", "fb_shorts_viewer")));
+        cellular[0] = false;
+        assertEquals("Wi-Fi took the mobile data quality", "720p", firstChoice(playing("feed", "feed_story")));
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.MOBILE_OWN + " 1"));
+
+        // Auto on mobile data hands the choice back to Facebook there.
+        cellular[0] = true;
+        Settings.MOBILE_DATA_PLAYBACK_QUALITY.save(SurfaceQuality.AUTO);
+        assertNull(firstChoice(playing("feed", "feed_story")));
+    }
+
     @Test
     public void reelsAndStoriesStartAtTheirOwnQuality() {
         Settings.PLAYBACK_QUALITY.save(PlaybackQuality.P720);

@@ -5618,6 +5618,14 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushfacebook_stories_playback_quality", SurfaceQuality.SAME);
 
     /**
+     * The quality videos start at on mobile data while {@link #DEFAULT_PLAYBACK_QUALITY} is on: the
+     * same as {@link #PLAYBACK_QUALITY} until someone picks one, so an update changes nothing on its
+     * own. A Reels or Stories quality of their own still wins. It isn't a switch.
+     */
+    public static final EnumSetting<SurfaceQuality> MOBILE_DATA_PLAYBACK_QUALITY =
+            new EnumSetting<>("hushfacebook_mobile_data_playback_quality", SurfaceQuality.SAME);
+
+    /**
      * How much of a video the player loads before it plays and keeps loaded ahead (#526,
      * {@link app.morphe.extension.facebook.media.VideoBuffer}). Facebook's own numbers until a size
      * is picked. It isn't a switch, and a paused Facebook uses its own numbers.

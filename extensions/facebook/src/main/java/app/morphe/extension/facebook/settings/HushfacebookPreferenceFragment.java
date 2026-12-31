@@ -4053,7 +4053,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
      */
     static SurfaceQualityRow surfaceQualityRow(Context context, boolean reels) {
         EnumSetting<SurfaceQuality> setting = reels ? Settings.REELS_PLAYBACK_QUALITY : Settings.STORIES_PLAYBACK_QUALITY;
-        SurfaceQualityRow row = new SurfaceQualityRow(context, reels);
+        SurfaceQualityRow row = new SurfaceQualityRow(context, choice -> surfaceQualitySummary(choice, reels));
         row.setKey(setting.key);
         String title = reels ? L10n.t("Reels quality") : L10n.t("Stories quality");
         row.setTitle(title);
@@ -4086,6 +4086,39 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         }
         return reels ? L10n.t("Reels follow the Default quality row.")
                 : L10n.t("Video stories follow the Default quality row.");
+    }
+
+    /**
+     * The quality videos start at on mobile data: the same as Default quality, the default, or one
+     * of the playback qualities, Auto included. Its values are the setting's own names.
+     */
+    static SurfaceQualityRow mobileDataQualityRow(Context context) {
+        SurfaceQualityRow row = new SurfaceQualityRow(context, HushfacebookPreferenceFragment::mobileDataQualitySummary);
+        row.setKey(Settings.MOBILE_DATA_PLAYBACK_QUALITY.key);
+        String title = L10n.t("Quality on mobile data");
+        row.setTitle(title);
+        row.setDialogTitle(title);
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        SurfaceQuality[] choices = SurfaceQuality.values();
+        CharSequence[] entries = new CharSequence[choices.length];
+        CharSequence[] values = new CharSequence[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            PlaybackQuality quality = choices[i].quality;
+            entries[i] = quality == null ? L10n.t("Same as default") : playbackQualityLabel(quality);
+            values[i] = choices[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(Settings.MOBILE_DATA_PLAYBACK_QUALITY.savedValue().name());
+        pickTurnsOn(row, Settings.MOBILE_DATA_PLAYBACK_QUALITY, Settings.DEFAULT_PLAYBACK_QUALITY);
+        return row;
+    }
+
+    /** What the mobile data quality row says [choice] does. */
+    static String mobileDataQualitySummary(SurfaceQuality choice) {
+        if (choice.quality == null) return L10n.t("On mobile data, videos follow the Default quality row.");
+        return L10n.f("%1$s on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.",
+                playbackQualityLabel(choice.quality));
     }
 
     /**

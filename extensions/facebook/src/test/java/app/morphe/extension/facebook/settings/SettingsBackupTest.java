@@ -389,7 +389,7 @@ public class SettingsBackupTest {
                 Settings.SAVE_FOLDER, Settings.VIDEO_SUBFOLDER, Settings.PHOTO_SUBFOLDER, Settings.DOWNLOAD_QUALITY,
                 Settings.FILENAME_TEMPLATE, Settings.PHOTO_FILENAME_TEMPLATE, Settings.DOWNLOAD_ACTION, Settings.SEND_TO_APP,
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
-                Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.AUDIO_DELAY_MS, Settings.QUIET_HOURS_FROM,
+                Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.MOBILE_DATA_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.AUDIO_DELAY_MS, Settings.QUIET_HOURS_FROM,
                 Settings.QUIET_HOURS_UNTIL, Settings.APP_LOCK_AFTER, Settings.OPENING_PAUSE_LENGTH, Settings.BREAK_AFTER,
                 Settings.BREAK_LENGTH, Settings.BREAK_REELS, Settings.BREAK_POSTS, Settings.BREAK_DAILY_LIMIT, Settings.BREAK_NIGHT_FROM,
                 Settings.BREAK_NIGHT_UNTIL, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR, Settings.MESSENGER_BADGE_COLOR,

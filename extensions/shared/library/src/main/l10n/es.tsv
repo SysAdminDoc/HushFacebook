@@ -4177,3 +4177,13 @@ Posts before a break	Publicaciones antes de un descanso
 A break starts once you've scrolled past %1$d different posts.	Un descanso empieza cuando hayas pasado %1$d publicaciones distintas.
 # context: settings file import preview; %1$d is 20, 30, 50 or 100
 With Also break after posts on, a break will start after %1$d posts.	Con Descansar también tras publicaciones activado, un descanso empezará tras %1$d publicaciones.
+# context: a list row under Video quality: the quality videos start at while the phone is on mobile data
+Quality on mobile data	Calidad con datos móviles
+# context: summary of Quality on mobile data when it's left at Same as default
+On mobile data, videos follow the Default quality row.	Con datos móviles, los videos siguen la fila Calidad predeterminada.
+# context: summary of Quality on mobile data; %1$s is a quality such as Data saver or Up to 480p
+%1$s on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.	%1$s con datos móviles. Con Wi-Fi se usa la Calidad predeterminada, y la calidad de los reels o las historias manda cuando está configurada.
+# context: settings file import preview, Quality on mobile data set back to Same as default
+On mobile data, videos will play at the Default quality.	Con datos móviles, los videos se reproducirán con la Calidad predeterminada.
+# context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
+Quality on mobile data will be set to %1$s.	La calidad con datos móviles será %1$s.

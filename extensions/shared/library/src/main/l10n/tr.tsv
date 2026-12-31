@@ -4177,3 +4177,13 @@ Posts before a break	Moladan önceki gönderi sayısı
 A break starts once you've scrolled past %1$d different posts.	%1$d farklı gönderiyi kaydırıp geçtiğinde bir mola başlar.
 # context: settings file import preview; %1$d is 20, 30, 50 or 100
 With Also break after posts on, a break will start after %1$d posts.	Gönderilerden sonra da mola açıkken bir mola %1$d gönderiden sonra başlar.
+# context: a list row under Video quality: the quality videos start at while the phone is on mobile data
+Quality on mobile data	Mobil veride kalite
+# context: summary of Quality on mobile data when it's left at Same as default
+On mobile data, videos follow the Default quality row.	Mobil veride videolar Varsayılan kalite satırını izler.
+# context: summary of Quality on mobile data; %1$s is a quality such as Data saver or Up to 480p
+%1$s on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.	Mobil veride %1$s. Wi-Fi'da Varsayılan kalite geçerlidir, ayarlıysa Reels veya hikaye kalitesi önceliklidir.
+# context: settings file import preview, Quality on mobile data set back to Same as default
+On mobile data, videos will play at the Default quality.	Mobil veride videolar Varsayılan kalitede oynatılacak.
+# context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
+Quality on mobile data will be set to %1$s.	Mobil veride kalite %1$s olarak ayarlanacak.

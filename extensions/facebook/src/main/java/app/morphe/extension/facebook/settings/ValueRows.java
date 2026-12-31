@@ -50,7 +50,6 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.sourcesRefusal;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.startTabSummary;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.subfolderSummary;
-import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.surfaceQualitySummary;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.watchedKeepSummary;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.ceilingSummary;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.packResult;
@@ -2551,11 +2550,12 @@ final class ValueRows {
      * as the playback quality's does.
      */
     static final class SurfaceQualityRow extends PlainSummaryList {
-        final boolean reels;
+        /** What the row says a choice does. */
+        final Function<SurfaceQuality, String> summary;
 
-        SurfaceQualityRow(Context context, boolean reels) {
+        SurfaceQualityRow(Context context, Function<SurfaceQuality, String> summary) {
             super(context);
-            this.reels = reels;
+            this.summary = summary;
         }
 
         @Override
@@ -2569,7 +2569,7 @@ final class ValueRows {
             for (SurfaceQuality candidate : SurfaceQuality.values()) {
                 if (candidate.name().equals(getValue())) choice = candidate;
             }
-            setSummary(surfaceQualitySummary(choice, reels));
+            setSummary(summary.apply(choice));
         }
 
         @Override

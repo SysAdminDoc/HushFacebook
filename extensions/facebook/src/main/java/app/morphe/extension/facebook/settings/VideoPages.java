@@ -27,6 +27,7 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.sendAppRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.subfolderRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.subheading;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.mobileDataQualityRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.surfaceQualityRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.toggle;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.videoBufferRow;
@@ -774,6 +775,7 @@ final class VideoPages {
                 playback.addPreference(playbackQualityRow(context));
                 playback.addPreference(surfaceQualityRow(context, true));
                 playback.addPreference(surfaceQualityRow(context, false));
+                playback.addPreference(mobileDataQualityRow(context));
             }
             // Asked at each player's start and loading checks, so a change shows within a moment (#526).
             if (build.contains(PatchFamily.VIDEO_BUFFER)) playback.addPreference(videoBufferRow(context));

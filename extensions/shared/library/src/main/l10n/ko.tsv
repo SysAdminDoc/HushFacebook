@@ -4177,3 +4177,13 @@ Posts before a break	휴식 전 게시물 개수
 A break starts once you've scrolled past %1$d different posts.	서로 다른 게시물 %1$d개를 지나가면 휴식이 시작돼요.
 # context: settings file import preview; %1$d is 20, 30, 50 or 100
 With Also break after posts on, a break will start after %1$d posts.	"게시물 본 후에도 휴식"이 켜져 있으면 게시물 %1$d개 후에 휴식이 시작돼요.
+# context: a list row under Video quality: the quality videos start at while the phone is on mobile data
+Quality on mobile data	모바일 데이터 화질
+# context: summary of Quality on mobile data when it's left at Same as default
+On mobile data, videos follow the Default quality row.	모바일 데이터에서는 동영상이 "기본 재생 화질" 설정을 따라요.
+# context: summary of Quality on mobile data; %1$s is a quality such as Data saver or Up to 480p
+%1$s on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.	모바일 데이터에서는 %1$s 화질로 재생돼요. Wi-Fi에서는 기본 화질을 따르고, 릴스나 스토리 화질을 설정하면 그 화질이 우선이에요.
+# context: settings file import preview, Quality on mobile data set back to Same as default
+On mobile data, videos will play at the Default quality.	모바일 데이터에서 동영상이 기본 화질로 재생돼요.
+# context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
+Quality on mobile data will be set to %1$s.	모바일 데이터 화질이 %1$s(으)로 설정돼요.

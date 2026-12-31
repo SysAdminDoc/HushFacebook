@@ -606,6 +606,9 @@ public class SettingsBackupPreference extends Preference {
             if (snapshot.breakPosts != null && snapshot.changes().containsKey(SettingsBackup.BREAK_POSTS)) {
                 parts.add(breakPostsSentence(snapshot.breakPosts));
             }
+            if (snapshot.mobileQuality != null && snapshot.changes().containsKey(SettingsBackup.MOBILE_QUALITY)) {
+                parts.add(mobileQualitySentence(snapshot.mobileQuality));
+            }
             if (snapshot.breakDaily != null && snapshot.changes().containsKey(SettingsBackup.BREAK_DAILY_LIMIT)) {
                 parts.add(breakDailySentence(snapshot.breakDaily));
             }
@@ -1130,6 +1133,13 @@ public class SettingsBackupPreference extends Preference {
                 : L10n.f("Stories quality will be set to %1$s.", label);
     }
 
+    /** The sentence that says what quality videos start at on mobile data after an import. */
+    static String mobileQualitySentence(SurfaceQuality choice) {
+        if (choice.quality == null) return L10n.t("On mobile data, videos will play at the Default quality.");
+        return L10n.f("Quality on mobile data will be set to %1$s.",
+                HushfacebookPreferenceFragment.playbackQualityLabel(choice.quality));
+    }
+
     /** The sentence that says when notification quiet hours start ([from]) or end after an import. */
     static String quietHourSentence(QuietHour hour, boolean from) {
         String time = HushfacebookPreferenceFragment.quietHourLabel(hour);
@@ -1519,6 +1529,8 @@ public class SettingsBackupPreference extends Preference {
                             : " " + breakReelsSentence(snapshot.breakReels))
                     + (snapshot.breakPosts == null || !snapshot.changes().containsKey(SettingsBackup.BREAK_POSTS) ? ""
                             : " " + breakPostsSentence(snapshot.breakPosts))
+                    + (snapshot.mobileQuality == null || !snapshot.changes().containsKey(SettingsBackup.MOBILE_QUALITY) ? ""
+                            : " " + mobileQualitySentence(snapshot.mobileQuality))
                     + (snapshot.breakDaily == null || !snapshot.changes().containsKey(SettingsBackup.BREAK_DAILY_LIMIT) ? ""
                             : " " + breakDailySentence(snapshot.breakDaily))
                     + (snapshot.nightFrom == null || !snapshot.changes().containsKey(SettingsBackup.NIGHT_FROM) ? ""

@@ -953,6 +953,7 @@ public final class SettingsBackup {
      */
     static final EnumSetting<SurfaceQuality> REELS_QUALITY = Settings.REELS_PLAYBACK_QUALITY;
     static final EnumSetting<SurfaceQuality> STORIES_QUALITY = Settings.STORIES_PLAYBACK_QUALITY;
+    static final EnumSetting<SurfaceQuality> MOBILE_QUALITY = Settings.MOBILE_DATA_PLAYBACK_QUALITY;
 
     /**
      * What Sort loaded reels sorts by, held in a file as its {@link ReelsOrder#fileValue}. Anything
@@ -1271,7 +1272,7 @@ public final class SettingsBackup {
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
             Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, MARKETPLACE_SELLERS, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, GROUP_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, FEED_COLUMN_WIDTH, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, LEFT_OUT_REACTIONS, FACE_SIZE, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
-                    FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
+                    FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, MOBILE_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS, BREAK_POSTS,
                     BREAK_DAILY_LIMIT, NIGHT_FROM, NIGHT_UNTIL, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB, MESSENGER, Settings.POST_TEXT_COLOR, Settings.NAME_COLOR, Settings.STORY_NAME_COLOR,
@@ -1373,6 +1374,7 @@ public final class SettingsBackup {
         private static final String PHOTO_SUBFOLDER_NAME = "photo_subfolder";
         private static final String REELS_QUALITY_NAME = "reels_quality";
         private static final String STORIES_QUALITY_NAME = "stories_quality";
+        private static final String MOBILE_QUALITY_NAME = "mobile_data_quality";
         private static final String QUIET_FROM_NAME = "quiet_hours_from";
         private static final String QUIET_UNTIL_NAME = "quiet_hours_until";
         private static final String LOCK_AFTER_NAME = "app_lock_after";
@@ -1523,6 +1525,9 @@ public final class SettingsBackup {
         /** How many posts the file says start a break, or null when it names none. Set once, as it's read. */
         @Nullable
         BreakTimer.Posts breakPosts;
+        /** The quality the file says videos start at on mobile data, or null when it names none. Set once, as it's read. */
+        @Nullable
+        SurfaceQuality mobileQuality;
         /** How long the file says Daily total allows a day, or null when it names none. Set once, as it's read. */
         @Nullable
         BreakTimer.Daily breakDaily;
@@ -1849,6 +1854,7 @@ public final class SettingsBackup {
             if (reelsQualityChange != null) changes.put(REELS_QUALITY, reelsQualityChange);
             SurfaceQuality storiesQualityChange = storiesQualityChange();
             if (storiesQualityChange != null) changes.put(STORIES_QUALITY, storiesQualityChange);
+            if (mobileQuality != null && mobileQuality != MOBILE_QUALITY.savedValue()) changes.put(MOBILE_QUALITY, mobileQuality);
             QuietHour quietFromChange = quietFromChange();
             if (quietFromChange != null) changes.put(QUIET_FROM, quietFromChange);
             QuietHour quietUntilChange = quietUntilChange();
@@ -2459,6 +2465,7 @@ public final class SettingsBackup {
             if (breakLength != null) state.putString(BREAK_LENGTH_NAME, breakLength.fileValue);
             if (breakReels != null) state.putString(BREAK_REELS_NAME, breakReels.fileValue);
             if (breakPosts != null) state.putString(BREAK_POSTS_NAME, breakPosts.fileValue);
+            if (mobileQuality != null) state.putString(MOBILE_QUALITY_NAME, mobileQuality.fileValue);
             if (breakDaily != null) state.putString(BREAK_DAILY_NAME, breakDaily.fileValue);
             if (nightFrom != null) state.putString(NIGHT_FROM_NAME, nightFrom.fileValue());
             if (nightUntil != null) state.putString(NIGHT_UNTIL_NAME, nightUntil.fileValue());
@@ -2562,6 +2569,7 @@ public final class SettingsBackup {
             read.breakLength = BreakTimer.Length.fromFile(state.get(BREAK_LENGTH_NAME));
             read.breakReels = BreakTimer.Reels.fromFile(state.get(BREAK_REELS_NAME));
             read.breakPosts = BreakTimer.Posts.fromFile(state.get(BREAK_POSTS_NAME));
+            read.mobileQuality = SurfaceQuality.fromFile(state.get(MOBILE_QUALITY_NAME));
             read.breakDaily = BreakTimer.Daily.fromFile(state.get(BREAK_DAILY_NAME));
             read.nightFrom = QuietHour.fromFile(state.get(NIGHT_FROM_NAME));
             read.nightUntil = QuietHour.fromFile(state.get(NIGHT_UNTIL_NAME));
@@ -2699,6 +2707,7 @@ public final class SettingsBackup {
             switches.put(PLAYBACK.key, of(PLAYBACK).fileValue);
             switches.put(REELS_QUALITY.key, of(REELS_QUALITY).fileValue);
             switches.put(STORIES_QUALITY.key, of(STORIES_QUALITY).fileValue);
+            switches.put(MOBILE_QUALITY.key, of(MOBILE_QUALITY).fileValue);
             switches.put(REELS_ORDER.key, of(REELS_ORDER).fileValue);
             switches.put(GROUP_ORDER.key, of(GROUP_ORDER).fileValue);
             switches.put(BURN_IN.key, of(BURN_IN).fileValue);
@@ -2908,6 +2917,7 @@ public final class SettingsBackup {
         BreakTimer.Length breakLength = null;
         BreakTimer.Reels breakReels = null;
         BreakTimer.Posts breakPosts = null;
+        SurfaceQuality mobileQuality = null;
         BreakTimer.Daily breakDaily = null;
         QuietHour nightFrom = null;
         QuietHour nightUntil = null;
@@ -3132,6 +3142,11 @@ public final class SettingsBackup {
                 if (choice == null) throw new Rejected(Reason.VALUE, "Not a playback quality: " + name);
                 if (REELS_QUALITY.key.equals(name)) reelsQuality = choice;
                 else storiesQuality = choice;
+                continue;
+            }
+            if (MOBILE_QUALITY.key.equals(name)) {
+                mobileQuality = SurfaceQuality.fromFile(values.opt(name));
+                if (mobileQuality == null) throw new Rejected(Reason.VALUE, "Not a playback quality: " + name);
                 continue;
             }
             if (REELS_ORDER.key.equals(name)) {
@@ -3460,6 +3475,7 @@ public final class SettingsBackup {
         read.breakLength = breakLength;
         read.breakReels = breakReels;
         read.breakPosts = breakPosts;
+        read.mobileQuality = mobileQuality;
         read.breakDaily = breakDaily;
         read.nightFrom = nightFrom;
         read.nightUntil = nightUntil;

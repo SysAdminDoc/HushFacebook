@@ -4237,3 +4237,13 @@ Posts before a break	Публикации до перерыва
 A break starts once you've scrolled past %1$d different posts.	Перерыв начнется после прокрутки разных публикаций: %1$d.
 # context: settings file import preview; %1$d is 20, 30, 50 or 100
 With Also break after posts on, a break will start after %1$d posts.	Если включена настройка «Перерыв и после публикаций», перерыв начнется после публикаций: %1$d.
+# context: a list row under Video quality: the quality videos start at while the phone is on mobile data
+Quality on mobile data	Качество в мобильной сети
+# context: summary of Quality on mobile data when it's left at Same as default
+On mobile data, videos follow the Default quality row.	В мобильной сети для видео используется значение из строки «Качество по умолчанию».
+# context: summary of Quality on mobile data; %1$s is a quality such as Data saver or Up to 480p
+%1$s on mobile data. Wi-Fi follows Default quality, and Reels or Stories quality wins when it's set.	%1$s в мобильной сети. В Wi-Fi используется качество по умолчанию, а качество Reels или историй, если задано, имеет приоритет.
+# context: settings file import preview, Quality on mobile data set back to Same as default
+On mobile data, videos will play at the Default quality.	В мобильной сети видео будут воспроизводиться в качестве по умолчанию.
+# context: settings file import preview; %1$s is a quality such as Data saver or Up to 480p
+Quality on mobile data will be set to %1$s.	Для мобильной сети будет установлено качество %1$s.
