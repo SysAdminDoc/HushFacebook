@@ -18,7 +18,7 @@ final class L10nTableTr {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(5616);
+        Map<String, String> table = new HashMap<>(5630);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -951,6 +951,10 @@ final class L10nTableTr {
                 "\u00dcnl\u00fc dedikodusu");
         table.put("Center the feed on big screens",
                 "B\u00fcy\u00fck ekranlarda ak\u0131\u015f\u0131 ortala");
+        table.put("Change who can see %1$d",
+                "%1$d g\u00f6nderiyi kimler g\u00f6rs\u00fcn");
+        table.put("Changed %1$d of %2$d, %3$d failed",
+                "%2$d g\u00f6nderiden %1$d de\u011fi\u015ftirildi, %3$d ba\u015far\u0131s\u0131z");
         table.put("Changing these",
                 "Bunlar\u0131 de\u011fi\u015ftirmek");
         table.put("Chat background",
@@ -1047,13 +1051,13 @@ final class L10nTableTr {
                 "Yorumlar ekran\u0131n yar\u0131s\u0131n\u0131 kaplayan bir sayfada a\u00e7\u0131l\u0131r ve reel ya da video \u00fcst\u00fcnde oynamaya devam eder. Reels ve videolarda Yorum Yap, b\u00f6l\u00fcnm\u00fc\u015f g\u00f6r\u00fcn\u00fcm yerine bu sayfay\u0131 a\u00e7ar.");
         table.put("Comments open on a sheet that fills the screen instead of stopping part way up. On reels and videos, Comment opens that sheet in place of the split view with the video on top.",
                 "Yorumlar, yar\u0131da durmak yerine t\u00fcm ekran\u0131 kaplayan bir sayfada a\u00e7\u0131l\u0131r. Reels ve videolarda Yorum Yap, videonun \u00fcstte oldu\u011fu b\u00f6l\u00fcnm\u00fc\u015f g\u00f6r\u00fcn\u00fcm yerine bu sayfay\u0131 a\u00e7ar.");
+    }
+
+    private static void fill8(Map<String, String> table) {
         table.put("Comments open where Facebook stops them, part way up on reels and videos.",
                 "Yorumlar, Facebook'un durdurdu\u011fu yerde a\u00e7\u0131l\u0131r, reels ve videolarda yar\u0131 yolda.");
         table.put("Comments open without the keyboard popping up, even on a post with no comments yet. Tap the comment box when you want to write.",
                 "Yorumlar, hen\u00fcz yorumu olmayan bir g\u00f6nderide bile klavye a\u00e7\u0131lmadan a\u00e7\u0131l\u0131r. Yazmak istedi\u011finde yorum kutusuna dokun.");
-    }
-
-    private static void fill8(Map<String, String> table) {
         table.put("Comments show their replies right away, so there's no View replies to tap.",
                 "Yorumlar yan\u0131tlar\u0131n\u0131 hemen g\u00f6sterir, Yan\u0131tlar\u0131 g\u00f6r'e dokunman gerekmez.");
         table.put("Comments will open at full height.",
@@ -1170,13 +1174,13 @@ final class L10nTableTr {
                 "Ba\u015fl\u0131k resmi kald\u0131r\u0131lamad\u0131. Tekrar dene.");
         table.put("Couldn't reset the settings. Nothing was changed.",
                 "Ayarlar s\u0131f\u0131rlanamad\u0131. Hi\u00e7bir \u015fey de\u011fi\u015ftirilmedi.");
+    }
+
+    private static void fill9(Map<String, String> table) {
         table.put("Couldn't save it to your gallery.",
                 "Galeriye kaydedilemedi.");
         table.put("Couldn't save it. Play it a moment and try again.",
                 "Kaydedilemedi. Biraz oynat ve tekrar dene.");
-    }
-
-    private static void fill9(Map<String, String> table) {
         table.put("Couldn't save the change. Try again.",
                 "De\u011fi\u015fiklik kaydedilemedi. Tekrar deneyin.");
         table.put("Couldn't save the photos. Try again in a moment.",
@@ -1225,6 +1229,8 @@ final class L10nTableTr {
                 "G\u00fcnl\u00fck iptal s\u0131n\u0131r\u0131na ula\u015f\u0131ld\u0131.");
         table.put("Daily limit reached.",
                 "G\u00fcnl\u00fck s\u0131n\u0131ra ula\u015ft\u0131n.");
+        table.put("Daily limit reached. Posts changed: %1$d",
+                "G\u00fcnl\u00fck s\u0131n\u0131ra ula\u015f\u0131ld\u0131. De\u011fi\u015ftirilen: %1$d");
         table.put("Daily limit reached. Posts deleted: %1$d",
                 "G\u00fcnl\u00fck s\u0131n\u0131ra ula\u015f\u0131ld\u0131. Silinen: %1$d");
         table.put("Daily total",
@@ -1291,15 +1297,15 @@ final class L10nTableTr {
                 "Tan\u0131lama raporu kaydedildi.");
         table.put("Didn't open. Find Meta App Manager among system apps.",
                 "A\u00e7\u0131lmad\u0131. Meta App Manager'\u0131 sistem uygulamalar\u0131nda bul.");
+    }
+
+    private static void fill10(Map<String, String> table) {
         table.put("Didn't open. See Preferences in Facebook's settings.",
                 "A\u00e7\u0131lmad\u0131. Facebook'ta Tercihler'e bak.");
         table.put("Digests of what's going on in groups, Pages and creators you follow stop. Comments, replies and mentions still come through.",
                 "Takip etti\u011fin gruplarda, Sayfalarda ve i\u00e7erik \u00fcreticilerinde olup bitenlerin \u00f6zetleri gelmez. Yorumlar, yan\u0131tlar ve bahsetmeler gelmeye devam eder.");
         table.put("Digits only, up to 10. Your own profile shows this number on this phone. Leave it blank for Facebook's real one.",
                 "Yaln\u0131zca rakam, en \u00e7ok 10. Kendi profilin bu say\u0131y\u0131 bu telefonda g\u00f6sterir. Facebook'un ger\u00e7ek say\u0131s\u0131 i\u00e7in bo\u015f b\u0131rak.");
-    }
-
-    private static void fill10(Map<String, String> table) {
         table.put("Dim after",
                 "Solukla\u015ft\u0131rma s\u00fcresi");
         table.put("Dim around a zoom",
@@ -1414,15 +1420,15 @@ final class L10nTableTr {
                 "K\u0131rm\u0131z\u0131 ! i\u015faretli her anahtar, bulundu\u011fu sayfayla birlikte. Burada birini a\u00e7ar ya da kapat\u0131rsan her yerde de\u011fi\u015fir.");
         table.put("Every switch you have on, in one list. Turn one off here and it's off everywhere.",
                 "A\u00e7t\u0131\u011f\u0131n t\u00fcm anahtarlar tek bir listede. Burada birini kapat\u0131rsan her yerde kapan\u0131r.");
+    }
+
+    private static void fill11(Map<String, String> table) {
         table.put("Every word from %1$s is already in the list.",
                 "%1$s paketindeki t\u00fcm kelimeler zaten listede.");
         table.put("Everything except Marketplace",
                 "Marketplace d\u0131\u015f\u0131ndaki her \u015fey");
         table.put("Example without post details",
                 "G\u00f6nderi ayr\u0131nt\u0131lar\u0131 olmadan \u00f6rnek");
-    }
-
-    private static void fill11(Map<String, String> table) {
         table.put("Expanded",
                 "Geni\u015fletildi");
         table.put("Explore",
@@ -1537,15 +1543,15 @@ final class L10nTableTr {
                 "Facebook'un tam ekran oynat\u0131c\u0131s\u0131nda da sa\u011f \u00fcstte bulunur. \u201cVideo h\u0131z\u0131n\u0131 koru\u201d a\u00e7\u0131ksa se\u00e7ti\u011fin h\u0131z sonraki videolarda da kal\u0131r.");
         table.put("Facebook's height",
                 "Facebook y\u00fcksekli\u011fi");
+    }
+
+    private static void fill12(Map<String, String> table) {
         table.put("Facebook's logo stays at the top of Home. Type your own words to show them there.",
                 "Ana Sayfa'n\u0131n \u00fcst\u00fcnde Facebook'un logosu kal\u0131r. Orada g\u00f6stermek i\u00e7in kendi s\u00f6zlerinizi yaz\u0131n.");
         table.put("Facebook's on-phone learning jobs stop too, and a change applies after Facebook restarts.",
                 "Facebook'un telefondaki \u00f6\u011frenme g\u00f6revleri de durur ve bir de\u011fi\u015fiklik Facebook yeniden ba\u015flad\u0131ktan sonra ge\u00e7erli olur.");
         table.put("Facebook's own",
                 "Facebook'un kendi simgesi");
-    }
-
-    private static void fill12(Map<String, String> table) {
         table.put("Facebook's own screen for security testing. It can make Facebook trust security certificates you installed, or send its data through a proxy (a go-between server). Hushfacebook doesn't change anything there.",
                 "Facebook'un g\u00fcvenlik testleri i\u00e7in kendi ekran\u0131. Facebook'un y\u00fckledi\u011finiz g\u00fcvenlik sertifikalar\u0131na g\u00fcvenmesini veya verilerini bir proxy (arac\u0131 sunucu) \u00fczerinden g\u00f6ndermesini sa\u011flayabilir. Hushfacebook orada hi\u00e7bir \u015feyi de\u011fi\u015ftirmez.");
         table.put("Facebook's own setting blocks it. Open Settings, Tab bar, Customize the bar and choose Hide next to Reels, which some accounts call Video. If neither is listed, choose the %1$s patch in Morphe Manager and patch again.",
@@ -1660,15 +1666,15 @@ final class L10nTableTr {
                 "Yaz\u0131 tipi kald\u0131r\u0131ld\u0131. Facebook'u yeniden ba\u015flat.");
         table.put("Font file",
                 "Yaz\u0131 tipi dosyas\u0131");
+    }
+
+    private static void fill13(Map<String, String> table) {
         table.put("For accounts Facebook moved to Reels first with a Feed tab and the profile where Menu was. Home goes back first with its house, Reels second, and Menu back in the tab bar, with the Facebook logo in the top bar again. Your profile stays a tap away in Menu. Restart Facebook to see the change.",
                 "Facebook'un Reels'i ilk sekmeye, ayr\u0131 bir Ak\u0131\u015f sekmesine ve Men\u00fc'n\u00fcn yerine profile ge\u00e7irdi\u011fi hesaplar i\u00e7in. Ana Sayfa ev simgesiyle yeniden ilk s\u0131raya, Reels ikinci s\u0131raya gelir ve Men\u00fc sekme \u00e7ubu\u011funa geri d\u00f6ner, \u00fcst \u00e7ubukta Facebook logosu da yeniden g\u00f6r\u00fcn\u00fcr. Profiliniz Men\u00fc'de bir dokunu\u015f uzakta kal\u0131r. De\u011fi\u015fikli\u011fi g\u00f6rmek i\u00e7in Facebook'u yeniden ba\u015flat\u0131n.");
         table.put("For when Marketplace only or Events only is on. Neither is on now.",
                 "Yaln\u0131zca Marketplace veya Yaln\u0131zca Etkinlikler a\u00e7\u0131kken kullan\u0131l\u0131r. \u015eu anda ikisi de kapal\u0131.");
         table.put("Force dark mode",
                 "Karanl\u0131k modu zorla");
-    }
-
-    private static void fill13(Map<String, String> table) {
         table.put("Forget seen posts",
                 "G\u00f6r\u00fclen g\u00f6nderileri unut");
         table.put("Frame step",
@@ -1783,15 +1789,15 @@ final class L10nTableTr {
                 "Aramada \u201cTan\u0131yor olabilece\u011fin ki\u015filer\u201d b\u00f6l\u00fcm\u00fcn\u00fc gizle");
         table.put("Hide \"People you may know\" in the Friends tab",
                 "Arkada\u015flar sekmesinde \u201cTan\u0131yor olabilece\u011fin ki\u015filer\u201d b\u00f6l\u00fcm\u00fcn\u00fc gizle");
+    }
+
+    private static void fill14(Map<String, String> table) {
         table.put("Hide \"Related posts\" under posts",
                 "G\u00f6nderilerin alt\u0131ndaki \"\u0130lgili g\u00f6nderiler\" listesini gizle");
         table.put("Hide \"Stories you might like\"",
                 "\u201cBe\u011fenebilece\u011fin hikayeler\u201d b\u00f6l\u00fcm\u00fcn\u00fc gizle");
         table.put("Hide \"Suggested for you\" posts",
                 "\u201cSenin i\u00e7in \u00f6nerilenler\u201d g\u00f6nderilerini gizle");
-    }
-
-    private static void fill14(Map<String, String> table) {
         table.put("Hide AI character posts",
                 "Yapay zek\u00e2 karakteri g\u00f6nderilerini gizle");
         table.put("Hide AI-detected posts",
@@ -1906,15 +1912,15 @@ final class L10nTableTr {
                 "Sat\u0131\u015f ortakl\u0131\u011f\u0131 \u00fcr\u00fcn ba\u011flant\u0131lar\u0131n\u0131 gizle");
         table.put("Hide all group posts",
                 "T\u00fcm grup g\u00f6nderilerini gizle");
+    }
+
+    private static void fill15(Map<String, String> table) {
         table.put("Hide avatar sticker promotions",
                 "Avatar \u00e7\u0131kartmas\u0131 tan\u0131t\u0131mlar\u0131n\u0131 gizle");
         table.put("Hide badges like Top fan on comments",
                 "Yorumlarda En b\u00fcy\u00fck hayran gibi rozetleri gizle");
         table.put("Hide chat list promotions",
                 "Sohbet listesindeki tan\u0131t\u0131mlar\u0131 gizle");
-    }
-
-    private static void fill15(Map<String, String> table) {
         table.put("Hide comment and reaction previews",
                 "Yorum ve tepki \u00f6nizlemelerini gizle");
         table.put("Hide comments under posts",
@@ -2029,15 +2035,15 @@ final class L10nTableTr {
                 "Reels sekmesinde bu say\u0131n\u0131n alt\u0131ndaki videolar\u0131 gizle. 1 ile %1$s aras\u0131nda bir say\u0131 gir veya filtreyi kapatmak i\u00e7in bo\u015f b\u0131rak. Say\u0131 bilinmiyorsa video g\u00f6r\u00fcn\u00fcr kal\u0131r.");
         table.put("Hide reels with few likes",
                 "Az tepki alan Reels videolar\u0131n\u0131 gizle");
+    }
+
+    private static void fill16(Map<String, String> table) {
         table.put("Hide reels you've already watched",
                 "Daha \u00f6nce izledi\u011fin reels videolar\u0131n\u0131 gizle");
         table.put("Hide related groups",
                 "\u0130lgili gruplar\u0131 gizle");
         table.put("Hide replies",
                 "Yan\u0131tlar\u0131 gizle");
-    }
-
-    private static void fill16(Map<String, String> table) {
         table.put("Hide replies button",
                 "Yan\u0131tlar\u0131 gizle d\u00fc\u011fmesi");
         table.put("Hide reply suggestions",
@@ -2152,15 +2158,15 @@ final class L10nTableTr {
                 "Yorumu gizle se\u00e7ene\u011fini gizle");
         table.put("Hide the Home tab badge",
                 "Ana Sayfa sekmesindeki rozeti gizle");
+    }
+
+    private static void fill17(Map<String, String> table) {
         table.put("Hide the Jobs tab",
                 "\u0130\u015f \u0130lanlar\u0131 sekmesini gizle");
         table.put("Hide the Join button on posts",
                 "G\u00f6nderilerde Kat\u0131l d\u00fc\u011fmesini gizle");
         table.put("Hide the Marketplace feed",
                 "Marketplace ak\u0131\u015f\u0131n\u0131 gizle");
-    }
-
-    private static void fill17(Map<String, String> table) {
         table.put("Hide the Marketplace tab",
                 "Marketplace sekmesini gizle");
         table.put("Hide the Marketplace tab badge",
@@ -2275,15 +2281,15 @@ final class L10nTableTr {
                 "Video g\u00f6nderilerini gizle");
         table.put("Hide who is typing in comments",
                 "Yorumlarda kimin yazd\u0131\u011f\u0131n\u0131 gizle");
+    }
+
+    private static void fill18(Map<String, String> table) {
         table.put("Hide who reacted under posts",
                 "G\u00f6nderilerin alt\u0131nda kimin tepki verdi\u011fini gizle");
         table.put("Hides \"Pages you may like\" cards, cards promoting Facebook's own features, and surveys in the feed.",
                 "\u201cBe\u011fenebilece\u011fin Sayfalar\u201d kartlar\u0131n\u0131, Facebook'un kendi \u00f6zelliklerini tan\u0131tan kartlar\u0131 ve ak\u0131\u015ftaki anketleri gizler.");
         table.put("Hides Memories between posts, like \"On this day\" and friendship anniversaries. Your Memories page stays.",
                 "G\u00f6nderilerin aras\u0131ndaki \u201cBu g\u00fcn\u201d gibi an\u0131lar\u0131 ve arkada\u015fl\u0131k y\u0131l d\u00f6n\u00fcmlerini gizler. An\u0131lar sayfan\u0131z kal\u0131r.");
-    }
-
-    private static void fill18(Map<String, String> table) {
         table.put("Hides Meta AI cards between posts and cards promoting the Vibes app. People's posts stay, whatever they say about AI.",
                 "G\u00f6nderilerin aras\u0131ndaki Meta AI kartlar\u0131n\u0131 ve Vibes uygulamas\u0131n\u0131 tan\u0131tan kartlar\u0131 gizler. \u0130nsanlar\u0131n g\u00f6nderileri, yapay zeka hakk\u0131nda ne derse desin kal\u0131r.");
         table.put("Hides Meta AI's summary at the top of comments and the comment summary under a post's buttons. The comments themselves stay.",
@@ -2398,15 +2404,15 @@ final class L10nTableTr {
                 "Hikayeler \u00e7ubu\u011fundaki ki\u015filerinizi y\u00fcklemenizi isteyen kart\u0131 gizler. Facebook \u00e7ubu\u011fu bir sonraki y\u00fckledi\u011finde ge\u00e7erli olur.");
         table.put("Hides the WhatsApp button beside reels and videos. WhatsApp stays in the Share menu. A change shows from the next video.",
                 "Reels ve videolar\u0131n yan\u0131ndaki WhatsApp d\u00fc\u011fmesini gizler. WhatsApp, Payla\u015f men\u00fcs\u00fcnde kal\u0131r. De\u011fi\u015fiklik sonraki videodan itibaren g\u00f6r\u00fcn\u00fcr.");
+    }
+
+    private static void fill19(Map<String, String> table) {
         table.put("Hides the banners at the top of Chats, like the one asking you to turn on notifications.",
                 "Sohbetler'in \u00fcst\u00fcndeki, bildirimleri a\u00e7man\u0131z\u0131 isteyen gibi bannerlar\u0131 gizler.");
         table.put("Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.",
                 "Marketplace ve di\u011fer sekmelerin etraf\u0131ndaki mavi par\u0131lt\u0131lar\u0131 gizler. Nokta ve saya\u00e7 ayarlar\u0131n\u0131z de\u011fi\u015fmez.");
         table.put("Hides the card at the top of Chats that asks you to get Messenger, once Messenger is installed. Without Messenger, the card stays.",
                 "Messenger kuruluysa Sohbetler'in \u00fcst\u00fcndeki, Messenger'\u0131 edinmenizi isteyen kart\u0131 gizler. Messenger yoksa kart kal\u0131r.");
-    }
-
-    private static void fill19(Map<String, String> table) {
         table.put("Hides the card between posts that shows where your friends are.",
                 "G\u00f6nderilerin aras\u0131nda arkada\u015flar\u0131n\u0131z\u0131n nerede oldu\u011funu g\u00f6steren kart\u0131 gizler.");
         table.put("Hides the carousels of posts Facebook puts between reels, like \"Catch up on conversations\" from your groups. Off by default.",
@@ -2521,15 +2527,15 @@ final class L10nTableTr {
                 "Ana Sayfa, Ak\u0131\u015flar sekmesinde %1$s filtresinin g\u00f6sterdi\u011fi g\u00f6nderileri Facebook'tan ister. Orada yeni bir \u015fey yoksa Facebook Ana Sayfa'y\u0131 \u00f6nerilen g\u00f6nderiler ve reels videolar\u0131yla doldurabilir. %2$s ve %3$s bunlar\u0131 kald\u0131r\u0131r. Facebook'ta bu ak\u0131\u015f yoksa Ana Sayfa T\u00fcm\u00fc'n\u00fc g\u00f6sterir.");
         table.put("Home ends here. Posts past it are ones you've seen.",
                 "Ana Sayfa burada bitiyor. Gerisini zaten g\u00f6rd\u00fcn.");
+    }
+
+    private static void fill20(Map<String, String> table) {
         table.put("Home ends here. Suggested and seen posts are hidden.",
                 "Ana Sayfa burada bitiyor. \u00d6neri ve g\u00f6r\u00fclenler gizli.");
         table.put("Home ends here. Suggested posts past it are hidden.",
                 "Ana Sayfa burada bitiyor. \u00d6neriler gizli.");
         table.put("Home feed picture",
                 "Ana Sayfa ak\u0131\u015f\u0131n\u0131n arka plan resmi");
-    }
-
-    private static void fill20(Map<String, String> table) {
         table.put("Home header picture",
                 "Ana Sayfa ba\u015fl\u0131k resmi");
         table.put("Home header text",
@@ -2644,15 +2650,15 @@ final class L10nTableTr {
                 "Yamal\u0131 Facebook'unuz Sohbet arka plan\u0131'n\u0131 i\u00e7eriyorsa sohbetler Facebook'un kendi arka plan\u0131n\u0131 korur.");
         table.put("If your patched Facebook includes Chat background, chats will show %1$s behind the messages.",
                 "Yamal\u0131 Facebook'unuz Sohbet arka plan\u0131'n\u0131 i\u00e7eriyorsa sohbetlerde mesajlar\u0131n arkas\u0131nda %1$s g\u00f6r\u00fcn\u00fcr.");
+    }
+
+    private static void fill21(Map<String, String> table) {
         table.put("If your patched Facebook includes Emoji after the logo, the top of Home will show %1$s after the logo.",
                 "Yamal\u0131 Facebook'unuz Logodan sonra emoji \u00f6zelli\u011fini i\u00e7eriyorsa Ana Sayfa'n\u0131n \u00fcst\u00fcnde logodan sonra %1$s g\u00f6r\u00fcnecek.");
         table.put("If your patched Facebook includes Home header text, the top of Home will say %1$s.",
                 "Yamal\u0131 Facebook'unuz Ana Sayfa ba\u015fl\u0131k metnini i\u00e7eriyorsa Ana Sayfa'n\u0131n \u00fcst\u00fcnde %1$s yazacak.");
         table.put("If your patched Facebook includes the AMOLED black theme, dark mode's backgrounds will be %1$s.",
                 "Yamal\u0131 Facebook'unuz AMOLED siyah temay\u0131 i\u00e7eriyorsa karanl\u0131k modun arka planlar\u0131 %1$s olacak.");
-    }
-
-    private static void fill21(Map<String, String> table) {
         table.put("If your patched Facebook includes the AMOLED black theme, dark mode's backgrounds will be the color it was patched with.",
                 "Yamal\u0131 Facebook'unuz AMOLED siyah temay\u0131 i\u00e7eriyorsa karanl\u0131k modun arka planlar\u0131 yamalarken se\u00e7ilen renk olacak.");
         table.put("If your patched Facebook includes the AMOLED black theme, light mode's backgrounds will be %1$s.",
@@ -2767,15 +2773,15 @@ final class L10nTableTr {
                 "Tepki say\u0131s\u0131n\u0131 koru");
         table.put("Keep the reel speed",
                 "Reel h\u0131z\u0131n\u0131 koru");
+    }
+
+    private static void fill22(Map<String, String> table) {
         table.put("Keep the tab bar in groups",
                 "Gruplarda sekme \u00e7ubu\u011funu koru");
         table.put("Keep the tab bar on screen",
                 "Sekme \u00e7ubu\u011funu ekranda tut");
         table.put("Keep the top bar on screen",
                 "\u00dcst \u00e7ubu\u011fu ekranda tut");
-    }
-
-    private static void fill22(Map<String, String> table) {
         table.put("Keep the video speed",
                 "Video h\u0131z\u0131n\u0131 koru");
         table.put("Keep track of your friends list",
@@ -2786,8 +2792,8 @@ final class L10nTableTr {
                 "\u0130zlenenleri tutma s\u00fcresi");
         table.put("Keeps Facebook dark no matter its own setting. Meant for tablets where Facebook has no Dark mode switch. Restart Facebook to see the change.",
                 "Facebook'un kendi ayar\u0131 ne olursa olsun karanl\u0131k kalmas\u0131n\u0131 sa\u011flar. Facebook'ta Karanl\u0131k mod anahtar\u0131 olmayan tabletler i\u00e7in. De\u011fi\u015fikli\u011fi g\u00f6rmek i\u00e7in Facebook'u yeniden ba\u015flat\u0131n.");
-        table.put("Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.",
-                "Kendi profilini kayd\u0131r\u0131rken g\u00f6sterdi\u011fi g\u00f6nderilerinin bir listesini tutar, b\u00f6ylece baz\u0131lar\u0131n\u0131 se\u00e7ip silebilirsin. Listenin alt\u0131ndaki Sil'e dokunana kadar hi\u00e7bir \u015fey silinmez.");
+        table.put("Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.",
+                "Kendi profilini kayd\u0131r\u0131rken g\u00f6sterdi\u011fi g\u00f6nderilerinin bir listesini tutar, b\u00f6ylece baz\u0131lar\u0131n\u0131 se\u00e7ip silebilir ya da kimlerin g\u00f6rece\u011fini de\u011fi\u015ftirebilirsin. Listenin alt\u0131ndaki bir d\u00fc\u011fmeye dokunana kadar hi\u00e7bir \u015fey olmaz.");
         table.put("Keeps a list on this phone of the reels, videos and stories you watch, so you can find one again after the feed refreshes. Nothing leaves your phone.",
                 "\u0130zledi\u011fin reellerin, videolar\u0131n ve hikayelerin listesini bu telefonda tutar, b\u00f6ylece ak\u0131\u015f yenilendikten sonra birini yeniden bulabilirsin. Hi\u00e7bir \u015fey telefonundan \u00e7\u0131kmaz.");
         table.put("Keeps the Comment button on posts whose author turned comments off or limited who can comment, so you can still read the ones already there. A change shows on the posts drawn after it.",
@@ -2890,15 +2896,15 @@ final class L10nTableTr {
                 "Ba\u011flant\u0131lar");
         table.put("Links and sharing",
                 "Ba\u011flant\u0131lar ve payla\u015f\u0131m");
+    }
+
+    private static void fill23(Map<String, String> table) {
         table.put("Links go to %1$s. When it isn't installed, Android asks which app.",
                 "Ba\u011flant\u0131lar %1$s uygulamas\u0131na gider. Y\u00fckl\u00fc de\u011filse Android hangi uygulaman\u0131n kullan\u0131laca\u011f\u0131n\u0131 sorar.");
         table.put("Links that open in Facebook's own browser aren't recorded for your link history or sent to Facebook as pages you visited. Applies to the next link you open.",
                 "Facebook'un kendi taray\u0131c\u0131s\u0131nda a\u00e7\u0131lan ba\u011flant\u0131lar ba\u011flant\u0131 ge\u00e7mi\u015finize kaydedilmez ve Facebook'a ziyaret etti\u011finiz sayfalar olarak g\u00f6nderilmez. A\u00e7t\u0131\u011f\u0131n\u0131z bir sonraki ba\u011flant\u0131dan itibaren ge\u00e7erlidir.");
         table.put("Links will go to %1$s.",
                 "Ba\u011flant\u0131lar %1$s uygulamas\u0131na gidecek.");
-    }
-
-    private static void fill23(Map<String, String> table) {
         table.put("Links, buttons, switches and the selected tab keep Facebook's blue.",
                 "Ba\u011flant\u0131lar, d\u00fc\u011fmeler, anahtarlar ve se\u00e7ili sekme Facebook'un mavisini korur.");
         table.put("Links, buttons, switches and the selected tab use %1$s instead of Facebook's blue. Restart Facebook to see the change.",
@@ -3013,15 +3019,15 @@ final class L10nTableTr {
                 "Men\u00fc");
         table.put("Menu rows and game ads",
                 "Men\u00fc sat\u0131rlar\u0131 ve oyun reklamlar\u0131");
+    }
+
+    private static void fill24(Map<String, String> table) {
         table.put("Menu tile order",
                 "Men\u00fc kutucuklar\u0131n\u0131n s\u0131ras\u0131");
         table.put("Menu tiles before See more",
                 "Devam\u0131n\u0131 g\u00f6r'den \u00f6nceki Men\u00fc kutucuklar\u0131");
         table.put("Menu tiles to hide",
                 "Gizlenecek Men\u00fc kutucuklar\u0131");
-    }
-
-    private static void fill24(Map<String, String> table) {
         table.put("Messages, friend requests, comments, mentions, calls, login alerts and any kind not listed above always arrive. Android's notification settings for Facebook can block more.",
                 "Mesajlar, arkada\u015fl\u0131k istekleri, yorumlar, bahsetmeler, aramalar, giri\u015f uyar\u0131lar\u0131 ve yukar\u0131da listelenmeyen her t\u00fcr her zaman gelir. Android'in Facebook i\u00e7in bildirim ayarlar\u0131 daha fazlas\u0131n\u0131 engelleyebilir.");
         table.put("Messenger",
@@ -3136,15 +3142,15 @@ final class L10nTableTr {
                 "Reklam takibi yok");
         table.put("No ads downloaded in advance",
                 "\u00d6nceden indirilen reklam yok");
+    }
+
+    private static void fill25(Map<String, String> table) {
         table.put("No app here can open or share this file.",
                 "Bu dosyay\u0131 a\u00e7acak ya da payla\u015facak uygulama yok.");
         table.put("No app on this phone can open Google Lens",
                 "Google Lens'i a\u00e7acak uygulama yok");
         table.put("No app on this phone can open the link.",
                 "Bu telefonda ba\u011flant\u0131y\u0131 a\u00e7acak uygulama yok.");
-    }
-
-    private static void fill25(Map<String, String> table) {
         table.put("No app on this phone can open this video",
                 "Bu telefondaki hi\u00e7bir uygulama bu videoyu a\u00e7am\u0131yor");
         table.put("No app on this phone can search with a photo",
@@ -3259,15 +3265,15 @@ final class L10nTableTr {
                 "Hen\u00fcz bir \u015fey yok. \"G\u00f6nderilerini toplu sil\" a\u00e7\u0131kken kendi profilini kayd\u0131r, g\u00f6sterdi\u011fi her g\u00f6nderin bu listeye eklenir.");
         table.put("Notifications",
                 "Bildirimler");
+    }
+
+    private static void fill26(Map<String, String> table) {
         table.put("Notifications about new activity in your groups stop. Comments, replies and mentions in groups still come through.",
                 "Gruplar\u0131ndaki yeni etkinliklerle ilgili bildirimler gelmez. Gruplardaki yorumlar, yan\u0131tlar ve bahsetmeler gelmeye devam eder.");
         table.put("Notifications that someone is live stop, including the ones you asked Facebook for.",
                 "Birinin canl\u0131 yay\u0131nda oldu\u011funa dair bildirimler gelmez, Facebook'tan istediklerin de dahil.");
         table.put("Now off: %1$s. Turn back on the ones you want in their sections. Tap again to hide this note.",
                 "Art\u0131k kapal\u0131: %1$s. \u0130stediklerini b\u00f6l\u00fcmlerinden yeniden a\u00e7. Bu notu gizlemek i\u00e7in yeniden dokun.");
-    }
-
-    private static void fill26(Map<String, String> table) {
         table.put("Now off: %1$s. Turn it back on in its section if you want it. Tap again to hide this note.",
                 "Art\u0131k kapal\u0131: %1$s. \u0130stersen b\u00f6l\u00fcm\u00fcnden yeniden a\u00e7. Bu notu gizlemek i\u00e7in yeniden dokun.");
         table.put("OK",
@@ -3344,6 +3350,8 @@ final class L10nTableTr {
                 "Yaln\u0131zca arkada\u015f g\u00f6nderileri");
         table.put("Only from a reel's More menu",
                 "Yaln\u0131zca bir reel'in men\u00fcs\u00fcnden");
+        table.put("Only me",
+                "Sadece ben");
         table.put("Only on the right edge",
                 "Yaln\u0131zca sa\u011f kenarda");
         table.put("Only public posts show replies on the web.",
@@ -3380,6 +3388,9 @@ final class L10nTableTr {
                 "Ar\u015fivdeki her hikayeyi buraya eklemek i\u00e7in men\u00fcs\u00fcn\u00fc a\u00e7. Her silme i\u015flemini Facebook'ta onayla.");
         table.put("Open every reply thread",
                 "T\u00fcm yan\u0131t dizilerini a\u00e7");
+    }
+
+    private static void fill27(Map<String, String> table) {
         table.put("Open feed videos on their own",
                 "Ak\u0131\u015ftaki videolar\u0131 tek ba\u015f\u0131na a\u00e7");
         table.put("Open full screen videos centered",
@@ -3388,9 +3399,6 @@ final class L10nTableTr {
                 "Payla\u015f men\u00fcs\u00fcnde Open in Facebook");
         table.put("Open in another app",
                 "Ba\u015fka uygulamada a\u00e7");
-    }
-
-    private static void fill27(Map<String, String> table) {
         table.put("Open in the full player",
                 "Tam oynat\u0131c\u0131da a\u00e7");
         table.put("Open it, or close it and do something else.",
@@ -3503,6 +3511,9 @@ final class L10nTableTr {
                 "Facebook'un kendi sohbetlerinde konu\u015ftu\u011funuz ki\u015filer yazd\u0131\u011f\u0131n\u0131z\u0131 g\u00f6remez. Mesajlar her zamanki gibi gider.");
         table.put("People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.",
                 "Engelledi\u011finiz ki\u015filer, Facebook ayarlar\u0131ndaki Engelleme sayfas\u0131nda profil foto\u011fraf\u0131 olmadan g\u00f6r\u00fcn\u00fcr. Sayfa zaten a\u00e7\u0131ksa yeniden a\u00e7\u0131n.");
+    }
+
+    private static void fill28(Map<String, String> table) {
         table.put("People, Pages and sites in groups",
                 "Gruplarda ki\u015filer, sayfalar ve siteler");
         table.put("People, Pages and sites to hide",
@@ -3511,9 +3522,6 @@ final class L10nTableTr {
                 "Yuvarlak sekme \u00e7ubu\u011funun tam y\u00fcksekli\u011finin y\u00fczde ka\u00e7\u0131n\u0131 korudu\u011fu, %1$s ile %2$s aras\u0131, simgelerin \u00fcst\u00fcnden ve alt\u0131ndan k\u0131rp\u0131l\u0131r. 100'\u00fcn \u00fcst\u00fc onu daha uzun yapar, \u00e7o\u011funlukla ekran\u0131n alt\u0131na do\u011fru. %3$s i\u00e7in bo\u015f b\u0131rak\u0131n.");
         table.put("Percent of the screen's width the centered feed keeps to, from %1$s to %2$s. Leave it blank for two thirds of the screen, never narrower than %3$s dp.",
                 "Ortalanm\u0131\u015f ak\u0131\u015f\u0131n kaplad\u0131\u011f\u0131 ekran geni\u015fli\u011fi y\u00fczdesi, %1$s ile %2$s aras\u0131. Ekran\u0131n \u00fc\u00e7te ikisi i\u00e7in bo\u015f b\u0131rak\u0131n, hi\u00e7bir zaman %3$s dp'den dar olmaz.");
-    }
-
-    private static void fill28(Map<String, String> table) {
         table.put("Percent of the screen's width, from %1$s to %2$s. The icons grow and shrink with it. Leave it blank for %3$s.",
                 "Ekran geni\u015fli\u011finin y\u00fczdesi, %1$s ile %2$s aras\u0131. Simgeler onunla birlikte b\u00fcy\u00fcr ve k\u00fc\u00e7\u00fcl\u00fcr. %3$s i\u00e7in bo\u015f b\u0131rak\u0131n.");
         table.put("Phone layout on big screens",
@@ -3560,8 +3568,8 @@ final class L10nTableTr {
                 "Her seferinde se\u00e7. Tepkiler parma\u011f\u0131n\u0131n yan\u0131nda a\u00e7\u0131l\u0131r, yani birine kayd\u0131r\u0131p b\u0131rak ya da b\u0131rak\u0131p birine dokun. Ba\u015fka bir yere dokunmak onlar\u0131 kapat\u0131r.");
         table.put("Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.",
                 "Hikaye \u00e7ubu\u011fundan ki\u015fi veya Sayfa se\u00e7. Bir sonraki y\u00fcklemede k\u00fc\u00e7\u00fck numaralar \u00f6nce g\u00f6r\u00fcn\u00fcr.");
-        table.put("Pick posts of yours by kind and date, read the list, then delete them.",
-                "G\u00f6nderilerini t\u00fcre ve tarihe g\u00f6re se\u00e7, listeyi oku, sonra sil.");
+        table.put("Pick posts of yours by kind and date, read the list, then delete them or change who can see them.",
+                "G\u00f6nderilerini t\u00fcre ve tarihe g\u00f6re se\u00e7, listeyi oku, sonra sil ya da kimlerin g\u00f6rece\u011fini de\u011fi\u015ftir.");
         table.put("Pick the app icon",
                 "Uygulama simgesini se\u00e7");
         table.put("Picking a type Home needs can leave it empty.",
@@ -3626,6 +3634,9 @@ final class L10nTableTr {
                 "Oynatma h\u0131z\u0131");
         table.put("Playback speed in the post menu",
                 "G\u00f6nderi men\u00fcs\u00fcnde oynatma h\u0131z\u0131");
+    }
+
+    private static void fill29(Map<String, String> table) {
         table.put("Playback speed on the menu's first page",
                 "Men\u00fcn\u00fcn ilk sayfas\u0131nda oynatma h\u0131z\u0131");
         table.put("Plays the sound of videos and reels later or earlier than the picture, by the delay below, for a video whose sound doesn't match what you see. A change shows on the video that's playing. Off by default.",
@@ -3634,9 +3645,6 @@ final class L10nTableTr {
                 "Siyaset");
         table.put("Post",
                 "G\u00f6nderi");
-    }
-
-    private static void fill29(Map<String, String> table) {
         table.put("Post age: %1$s",
                 "G\u00f6nderi ya\u015f\u0131: %1$s");
         table.put("Post date after the caption",
@@ -3647,12 +3655,12 @@ final class L10nTableTr {
                 "G\u00f6nderi metni yorumlar\u0131 a\u00e7mas\u0131n");
         table.put("Posts",
                 "G\u00f6nderiler");
-        table.put("Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.",
-                "G\u00f6nderiler ve yorum incelemeleri i\u00e7in ortak g\u00fcnl\u00fck s\u0131n\u0131r %1$s ile %2$s aras\u0131ndad\u0131r. %3$s i\u00e7in bo\u015f b\u0131rak\u0131n.");
         table.put("Posts and shares older than this many days are deleted, from %1$s to %2$s days. Leave it blank for %3$s.",
                 "Bu kadar g\u00fcnden eski g\u00f6nderiler ve payla\u015f\u0131lan g\u00f6nderiler silinir, %1$s ile %2$s g\u00fcn aras\u0131. %3$s i\u00e7in bo\u015f b\u0131rak\u0131n.");
         table.put("Posts before a break",
                 "Moladan \u00f6nceki g\u00f6nderi say\u0131s\u0131");
+        table.put("Posts changed: %1$d",
+                "De\u011fi\u015ftirilen g\u00f6nderi: %1$d");
         table.put("Posts deleted: %1$d",
                 "Silinen g\u00f6nderi: %1$d");
         table.put("Posts in another language get a Translate link under their text. A tap sends that post's text to Google Translate.",
@@ -3669,6 +3677,8 @@ final class L10nTableTr {
                 "G\u00f6nderiler ka\u00e7 tepki al\u0131rsa als\u0131n kal\u0131r.");
         table.put("Posts stay however old they are.",
                 "G\u00f6nderiler ne kadar eski olursa olsun kal\u0131r.");
+        table.put("Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.",
+                "Sildi\u011fin ya da de\u011fi\u015ftirdi\u011fin g\u00f6nderiler ve yorum incelemeleri i\u00e7in ortak g\u00fcnl\u00fck s\u0131n\u0131r %1$s ile %2$s aras\u0131ndad\u0131r. %3$s i\u00e7in bo\u015f b\u0131rak\u0131n.");
         table.put("Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.",
                 "\u00dczerinden kayd\u0131rd\u0131\u011f\u0131n\u0131z veya tepki verdi\u011finiz g\u00f6nderiler ak\u0131\u015f yeniden y\u00fcklendi\u011finde g\u00f6r\u00fcnmez. Liste bu telefonda kal\u0131r. Bunu kapatmak listeyi bo\u015falt\u0131r.");
         table.put("Posts you've seen will stay hidden for %1$s.",
@@ -3709,6 +3719,8 @@ final class L10nTableTr {
                 "A\u00e7t\u0131\u011f\u0131n\u0131z profiller ve sayfalar, \u00f6rne\u011fin birinin hikayesini izlemek i\u00e7in a\u00e7t\u0131\u011f\u0131n\u0131z bir profil, Facebook arama ge\u00e7mi\u015finize eklenmez. Arad\u0131klar\u0131n\u0131z yine kaydedilir.");
         table.put("Progress bar at the bottom",
                 "Altta ilerleme \u00e7ubu\u011fu");
+        table.put("Public",
+                "Herkese a\u00e7\u0131k");
         table.put("Pull down to lock a reel at 2x",
                 "Reel'i 2x'te kilitlemek i\u00e7in a\u015fa\u011f\u0131 \u00e7ek");
         table.put("Purple",
@@ -3745,6 +3757,9 @@ final class L10nTableTr {
                 "Ana Sayfa'n\u0131n \u00fcst\u00fcne s\u00f6zlerini ya da Facebook'un logosunu geri koyar. De\u011fi\u015fikli\u011fi g\u00f6rmek i\u00e7in Facebook'u yeniden ba\u015flat.");
         table.put("Putting your settings back",
                 "Ayarlar\u0131n geri getiriliyor");
+    }
+
+    private static void fill30(Map<String, String> table) {
         table.put("Quality on mobile data",
                 "Mobil veride kalite");
         table.put("Quality on mobile data will be set to %1$s.",
@@ -3757,9 +3772,6 @@ final class L10nTableTr {
                 "Reel kaydetmelerini s\u0131raya al");
         table.put("Queuing %1$d reels. Hold Download again to stop.",
                 "%1$d reel s\u0131raya al\u0131n\u0131yor. \u0130ndir'e uzun bas\u0131nca durur.");
-    }
-
-    private static void fill30(Map<String, String> table) {
         table.put("Quiet hours",
                 "Sessiz saatler");
         table.put("Quiet hours end",
@@ -3868,6 +3880,9 @@ final class L10nTableTr {
                 "Reels kalitesi");
         table.put("Reels quality will be set to %1$s.",
                 "Reels kalitesi %1$s olarak ayarlanacak.");
+    }
+
+    private static void fill31(Map<String, String> table) {
         table.put("Reels show up in four places, and each one has its own control.",
                 "Reels d\u00f6rt yerde g\u00f6r\u00fcn\u00fcr ve her birinin kendi ayar\u0131 vard\u0131r.");
         table.put("Reels sound",
@@ -3880,9 +3895,6 @@ final class L10nTableTr {
                 "Kendili\u011finden oynayan Reels");
         table.put("Reels will play at the same quality as other videos.",
                 "Reels, di\u011fer videolarla ayn\u0131 kalitede oynat\u0131lacak.");
-    }
-
-    private static void fill31(Map<String, String> table) {
         table.put("Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.",
                 "Az tepki alan Reels videolar\u0131n\u0131 gizle a\u00e7\u0131kken bu say\u0131dan az tepki alan videolar Reels sekmesinden \u00e7\u0131kar, %1$s ile %2$s aras\u0131. %3$s i\u00e7in bo\u015f b\u0131rak\u0131n.");
         table.put("Reels with fewer than %1$s likes leave the Reels tab.",
@@ -3991,6 +4003,9 @@ final class L10nTableTr {
                 "Yeniden dene");
         table.put("Return to regular Facebook",
                 "Normal Facebook'a d\u00f6n");
+    }
+
+    private static void fill32(Map<String, String> table) {
         table.put("Returning to Facebook within ten minutes, or switching back to Home, keeps your place. Pull to refresh still works.",
                 "Facebook'a on dakika i\u00e7inde d\u00f6nersen ya da Ana Sayfa'ya geri ge\u00e7ersen kald\u0131\u011f\u0131n yer korunur. Yenilemek i\u00e7in a\u015fa\u011f\u0131 \u00e7ekmeye devam edebilirsin.");
         table.put("Review archived stories",
@@ -4003,9 +4018,6 @@ final class L10nTableTr {
                 "Yuvarlak resim boyutu");
         table.put("Round pictures are %1$s dp wide.",
                 "Yuvarlak resimler %1$s dp geni\u015fli\u011finde.");
-    }
-
-    private static void fill32(Map<String, String> table) {
         table.put("Round stories tray",
                 "Yuvarlak hikaye \u00e7ubu\u011fu");
         table.put("Rounded feed photos and videos",
@@ -4114,6 +4126,9 @@ final class L10nTableTr {
                 "Kaydedildi. WhatsApp ve baz\u0131 edit\u00f6rler reddedebilir");
         table.put("Saved, but WhatsApp may refuse it. Fix in Downloads.",
                 "Kaydedildi. WhatsApp i\u00e7in \u0130ndirmeler'e bak.");
+    }
+
+    private static void fill33(Map<String, String> table) {
         table.put("Saved. Restart Facebook to see the change.",
                 "Kaydedildi. Facebook'u yeniden ba\u015flat.");
         table.put("Saves will go to a folder named %1$s.",
@@ -4126,9 +4141,6 @@ final class L10nTableTr {
                 "%1$d foto\u011fraf kaydediliyor...");
         table.put("Saving a photo",
                 "Foto\u011fraf kaydediliyor");
-    }
-
-    private static void fill33(Map<String, String> table) {
         table.put("Saving a video",
                 "Video kaydediliyor");
         table.put("Saving diagnostic report...",
@@ -4237,6 +4249,9 @@ final class L10nTableTr {
                 "Gizlenecek sat\u0131c\u0131lar");
         table.put("Send a friend request?",
                 "Arkada\u015fl\u0131k iste\u011fi g\u00f6nderilsin mi?");
+    }
+
+    private static void fill34(Map<String, String> table) {
         table.put("Send in Messenger",
                 "Messenger'da g\u00f6nder");
         table.put("Send photos and videos at original quality",
@@ -4249,9 +4264,6 @@ final class L10nTableTr {
                 "Uygulamaya g\u00f6nder");
         table.put("Sends photos and videos in Facebook chats at full quality. Photos lose location and camera details. Big files and videos with a location tag are still shrunk.",
                 "Facebook sohbetlerinde foto\u011fraflar\u0131 ve videolar\u0131 tam kalitede g\u00f6nderir. Foto\u011fraflar konum ve kamera bilgisini kaybeder. B\u00fcy\u00fck dosyalar ve konum etiketli videolar yine k\u00fc\u00e7\u00fclt\u00fcl\u00fcr.");
-    }
-
-    private static void fill34(Map<String, String> table) {
         table.put("Serif",
                 "T\u0131rnakl\u0131");
         table.put("Set a screen lock in your phone's settings first.",
@@ -4360,6 +4372,9 @@ final class L10nTableTr {
                 "Marketplace sat\u0131c\u0131lar\u0131nda Profili g\u00f6r'\u00fc g\u00f6ster");
         table.put("Show a reel's time",
                 "Reel'in s\u00fcresini g\u00f6ster");
+    }
+
+    private static void fill35(Map<String, String> table) {
         table.put("Show all settings as a list",
                 "T\u00fcm ayarlar\u0131 liste olarak g\u00f6ster");
         table.put("Show categories as a grid",
@@ -4372,9 +4387,6 @@ final class L10nTableTr {
                 "Ak\u0131\u015ftaki reels'leri k\u0131rpmadan g\u00f6ster");
         table.put("Show full names",
                 "Adlar\u0131 tam g\u00f6ster");
-    }
-
-    private static void fill35(Map<String, String> table) {
         table.put("Show full post text",
                 "G\u00f6nderi metninin tamam\u0131n\u0131 g\u00f6ster");
         table.put("Show full post text comes first while it's on.",
@@ -4483,6 +4495,9 @@ final class L10nTableTr {
                 "Sessiz k\u0131s\u0131mlar\u0131 atla: bu videoda kapal\u0131");
         table.put("Skip silent parts: on",
                 "Sessiz k\u0131s\u0131mlar\u0131 atla: a\u00e7\u0131k");
+    }
+
+    private static void fill36(Map<String, String> table) {
         table.put("Skip the Forum app offer",
                 "Forum uygulamas\u0131 teklifini atla");
         table.put("Skipping silent parts again",
@@ -4495,9 +4510,6 @@ final class L10nTableTr {
                 "Kaydedilen g\u00f6nderiler aras\u0131nda kayd\u0131r");
         table.put("Slide to pick one",
                 "Kayd\u0131rarak se\u00e7");
-    }
-
-    private static void fill36(Map<String, String> table) {
         table.put("Slide to pick one. The reactions open by your finger, so slide to one and let go. Letting go anywhere else closes them.",
                 "Kayd\u0131rarak se\u00e7. Tepkiler parma\u011f\u0131n\u0131n yan\u0131nda a\u00e7\u0131l\u0131r, yani birine kayd\u0131r\u0131p b\u0131rak. Ba\u015fka bir yerde b\u0131rakmak onlar\u0131 kapat\u0131r.");
         table.put("Slower speeds",
@@ -4578,6 +4590,8 @@ final class L10nTableTr {
                 "G\u00fcncelleme uyar\u0131lar\u0131n\u0131 durdur");
         table.put("Stopped going through reels",
                 "Reellerde gezinme durduruldu");
+        table.put("Stopped. Posts changed: %1$d",
+                "Durduruldu. De\u011fi\u015ftirilen g\u00f6nderi: %1$d");
         table.put("Stopped. Posts deleted: %1$d",
                 "Durduruldu. Silinen g\u00f6nderi: %1$d");
         table.put("Stops Facebook keeping the motion sensor busy the whole time it's open, for shake to report and the phone movement details it collects, so phone gestures like a flashlight shake keep working. Shake to report stops. Restart Facebook to see the change.",
@@ -4604,6 +4618,9 @@ final class L10nTableTr {
                 "Hikaye kalitesi");
         table.put("Stories quality will be set to %1$s.",
                 "Hikaye kalitesi %1$s olarak ayarlanacak.");
+    }
+
+    private static void fill37(Map<String, String> table) {
         table.put("Stories shortcut",
                 "Hikayeler k\u0131sayolu");
         table.put("Stories start with the sound off every time you open Facebook. Tap a speaker or press volume up to hear them, and they stay on until you mute again.",
@@ -4618,9 +4635,6 @@ final class L10nTableTr {
                 "\u0130zledi\u011fin hikayeler, yenileri \u00f6ne \u00e7\u0131ks\u0131n diye Ana sayfadaki hikaye sat\u0131r\u0131nda soluk ve gri g\u00f6r\u00fcn\u00fcr. Hikayeleri anonim olarak izle ile de \u00e7al\u0131\u015f\u0131r, o zaman o ki\u015finin ya da Sayfan\u0131n t\u00fcm hikayelerini izledi\u011finde profil foto\u011fraf\u0131ndaki veya aramadaki halka da gri olur. Hikaye sat\u0131r\u0131, Ana sayfa hikayeleri bir sonraki y\u00fckledi\u011finde de\u011fi\u015fir.");
         table.put("Stories: %1$s",
                 "Hikayeler: %1$s");
-    }
-
-    private static void fill37(Map<String, String> table) {
         table.put("Story",
                 "Hikaye");
         table.put("Story archive",
@@ -4727,6 +4741,9 @@ final class L10nTableTr {
                 "A\u00e7t\u0131\u011f\u0131n bir videonun ya da reel'in \u00fcst\u00fcndeki Geri okunu ve Reels sekmesinin \u00fcst\u00fcndeki Men\u00fc'y\u00fc kald\u0131r\u0131r. Telefonunun geri hareketi ya da d\u00fc\u011fmesi yine geri g\u00f6t\u00fcr\u00fcr.");
         table.put("Takes the Create story tile off the start of the Stories tray. The stories stay. Applies when Facebook next loads the tray.",
                 "Hikaye olu\u015ftur kutucu\u011funu Hikayeler \u00e7ubu\u011funun ba\u015f\u0131ndan kald\u0131r\u0131r. Hikayeler kal\u0131r. Facebook \u00e7ubu\u011fu bir sonraki y\u00fckledi\u011finde ge\u00e7erli olur.");
+    }
+
+    private static void fill38(Map<String, String> table) {
         table.put("Takes the Follow button off the top of a story from someone you don't follow. Applies from the next story you open.",
                 "Takip etmedi\u011fin birinin hikayesinin \u00fcst\u00fcndeki Takip Et d\u00fc\u011fmesini kald\u0131r\u0131r. A\u00e7t\u0131\u011f\u0131n bir sonraki hikayeden itibaren ge\u00e7erli olur.");
         table.put("Takes the Follow button off the top of profiles and Pages and off people in search results, Following included. A Page's Like stays. Applies the next time you open a profile or search.",
@@ -4741,9 +4758,6 @@ final class L10nTableTr {
                 "Reels'in yan\u0131ndaki Kaydet d\u00fc\u011fmesini kald\u0131r\u0131r. \u00dcst\u00fcndeki d\u00fc\u011fmeler a\u015fa\u011f\u0131 kayar. De\u011fi\u015fiklik bir sonraki reel'den itibaren g\u00f6r\u00fcn\u00fcr.");
         table.put("Takes the Send a gift button off other people's profiles. Applies the next time you open a profile.",
                 "Ba\u015fkalar\u0131n\u0131n profillerinden hediye g\u00f6nder d\u00fc\u011fmesini kald\u0131r\u0131r. Bir profili bir sonraki a\u00e7\u0131\u015f\u0131n\u0131zda uygulan\u0131r.");
-    }
-
-    private static void fill38(Map<String, String> table) {
         table.put("Takes the Subscribe button off the top of a story. Applies from the next story you open.",
                 "Bir hikayenin \u00fcst\u00fcndeki Abone ol d\u00fc\u011fmesini kald\u0131r\u0131r. A\u00e7t\u0131\u011f\u0131n bir sonraki hikayeden itibaren ge\u00e7erli olur.");
         table.put("Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.",
@@ -4850,6 +4864,9 @@ final class L10nTableTr {
                 "K\u0131sa mesaj (SMS)");
         table.put("Text and emoji",
                 "Metin ve emoji");
+    }
+
+    private static void fill39(Map<String, String> table) {
         table.put("Text of a post",
                 "Bir g\u00f6nderinin metni");
         table.put("Text on the Reels tab follows Text size, like the rest of Facebook.",
@@ -4864,9 +4881,6 @@ final class L10nTableTr {
                 "Metin boyutu");
         table.put("Text size on the Reels tab",
                 "Reels sekmesinde metin boyutu");
-    }
-
-    private static void fill39(Map<String, String> table) {
         table.put("That app took too long. Check the saved file.",
                 "Uygulama \u00e7ok yava\u015ft\u0131. Dosyay\u0131 kontrol et.");
         table.put("That app took too long. Nothing was changed.",
@@ -4973,6 +4987,9 @@ final class L10nTableTr {
                 "\u00c7ubuklar renginin y\u00fczde %1$s kadar\u0131n\u0131, bulan\u0131kl\u0131\u011f\u0131n \u00fczerinde y\u00fczde %2$s kadar\u0131n\u0131 korur. De\u011fi\u015ftirmek i\u00e7in bir say\u0131 yaz\u0131n.");
         table.put("The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.",
                 "Ekran\u0131 doldurmayan bir reel'in ya da tam ekran videonun \u00e7evresindeki siyah \u015feritler bunun yerine renklerinin yumu\u015fak, karart\u0131lm\u0131\u015f bir kopyas\u0131n\u0131 g\u00f6sterir. G\u00f6r\u00fcnt\u00fcn\u00fcn tamam\u0131 kal\u0131r.");
+    }
+
+    private static void fill40(Map<String, String> table) {
         table.put("The blue check beside a verified name takes your accent color too, where Facebook draws it with its theme colors. Restart Facebook to see the change.",
                 "Do\u011frulanm\u0131\u015f bir ad\u0131n yan\u0131ndaki mavi onay i\u015fareti de vurgu rengini al\u0131r; Facebook'un onu tema renkleriyle \u00e7izdi\u011fi yerlerde. De\u011fi\u015fikli\u011fi g\u00f6rmek i\u00e7in Facebook'u yeniden ba\u015flat\u0131n.");
         table.put("The bold font the words have always had.",
@@ -4987,9 +5004,6 @@ final class L10nTableTr {
                 "D\u00fc\u011fmeler, a\u00e7\u0131klama ve \u00e7ubuklar bir anda de\u011fi\u015fmek yerine yava\u015f\u00e7a solukla\u015f\u0131r ve yava\u015f\u00e7a geri gelir.");
         table.put("The centered feed is %1$s percent of the screen wide.",
                 "Ortalanm\u0131\u015f ak\u0131\u015f ekran geni\u015fli\u011finin y\u00fczde %1$s kadar\u0131.");
-    }
-
-    private static void fill40(Map<String, String> table) {
         table.put("The centered feed is two thirds of the screen wide.",
                 "Ortalanm\u0131\u015f ak\u0131\u015f ekran geni\u015fli\u011finin \u00fc\u00e7te ikisi kadar.");
         table.put("The comment Facebook previews under a reel and the bubbles of friends who reacted. Open the comments to see them all.",
@@ -5096,6 +5110,9 @@ final class L10nTableTr {
                 "Rapor kaydedilemedi. Tekrar dene.");
         table.put("The rounded tab bar is %1$s percent of the screen wide.",
                 "Yuvarlak sekme \u00e7ubu\u011fu ekran geni\u015fli\u011finin y\u00fczde %1$s kadar\u0131.");
+    }
+
+    private static void fill41(Map<String, String> table) {
         table.put("The rounded tab bar keeps %1$s percent of its height.",
                 "Yuvarlak sekme \u00e7ubu\u011fu y\u00fcksekli\u011finin y\u00fczde %1$s kadar\u0131n\u0131 korur.");
         table.put("The row of emoji over the comment box goes away. You can still type emoji from your keyboard.",
@@ -5110,9 +5127,6 @@ final class L10nTableTr {
                 "Arama kutusu a\u00e7\u0131lmad\u0131. Aramay\u0131 yeniden yaz\u0131n.");
         table.put("The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.",
                 "Bir profilin veya Sayfan\u0131n \u00fcst\u00fcndeki arama d\u00fc\u011fmesi yaln\u0131zca o profilde veya Sayfada arar, b\u00f6ylece eski g\u00f6nderilerini kayd\u0131rmadan bulursun.");
-    }
-
-    private static void fill41(Map<String, String> table) {
         table.put("The see-through bars blur the feed behind them %1$s percent of the usual amount.",
                 "Saydam \u00e7ubuklar arkalar\u0131ndaki ak\u0131\u015f\u0131 ola\u011fan\u0131n y\u00fczde %1$s kadar\u0131 bulan\u0131kla\u015ft\u0131r\u0131r.");
         table.put("The see-through bars blur the feed behind them the usual amount. Type a number to change it.",
@@ -5219,6 +5233,9 @@ final class L10nTableTr {
                 "Bu uygulamalar kendi reklamlar\u0131n\u0131 g\u00f6sterir ya da hi\u00e7 g\u00f6stermez, \u00f6d\u00fcll\u00fc reklamlar\u0131 da \u00e7al\u0131\u015fmayabilir.");
         table.put("Tiles before See more: %1$s.",
                 "Devam\u0131n\u0131 g\u00f6r'den \u00f6nceki kutucuklar: %1$s.");
+    }
+
+    private static void fill42(Map<String, String> table) {
         table.put("Time for a break",
                 "Mola zaman\u0131");
         table.put("Time on Facebook today, %1$s",
@@ -5233,9 +5250,6 @@ final class L10nTableTr {
                 "Sarma \u00e7ubu\u011funda s\u00fcreler bir arada");
         table.put("Title must include",
                 "Ba\u015fl\u0131kta olmas\u0131 gereken");
-    }
-
-    private static void fill42(Map<String, String> table) {
         table.put("To",
                 "Biti\u015f");
         table.put("To day",
@@ -5342,6 +5356,9 @@ final class L10nTableTr {
                 "G\u00fcncelleme uyar\u0131lar\u0131 ve yeni s\u00fcr\u00fcmler");
         table.put("Updates",
                 "G\u00fcncellemeler");
+    }
+
+    private static void fill43(Map<String, String> table) {
         table.put("Upload Stories in HD",
                 "Hikayeleri HD y\u00fckle");
         table.put("Upload Story photos in HD",
@@ -5356,9 +5373,6 @@ final class L10nTableTr {
                 "A\u015fa\u011f\u0131daki s\u0131ray\u0131 kullan\u0131r. G\u00f6nderide se\u00e7ilen s\u0131ra yeniden ba\u015flatmaya kadar ge\u00e7erlidir. Yorum ba\u011flant\u0131lar\u0131 Facebook s\u0131ras\u0131n\u0131 korur.");
         table.put("Use the phone's emoji",
                 "Telefonun emojilerini kullan");
-    }
-
-    private static void fill43(Map<String, String> table) {
         table.put("Use the system font",
                 "Sistem yaz\u0131 tipini kullan");
         table.put("Use your fingerprint, face or screen lock to open it.",
@@ -5465,6 +5479,9 @@ final class L10nTableTr {
                 "Videolar en iyi kalitede kaydedilecek.");
         table.put("Videos will save at their lowest quality, for the smallest files.",
                 "Videolar en d\u00fc\u015f\u00fck kalitelerinde kaydedilecek, b\u00f6ylece dosyalar en k\u00fc\u00e7\u00fck olur.");
+    }
+
+    private static void fill44(Map<String, String> table) {
         table.put("Videos you open full screen, from a comment or a link, start with their details and comments folded away, so the video sits in the middle of the screen. The arrow under it still brings them back.",
                 "Bir yorumdan ya da ba\u011flant\u0131dan tam ekran a\u00e7t\u0131\u011f\u0131n videolar ayr\u0131nt\u0131lar ve yorumlar katlanm\u0131\u015f olarak ba\u015flar, b\u00f6ylece video ekran\u0131n ortas\u0131nda durur. Alt\u0131ndaki ok onlar\u0131 yine geri getirir.");
         table.put("Videos you post to your Story ask Facebook for its high upload quality instead of standard. Applies to the next Story you post.",
@@ -5479,9 +5496,6 @@ final class L10nTableTr {
                 "Yorumlar yaln\u0131zca okunur");
         table.put("Waiting",
                 "Bekliyor");
-    }
-
-    private static void fill44(Map<String, String> table) {
         table.put("Waiting for Facebook's tab bar. Events only will apply when Facebook builds it.",
                 "Facebook'un sekme \u00e7ubu\u011fu bekleniyor. Facebook \u00e7ubu\u011fu olu\u015fturdu\u011funda Etkinlikler modu uygulanacak.");
         table.put("Waiting for Facebook's tab bar. Marketplace only will apply when Facebook builds it.",
@@ -5588,6 +5602,9 @@ final class L10nTableTr {
                 "Durum \u00e7ubu\u011funu gizle a\u00e7\u0131kken Reels sekmesi, kameran\u0131n arkas\u0131na uzanmak yerine telefonun kameras\u0131n\u0131n alt\u0131nda durur.");
         table.put("With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.",
                 "Profil resmini b\u00fcy\u00fck g\u00f6rmek i\u00e7in bas\u0131l\u0131 tut a\u00e7\u0131kken bir ki\u015finin resmine tek dokunu\u015f da onu b\u00fcy\u00fck a\u00e7ar. Ad\u0131na veya sat\u0131r\u0131n ba\u015fka bir yerine dokunmak yine profilini a\u00e7ar.");
+    }
+
+    private static void fill45(Map<String, String> table) {
         table.put("With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.",
                 "\"2x i\u00e7in reel'e bas\u0131l\u0131 tut\" a\u00e7\u0131kken, bir reel'e bas\u0131l\u0131 tutarken a\u015fa\u011f\u0131 \u00e7ekip b\u0131rak\u0131rsan 2x'te kal\u0131r. Geri d\u00f6nmek i\u00e7in reel'e dokun. Ba\u015fka bir reel'e kayd\u0131rmak da h\u0131z\u0131 geri getirir.");
         table.put("With Keep the progress bar on, a reel's elapsed and total time stay above the bar. Off, they show only while you drag it.",
@@ -5602,9 +5619,6 @@ final class L10nTableTr {
                 "Yak\u0131nla\u015ft\u0131rmak i\u00e7in k\u0131st\u0131r a\u00e7\u0131kken yak\u0131nla\u015ft\u0131rd\u0131\u011f\u0131n video, hikayeler dahil oynamaya devam eder. Bir hikayeyi durgun bir karede yak\u0131nla\u015ft\u0131rmak i\u00e7in \u00f6nce bas\u0131l\u0131 tut, sonra k\u0131st\u0131r. Yak\u0131nla\u015ft\u0131r\u0131lm\u0131\u015f kals\u0131n da a\u00e7\u0131ksa videoyu duraklatmak i\u00e7in yak\u0131nla\u015ft\u0131rmaya bas\u0131l\u0131 tut, oynatmak i\u00e7in yine bas\u0131l\u0131 tut.");
         table.put("With Pinch to zoom on, double tap a photo on a profile to zoom in where you tapped, and double tap again to put it back. A single tap still opens the photo, a moment later.",
                 "Yak\u0131nla\u015ft\u0131rmak i\u00e7in k\u0131st\u0131r a\u00e7\u0131kken profildeki bir foto\u011frafa \u00e7ift dokunarak dokundu\u011fun yere yak\u0131nla\u015f\u0131rs\u0131n, tekrar \u00e7ift dokununca eski haline d\u00f6ner. Tek dokunu\u015f foto\u011fraf\u0131 yine a\u00e7ar, sadece bir an sonra.");
-    }
-
-    private static void fill45(Map<String, String> table) {
         table.put("With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in while it plays. It goes back when you let go, and anything you do with one finger works as before. With Fill the screen with reels on, this zoom takes over the pinch that shows a reel whole.",
                 "Yak\u0131nla\u015ft\u0131rmak i\u00e7in k\u0131st\u0131r a\u00e7\u0131kken, Reels sekmesindeki ya da tam ekran a\u00e7\u0131lm\u0131\u015f bir videoyu oynarken yak\u0131nla\u015ft\u0131rmak i\u00e7in iki parma\u011f\u0131n\u0131zla a\u00e7\u0131n. B\u0131rakt\u0131\u011f\u0131n\u0131zda eski haline d\u00f6ner, tek parmakla yapt\u0131\u011f\u0131n\u0131z her \u015fey eskisi gibi \u00e7al\u0131\u015f\u0131r. Reels ekran\u0131 doldursun a\u00e7\u0131kken bu yak\u0131nla\u015ft\u0131rma, videoyu tamamen g\u00f6steren k\u0131st\u0131rma hareketinin yerini al\u0131r.");
         table.put("With Pinch to zoom on, the photo or story stays zoomed when you let go, and a story stays paused. Drag with one finger or pinch again. Tap or press Back when you're done.",
@@ -5711,6 +5725,9 @@ final class L10nTableTr {
                 "Yaz\u0131 tipin");
         table.put("Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.",
                 "Facebook'u kullan\u0131rken arkada\u015flar\u0131n seni etkin g\u00f6rmez, sen de kimin etkin oldu\u011funu g\u00f6rmeye devam edersin. Facebook bir sonraki sefer arka plana ge\u00e7ti\u011finde ya da geri geldi\u011finde ge\u00e7erli olur.");
+    }
+
+    private static void fill46(Map<String, String> table) {
         table.put("Your launcher has no room for another shortcut.",
                 "Ba\u015flat\u0131c\u0131n\u0131zda ba\u015fka bir k\u0131sayol i\u00e7in yer yok.");
         table.put("Your list of 3-dot menu items to hide will be empty.",
@@ -5725,9 +5742,6 @@ final class L10nTableTr {
                 "Gizlenecek Marketplace sat\u0131c\u0131lar\u0131 listende %1$d sat\u0131c\u0131 olacak.");
         table.put("Your list of Marketplace sellers to hide will hold %1$d sellers.",
                 "Gizlenecek Marketplace sat\u0131c\u0131lar\u0131 listende %1$d sat\u0131c\u0131 olacak.");
-    }
-
-    private static void fill46(Map<String, String> table) {
         table.put("Your list of Menu tiles to hide will be empty.",
                 "Gizlenecek Men\u00fc kutucuklar\u0131 listen bo\u015f olacak.");
         table.put("Your list of Menu tiles to hide will hold %1$d tile.",

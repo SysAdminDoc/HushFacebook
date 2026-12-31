@@ -8,6 +8,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -29,8 +31,12 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 
 import app.morphe.extension.facebook.profile.BulkDelete.Item;
 import app.morphe.extension.facebook.profile.BulkDelete.Kind;
@@ -436,6 +442,148 @@ public class OwnPostsTest {
             assertTrue(next.list().isEmpty());
             assertEquals(0, next.click.count);
         }
+    }
+
+    // ---------------------------------------------------------------- who can see it
+
+    /** Facebook's answer to its audience save: the post in it, seen by [icon]. */
+    private static TreeJNI answer(String icon) {
+        TreeJNI answer = new TreeJNI();
+        TreeJNI edit = new TreeJNI().with(0x385e4756, new TreeJNI()
+                .with("node", OwnPostsForTests.seenBy(new GraphQLStory(), icon)));
+        return answer.with("privacy_scope_edit", edit);
+    }
+
+    /** Stands in for Facebook's save: remembers what it was asked and gives [answer]. */
+    private static final class Saves implements OwnPosts.AudienceSave {
+        final List<String> asked = new ArrayList<>();
+        Object session = new Session(YOU);
+        Object answer;
+
+        Saves(Object answer) { this.answer = answer; }
+
+        @Override public Object session() { return session; }
+
+        @Override public Object send(Object from, String id, String saved) {
+            asked.add(id + " " + saved);
+            FutureTask<Object> future = new FutureTask<>(() -> {
+                if (answer instanceof Exception) throw (Exception) answer;
+                return answer;
+            });
+            future.run();
+            return future;
+        }
+    }
+
+    private static Item seen(String id, String icon) {
+        see(OwnPostsForTests.seenBy(OwnPostsForTests.story(YOU, id, "l" + id, "hello", 1_700_000_000L), icon));
+        return OwnPosts.kept().stream().filter(item -> item.id.equals(id)).findFirst().get();
+    }
+
+    private static boolean change(Item item, PostAudience to, OwnPosts.AudienceSave save) throws Exception {
+        return OwnPosts.changer(to, () -> true, save).delete(item);
+    }
+
+    /** A post says who sees it by its icon's name, and one without the icon says nothing. */
+    @Test
+    public void aPostKeepsWhoCanSeeIt() {
+        Settings.DELETE_OWN_POSTS.save(true);
+        assertEquals("everyone", seen("s1", "everyone").audience);
+        see(OwnPostsForTests.story(YOU, "s2", "l2", "hello", 1_600_000_000L));
+        assertNull(OwnPosts.kept().get(1).audience);
+    }
+
+    /** Facebook's save gets the post's id and the audience's name there, and the list shows the new one. */
+    @Test
+    public void aChangeAsksFacebookAndShowsInTheList() throws Exception {
+        Settings.DELETE_OWN_POSTS.save(true);
+        Item post = seen("s1", "everyone");
+        Saves saves = new Saves(answer("only_me"));
+
+        assertTrue(change(post, PostAudience.ONLY_ME, saves));
+        assertEquals(Arrays.asList("s1 SELF"), saves.asked);
+        Item now = OwnPosts.kept().get(0);
+        assertEquals("only_me", now.audience);
+        assertEquals("ls1", now.legacyId);
+        assertEquals("hello", now.preview);
+
+        saves.answer = answer("friends");
+        assertTrue(change(now, PostAudience.FRIENDS, saves));
+        assertEquals(Arrays.asList("s1 SELF", "s1 FRIENDS"), saves.asked);
+        assertEquals("friends", OwnPosts.kept().get(0).audience);
+    }
+
+    /** No answer, a refusal, or an answer that names another audience or none: the post still shows what it was. */
+    @Test
+    public void aRefusedChangeLeavesThePostAsItWas() throws Exception {
+        Settings.DELETE_OWN_POSTS.save(true);
+        Item post = seen("s1", "everyone");
+
+        assertFalse(change(post, PostAudience.ONLY_ME, new Saves(null)));
+        assertFalse(change(post, PostAudience.ONLY_ME, new Saves(answer("everyone"))));
+        assertFalse("a save the server turned down counted as done", change(post, PostAudience.ONLY_ME, new Saves(new TreeJNI())));
+        assertThrows(ExecutionException.class,
+                () -> change(post, PostAudience.ONLY_ME, new Saves(new IllegalStateException("no"))));
+        assertSame(post, OwnPosts.kept().get(0));
+    }
+
+    /** Another account signed in, the switch off, or the list's approval gone: nothing is asked and the run ends. */
+    @Test
+    public void aChangeNeedsTheSameAccountTheSwitchAndYourYes() {
+        Settings.DELETE_OWN_POSTS.save(true);
+        Item post = seen("s1", "everyone");
+        Saves saves = new Saves(answer("only_me"));
+
+        assertThrows(CancellationException.class,
+                () -> OwnPosts.changer(PostAudience.ONLY_ME, () -> false, saves).delete(post));
+        saves.session = new Session("200002");
+        assertThrows(CancellationException.class, () -> change(post, PostAudience.ONLY_ME, saves));
+        saves.session = null;
+        assertThrows(CancellationException.class, () -> change(post, PostAudience.ONLY_ME, saves));
+        saves.session = new Session(YOU);
+        Settings.DELETE_OWN_POSTS.save(false);
+        assertThrows(CancellationException.class, () -> change(post, PostAudience.ONLY_ME, saves));
+        assertTrue(saves.asked.isEmpty());
+    }
+
+    /** A save makes Facebook draw rows again: one that says the same is still the post you ticked. */
+    @Test
+    public void aPostDrawnAgainUnchangedIsStillTheOneYouTicked() throws Exception {
+        Settings.DELETE_OWN_POSTS.save(true);
+        Item post = seen("s1", "everyone");
+        assertSame(post, seen("s1", "everyone"));
+        assertTrue(change(post, PostAudience.ONLY_ME, new Saves(answer("only_me"))));
+
+        Item changed = seen("s1", "friends");
+        assertEquals("friends", changed.audience);
+        Saves late = new Saves(answer("only_me"));
+        assertThrows(CancellationException.class, () -> change(post, PostAudience.ONLY_ME, late));
+        assertTrue("a post that changed since you read the list isn't touched", late.asked.isEmpty());
+    }
+
+    /** A build without Facebook's save says it can't, so the list has no button for it. */
+    @Test
+    public void anUnpatchedBuildChangesNothing() {
+        assertFalse(OwnPosts.canChangeAudience());
+        assertNull(OwnPosts.sendAudience(new Session(YOU), "s1", "SELF"));
+    }
+
+    /** Posts that have the audience, a group's or an event's, and comments are left out of a change. */
+    @Test
+    public void onlyPostsAChangeWouldChangeAreAsked() {
+        Item mine = new Item("1", "a", Kind.POST, 1, "", "only_me");
+        Item open = new Item("2", "b", Kind.SHARE, 1, "", "everyone");
+        Item list = new Item("3", "c", Kind.POST, 1, "", "friends_except_acquaintances");
+        Item silent = new Item("4", "d", Kind.POST, 1, "");
+        List<Item> all = Arrays.asList(mine, open, list, silent, new Item("5", "e", Kind.POST, 1, "", "group"),
+                new Item("6", "f", Kind.POST, 1, "", "event"), new Item("7", null, Kind.COMMENT, 1, "", "everyone"));
+
+        assertEquals(Arrays.asList(open, list, silent), PostAudience.ONLY_ME.changes(all));
+        assertEquals(Arrays.asList(mine, list, silent), PostAudience.PUBLIC.changes(all));
+        assertEquals(Arrays.asList(mine, open, list, silent), PostAudience.FRIENDS.changes(all));
+        assertEquals(PostAudience.PUBLIC, PostAudience.of("everyone"));
+        assertNull(PostAudience.of("group"));
+        assertNull(PostAudience.of(null));
     }
 
     private enum Option { DELETE, REMOVE, BLOCK }

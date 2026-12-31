@@ -156,8 +156,9 @@ class DeleteOwnPostsFixtureTest {
                 val dialogType = FixtureDex.classes(bundle, setOf(show.definingClass)).getValue(show.definingClass)
                 val commentsType = OWN_POSTS.replace("OwnPosts;", "OwnComments;")
                 val oldMenu = sheets + payload + dialogType + ExtensionDex.classDef(commentsType)
+                val audienceScreen = FixtureDex.classes(bundle, setOf(AUDIENCE_SCREEN)).getValue(AUDIENCE_SCREEN)
                 val context = PatchContexts.of(
-                    (listOf(helper, future, component, story, options) + holders + enums + lookups +
+                    (listOf(helper, future, component, story, options, audienceScreen) + holders + enums + lookups +
                         support.values + dialogs + menuClass + viewer + ExtensionDex.classDef(archive) + oldMenu +
                         listOf(ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(OWN_POSTS))).distinctBy { it.type },
                 )
@@ -237,6 +238,8 @@ class DeleteOwnPostsFixtureTest {
                 )
                 assertEquals("$name: the render method's own code follows, whole", own.map { it.opcode },
                     body.drop(loaded + 5).map { it.opcode })
+                // Last: its build without the screen becomes the patcher's current one.
+                assertAudienceSave(name, context, audienceScreen)
                 checked += version
             }
         }
@@ -267,6 +270,46 @@ class DeleteOwnPostsFixtureTest {
         }.toMap()
         assertEquals("$name: the Parcel constructor's first two strings", listOf("legacyApiPostId", "storyId"),
             stored.take(2).map { labels[it] })
+    }
+
+    /**
+     * Who can see a post: the screen Facebook changes it on makes one request from constants, and
+     * OwnPosts gets the same one. Every call and field it borrows is public where it's declared, its
+     * arguments fill the request's constructor, and a build whose screen saves another way keeps the
+     * stubs, so the list shows no button for it.
+     */
+    private fun assertAudienceSave(name: String, context: BytecodePatchContext, screen: ClassDef) {
+        val stubs = context.mutableClassDefBy(OWN_POSTS).methods
+        fun code(stub: String) = stubs.single { it.name == stub }.body()
+
+        assertEquals("$name: audiencePatched() answers true", 1, (code("audiencePatched")[0] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$name: the stub asks the helper", "$OWN_POSTS->$AUDIENCE_HELPER(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;",
+            code("sendAudience")[0].call.toString())
+        val sent = code(AUDIENCE_HELPER)
+        val texts = sent.mapNotNull { it.string }
+        assertEquals("$name: the fields Facebook's screen sends, and its request", listOf("allow", "deny", "base_state",
+            "tag_expansion_state", "UNSPECIFIED", "node_id", "privacy", "input", AUDIENCE_MUTATION, "input", "fbandroid"), texts)
+
+        // Facebook's own screen makes every one of these calls.
+        val theirs = screen.methods.single { method -> method.body().any { it.string == AUDIENCE_MUTATION } }.body()
+        val known = theirs.mapNotNull { (it as? ReferenceInstruction)?.reference }
+            .filter { it is MethodReference || it is FieldReference }.map { it.toString() }.toSet()
+        val borrowed = sent.mapNotNull { (it as? ReferenceInstruction)?.reference }
+            .filter { it is MethodReference || it is FieldReference }.map { it.toString() }
+            .filterNot { it.startsWith("Ljava/util/Collections;") || it.endsWith("GraphQlQueryParamSet;-><init>()V") }
+        assertEquals("$name: calls Facebook's screen doesn't make", emptyList<String>(), borrowed.filterNot { it in known })
+        assertEquals("$name: the request goes out in one run of registers", 1, sent.count { it.opcode == Opcode.INVOKE_DIRECT_RANGE })
+        val request = sent.single { it.opcode == Opcode.INVOKE_DIRECT_RANGE }
+        val words = 1 + request.call!!.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }.toInt()
+        assertEquals("$name: the request's registers", words, (request as RegisterRangeInstruction).registerCount)
+
+        val other = PatchContexts.of(listOf(ExtensionDex.classDef(OWN_POSTS)))
+        other.run {
+            assertEquals("$name: a build without the screen", null, findAudienceSave())
+            fillAudience(null)
+        }
+        assertEquals("$name: and no button there", 0,
+            (other.mutableClassDefBy(OWN_POSTS).methods.single { it.name == "audiencePatched" }.body()[0] as NarrowLiteralInstruction).narrowLiteral)
     }
 
     /** The classes holding a public static (Context) lookup of the FbUserSession, as the patch finds them. */

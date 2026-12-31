@@ -3734,7 +3734,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** Delete your posts in bulk's Deletes a day row (#635): the day's limit, three digits, blank for 50. */
     static ValueRows.PercentRow deletesADayRow(Context context) {
         return percentRow(context, Settings.DELETE_POSTS_A_DAY, L10n.t("Deletes a day"),
-                L10n.f("Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.",
+                L10n.f("Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.",
                         1, BulkDelete.MAX_CAP, BulkDelete.DEFAULT_CAP),
                 BulkDelete.DEFAULT_CAP, HushfacebookPreferenceFragment::deletesADaySummary);
     }

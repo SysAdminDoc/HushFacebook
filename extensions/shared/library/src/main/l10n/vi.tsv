@@ -3870,11 +3870,11 @@ With Hold a reel for 2x on, pull down while you hold a reel and let go to keep i
 # context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
 Delete your posts in bulk	Xóa hàng loạt bài viết của bạn
 # context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
-Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Lưu danh sách các bài viết của bạn mà trang cá nhân hiện ra khi bạn cuộn, để bạn chọn một số bài và xóa. Không có gì bị xóa cho đến khi bạn nhấn Xóa bên dưới danh sách.
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.	Lưu danh sách các bài viết của bạn mà trang cá nhân hiện ra khi bạn cuộn, để bạn chọn một số bài rồi xóa hoặc đổi người có thể xem. Không có gì xảy ra cho đến khi bạn nhấn một nút bên dưới danh sách.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Số bài xóa mỗi ngày
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
-Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Bài viết và lượt xem xét bình luận có chung giới hạn từ %1$s đến %2$s mỗi ngày. Để trống để dùng %3$s.
+Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Bài viết bạn xóa hoặc đổi và lượt xem xét bình luận có chung giới hạn từ %1$s đến %2$s mỗi ngày. Để trống để dùng %3$s.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
 Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	Tối đa %1$s mỗi ngày, cách nhau 3 đến 6 giây. Sau khi có lỗi, tối đa 25 mỗi ngày, cách nhau 5 đến 9 giây.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
@@ -3889,7 +3889,7 @@ Daily limit reached.	Đã đạt giới hạn trong ngày.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Bài viết của bạn để xóa
 # context: summary of the Your posts to delete row (#635)
-Pick posts of yours by kind and date, read the list, then delete them.	Chọn bài viết của bạn theo loại và ngày, đọc danh sách rồi xóa.
+Pick posts of yours by kind and date, read the list, then delete them or change who can see them.	Chọn bài viết của bạn theo loại và ngày, đọc danh sách, rồi xóa hoặc đổi người có thể xem.
 # context: check box over the Your posts to delete list; shows your own posts (#635)
 Posts	Bài viết
 # context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
@@ -3920,6 +3920,13 @@ This build can't delete posts from here.	Bản dựng này không thể xóa bà
 Deleted %1$d of %2$d, %3$d failed	Đã xóa %1$d/%2$d, %3$d lỗi
 # context: toast when a delete run finishes; keep it to two short lines (#635)
 Posts deleted: %1$d	Đã xóa bài viết: %1$d
+Change who can see %1$d	Đổi người xem %1$d bài
+Changed %1$d of %2$d, %3$d failed	Đã đổi %1$d/%2$d, %3$d lỗi
+Posts changed: %1$d	Đã đổi bài viết: %1$d
+Stopped. Posts changed: %1$d	Đã dừng. Đã đổi bài viết: %1$d
+Daily limit reached. Posts changed: %1$d	Đã đạt giới hạn ngày. Đã đổi: %1$d
+Only me	Chỉ mình tôi
+Public	Công khai
 # context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
 Stopped. Posts deleted: %1$d	Đã dừng. Đã xóa bài viết: %1$d
 # context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)

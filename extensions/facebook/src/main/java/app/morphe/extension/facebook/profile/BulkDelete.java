@@ -12,6 +12,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.TimeZone;
@@ -71,13 +72,34 @@ public final class BulkDelete {
         public final long postedSeconds;
         /** The start of its words, for the list, or empty. */
         public final String preview;
+        /** The name of the icon Facebook shows for who can see it ({@link PostAudience}), or null when it didn't say. */
+        @Nullable
+        public final String audience;
 
         public Item(String id, @Nullable String legacyId, Kind kind, long postedSeconds, @Nullable String preview) {
+            this(id, legacyId, kind, postedSeconds, preview, null);
+        }
+
+        public Item(String id, @Nullable String legacyId, Kind kind, long postedSeconds, @Nullable String preview,
+                    @Nullable String audience) {
             this.id = id;
             this.legacyId = legacyId;
             this.kind = kind;
             this.postedSeconds = Math.max(0L, postedSeconds);
             this.preview = preview == null ? "" : preview;
+            this.audience = audience;
+        }
+
+        /** Whether [other] is this post saying the same things, so a list read with one stands for the other. */
+        boolean same(@Nullable Item other) {
+            return other != null && id.equals(other.id) && Objects.equals(legacyId, other.legacyId) && kind == other.kind
+                    && postedSeconds == other.postedSeconds && preview.equals(other.preview)
+                    && Objects.equals(audience, other.audience);
+        }
+
+        /** The same post once [audience] can see it. */
+        Item seenBy(PostAudience audience) {
+            return new Item(id, legacyId, kind, postedSeconds, preview, audience.icon);
         }
 
         @Override

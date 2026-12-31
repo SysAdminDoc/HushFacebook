@@ -28,6 +28,12 @@ public final class OwnPostsForTests {
         return story;
     }
 
+    /** [story] with the icon Facebook gives a post seen by [icon]. */
+    static GraphQLStory seenBy(GraphQLStory story, String icon) {
+        story.with("privacy_scope", new TreeJNI().with("icon_image", new TreeJNI().with("name", icon)));
+        return story;
+    }
+
     /** Whether the hook, with its switch as it is, keeps a post of yours for the list. */
     public static boolean keepsAPost() {
         OwnPosts.clear();

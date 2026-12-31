@@ -2960,11 +2960,11 @@ With Hold a reel for 2x on, pull down while you hold a reel and let go to keep i
 # context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
 Delete your posts in bulk	حذف منشوراتك دفعة واحدة
 # context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
-Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	يحتفظ بقائمة بمنشوراتك التي يعرضها ملفك الشخصي أثناء التمرير، لتختار بعضها وتحذفها. لا يُحذف شيء حتى تضغط «حذف» أسفل القائمة.
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.	يحتفظ بقائمة بمنشوراتك التي يعرضها ملفك الشخصي أثناء التمرير، لتختار بعضها وتحذفها أو تغيّر من يمكنه رؤيتها. لا يحدث شيء حتى تضغط زرًا أسفل القائمة.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	عمليات الحذف في اليوم
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
-Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	تشترك المنشورات ومراجعات التعليقات في حد يومي من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s.
+Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	المنشورات التي تحذفها أو تغيّرها ومراجعات التعليقات تشترك في حد يومي من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
 Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	حتى %1$s يوميًا بفاصل 3 إلى 6 ثوانٍ. بعد الإخفاق، حتى 25 يوميًا بفاصل 5 إلى 9 ثوانٍ.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
@@ -2979,7 +2979,7 @@ Daily limit reached.	بلغت الحد اليومي.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	منشوراتك للحذف
 # context: summary of the Your posts to delete row (#635)
-Pick posts of yours by kind and date, read the list, then delete them.	اختر منشوراتك حسب النوع والتاريخ، واقرأ القائمة، ثم احذفها.
+Pick posts of yours by kind and date, read the list, then delete them or change who can see them.	اختر منشوراتك حسب النوع والتاريخ، واقرأ القائمة، ثم احذفها أو غيّر من يمكنه رؤيتها.
 # context: check box over the Your posts to delete list; shows your own posts (#635)
 Posts	المنشورات
 # context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
@@ -3010,6 +3010,13 @@ This build can't delete posts from here.	لا يمكن لهذا الإصدار �
 Deleted %1$d of %2$d, %3$d failed	تم حذف %1$d من %2$d، وفشل %3$d
 # context: toast when a delete run finishes; keep it to two short lines (#635)
 Posts deleted: %1$d	المنشورات المحذوفة: %1$d
+Change who can see %1$d	تغيير من يرى %1$d
+Changed %1$d of %2$d, %3$d failed	تم تغيير %1$d من %2$d، وفشل %3$d
+Posts changed: %1$d	المنشورات المغيّرة: %1$d
+Stopped. Posts changed: %1$d	تم الإيقاف. المنشورات المغيّرة: %1$d
+Daily limit reached. Posts changed: %1$d	تم بلوغ الحد اليومي. المغيّرة: %1$d
+Only me	أنا فقط
+Public	العامة
 # context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
 Stopped. Posts deleted: %1$d	تم الإيقاف. المنشورات المحذوفة: %1$d
 # context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)

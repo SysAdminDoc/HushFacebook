@@ -3870,11 +3870,11 @@ With Hold a reel for 2x on, pull down while you hold a reel and let go to keep i
 # context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
 Delete your posts in bulk	내 게시물 한꺼번에 삭제
 # context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
-Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	내 프로필을 스크롤할 때 보이는 내 게시물을 목록으로 모아 두어 일부를 골라 삭제할 수 있습니다. 목록 아래의 삭제를 누르기 전에는 아무것도 삭제되지 않습니다.
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.	내 프로필을 스크롤할 때 보이는 내 게시물을 목록으로 모아 두어 일부를 골라 삭제하거나 볼 수 있는 사람을 바꿀 수 있습니다. 목록 아래의 버튼을 누르기 전에는 아무 일도 일어나지 않습니다.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	하루 삭제 수
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
-Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	게시물과 댓글 검토에 적용할 하루 한도를 %1$s~%2$s 사이로 입력하세요. 비워 두면 %3$s입니다.
+Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	삭제하거나 바꾸는 게시물과 댓글 검토에 함께 적용할 하루 한도를 %1$s~%2$s 사이로 입력하세요. 비워 두면 %3$s입니다.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
 Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	3~6초 간격으로 하루 최대 %1$s개입니다. 실패 후에는 5~9초 간격으로 하루 최대 25개입니다.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
@@ -3889,7 +3889,7 @@ Daily limit reached.	하루 한도에 도달했습니다.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	삭제할 내 게시물
 # context: summary of the Your posts to delete row (#635)
-Pick posts of yours by kind and date, read the list, then delete them.	종류와 날짜로 내 게시물을 고르고 목록을 확인한 뒤 삭제하세요.
+Pick posts of yours by kind and date, read the list, then delete them or change who can see them.	종류와 날짜로 내 게시물을 고르고 목록을 확인한 다음 삭제하거나 볼 수 있는 사람을 바꾸세요.
 # context: check box over the Your posts to delete list; shows your own posts (#635)
 Posts	게시물
 # context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
@@ -3920,6 +3920,13 @@ This build can't delete posts from here.	이 빌드에서는 여기서 게시물
 Deleted %1$d of %2$d, %3$d failed	%2$d개 중 %1$d개 삭제, %3$d개 실패
 # context: toast when a delete run finishes; keep it to two short lines (#635)
 Posts deleted: %1$d	삭제한 게시물: %1$d개
+Change who can see %1$d	%1$d개를 볼 수 있는 사람 바꾸기
+Changed %1$d of %2$d, %3$d failed	%2$d개 중 %1$d개 변경, %3$d개 실패
+Posts changed: %1$d	변경한 게시물: %1$d개
+Stopped. Posts changed: %1$d	중지됨. 변경한 게시물: %1$d개
+Daily limit reached. Posts changed: %1$d	하루 한도에 도달했습니다. 변경: %1$d개
+Only me	나만 보기
+Public	전체 공개
 # context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
 Stopped. Posts deleted: %1$d	중지됨. 삭제한 게시물: %1$d개
 # context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)

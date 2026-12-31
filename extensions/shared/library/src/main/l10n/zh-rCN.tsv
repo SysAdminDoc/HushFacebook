@@ -3865,11 +3865,11 @@ With Hold a reel for 2x on, pull down while you hold a reel and let go to keep i
 # context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
 Delete your posts in bulk	批量删除你的帖子
 # context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
-Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	在你滚动自己的主页时，记下其中显示的你的帖子，方便你挑选一些删除。在你点按列表下方的“删除”之前，不会删除任何内容。
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.	在你滚动自己的主页时，记下其中显示的你的帖子，方便你挑选一些删除，或更改谁可以看到。在你点按列表下方的按钮之前，不会有任何改动。
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	每天删除数
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
-Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	帖子和评论审核共用每天的限额，可设为 %1$s 到 %2$s。留空则为 %3$s。
+Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	你删除或更改的帖子与评论审核共用每天的限额，可设为 %1$s 到 %2$s。留空则为 %3$s。
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
 Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	每天最多 %1$s 次，间隔 3 到 6 秒。失败后每天最多 25 次，间隔 5 到 9 秒。
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
@@ -3884,7 +3884,7 @@ Daily limit reached.	已达每日上限。
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	要删除的你的帖子
 # context: summary of the Your posts to delete row (#635)
-Pick posts of yours by kind and date, read the list, then delete them.	按类型和日期挑选你的帖子，看过列表后再删除。
+Pick posts of yours by kind and date, read the list, then delete them or change who can see them.	按类型和日期挑选你的帖子，看过列表后再删除，或更改谁可以看到。
 # context: check box over the Your posts to delete list; shows your own posts (#635)
 Posts	帖子
 # context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
@@ -3915,6 +3915,13 @@ This build can't delete posts from here.	此版本无法在这里删除帖子。
 Deleted %1$d of %2$d, %3$d failed	已删除 %1$d/%2$d 条，%3$d 条失败
 # context: toast when a delete run finishes; keep it to two short lines (#635)
 Posts deleted: %1$d	已删除帖子：%1$d
+Change who can see %1$d	更改谁可以看到这 %1$d 条
+Changed %1$d of %2$d, %3$d failed	已更改 %1$d/%2$d 条，%3$d 条失败
+Posts changed: %1$d	已更改帖子：%1$d
+Stopped. Posts changed: %1$d	已停止。已更改帖子：%1$d
+Daily limit reached. Posts changed: %1$d	已达到每日上限。已更改：%1$d
+Only me	仅限自己
+Public	公开
 # context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
 Stopped. Posts deleted: %1$d	已停止。已删除帖子：%1$d
 # context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)

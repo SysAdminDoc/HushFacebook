@@ -53,6 +53,8 @@ import com.android.tools.smali.dexlib2.iface.Method
  * class (589 LX/04wH, 590 LX/05fP) extends AbstractFuture and implements ListenableFuture.
  * DeleteStoryMethod$Params is kept by name; the extension builds it from a Parcel, which its
  * Parcel constructor reads as the legacy API post id, the story id and the delete mode's name.
+ *
+ * Who can see the picked posts changes through Facebook's own save for it: PostAudienceSave.kt.
  */
 
 private const val DELETE_POSTS_PATCH = "Delete your posts"
@@ -194,8 +196,8 @@ val deleteOwnPostsPatch = patch(
     // The README table check reads this literal; DELETE_POSTS_PATCH carries the same text for the messages.
     name = "Delete your posts",
     description = "Keeps a list of the posts and shares of yours that your own profile shows while you scroll " +
-        "it, and deletes the ones you pick through Facebook's own Delete, 3 to 6 seconds apart, up to a daily " +
-        "limit you set. Nothing is deleted until you read the list and tap Delete under it, unless you also " +
+        "it, and deletes the ones you pick through Facebook's own Delete or changes who can see them, 3 to 6 " +
+        "seconds apart, up to a daily limit you set. Nothing happens until you read the list and tap a button under it, unless you also " +
         "turn on Delete old posts on a schedule, which once a day deletes those older than the days you set, " +
         "at the same pace. Both start off. Turn them on in Hushfacebook settings > News feed, where the list is.",
 ) {
@@ -206,8 +208,10 @@ val deleteOwnPostsPatch = patch(
     execute {
         val anchors = findDeleteStoryAnchors()
         val story = timelineStory()
+        val audience = findAudienceSave()
         requireStatusMethod("deleteOwnPosts")
         fillOwnPosts(anchors)
+        fillAudience(audience)
         mutableRender(story).skipSponsoredStories(story.unit, OWN_POSTS_HOOK)
         observeHeldComments()
         observeCommentSheetDelete()

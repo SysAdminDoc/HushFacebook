@@ -25,6 +25,7 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -45,6 +46,7 @@ import app.morphe.extension.facebook.profile.BulkDelete.Progress;
 import app.morphe.extension.facebook.profile.OldPostsCleanup;
 import app.morphe.extension.facebook.profile.OwnArchivedStories;
 import app.morphe.extension.facebook.profile.OwnPosts;
+import app.morphe.extension.facebook.profile.PostAudience;
 import app.morphe.extension.facebook.settings.RecentlyWatchedScreen.Host;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
 import app.morphe.extension.shared.L10n;
@@ -60,6 +62,10 @@ import app.morphe.extension.shared.Utils;
  * counts them off. Stop ends the run before its next delete, the day's limit ends it on its own, and
  * a toast says how it ended. No question is asked before anything is deleted: the list you just
  * read is the question. The button stays off on a build the patch couldn't fill.
+ *
+ * <p>Change who can see takes the same ticked posts, asks for Only me, Friends or Public, and runs
+ * the same way on the same daily limit, through Facebook's own save for it ({@link PostAudience}).
+ * A post that already has that audience, or whose group decides it, is left out.
  */
 @SuppressWarnings("deprecation") // Framework preferences, as the rest of the screen.
 public final class DeleteOwnPostsScreen {
@@ -73,7 +79,7 @@ public final class DeleteOwnPostsScreen {
         Row row = new Row(context);
         row.setKey(ROW);
         row.setTitle(L10n.t("Your posts to delete"));
-        row.setSummary(L10n.t("Pick posts of yours by kind and date, read the list, then delete them."));
+        row.setSummary(L10n.t("Pick posts of yours by kind and date, read the list, then delete them or change who can see them."));
         row.setPersistent(false);
         row.setOnPreferenceClickListener(p -> {
             show(RecentlyWatchedScreen.over(page), context, OwnPosts.reviewList(), OwnPosts.canDelete());
@@ -96,6 +102,8 @@ public final class DeleteOwnPostsScreen {
         final Set<Item> ticked = new LinkedHashSet<>();
         boolean comments;
         boolean archive;
+        /** Whether this build can change who sees a post. */
+        boolean audience = OwnPosts.canChangeAudience();
 
         void archive() {
             comments = false;
@@ -178,6 +186,23 @@ public final class DeleteOwnPostsScreen {
     static String statusLine(@Nullable Progress progress, int selected) {
         if (progress == null) return L10n.f("%1$d selected", selected);
         return L10n.f("Deleted %1$d of %2$d, %3$d failed", progress.deleted, progress.total, progress.failed);
+    }
+
+    /** {@link #statusLine} while a run changes who sees each post. */
+    static String changingLine(Progress progress) {
+        return L10n.f("Changed %1$d of %2$d, %3$d failed", progress.deleted, progress.total, progress.failed);
+    }
+
+    /** {@link #endToast} for a run that changed who sees each post. */
+    static String changedToast(Progress progress, End end) {
+        switch (end) {
+            case STOPPED:
+                return L10n.f("Stopped. Posts changed: %1$d", progress.deleted);
+            case CAP:
+                return L10n.f("Daily limit reached. Posts changed: %1$d", progress.deleted);
+            default:
+                return L10n.f("Posts changed: %1$d", progress.deleted);
+        }
     }
 
     /** The toast at a run's end, the list's or Delete old posts on a schedule's. */
@@ -283,6 +308,13 @@ public final class DeleteOwnPostsScreen {
         content.addView(empty, wide());
         list.setEmptyView(empty);
 
+        Button audience = new Button(context);
+        audience.setAllCaps(false);
+        LinearLayout audienceRow = new LinearLayout(context);
+        audienceRow.setPaddingRelative(dp(context, 20), 0, dp(context, 20), 0);
+        audienceRow.addView(audience, wide());
+        content.addView(audienceRow, wide());
+
         TextView status = text(context, palette.title, 14);
         content.addView(status, wide());
 
@@ -323,6 +355,9 @@ public final class DeleteOwnPostsScreen {
                 delete.setText(review ? L10n.t("Review next") : L10n.f("Delete %1$d", selected));
                 delete.setEnabled(canDelete && !busy && selected > 0);
             }
+            audienceRow.setVisibility(picker.audience && !review ? View.VISIBLE : View.GONE);
+            audience.setText(L10n.f("Change who can see %1$d", selected));
+            audience.setEnabled(canDelete && !busy && selected > 0);
             if (stop != null) {
                 stop.setEnabled(busy);
                 stop.setVisibility(busy ? View.VISIBLE : View.GONE);
@@ -389,49 +424,53 @@ public final class DeleteOwnPostsScreen {
         if (stop != null) {
             stop.setOnClickListener(button -> stopRun.run());
         }
-        if (delete != null) {
-            delete.setOnClickListener(button -> {
-                List<Item> reviewed = picker.reviewed();
-                if (!canDelete || reviewed.isEmpty() || running[0] != null) return;
-                approved[0] = true;
-                BulkDelete.Run run = new BulkDelete.Run(reviewed, OwnPosts.deleter(() ->
-                        approved[0] && dialog.isShowing() && content.isAttachedToWindow() && content.hasWindowFocus()
-                                && owner.getAsBoolean(), host.activity()),
-                        OwnPosts.clock(), OwnPosts.tally(),
-                        BulkDelete.cap(Settings.DELETE_POSTS_A_DAY.get()), new BulkDelete.Listener() {
-                    @Override
-                    public void progress(Progress progress) {
-                        Utils.runOnMainThread(() -> {
-                            // A list no longer on screen ends its run here too, before the next delete.
-                            if (!dialog.isShowing() || !content.isAttachedToWindow()) stopRun.run();
-                            status.setText(statusLine(progress, 0));
-                        });
-                    }
+        // Deletes [items], or changes who sees them to [seenBy].
+        Start start = (items, seenBy) -> {
+            if (!canDelete || items.isEmpty() || running[0] != null) return;
+            approved[0] = true;
+            BooleanSupplier allowed = () -> approved[0] && dialog.isShowing() && content.isAttachedToWindow()
+                    && content.hasWindowFocus() && owner.getAsBoolean();
+            BulkDelete.Run run = new BulkDelete.Run(items,
+                    seenBy == null ? OwnPosts.deleter(allowed, host.activity()) : OwnPosts.changer(seenBy, allowed),
+                    OwnPosts.clock(), OwnPosts.tally(),
+                    BulkDelete.cap(Settings.DELETE_POSTS_A_DAY.get()), new BulkDelete.Listener() {
+                @Override
+                public void progress(Progress progress) {
+                    Utils.runOnMainThread(() -> {
+                        // A list no longer on screen ends its run here too, before the next post.
+                        if (!dialog.isShowing() || !content.isAttachedToWindow()) stopRun.run();
+                        status.setText(seenBy == null ? statusLine(progress, 0) : changingLine(progress));
+                    });
+                }
 
-                    @Override
-                    public void finished(Progress progress, End end) {
-                        Utils.runOnMainThread(() -> {
-                            running[0] = null;
-                            picker.replace(picker.archive ? OwnArchivedStories.items(host.activity()) : OwnPosts.reviewList());
-                            listing.notifyDataSetChanged();
-                            refresh.run();
-                            if (picker.needsReview()) {
-                                if (end == End.CAP) Utils.showToastShort(L10n.t("Daily limit reached."));
-                                return;
-                            }
-                            status.setText(statusLine(progress, 0));
-                            Utils.showToastLong(endToast(progress, end));
-                        });
-                    }
-                });
-                running[0] = run;
-                refresh.run();
-                if (!picker.needsReview()) status.setText(statusLine(new Progress(reviewed.size(), 0, 0, 0), 0));
-                // A scheduled run of old posts ends first, so the two never pace side by side (#635).
-                OldPostsCleanup.byHand(run);
-                run.start();
+                @Override
+                public void finished(Progress progress, End end) {
+                    Utils.runOnMainThread(() -> {
+                        running[0] = null;
+                        picker.replace(picker.archive ? OwnArchivedStories.items(host.activity()) : OwnPosts.reviewList());
+                        listing.notifyDataSetChanged();
+                        refresh.run();
+                        if (picker.needsReview()) {
+                            if (end == End.CAP) Utils.showToastShort(L10n.t("Daily limit reached."));
+                            return;
+                        }
+                        status.setText(seenBy == null ? statusLine(progress, 0) : changingLine(progress));
+                        Utils.showToastLong(seenBy == null ? endToast(progress, end) : changedToast(progress, end));
+                    });
+                }
             });
-        }
+            running[0] = run;
+            refresh.run();
+            Progress none = new Progress(items.size(), 0, 0, 0);
+            if (!picker.needsReview()) status.setText(seenBy == null ? statusLine(none, 0) : changingLine(none));
+            // A scheduled run of old posts ends first, so the two never pace side by side (#635).
+            OldPostsCleanup.byHand(run);
+            run.start();
+        };
+        if (delete != null) delete.setOnClickListener(button -> start.run(picker.reviewed(), null));
+        audience.setOnClickListener(button -> {
+            if (running[0] == null) audienceMenu(context, audience, picker, start).show();
+        });
         content.getViewTreeObserver().addOnWindowFocusChangeListener(focused -> {
             if (!focused) stopRun.run();
         });
@@ -453,6 +492,27 @@ public final class DeleteOwnPostsScreen {
         }
         refresh.run();
         return dialog;
+    }
+
+    /** Starts a run over the posts it's handed: a delete, or a change to the audience it's handed. */
+    interface Start {
+        void run(List<Item> items, @Nullable PostAudience to);
+    }
+
+    /** Who to show the ticked posts to, each with how many of them that would change. */
+    static PopupMenu audienceMenu(Context context, View anchor, Picker picker, Start start) {
+        PopupMenu menu = new PopupMenu(context, anchor);
+        List<Item> reviewed = picker.reviewed();
+        for (PostAudience to : PostAudience.values()) {
+            List<Item> changes = to.changes(reviewed);
+            menu.getMenu().add(to.title() + " · " + changes.size())
+                    .setEnabled(!changes.isEmpty())
+                    .setOnMenuItemClickListener(item -> {
+                        start.run(changes, to);
+                        return true;
+                    });
+        }
+        return menu;
     }
 
     static String emptyMessage() {
@@ -578,14 +638,15 @@ public final class DeleteOwnPostsScreen {
         }
     }
 
-    /** A row's second line: Post or Shared post, and the day it was posted when it said. */
+    /** A row's second line: Post or Shared post, the day it was posted and who can see it, when it said. */
     static String secondLine(Context context, Item item) {
         if (item.kind == Kind.ARCHIVE) return L10n.t("Story archive");
         String kind = item.kind == Kind.COMMENT ? L10n.t("Your comments")
                 : item.kind == Kind.SHARE ? L10n.t("Shared post") : L10n.t("Post");
-        if (item.postedSeconds <= 0L) return kind;
-        return kind + " · " + DateUtils.formatDateTime(context, item.postedSeconds * 1000L,
+        String line = item.postedSeconds <= 0L ? kind : kind + " · " + DateUtils.formatDateTime(context, item.postedSeconds * 1000L,
                 DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_MONTH);
+        PostAudience audience = PostAudience.of(item.audience);
+        return audience == null ? line : line + " · " + audience.title();
     }
 
     private static CheckBox checkBox(Context context, ScreenColors palette, String label, boolean checked) {

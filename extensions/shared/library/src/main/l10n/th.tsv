@@ -3870,11 +3870,11 @@ With Hold a reel for 2x on, pull down while you hold a reel and let go to keep i
 # context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
 Delete your posts in bulk	ลบโพสต์ของคุณทีละหลายรายการ
 # context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
-Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	เก็บรายการโพสต์ของคุณที่โปรไฟล์ของคุณแสดงขณะเลื่อนดู เพื่อให้คุณเลือกบางโพสต์แล้วลบได้ จะไม่มีอะไรถูกลบจนกว่าคุณจะแตะ ลบ ใต้รายการ
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.	เก็บรายการโพสต์ของคุณที่โปรไฟล์ของคุณแสดงขณะเลื่อนดู เพื่อให้คุณเลือกบางโพสต์แล้วลบหรือเปลี่ยนว่าใครเห็นได้ จะไม่มีอะไรเกิดขึ้นจนกว่าคุณจะแตะปุ่มใต้รายการ
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	จำนวนที่ลบต่อวัน
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
-Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	โพสต์และการตรวจสอบความคิดเห็นใช้ขีดจำกัดร่วมกันที่ %1$s ถึง %2$s ครั้งต่อวัน เว้นว่างไว้เพื่อใช้ %3$s
+Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	โพสต์ที่คุณลบหรือเปลี่ยนและการตรวจสอบความคิดเห็นใช้ขีดจำกัดร่วมกันที่ %1$s ถึง %2$s ครั้งต่อวัน เว้นว่างไว้เพื่อใช้ %3$s
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
 Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	สูงสุด %1$s ครั้งต่อวัน ห่างกัน 3 ถึง 6 วินาที หากเกิดข้อผิดพลาดจะจำกัดที่ 25 ครั้งต่อวัน ห่างกัน 5 ถึง 9 วินาที
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
@@ -3889,7 +3889,7 @@ Daily limit reached.	ถึงขีดจำกัดรายวันแล�
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	โพสต์ของคุณที่จะลบ
 # context: summary of the Your posts to delete row (#635)
-Pick posts of yours by kind and date, read the list, then delete them.	เลือกโพสต์ของคุณตามประเภทและวันที่ อ่านรายการ แล้วจึงลบ
+Pick posts of yours by kind and date, read the list, then delete them or change who can see them.	เลือกโพสต์ของคุณตามประเภทและวันที่ อ่านรายการ แล้วลบหรือเปลี่ยนว่าใครเห็นได้
 # context: check box over the Your posts to delete list; shows your own posts (#635)
 Posts	โพสต์
 # context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
@@ -3920,6 +3920,13 @@ This build can't delete posts from here.	บิลด์นี้ลบโพส
 Deleted %1$d of %2$d, %3$d failed	ลบแล้ว %1$d จาก %2$d ล้มเหลว %3$d
 # context: toast when a delete run finishes; keep it to two short lines (#635)
 Posts deleted: %1$d	ลบโพสต์แล้ว: %1$d
+Change who can see %1$d	เปลี่ยนว่าใครเห็น %1$d โพสต์
+Changed %1$d of %2$d, %3$d failed	เปลี่ยนแล้ว %1$d จาก %2$d ล้มเหลว %3$d
+Posts changed: %1$d	เปลี่ยนโพสต์แล้ว: %1$d
+Stopped. Posts changed: %1$d	หยุดแล้ว เปลี่ยนโพสต์แล้ว: %1$d
+Daily limit reached. Posts changed: %1$d	ถึงขีดจำกัดรายวันแล้ว เปลี่ยนแล้ว: %1$d
+Only me	เฉพาะฉัน
+Public	สาธารณะ
 # context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
 Stopped. Posts deleted: %1$d	หยุดแล้ว ลบโพสต์แล้ว: %1$d
 # context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)

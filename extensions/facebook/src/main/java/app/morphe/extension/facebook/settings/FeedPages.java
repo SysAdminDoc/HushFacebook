@@ -683,7 +683,7 @@ final class FeedPages {
             if (build.contains(PatchFamily.DELETE_OWN_POSTS)) {
                 feed.addPreference(toggle(context, Settings.DELETE_OWN_POSTS,
                         L10n.t("Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can "
-                                + "pick some and delete them. Nothing is deleted until you tap Delete under the list.")));
+                                + "pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.")));
                 feed.addPreference(HushfacebookPreferenceFragment.deletesADayRow(context));
                 feed.addPreference(DeleteOwnPostsScreen.row(page, context));
                 // Off by default. The first turn-on says what happens; off ends a run and forgets the list.

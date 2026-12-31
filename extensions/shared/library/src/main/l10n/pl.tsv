@@ -3926,11 +3926,11 @@ With Hold a reel for 2x on, pull down while you hold a reel and let go to keep i
 # context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
 Delete your posts in bulk	Usuwaj swoje posty hurtowo
 # context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
-Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Prowadzi listę twoich postów, które pokazuje twój profil podczas przewijania, więc możesz wybrać część i je usunąć. Nic nie zostanie usunięte, dopóki nie dotkniesz Usuń pod listą.
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them or change who can see them. Nothing happens until you tap a button under the list.	Prowadzi listę twoich postów, które pokazuje twój profil podczas przewijania, więc możesz wybrać część i je usunąć albo zmienić, kto może je zobaczyć. Nic się nie stanie, dopóki nie dotkniesz przycisku pod listą.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Usunięcia dziennie
 # context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
-Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Posty i przeglądanie komentarzy mają wspólny dzienny limit od %1$s do %2$s. Zostaw puste, aby użyć %3$s.
+Posts you delete or change and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Posty, które usuwasz lub zmieniasz, i przeglądanie komentarzy mają wspólny dzienny limit od %1$s do %2$s. Zostaw puste, aby użyć %3$s.
 # context: summary of the Deletes a day row; %1$s is the daily limit (#635)
 Up to %1$s a day, 3 to 6 seconds apart. After a failure, at most 25 a day, 5 to 9 seconds apart.	Do %1$s dziennie, w odstępach od 3 do 6 sekund. Po błędzie najwyżej 25 dziennie, w odstępach od 5 do 9 sekund.
 # context: comment review and the story archive in Your posts to delete (#635 and #564)
@@ -3945,7 +3945,7 @@ Daily limit reached.	Osiągnięto dzienny limit.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Twoje posty do usunięcia
 # context: summary of the Your posts to delete row (#635)
-Pick posts of yours by kind and date, read the list, then delete them.	Wybierz swoje posty według rodzaju i daty, przejrzyj listę, a potem je usuń.
+Pick posts of yours by kind and date, read the list, then delete them or change who can see them.	Wybierz swoje posty według rodzaju i daty, przeczytaj listę, a potem je usuń lub zmień, kto może je zobaczyć.
 # context: check box over the Your posts to delete list; shows your own posts (#635)
 Posts	Posty
 # context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
@@ -3976,6 +3976,13 @@ This build can't delete posts from here.	Ta kompilacja nie może stąd usuwać p
 Deleted %1$d of %2$d, %3$d failed	Usunięto %1$d z %2$d, nieudane: %3$d
 # context: toast when a delete run finishes; keep it to two short lines (#635)
 Posts deleted: %1$d	Usunięte posty: %1$d
+Change who can see %1$d	Zmień, kto widzi %1$d
+Changed %1$d of %2$d, %3$d failed	Zmieniono %1$d z %2$d, nieudane: %3$d
+Posts changed: %1$d	Zmienione posty: %1$d
+Stopped. Posts changed: %1$d	Zatrzymano. Zmienione posty: %1$d
+Daily limit reached. Posts changed: %1$d	Osiągnięto dzienny limit. Zmienione posty: %1$d
+Only me	Tylko ja
+Public	Publiczne
 # context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
 Stopped. Posts deleted: %1$d	Zatrzymano. Usunięte posty: %1$d
 # context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)

@@ -12,6 +12,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -24,7 +25,9 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import app.morphe.extension.facebook.profile.BulkDelete;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -110,6 +113,70 @@ public class DeleteOwnPostsDialogTest {
                 dialog.dismiss();
             }
         }
+    }
+
+    /** Change who can see sits over the ticked posts where the build has Facebook's save, and nowhere else. */
+    @Test
+    public void changeWhoCanSeeShowsOnlyWhereTheBuildCanAndNeedsATick() {
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = window.get();
+            for (boolean can : new boolean[]{true, false}) {
+                DeleteOwnPostsScreen.Picker picker = new DeleteOwnPostsScreen.Picker(Arrays.asList(
+                        new BulkDelete.Item("1", "a", BulkDelete.Kind.POST, 1, "first", "everyone"),
+                        new BulkDelete.Item("2", "b", BulkDelete.Kind.POST, 2, "second", "friends")));
+                assertFalse("a build the patch didn't fill", picker.audience);
+                picker.audience = can;
+                AlertDialog dialog = DeleteOwnPostsScreen.show(
+                        RecentlyWatchedScreen.over(activity, ScreenColors.DEFAULT), activity, picker, true);
+                try {
+                    View content = dialog.findViewById(android.R.id.custom);
+                    Button change = button(content, "Change who can see 0");
+                    assertFalse(change.isEnabled());
+                    assertEquals(can ? View.VISIBLE : View.GONE, ((View) change.getParent()).getVisibility());
+                    selectAll(content).performClick();
+                    assertEquals("Change who can see 2", change.getText().toString());
+                    assertTrue(change.isEnabled());
+                } finally {
+                    dialog.dismiss();
+                }
+            }
+        }
+    }
+
+    /** The menu names the three audiences with how many ticked posts each would change, and starts with those. */
+    @Test
+    public void theAudienceMenuStartsWithThePostsItWouldChange() {
+        try (var window = Robolectric.buildActivity(Activity.class).setup()) {
+            BulkDelete.Item open = new BulkDelete.Item("1", "a", BulkDelete.Kind.POST, 1, "first", "everyone");
+            BulkDelete.Item other = new BulkDelete.Item("2", "b", BulkDelete.Kind.SHARE, 2, "second", "everyone");
+            BulkDelete.Item unticked = new BulkDelete.Item("3", "c", BulkDelete.Kind.POST, 3, "third", "friends");
+            DeleteOwnPostsScreen.Picker picker = new DeleteOwnPostsScreen.Picker(Arrays.asList(open, other, unticked));
+            picker.ticked.addAll(Arrays.asList(open, other));
+            List<String> started = new ArrayList<>();
+            Menu menu = DeleteOwnPostsScreen.audienceMenu(window.get(), new View(window.get()), picker,
+                    (items, to) -> started.add(to + " " + items.size())).getMenu();
+
+            assertEquals(3, menu.size());
+            assertEquals("Only me · 2", menu.getItem(0).getTitle().toString());
+            assertEquals("Friends · 2", menu.getItem(1).getTitle().toString());
+            assertEquals("Public · 0", menu.getItem(2).getTitle().toString());
+            assertTrue(menu.getItem(0).isEnabled());
+            assertFalse("every ticked post is public already", menu.getItem(2).isEnabled());
+            menu.performIdentifierAction(menu.getItem(0).getItemId(), 0);
+            assertEquals(Arrays.asList("ONLY_ME 2"), started);
+        }
+    }
+
+    private static Button button(View node, String text) {
+        if (node instanceof Button && text.contentEquals(((Button) node).getText())) return (Button) node;
+        if (node instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) node;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                Button button = button(group.getChildAt(i), text);
+                if (button != null) return button;
+            }
+        }
+        return null;
     }
 
     private static CheckBox selectAll(View node) {

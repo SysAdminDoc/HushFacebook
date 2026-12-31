@@ -88,6 +88,14 @@ public final class OwnPosts {
     private static final int ATTACHED_STORY = "attached_story".hashCode();
     private static final int MESSAGE = "message".hashCode();
     private static final int TEXT = "text".hashCode();
+    private static final int PRIVACY_SCOPE = "privacy_scope".hashCode();
+    private static final int ICON_IMAGE = "icon_image".hashCode();
+    private static final int NAME = "name".hashCode();
+    /**
+     * The way from the answer to Facebook's audience save down to the post in it. The middle field
+     * is known by its number only: 591's own code reads it by that, and its name isn't in the app.
+     */
+    private static final int[] ANSWERED_POST = {"privacy_scope_edit".hashCode(), 0x385e4756, "node".hashCode()};
 
     /** Reads one story into an item when it's [viewer]'s own, or null. Tests hand in a stand-in. */
     interface Reader {
@@ -176,7 +184,13 @@ public final class OwnPosts {
         if (id == null || id.isEmpty() || legacyId == null || legacyId.isEmpty()) return null;
         Kind kind = PostDetails.tree(story, ATTACHED_STORY) != null ? Kind.SHARE : Kind.POST;
         String words = PostDetails.string(PostDetails.tree(story, MESSAGE), TEXT);
-        return new Item(id, legacyId, kind, PostDetails.createdSecondsOf(story), preview(words));
+        return new Item(id, legacyId, kind, PostDetails.createdSecondsOf(story), preview(words), audienceOf(story));
+    }
+
+    /** The name of the icon [story] carries for who can see it, or null when it carries none. */
+    @Nullable
+    static String audienceOf(@Nullable Object story) {
+        return PostDetails.string(PostDetails.tree(PostDetails.tree(story, PRIVACY_SCOPE), ICON_IMAGE), NAME);
     }
 
     /** The start of [words] on one line, at most {@link #PREVIEW_CHARS} characters, or empty. */
@@ -222,9 +236,14 @@ public final class OwnPosts {
 
     // ------------------------------------------------------------------ the list
 
-    /** Keeps [item], newest version first in place, the oldest dropped past {@link #MAX_KEPT}. True when it's new. */
+    /**
+     * Keeps [item], newest version first in place, the oldest dropped past {@link #MAX_KEPT}. True
+     * when it's new. A post drawn again unchanged keeps its place in the list you may be reading: a
+     * run touches only the item you ticked, and saving who sees one post draws the others again.
+     */
     static synchronized boolean keep(Item item) {
         boolean fresh = !KEPT_POSTS.containsKey(item.id);
+        if (!fresh && item.same(KEPT_POSTS.get(item.id))) return false;
         KEPT_POSTS.put(item.id, item);
         Iterator<String> oldest = KEPT_POSTS.keySet().iterator();
         while (KEPT_POSTS.size() > MAX_KEPT && oldest.hasNext()) {
@@ -302,6 +321,108 @@ public final class OwnPosts {
         OldPostsCleanup.gone(account, item.id);
         return true;
     }
+
+    // ------------------------------------------------------------------ who can see it
+
+    /** Whether this build can change who sees a post: the patch found Facebook's own save for it. */
+    public static boolean canChangeAudience() {
+        try {
+            return patched() && audiencePatched();
+        } catch (Throwable failure) {
+            return false;
+        }
+    }
+
+    /** Facebook's session and audience save, as the patch fills them in. Tests hand in a stand-in. */
+    interface AudienceSave {
+        /** The signed-in FbUserSession now, or null. */
+        @Nullable
+        Object session();
+
+        /** Asks for [saved] on the post [id] for [session], answering its future. */
+        @Nullable
+        Object send(Object session, String id, String saved) throws Exception;
+    }
+
+    private static final AudienceSave PATCHED_AUDIENCE = new AudienceSave() {
+        @Nullable
+        @Override
+        public Object session() {
+            return PATCHED_FACEBOOK.session();
+        }
+
+        @Nullable
+        @Override
+        public Object send(Object session, String id, String saved) {
+            return sendAudience(session, id, saved);
+        }
+    };
+
+    /** What a run that changes who sees each post does with one, on the terms of {@link #deleter}. */
+    public static BulkDelete.Deleter changer(PostAudience audience, BooleanSupplier approved) {
+        return changer(audience, approved, PATCHED_AUDIENCE);
+    }
+
+    static BulkDelete.Deleter changer(PostAudience audience, BooleanSupplier approved, AudienceSave save) {
+        return item -> {
+            try {
+                return changeNow(item, audience, approved, save);
+            } catch (CancellationException stopped) {
+                throw stopped;
+            } catch (Exception failure) {
+                Logger.printInfo(() -> FAMILY + ": Facebook didn't change who sees a post: " + failure.getClass().getSimpleName());
+                throw failure;
+            }
+        };
+    }
+
+    /**
+     * Facebook's own save of [audience] for [item], started on the main thread as its screen starts
+     * it, then waited for. True once Facebook says that's who sees the post now, and the list says
+     * so too. An answer that names another audience, or none, is a refusal: an answer without the
+     * post in it is what a save the server turned down looks like, and a post must never be shown as
+     * private while others may still see it.
+     */
+    private static boolean changeNow(Item item, PostAudience audience, BooleanSupplier approved, AudienceSave save) throws Exception {
+        if (item.kind.needsReview()) return false;
+        Object future = onMain(() -> {
+            if (!approved.getAsBoolean() || !switchedOn()) return null;
+            Object session = save.session();
+            String id = StorySeen.account(session);
+            synchronized (OwnPosts.class) {
+                if (id == null || !id.equals(viewer) || KEPT_POSTS.get(item.id) != item) return null;
+            }
+            return save.send(session, item.id, audience.saved);
+        });
+        if (!(future instanceof Future)) throw new CancellationException();
+        Object answer;
+        try {
+            answer = ((Future<?>) future).get(ANSWER_SECONDS, TimeUnit.SECONDS);
+        } catch (CancellationException refused) {
+            // Facebook received this one, so it still counts.
+            return false;
+        }
+        String now = answeredAudience(answer);
+        if (!audience.icon.equals(now)) {
+            Logger.printInfo(() -> FAMILY + ": Facebook kept who sees a post: " + (answer == null ? "no answer" : now == null ? "an answer without it" : now));
+            return false;
+        }
+        synchronized (OwnPosts.class) {
+            // In the same place in the list, with its new audience.
+            if (KEPT_POSTS.get(item.id) == item) KEPT_POSTS.put(item.id, item.seenBy(audience));
+        }
+        return true;
+    }
+
+    /** Who [answer], Facebook's reply to the save, says can see the post now, or null when it doesn't say. */
+    @Nullable
+    static String answeredAudience(@Nullable Object answer) {
+        Object at = answer;
+        for (int field : ANSWERED_POST) at = PostDetails.tree(at, field);
+        return audienceOf(at);
+    }
+
+    // ------------------------------------------------------------------ the scheduled delete
 
     /** Facebook's session and story delete, as the patch fills them in. Tests hand in a stand-in. */
     interface Facebook {
@@ -513,6 +634,20 @@ public final class OwnPosts {
      */
     @Nullable
     public static Object deleteStory(Object params, Object session, @Nullable Object spare) {
+        return null;
+    }
+
+    /** Whether the patch found Facebook's own save for who sees a post. */
+    public static boolean audiencePatched() {
+        return false;
+    }
+
+    /**
+     * Filled in by the patch: Facebook's own save of who sees a post, sent for [session] with the
+     * post's [id] and the audience's name there ({@link PostAudience#saved}), answering its future.
+     */
+    @Nullable
+    public static Object sendAudience(Object session, String id, String saved) {
         return null;
     }
 }
