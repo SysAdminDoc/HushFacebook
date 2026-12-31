@@ -6,6 +6,7 @@ package app.morphe.extension.facebook.feed;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -28,6 +29,7 @@ import java.util.Collections;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.diagnostics.DiagnosticRedactor;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
@@ -498,6 +500,40 @@ public class FeedFilterTest {
         assertFalse("with both switches off the card went", FeedFilter.hideEdge(Category.ENGAGEMENT_QP, groups, false, true));
         Settings.HIDE_SUGGESTED_POSTS.save(true);
         assertTrue("the promos switch alone kept the card", FeedFilter.hideEdge(Category.ENGAGEMENT_QP, metaAi, false, true));
+    }
+
+    /**
+     * The report names each of Facebook's own cards by its campaign id, hidden or kept, so a card
+     * that turns out to be a notice about the account can be found and let through. An id that isn't
+     * a plain number is never written down, and an ordinary post counts nothing.
+     */
+    @Test
+    public void facebooksOwnCardsAreCountedByTheirCampaign() {
+        FeedFilterCounters.clear();
+        try {
+            FeedFilter.hideEdge(Category.ENGAGEMENT_QP, engagementCard("CustomizedStory", "977392048680404"), false, true);
+            FeedFilter.hideEdge(Category.ENGAGEMENT_QP, engagementCard("CustomizedStory", "Sam's profile"), false, true);
+            FeedFilter.hideEdge(Category.ORGANIC, engagementCard("Story", "123"), false, true);
+            Settings.HIDE_SUGGESTED_POSTS.save(false);
+            FeedFilter.hideEdge(Category.ENGAGEMENT_QP, engagementCard("CustomizedStory", "977392048680404"), false, true);
+
+            String cards = null;
+            for (String line : FeedFilterCounters.report()) {
+                if (line.startsWith(FeedFilter.PROMOTIONS_ROUTE)) cards = line;
+            }
+            assertNotNull(String.join("\n", FeedFilterCounters.report()), cards);
+            assertTrue(cards, cards.contains("Kinds: 9773920-48680404 2, " + FeedFilter.NO_PROMOTION_ID + " 1"));
+            assertTrue(cards, cards.contains("3 items, 2 removed"));
+            assertEquals("the export dropped the id", cards, DiagnosticRedactor.redact(cards));
+            assertFalse(cards, cards.contains("Sam"));
+            assertFalse("a friend's post was counted as a card", cards.contains("1-23"));
+            String longest = FeedFilter.campaign("12345678901234567890");
+            assertEquals("1234567890-1234567890", longest);
+            assertEquals("the export dropped the longest id", longest, DiagnosticRedactor.redact(longest));
+            assertEquals(FeedFilter.NO_PROMOTION_ID, FeedFilter.campaign("123456789012345678901"));
+        } finally {
+            FeedFilterCounters.clear();
+        }
     }
 
     /**

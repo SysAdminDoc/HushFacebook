@@ -65,6 +65,8 @@ public final class FeedFilter {
      */
     static final String GROUPS_PROMOTION_ID = "625620278343662";
     private static final int TRACKING_KEY = "tracking".hashCode();
+    /** What the type names of Facebook's quick promotion units start with. */
+    private static final String PROMOTION_TYPES = "QuickPromotion";
     private static final String PROMOTION_ID_FIELD = "\"quick_promotion_id\":\"";
 
     /**
@@ -184,6 +186,15 @@ public final class FeedFilter {
     /** The diagnostic counter routes. Each news feed edge counts as a list of one post. */
     static final String FEED_ROUTE = "News feed posts";
     static final String STORY_ROUTE = "Story ad sources";
+
+    /**
+     * Facebook's own cards in the feed, its quick promotions, each by the campaign id Facebook gave
+     * it. A card can carry a real notice about the account, and nothing in its model says so, but
+     * the id is the same for everyone who gets it: a report that names it is how one can be let
+     * through. Counted whether the card went or stayed.
+     */
+    static final String PROMOTIONS_ROUTE = "Facebook's own cards";
+    static final String NO_PROMOTION_ID = "no id";
     /**
      * The edges the GenAI rule read, counted only while its switch is on. Its kinds say what each
      * read found, so a report shows why the posts it kept were kept.
@@ -522,7 +533,8 @@ public final class FeedFilter {
                         + (aiPatched ? " genai=" + flagValue(GenAiLabel.FLAG, feedUnit, aiAccessor)
                                 + " ailabel=" + flagValue(GenAiLabel.SELF_LABEL, feedUnit, aiLabelAccessor)
                                 + sharedFlags(feedUnit, attachedAccessor, aiAccessor, aiLabelAccessor) : "")
-                        + (ENGAGEMENT_PROMO.equals(categoryName) ? " qp=" + promotionId(feedUnit) : "")
+                        + (ENGAGEMENT_PROMO.equals(categoryName) || (type != null && type.startsWith(PROMOTION_TYPES))
+                                ? " qp=" + campaign(promotionId(feedUnit)) : "")
                         + (wordsPatched ? " author=" + PostSources.authorKind(feedUnit, PostSources.ACTORS)
                                 + " friend=" + PostSources.friendKind(feedUnit, PostSources.ACTORS) : "")
                         + (id != null ? " id=" + id : "");
@@ -558,6 +570,9 @@ public final class FeedFilter {
                     } else if (suggestedGroups && GROUPS_PROMOTION_ID.equals(promotionId(feedUnit))) {
                         reason = ENGAGEMENT_PROMO + ":" + GROUPS_PROMOTION_ID;
                     }
+                }
+                if (ENGAGEMENT_PROMO.equals(categoryName) || (reason != null && reason.contains(PROMOTION_TYPES))) {
+                    countPromotion(feedUnit, reason != null);
                 }
                 if (reason == null && withFriendsOnly(Settings.HIDE_SUGGESTED_FOR_YOU)) {
                     reason = suggestedCategory(categoryName);
@@ -869,6 +884,29 @@ public final class FeedFilter {
             HookStatus.threw(FamilyNames.SUGGESTED_POSTS, "Stories you might like flag reader", failure);
             return "read failed";
         }
+    }
+
+    /**
+     * A campaign id as the report writes it, in two halves (977392048680404 is 9773920-48680404).
+     * An exported report drops every number of 15 digits or more, since accounts and posts have ids
+     * like that. A campaign is Meta's own and the same for everyone, and its number is what the line
+     * is for. Facebook's ids are plain numbers, so anything else is counted without being written down.
+     */
+    static String campaign(@Nullable String id) {
+        if (id == null || id.length() < 2 || id.length() > 20) return NO_PROMOTION_ID;
+        for (int at = 0; at < id.length(); at++) {
+            if (id.charAt(at) < '0' || id.charAt(at) > '9') return NO_PROMOTION_ID;
+        }
+        int half = id.length() / 2;
+        return id.substring(0, half) + "-" + id.substring(half);
+    }
+
+    /** Counts one of Facebook's own cards under its campaign id, and as hidden when it [went]. */
+    private static void countPromotion(Object feedUnit, boolean went) {
+        String kind = campaign(promotionId(feedUnit));
+        FeedFilterCounters.sawList(PROMOTIONS_ROUTE, 1);
+        FeedFilterCounters.sawKind(PROMOTIONS_ROUTE, kind);
+        if (went) FeedFilterCounters.removed(PROMOTIONS_ROUTE, 1, kind);
     }
 
     /**
