@@ -493,6 +493,15 @@ final class DashSave {
             if (audioIn != null) {
                 MediaFormat audioFormat = selectTrack(audioIn, "audio/");
                 if (audioFormat == null) throw new IOException("the audio file holds no audio track");
+                // Another video's sound is refused as the own writer refuses it, where both lengths are known.
+                if (videoFormat.containsKey(MediaFormat.KEY_DURATION) && audioFormat.containsKey(MediaFormat.KEY_DURATION)) {
+                    long pictureMs = videoFormat.getLong(MediaFormat.KEY_DURATION) / 1000;
+                    long soundMs = audioFormat.getLong(MediaFormat.KEY_DURATION) / 1000;
+                    if (!Mp4Join.sameVideo(pictureMs, soundMs)) {
+                        throw new IOException("the picture runs " + pictureMs + " ms and the sound " + soundMs
+                                + " ms, so they're from different videos");
+                    }
+                }
                 audioTrack = muxer.addTrack(audioFormat);
                 bufferSize = Math.max(bufferSize, maxInputSize(audioFormat, "audio"));
             }

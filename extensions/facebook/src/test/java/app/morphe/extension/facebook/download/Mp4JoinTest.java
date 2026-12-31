@@ -154,6 +154,28 @@ public class Mp4JoinTest {
     }
 
     /**
+     * A 3 second picture beside 12 seconds of sound are two videos' tracks, so they aren't joined
+     * into a file with another video's sound, and nothing is written.
+     */
+    @Test
+    public void aPictureAndASoundFromDifferentVideosArentJoined() throws IOException {
+        FragmentedMp4ForTests sound = FragmentedMp4ForTests.sound(44_100);
+        sound.trexFlags = SYNC;
+        for (int f = 0; f < 8; f++) {
+            FragmentedMp4ForTests.Fragment fragment = sound.fragment(f * 65L * 1_024);
+            fragment.fields = DURATION | SIZE;
+            for (int i = 0; i < 65; i++) fragment.add(200, 1_024, SYNC, 0);
+        }
+        File video = write(vp9Picture(), "video");
+        File audio = write(sound, "audio");
+        File out = temp.newFile();
+        IOException refused = assertThrows(IOException.class, () -> Mp4Join.join(video, audio, out, Downloader.SILENT));
+        assertTrue(refused.getMessage(), refused.getMessage().contains("different videos"));
+        assertEquals("the refused join wrote something", 0, out.length());
+        assertTrue("the fixture's own picture and sound stopped joining", Mp4Join.sameVideo(3_000, 3_019));
+    }
+
+    /**
      * The AAC-LC sound AacReencode makes of an xHE-AAC track comes from MediaMuxer as a plain M4A:
      * the data first, then a moov whose sample tables list every sample, and no fragments. A VP9
      * picture joins it the way it joins Facebook's own fragmented sound, sample for sample, with

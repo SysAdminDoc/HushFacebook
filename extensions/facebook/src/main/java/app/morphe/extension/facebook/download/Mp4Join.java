@@ -45,6 +45,9 @@ import java.util.List;
  * {@link AacReencode} makes of an xHE-AAC one. Its samples are read from its own sample tables,
  * each chunk as one run, and copied the same way.
  *
+ * <p>A picture and a sound whose lengths are far apart are from two different videos
+ * ({@link #sameVideo}), and fail the same way rather than make a file with another video's sound.
+ *
  * <p>What it can't copy, an encrypted track or a file of another shape, fails as an
  * {@link IOException} before the output holds anything worth keeping.
  */
@@ -127,6 +130,18 @@ final class Mp4Join {
             progress.joining();
             return write(tracks, out, room, progress);
         }
+    }
+
+    /**
+     * Whether a picture of [pictureMs] and a sound of [soundMs] can be one video's: within 3 seconds
+     * of each other, or a tenth of the longer one. A video's own tracks end close together, so two
+     * much further apart are from two videos, the mix-up another Facebook downloader shipped. A
+     * length that isn't known passes.
+     */
+    static boolean sameVideo(long pictureMs, long soundMs) {
+        if (pictureMs <= 0 || soundMs <= 0) return true;
+        long longer = Math.max(pictureMs, soundMs);
+        return Math.abs(pictureMs - soundMs) <= Math.max(3_000, longer / 10);
     }
 
     // ---------------------------------------------------------------- reading the tracks
@@ -728,6 +743,10 @@ final class Mp4Join {
         }
         Timing[] timing = new Timing[tracks.size()];
         for (int i = 0; i < timing.length; i++) timing[i] = new Timing(tracks.get(i));
+        if (timing.length == 2 && !sameVideo(timing[0].duration, timing[1].duration)) {
+            throw new IOException("the picture runs " + timing[0].duration + " ms and the sound "
+                    + timing[1].duration + " ms, so they're from different videos");
+        }
 
         byte[] ftyp = ftyp();
         boolean wide = data + (64L << 20) > 0xFFFFFFFFL;
