@@ -9,7 +9,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 
+import com.facebook.deeplinking.activity.StoryDeepLinkLoadingActivity;
 import com.facebook.katana.activity.FbMainTabActivity;
 import com.facebook.katana.immersiveactivity.ImmersiveActivity;
 
@@ -25,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
+import app.morphe.extension.facebook.navigation.FacebookTabs;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.PatchFamily;
 import app.morphe.extension.facebook.settings.Settings;
@@ -931,6 +935,125 @@ public class FeedVideoAloneTest {
         assertTrue("one list per opening", FeedVideoAlone.moreReelsComing(true, new Object()));
         assertFalse("the first shared viewer's list under it", FeedVideoAlone.moreReelsComing(true, first));
         assertTrue("the Reels tab's list still", FeedVideoAlone.moreReelsComing(true, reelsTab));
+    }
+
+    /** A link card on a post tapped on [from], opening Facebook's link screen the way [sender] would. */
+    private static Activity linkCard(FeedVideoAlone.Screens screens, Activity from, String sender) {
+        screens.onActivityResumed(from);
+        Activity card = Robolectric.buildActivity(StoryDeepLinkLoadingActivity.class,
+                new Intent(Intent.ACTION_VIEW).putExtra(Intent.EXTRA_REFERRER, Uri.parse("android-app://" + sender))).get();
+        screens.onActivityCreated(card, null);
+        return card;
+    }
+
+    /** The player screen Facebook opens a linked video in, with the intent it sends (#804). */
+    private static Activity linkedPlayer(FeedVideoAlone.Screens screens) {
+        Activity player = Robolectric.buildActivity(ImmersiveActivity.class,
+                new Intent("com.facebook.navigation.tabbar.ui.WATCH_TAB_DEEPLINK")).get();
+        screens.onActivityCreated(player, null);
+        return player;
+    }
+
+    /**
+     * #804 (591, a friend's shared reel drawn as a small link card on a Home post): the card opens
+     * Facebook's link screen, then a player screen for a Watch link, with no Warion step and no reels
+     * viewer entry. That video is kept to itself too. Its data source and fetches keep Facebook's
+     * answers until it's on screen, since they load it, and everything after is held. Its list, read
+     * with the Video page's origin or none, shows no loading page.
+     */
+    @Test
+    public void aVideoOpenedFromALinkCardInTheFeedPlaysAlone() {
+        FeedVideoAlone.Screens screens = new FeedVideoAlone.Screens();
+        Activity main = Robolectric.buildActivity(FbMainTabActivity.class).get();
+        String facebook = main.getPackageName();
+        for (String listOrigin : new String[]{"video_home::fb_shorts_viewer", FeedVideoAlone.NO_ORIGIN}) {
+            FeedVideoAlone.originForTests = params -> origin(listOrigin);
+            linkCard(screens, main, facebook);
+            clock.addAndGet(643);
+            linkedPlayer(screens);
+            clock.addAndGet(57);
+            Object source = new Object();
+            Object list = new Object();
+            assertFalse("its data source loads the video", FeedVideoAlone.seedCheck(source));
+            assertFalse("and asks again as it starts", FeedVideoAlone.seedCheck(source));
+            assertFalse(listOrigin + ", its list", FeedVideoAlone.moreReelsComing(true, list));
+            assertTrue("another list", FeedVideoAlone.moreReelsComing(true, new Object()));
+            clock.addAndGet(126);
+            ReelBinding.bound(new Object(), new Object());
+            assertTrue("on screen, nothing comes after it", FeedVideoAlone.seedCheck(source));
+            clock.addAndGet(1_700);
+            assertTrue("the fetch two seconds in", FeedVideoAlone.holdsBack(new Object()));
+            assertTrue("and the other loader's", FeedVideoAlone.holdsBack(new Object()));
+            clock.addAndGet(60_000);
+            assertFalse("its list drawn again later", FeedVideoAlone.moreReelsComing(true, list));
+            screens.onActivityResumed(main);
+            assertFalse("a feed asking from the main screen after", FeedVideoAlone.holdsBack(new Object()));
+        }
+
+        // A card whose link goes through the reels viewer's entry, with no feed in its origin.
+        linkCard(screens, main, facebook);
+        clock.addAndGet(300);
+        FeedVideoAlone.reelsViewerOpening(origin("unknown::fb_shorts_viewer"));
+        ReelBinding.bound(new Object(), new Object());
+        assertTrue("a linked reel in the reels viewer", FeedVideoAlone.seedOnly(new Object()));
+    }
+
+    /**
+     * A Watch link not opened from a card in the feed keeps Facebook's reels: another app's link, one
+     * long after a card, one after another video opened, a card on the Video tab or in notifications,
+     * a player screen opened for something else, and everything with the switch off or paused.
+     */
+    @Test
+    public void aWatchLinkFromAnywhereElseKeepsFacebooksReels() {
+        FeedVideoAlone.Screens screens = new FeedVideoAlone.Screens();
+        Activity main = Robolectric.buildActivity(FbMainTabActivity.class).get();
+        String facebook = main.getPackageName();
+        ReelBinding.bound(new Object(), new Object());
+
+        screens.onActivityResumed(main);
+        linkedPlayer(screens);
+        assertFalse("no card", FeedVideoAlone.holdsBack(new Object()));
+
+        linkCard(screens, main, "com.android.chrome");
+        linkedPlayer(screens);
+        ReelBinding.bound(new Object(), new Object());
+        assertFalse("another app's link", FeedVideoAlone.holdsBack(new Object()));
+
+        linkCard(screens, main, facebook);
+        clock.addAndGet(FeedVideoAlone.WINDOW_MS + 1);
+        linkedPlayer(screens);
+        ReelBinding.bound(new Object(), new Object());
+        assertFalse("long after the card", FeedVideoAlone.holdsBack(new Object()));
+
+        linkCard(screens, main, facebook);
+        FeedVideoAlone.reelsViewerOpening(origin("fb_shorts_tab::reels_tab"));
+        linkedPlayer(screens);
+        ReelBinding.bound(new Object(), new Object());
+        assertFalse("the Reels tab opened since", FeedVideoAlone.holdsBack(new Object()));
+
+        linkCard(screens, main, facebook);
+        screens.onActivityCreated(Robolectric.buildActivity(ImmersiveActivity.class).get(), null);
+        ReelBinding.bound(new Object(), new Object());
+        assertFalse("a group opened from a link", FeedVideoAlone.holdsBack(new Object()));
+
+        for (String tab : new String[]{FacebookTabs.VIDEO_CLASS, FacebookTabs.NOTIFICATIONS_CLASS}) {
+            assertFalse(tab, FeedVideoAlone.feedTab(tab));
+        }
+        assertTrue(FeedVideoAlone.feedTab(FacebookTabs.HOME_CLASS));
+        assertTrue("a tab that can't be read", FeedVideoAlone.feedTab(null));
+
+        Settings.FEED_VIDEOS_ALONE.save(false);
+        Settings.SHARED_REELS_ALONE.save(true);
+        linkCard(screens, main, facebook);
+        linkedPlayer(screens);
+        ReelBinding.bound(new Object(), new Object());
+        assertFalse("the shared switch only", FeedVideoAlone.holdsBack(new Object()));
+        Settings.FEED_VIDEOS_ALONE.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        linkCard(screens, main, facebook);
+        linkedPlayer(screens);
+        ReelBinding.bound(new Object(), new Object());
+        assertFalse("paused", FeedVideoAlone.holdsBack(new Object()));
     }
 
     @Test

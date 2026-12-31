@@ -7,6 +7,8 @@ package app.morphe.extension.facebook.reels;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 
@@ -71,6 +73,12 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * later that brings Facebook's "Up next" reel. The page that fetch brings holds the reels after the
  * linked one too, so while its viewer gets Facebook's answers each page its loader hands the viewer
  * keeps its first reel only ({@link #vending}).
+ *
+ * <p>A shared video drawn as a small link card on a post opens another way (#804): the card's tap
+ * opens Facebook's link screen ({@link #LINK_CARD_SCREEN}), and that opens a full-screen player
+ * screen for a Watch link, with no Warion step and no reels viewer entry. With Open feed videos on
+ * their own such a player is the card's, and it goes the shared reel's way: Facebook's answers until
+ * the video is on screen, nothing after it.
  */
 public final class FeedVideoAlone {
     /** Counted once for each player a feed video opened that this kept to that video. */
@@ -115,6 +123,18 @@ public final class FeedVideoAlone {
     /** The subsurfaces of an "unknown" origin that are a reel link opened inside the app (#421). */
     static final Set<String> SHARED_SUBSURFACES = Set.of("fb_shorts_viewer");
 
+    /** The screen a link card on a post opens first, which then opens what the link is for (#804). */
+    static final String LINK_CARD_SCREEN = "com.facebook.deeplinking.activity.StoryDeepLinkLoadingActivity";
+
+    /** What Facebook asks a full-screen player screen for when a link opens a video in it (#804). */
+    static final String WATCH_LINK = "com.facebook.navigation.tabbar.ui.WATCH_TAB_DEEPLINK";
+
+    /**
+     * The surfaces a link card's video can say it opened from: none, the Video page's or a link's.
+     * Never a feed's, so {@link #fromFeed} misses it.
+     */
+    static final Set<String> LINK_CARD_SURFACES = Set.of("unknown", "video_home", "external_deeplink");
+
     /** The screen created or resumed last, or an empty reference. */
     private static volatile WeakReference<Activity> front = new WeakReference<>(null);
 
@@ -145,6 +165,9 @@ public final class FeedVideoAlone {
      */
     private static final AtomicLong FEED_OPENED_AT = new AtomicLong(NONE);
 
+    /** When a link card tapped in a feed last opened Facebook's link screen, or NONE once something else opened. */
+    private static final AtomicLong LINK_CARD_AT = new AtomicLong(NONE);
+
     private static final class Feed {
         final WeakReference<Object> feed;
         final boolean player;
@@ -167,7 +190,10 @@ public final class FeedVideoAlone {
 
     /** A video opening its player: whether a link or a chat opened it, and whether a reel took the screen since. */
     private static final class Opening {
+        /** Whether a link opened it, a link card's in a feed among them, so its asks go through until it's on screen. */
         final boolean shared;
+        /** Whether that link was a card's in a feed, which is Open feed videos on their own's (#804). */
+        final boolean card;
         /** When it opened on the uptime clock, or NONE. */
         final long at;
         volatile boolean reelShown;
@@ -176,20 +202,24 @@ public final class FeedVideoAlone {
         /** Whether {@link #sharedViewerList} has taken a list as its viewer's. Guarded by SHARED_LISTS. */
         boolean listTaken;
 
-        Opening(boolean shared, long at) {
+        Opening(boolean shared, boolean card, long at) {
             this.shared = shared;
+            this.card = card;
             this.at = at;
         }
     }
 
     /** The last video opening, a feed video's, a shared reel's, or none (not shared). */
-    private static volatile Opening lastOpening = new Opening(false, NONE);
+    private static volatile Opening lastOpening = new Opening(false, false, NONE);
 
     /** The origin a shared reel's viewer list reads, which names no surface (#421). */
     static final String NO_ORIGIN = "unknown::unknown";
 
     /** The list params taken as shared reels' viewers', by identity, kept while those viewers live (#421). */
     private static final List<WeakReference<Object>> SHARED_LISTS = new ArrayList<>();
+
+    /** The same for the viewers of link cards' videos (#804). Guarded by SHARED_LISTS. */
+    private static final List<WeakReference<Object>> CARD_LISTS = new ArrayList<>();
 
     /** The newest lists with no origin read when no shared opening could take them, so none takes them later. */
     private static final List<WeakReference<Object>> SEEN_LISTS = new ArrayList<>();
@@ -299,17 +329,58 @@ public final class FeedVideoAlone {
         return opened != NONE && now() - opened <= WINDOW_MS;
     }
 
+    /** Whether a link card tapped in a feed opened Facebook's link screen within WINDOW_MS, with nothing else opening since. */
+    private static boolean linkCardLately() {
+        long opened = LINK_CARD_AT.get();
+        return opened != NONE && now() - opened <= WINDOW_MS && Settings.FEED_VIDEOS_ALONE.get();
+    }
+
+    /** Whether [tab], the class name of the main screen's tab, has posts in it. One that can't be read does. */
+    static boolean feedTab(@Nullable String tab) {
+        return tab == null || !(StartTabRoute.isReelsTab(tab) || FacebookTabs.NOTIFICATIONS_CLASS.equals(tab)
+                || FacebookTabs.MENU_CLASS.equals(tab) || FacebookTabs.MARKETPLACE_CLASS.equals(tab));
+    }
+
+    /**
+     * Notes [screen], just created over [from], when it's Facebook's link screen opened by a card on a
+     * post: Facebook itself opened it, not another app, and not from the Video tab, notifications or
+     * another tab without posts (#804).
+     */
+    private static void linkScreen(Activity screen, @Nullable Activity from) {
+        if (!LINK_CARD_SCREEN.equals(screen.getClass().getName()) || !on() || from == null) return;
+        Uri sender = screen.getReferrer();
+        boolean inside = sender != null && screen.getPackageName().equals(sender.getHost());
+        boolean feed = !FacebookTabs.MAIN_TAB_ACTIVITY.equals(from.getClass().getName())
+                || feedTab(StartTabRoute.shownTab(from));
+        LINK_CARD_AT.set(inside && feed ? now() : NONE);
+    }
+
+    /** Whether [player], a full-screen player screen just created, is a link card's video's. */
+    private static boolean linkCardPlayer(Activity player) {
+        Intent intent = player.getIntent();
+        return linkCardLately() && on() && intent != null && WATCH_LINK.equals(intent.getAction());
+    }
+
     /**
      * Keeps the screen in front up to date, and marks a full-screen player created soon after a feed
-     * video opened as that video's. One created with no feed video opening, the Watch page on its own
-     * screen among them, isn't.
+     * video opened as that video's, a link card's video on a post among them (#804). One created with
+     * no feed video opening, the Watch page on its own screen among them, isn't.
      */
     static final class Screens implements Application.ActivityLifecycleCallbacks {
         @Override
         public void onActivityCreated(Activity activity, @Nullable Bundle state) {
+            Activity from = front.get();
             inFront(activity);
-            if (PLAYER_SCREENS.contains(activity.getClass().getName()) && feedOpenedLately()) {
-                feedPlayer = new WeakReference<>(activity);
+            try {
+                linkScreen(activity, from);
+                if (!PLAYER_SCREENS.contains(activity.getClass().getName())) return;
+                if (linkCardPlayer(activity)) {
+                    opened(new Opening(true, true, now()));
+                    Logger.printDebug(() -> "Feed videos on their own: a link card in the feed is opening its video's player");
+                }
+                if (feedOpenedLately()) feedPlayer = new WeakReference<>(activity);
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, "feed video screens", failure);
             }
         }
 
@@ -380,8 +451,10 @@ public final class FeedVideoAlone {
             if (origin == null) return;
             HookStatus.bound(FAMILY, "reels viewer entry");
             String where = origin.toString();
-            boolean alone = aloneFrom(where);
-            feedOpened(alone, !fromFeed(where));
+            boolean card = linkCardLately() && LINK_CARD_SURFACES.contains(surface(where));
+            boolean alone = card || aloneFrom(where);
+            if (card) opened(new Opening(true, true, now()));
+            else feedOpened(alone, !fromFeed(where));
             Logger.printDebug(() -> alone
                     ? "Feed videos on their own: the reels viewer opening from " + where + " shows that video alone"
                     : "Feed videos on their own: the reels viewer is opening from " + where + " and keeps Facebook's reels");
@@ -397,16 +470,26 @@ public final class FeedVideoAlone {
 
     /** As {@link #feedOpened(boolean)}, with [shared] true for a reel a link or a chat opened. */
     private static void feedOpened(boolean feed, boolean shared) {
-        long at = feed ? now() : NONE;
-        TAPPED_AT.set(at);
-        FEED_OPENED_AT.set(at);
-        lastOpening = new Opening(feed && shared, at);
+        opened(new Opening(feed && shared, false, feed ? now() : NONE));
+    }
+
+    /** Records [opening] as the last one, whose player the next to ask, or to open, is. */
+    private static void opened(Opening opening) {
+        LINK_CARD_AT.set(NONE);
+        TAPPED_AT.set(opening.at);
+        FEED_OPENED_AT.set(opening.at);
+        lastOpening = opening;
+    }
+
+    /** The surface of [origin], a player origin as text: what comes before its "::". */
+    private static String surface(String origin) {
+        int cut = origin.indexOf("::");
+        return cut < 0 ? origin : origin.substring(0, cut);
     }
 
     /** Whether [origin], a player origin as text, names a feed's surface. */
     public static boolean fromFeed(String origin) {
-        int cut = origin.indexOf("::");
-        return FEED_SURFACES.contains(cut < 0 ? origin : origin.substring(0, cut));
+        return FEED_SURFACES.contains(surface(origin));
     }
 
     /**
@@ -570,16 +653,23 @@ public final class FeedVideoAlone {
      * wasn't read before it, so a list already on screen, the Reels tab's say, is never taken. A taken
      * list stays taken, by identity, for as long as its viewer lives, since its fetch stays held after
      * another viewer opens over it and closes again. Every other list keeps Facebook's answer.
+     *
+     * <p>A link card's opening takes its list the same way for Open feed videos on their own, with no
+     * surface or one of {@link #LINK_CARD_SURFACES} in its origin (#804).
      */
     private static boolean sharedViewerList(String where, Object params) {
-        if (!NO_ORIGIN.equals(where) || !Settings.SHARED_REELS_ALONE.get()) return false;
+        boolean plain = NO_ORIGIN.equals(where);
+        if (!plain && !LINK_CARD_SURFACES.contains(surface(where))) return false;
+        boolean shared = plain && Settings.SHARED_REELS_ALONE.get();
+        boolean cards = Settings.FEED_VIDEOS_ALONE.get();
+        if (!shared && !cards) return false;
         synchronized (SHARED_LISTS) {
-            if (holds(SHARED_LISTS, params)) return true;
+            if (shared && holds(SHARED_LISTS, params) || cards && holds(CARD_LISTS, params)) return true;
             Opening opening = lastOpening;
-            if (opening.shared && !opening.listTaken && now() - opening.at <= WINDOW_MS
-                    && !holds(SEEN_LISTS, params)) {
+            if ((opening.card ? cards : shared && opening.shared) && !opening.listTaken
+                    && now() - opening.at <= WINDOW_MS && !holds(SEEN_LISTS, params)) {
                 opening.listTaken = true;
-                SHARED_LISTS.add(new WeakReference<>(params));
+                (opening.card ? CARD_LISTS : SHARED_LISTS).add(new WeakReference<>(params));
                 return true;
             }
             if (!holds(SEEN_LISTS, params)) {
@@ -852,9 +942,11 @@ public final class FeedVideoAlone {
         }
         TAPPED_AT.set(NONE);
         FEED_OPENED_AT.set(NONE);
-        lastOpening = new Opening(false, NONE);
+        LINK_CARD_AT.set(NONE);
+        lastOpening = new Opening(false, false, NONE);
         synchronized (SHARED_LISTS) {
             SHARED_LISTS.clear();
+            CARD_LISTS.clear();
             SEEN_LISTS.clear();
         }
         feedPlayer = new WeakReference<>(null);
