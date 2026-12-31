@@ -781,6 +781,45 @@ public class ReelDeclutterTest {
     }
 
     /**
+     * On some accounts Facebook gives the first reel opened from Saved a player plugin that leaves its
+     * name, caption and buttons out until it ends (#525). With the switch on, the plugin is set aside
+     * (null) and Facebook uses its usual one. Off or paused it stays, and the report counts it, so the
+     * next one says whether this is why they were missing.
+     */
+    @Test
+    public void theFirstReelsHeldBackOverlayIsSetAsideOnlyWithTheSwitchOn() {
+        Object plugin = new Object();
+        assertSame("off, the plugin was set aside", plugin, ReelDeclutter.firstReelOverlay(plugin));
+        String report = HookStatus.report().toString();
+        assertTrue("off, the report doesn't say Facebook held the overlay back: " + report,
+                report.contains(ReelDeclutter.FIRST_OVERLAY_HELD + " 1"));
+        assertFalse(report, report.contains(ReelDeclutter.FIRST_OVERLAY_SHOWN));
+
+        Settings.LONG_VIDEO_BUTTONS.save(true);
+        assertNull("on, the overlay is still held back", ReelDeclutter.firstReelOverlay(plugin));
+        report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ReelDeclutter.FIRST_OVERLAY_SHOWN + " 1"));
+        assertTrue(report, report.contains(ReelDeclutter.FIRST_OVERLAY_HELD + " 1"));
+        assertNull("no plugin, and one was made up", ReelDeclutter.firstReelOverlay(null));
+        assertTrue("a reel with no such plugin was counted: " + HookStatus.report(),
+                HookStatus.report().toString().contains(ReelDeclutter.FIRST_OVERLAY_SHOWN + " 1"));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame("paused, the plugin was set aside", plugin, ReelDeclutter.firstReelOverlay(plugin));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertSame("the plugin was set aside before the settings were ready",
+                plugin, ReelDeclutter.firstReelOverlay(plugin)));
+        SettingReadsForTests.breakReads(Settings.LONG_VIDEO_BUTTONS);
+        try {
+            assertSame("a switch that can't be read set the plugin aside", plugin, ReelDeclutter.firstReelOverlay(plugin));
+        } finally {
+            SettingReadsForTests.mend(Settings.LONG_VIDEO_BUTTONS);
+        }
+        Settings.LONG_VIDEO_BUTTONS.save(false);
+        assertSame(plugin, ReelDeclutter.firstReelOverlay(plugin));
+    }
+
+    /**
      * A reel's side column draws many times (#525). The report counts each reel's first draw as with
      * or before its feedback state, and once more when a column first drawn before it gets it. A
      * draw with no story id, or before the settings are ready, counts nothing.

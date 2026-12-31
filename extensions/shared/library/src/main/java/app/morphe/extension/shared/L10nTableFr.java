@@ -886,8 +886,8 @@ final class L10nTableFr {
                 "Dur\u00e9e de la pause");
         table.put("Break settings",
                 "Param\u00e8tres des pauses");
-        table.put("Brings back Like, Comment, Share and Save down the side of a long video in the Reels viewer, where Facebook leaves them off. A change shows from the next video.",
-                "Remet J'aime, Commenter, Partager et Enregistrer sur le c\u00f4t\u00e9 d'une longue vid\u00e9o dans la visionneuse Reels, o\u00f9 Facebook les retire. Un changement appara\u00eet \u00e0 partir de la vid\u00e9o suivante.");
+        table.put("Brings back Like, Comment, Share and Save on long videos, and shows them from the start on the first reel you open from Saved, where Facebook can hold them back until it ends. A change shows from the next video.",
+                "Remet J'aime, Commenter, Partager et Enregistrer sur les longues vid\u00e9os, et les affiche d\u00e8s le d\u00e9but sur le premier reel ouvert depuis Enregistrements, o\u00f9 Facebook peut les masquer jusqu'\u00e0 la fin. Un changement appara\u00eet \u00e0 partir de la vid\u00e9o suivante.");
         table.put("Brings back the switches and choices you had before the last reset.",
                 "R\u00e9tablit les options et les choix que vous aviez avant la derni\u00e8re r\u00e9initialisation.");
         table.put("Build %1$s",

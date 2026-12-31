@@ -886,8 +886,8 @@ final class L10nTableZh_rTW {
                 "\u4f11\u606f\u6642\u9577");
         table.put("Break settings",
                 "\u4f11\u606f\u8a2d\u5b9a");
-        table.put("Brings back Like, Comment, Share and Save down the side of a long video in the Reels viewer, where Facebook leaves them off. A change shows from the next video.",
-                "\u5728 Reels \u6aa2\u8996\u5668\u4e2d\u70ba\u9577\u5f71\u7247\u5074\u908a\u627e\u56de\u8b9a\u3001\u7559\u8a00\u3001\u5206\u4eab\u548c\u5132\u5b58\u6309\u9215\uff0cFacebook \u539f\u672c\u4e0d\u986f\u793a\u5b83\u5011\u3002\u5f9e\u4e0b\u4e00\u90e8\u5f71\u7247\u8d77\u751f\u6548\u3002");
+        table.put("Brings back Like, Comment, Share and Save on long videos, and shows them from the start on the first reel you open from Saved, where Facebook can hold them back until it ends. A change shows from the next video.",
+                "\u5728\u9577\u5f71\u7247\u4e0a\u627e\u56de\u8b9a\u3001\u7559\u8a00\u3001\u5206\u4eab\u548c\u5132\u5b58\u6309\u9215\uff0c\u4e26\u8b93\u5b83\u5011\u5728\u4f60\u5f9e\u300c\u6211\u7684\u73cd\u85cf\u300d\u958b\u555f\u7684\u7b2c\u4e00\u90e8 Reels \u5f71\u7247\u4e0a\u5f9e\u4e00\u958b\u59cb\u5c31\u986f\u793a\uff0cFacebook \u53ef\u80fd\u8981\u7b49\u5b83\u64ad\u5b8c\u624d\u986f\u793a\u3002\u5f9e\u4e0b\u4e00\u90e8\u5f71\u7247\u8d77\u751f\u6548\u3002");
         table.put("Brings back the switches and choices you had before the last reset.",
                 "\u9084\u539f\u4f60\u5728\u4e0a\u6b21\u91cd\u8a2d\u4e4b\u524d\u7684\u958b\u95dc\u8207\u9078\u9805\u3002");
         table.put("Build %1$s",

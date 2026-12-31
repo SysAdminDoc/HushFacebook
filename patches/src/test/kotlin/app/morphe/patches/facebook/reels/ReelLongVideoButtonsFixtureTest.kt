@@ -7,6 +7,7 @@ package app.morphe.patches.facebook.reels
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patches.facebook.ads.sponsoredsearch.enumConstantFields
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.writersReaching
@@ -18,11 +19,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -161,6 +164,101 @@ class ReelLongVideoButtonsFixtureTest {
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /** The types [classDef]'s code makes instances of. */
+    private fun made(classDef: ClassDef): Set<String> = classDef.methods.flatMap { it.body() }
+        .filter { it.opcode == Opcode.NEW_INSTANCE }.map { ((it as ReferenceInstruction).reference as TypeReference).type }.toSet()
+
+    /** The types whose methods or fields [classDef]'s code names. */
+    private fun named(classDef: ClassDef): Set<String> = classDef.methods.flatMap { it.body() }
+        .mapNotNull { it.called()?.definingClass ?: it.field()?.definingClass }.toSet()
+
+    /** The names of the enum constants [method] loads from [bundle]'s enums. */
+    private fun constantsLoaded(bundle: File, method: Method): Set<String> {
+        val loads = method.body().filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { it.field() }.filter { it.type == it.definingClass }
+        val enums = FixtureDex.classes(bundle, loads.map { it.type }.toSet()).filterValues { it.superclass == "Ljava/lang/Enum;" }
+            .mapValues { enumConstantFields(it.value) }
+        return loads.mapNotNull { enums[it.type]?.get(it.name) }.toSet()
+    }
+
+    /**
+     * The first reel opened from Saved (#525) on every declared build and ABI. One plugin calls itself
+     * the playback completion one; it draws the same overlay as the usual plugin, inside a component
+     * whose render asks whether the player finished a loop, completed or failed. Its factory hands the
+     * extension the plugin it just made and returns the answer, and its one caller checks that for
+     * null, which is what leaves the usual plugin in place.
+     */
+    @Test
+    fun `each declared build's first reel plugin that waits for the end gives way to the usual one`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        val abis = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val plugin = FixtureDex.classesHolding(bundle, COMPLETION_PLUGIN).single()
+                val usual = FixtureDex.classesHolding(bundle, "UnifiedPlayerPluginDescriptor").single()
+                val overlays = FixtureDex.classesHolding(bundle, "FbShortsViewerOverlayComponent").map { it.type }.toSet()
+                assertTrue("$name: the two plugins don't draw the same overlay",
+                    (overlays intersect named(plugin) intersect named(usual)).isNotEmpty())
+                val waits = FixtureDex.classes(bundle, made(plugin)).values.flatMap { it.methods }.filter { it.name == "render" }
+                    .map { constantsLoaded(bundle, it) }
+                assertTrue("$name: nothing the plugin makes waits for the reel's end: $waits",
+                    waits.any { it.containsAll(listOf("FINISH_ONE_LOOP", "PLAYBACK_COMPLETE", "ERROR")) })
+
+                val context = PatchContexts.of(listOf(plugin, usual))
+                showFirstReelOverlay()
+                val hooked = context.mutableClassDefBy(plugin.type).methods.filter { method ->
+                    method.body().any { it.called()?.text() == FIRST_REEL_OVERLAY }
+                }
+                assertEquals("$name: one factory is hooked", 1, hooked.size)
+                val factory = hooked.single()
+                assertTrue("$name: the factory is static", AccessFlags.STATIC.isSet(factory.accessFlags))
+                assertEquals("$name: the factory answers the plugin", plugin.type, factory.returnType)
+                val body = factory.body()
+                val at = body.indexOfFirst { it.called()?.text() == FIRST_REEL_OVERLAY }
+                assertEquals("$name: hooked once", 1, body.count { it.called()?.text() == FIRST_REEL_OVERLAY })
+                val held = (body[at] as RegisterRangeInstruction).startRegister
+                val constructor = body[at - 1].called()
+                assertEquals("$name: the hook follows the plugin's constructor", plugin.type to "<init>",
+                    constructor?.definingClass to constructor?.name)
+                assertEquals("$name: the answer replaces the plugin, cast back, and is returned",
+                    listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.RETURN_OBJECT), body.subList(at + 1, at + 4).map { it.opcode })
+                assertEquals("$name: all on the plugin's register", listOf(held, held, held),
+                    body.subList(at + 1, at + 4).map { (it as OneRegisterInstruction).registerA })
+                assertEquals("$name: cast to the plugin", plugin.type, ((body[at + 2] as ReferenceInstruction).reference as TypeReference).type)
+
+                val calls = FixtureDex.classesNaming(bundle, plugin.type).filter { it.type != plugin.type }.flatMap { it.methods }
+                    .flatMap { method ->
+                        val code = method.body()
+                        code.indices.filter { i -> code[i].called()?.let { it.definingClass == plugin.type && it.name == factory.name } == true }
+                            .map { i -> code.subList(i + 1, i + 3) }
+                    }
+                assertEquals("$name: the factory has one caller", 1, calls.size)
+                val (answer, check) = calls.single()
+                assertEquals("$name: the caller checks the answer for null",
+                    listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ), listOf(answer.opcode, check.opcode))
+                assertEquals("$name: the caller checks the plugin it was given",
+                    (answer as OneRegisterInstruction).registerA, (check as OneRegisterInstruction).registerA)
+                checked += version
+                abis += name.substringAfter("-$version-").removeSuffix(".apkm")
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+        assertEquals("a declared ABI has no fixture", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
+
+    @Test
+    fun `the extension has the first reel hook`() {
+        val declutter = ExtensionDex.classDef("$EXTENSION_PACKAGE/reels/ReelDeclutter;")
+        val method = declutter.methods.singleOrNull {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == FIRST_REEL_OVERLAY
+        }
+        assertNotNull("the extension has no $FIRST_REEL_OVERLAY", method)
+        assertTrue("$FIRST_REEL_OVERLAY isn't public static",
+            AccessFlags.STATIC.isSet(method!!.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags))
     }
 
     @Test

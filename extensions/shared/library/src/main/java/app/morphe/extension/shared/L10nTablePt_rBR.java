@@ -886,8 +886,8 @@ final class L10nTablePt_rBR {
                 "Dura\u00e7\u00e3o da pausa");
         table.put("Break settings",
                 "Configura\u00e7\u00f5es de pausa");
-        table.put("Brings back Like, Comment, Share and Save down the side of a long video in the Reels viewer, where Facebook leaves them off. A change shows from the next video.",
-                "Traz de volta Curtir, Comentar, Compartilhar e Salvar na lateral de um v\u00eddeo longo no visualizador de Reels, onde o Facebook os deixa de fora. A mudan\u00e7a aparece a partir do pr\u00f3ximo v\u00eddeo.");
+        table.put("Brings back Like, Comment, Share and Save on long videos, and shows them from the start on the first reel you open from Saved, where Facebook can hold them back until it ends. A change shows from the next video.",
+                "Traz de volta Curtir, Comentar, Compartilhar e Salvar em v\u00eddeos longos e mostra esses bot\u00f5es desde o in\u00edcio no primeiro reel que voc\u00ea abre em Salvos, onde o Facebook pode escond\u00ea-los at\u00e9 o reel terminar. A mudan\u00e7a aparece a partir do pr\u00f3ximo v\u00eddeo.");
         table.put("Brings back the switches and choices you had before the last reset.",
                 "Traz de volta os bot\u00f5es e as op\u00e7\u00f5es que voc\u00ea tinha antes da \u00faltima redefini\u00e7\u00e3o.");
         table.put("Build %1$s",

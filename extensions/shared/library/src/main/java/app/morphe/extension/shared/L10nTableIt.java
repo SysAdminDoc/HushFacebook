@@ -886,8 +886,8 @@ final class L10nTableIt {
                 "Durata della pausa");
         table.put("Break settings",
                 "Impostazioni delle pause");
-        table.put("Brings back Like, Comment, Share and Save down the side of a long video in the Reels viewer, where Facebook leaves them off. A change shows from the next video.",
-                "Riporta Mi piace, Commenta, Condividi e Salva sul lato di un video lungo nel visualizzatore dei Reels, dove Facebook non li mette. La modifica si vede dal video successivo.");
+        table.put("Brings back Like, Comment, Share and Save on long videos, and shows them from the start on the first reel you open from Saved, where Facebook can hold them back until it ends. A change shows from the next video.",
+                "Riporta Mi piace, Commenta, Condividi e Salva sui video lunghi e li mostra fin dall'inizio sul primo reel che apri da Salvati, dove Facebook pu\u00f2 nasconderli finch\u00e9 non finisce. La modifica si vede dal video successivo.");
         table.put("Brings back the switches and choices you had before the last reset.",
                 "Riporta gli interruttori e le scelte che avevi prima dell'ultimo ripristino.");
         table.put("Build %1$s",

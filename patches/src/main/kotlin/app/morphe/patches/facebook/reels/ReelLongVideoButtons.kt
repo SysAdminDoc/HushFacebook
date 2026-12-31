@@ -16,8 +16,10 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -191,4 +193,94 @@ internal fun logSideColumnFeedback() {
         )
     }
     render.addInstructions(place.index, call)
+}
+
+/*
+ * The first reel opened from Saved, without its name, caption and side buttons until it ends (#525).
+ * Read from 591, where both ABIs have it the same way; obfuscated names are for reviewers only.
+ *
+ * - The viewer's pack of player plugins (LX/09V7) holds the one that draws a reel's whole overlay
+ *   (LX/09Nn, UnifiedPlayerPluginDescriptor). For the reel a viewer opens on, position 0, the player
+ *   (LX/08wP;->A17) can swap it for LX/0ASZ, which names itself
+ *   UnifiedPlayerPlaybackCompletionPluginDescriptor. It makes the same overlay inside LX/0cmH, whose
+ *   render answers an empty column until the player says FINISH_ONE_LOOP, PLAYBACK_COMPLETE or ERROR
+ *   or has looped, or the overlay was already shown for that video.
+ * - Server flags pick who gets it, and one of them names the save_bookmark entry point, so it's a
+ *   test some accounts are in. Stock Facebook does the same there.
+ * - The swap goes through one static factory on LX/0ASZ that answers null when the reel shouldn't
+ *   wait, and the player then keeps the usual pack. So the plugin it makes is handed to the
+ *   extension on its way out, and with the switch on the answer is null: the first reel gets the
+ *   overlay every other reel has, with Facebook's own reasons for leaving that one out, ads and
+ *   clear mode untouched.
+ */
+
+/** What the plugin that holds a reel's overlay back until it ends calls itself. Not obfuscated. */
+internal const val COMPLETION_PLUGIN = "UnifiedPlayerPlaybackCompletionPluginDescriptor"
+
+internal const val FIRST_REEL_OVERLAY =
+    "$EXTENSION_PACKAGE/reels/ReelDeclutter;->firstReelOverlay(Ljava/lang/Object;)Ljava/lang/Object;"
+
+/**
+ * Where [factory], a static method answering its own class, returns the one plugin it makes: right
+ * after the constructor, from a register nothing else can have written. Null unless that happens
+ * exactly once and every other return answers null, which is what shows its caller takes a null.
+ */
+internal fun completionPluginReturn(factory: Method): Int? {
+    val type = factory.definingClass
+    if (!AccessFlags.STATIC.isSet(factory.accessFlags) || factory.returnType != type) return null
+    val code = factory.implementation?.instructions?.toList() ?: return null
+    val made = code.indices.singleOrNull { at ->
+        code[at].opcode == Opcode.NEW_INSTANCE && ((code[at] as ReferenceInstruction).reference as TypeReference).type == type
+    } ?: return null
+    val plugin = (code[made] as OneRegisterInstruction).registerA
+    val writers = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+        .associateWith { factory.writersReaching(it, (code[it] as OneRegisterInstruction).registerA) }
+    val back = writers.keys.singleOrNull { made in writers.getValue(it) } ?: return null
+    if (writers.getValue(back) != listOf(made) || (code[back] as OneRegisterInstruction).registerA != plugin) return null
+    val constructor = code[back - 1]
+    val built = when (constructor.opcode) {
+        Opcode.INVOKE_DIRECT -> (constructor as FiveRegisterInstruction).registerC
+        Opcode.INVOKE_DIRECT_RANGE -> (constructor as RegisterRangeInstruction).startRegister
+        else -> return null
+    }
+    if (built != plugin || constructor.called()?.let { it.name == "<init>" && it.definingClass == type } != true) return null
+    val others = writers.filterKeys { it != back }.values
+    val allNull = others.all { from ->
+        from.isNotEmpty() && from.all { (code.getOrNull(it) as? NarrowLiteralInstruction)?.narrowLiteral == 0 }
+    }
+    return back.takeIf { others.isNotEmpty() && allNull }
+}
+
+/**
+ * Hands the extension the plugin that holds the first reel's overlay back until the reel ends, as
+ * its factory returns it, and returns the answer in its place. Refuses, having written nothing,
+ * unless one class names itself [COMPLETION_PLUGIN] and one factory on it has that shape
+ * ([completionPluginReturn]).
+ */
+internal fun showFirstReelOverlay() {
+    val plugins = mutableSetOf<String>()
+    classDefForEachReferencing(strings = listOf(COMPLETION_PLUGIN)) { classDef ->
+        val named = classDef.methods.any { method ->
+            method.returnType == STRING && method.parameterTypes.isEmpty() &&
+                method.implementation?.instructions?.any {
+                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == COMPLETION_PLUGIN
+                } == true
+        }
+        if (named) plugins += classDef.type
+    }
+    val plugin = plugins.singleOrNull()
+        ?: throw PatchException("$PATCH: expected one player plugin named $COMPLETION_PLUGIN, found ${plugins.size}")
+    val factories = mutableClassDefBy(plugin).methods.filter { completionPluginReturn(it) != null }
+    val factory = factories.singleOrNull()
+        ?: throw PatchException("$PATCH: expected one factory making the $COMPLETION_PLUGIN, found ${factories.size}")
+    val at = completionPluginReturn(factory)!!
+    val made = factory.getInstruction<OneRegisterInstruction>(at).registerA
+    factory.addInstructions(
+        at,
+        """
+            invoke-static/range { v$made .. v$made }, $FIRST_REEL_OVERLAY
+            move-result-object v$made
+            check-cast v$made, $plugin
+        """,
+    )
 }

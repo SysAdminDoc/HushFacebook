@@ -352,6 +352,15 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Side buttons on long videos leaves long videos as Facebook draws them.")
         }
+        // #525: the first reel opened from Saved, whose whole overlay Facebook holds back until the
+        // reel ends on some accounts, given the overlay every other reel has.
+        try {
+            showFirstReelOverlay()
+        } catch (exception: PatchException) {
+            patchLog.warning(
+                "${exception.message}, so Side buttons on long videos leaves the first reel you open from Saved as Facebook draws it.",
+            )
+        }
         // #525: whether a reel's side column is drawn before its feedback state comes, for the report.
         try {
             logSideColumnFeedback()

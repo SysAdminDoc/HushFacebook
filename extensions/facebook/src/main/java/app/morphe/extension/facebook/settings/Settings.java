@@ -1491,8 +1491,11 @@ public class Settings extends BaseSettings {
     /**
      * A long video in the Reels viewer gets Like, Comment, Share and Save down its right side, which
      * Facebook leaves off it by presetting its side column to the three dots alone
-     * ({@link app.morphe.extension.facebook.reels.ReelDeclutter#presetButtons}, #525). Off by
-     * default. A change shows from the next video.
+     * ({@link app.morphe.extension.facebook.reels.ReelDeclutter#presetButtons}, #525). The first reel
+     * opened from Saved also gets its name, caption and buttons from the start, which Facebook holds
+     * back until the reel ends on some accounts
+     * ({@link app.morphe.extension.facebook.reels.ReelDeclutter#firstReelOverlay}). Off by default. A
+     * change shows from the next video.
      */
     public static final BooleanSetting LONG_VIDEO_BUTTONS =
             new BooleanSetting("hushfacebook_long_video_buttons", FALSE);

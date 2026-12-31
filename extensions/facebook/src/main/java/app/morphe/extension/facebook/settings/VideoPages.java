@@ -296,8 +296,9 @@ final class VideoPages {
                     L10n.t("Keeps the Comment button on reels whose comments are turned off, so you can still read "
                             + "the ones already there. A change shows from the next reel.")));
             reels.addPreference(toggle(context, Settings.LONG_VIDEO_BUTTONS,
-                    L10n.t("Brings back Like, Comment, Share and Save down the side of a long video in the Reels "
-                            + "viewer, where Facebook leaves them off. A change shows from the next video.")));
+                    L10n.t("Brings back Like, Comment, Share and Save on long videos, and shows them from the start on "
+                            + "the first reel you open from Saved, where Facebook can hold them back until it ends. "
+                            + "A change shows from the next video.")));
             // Facebook 590 draws no date line under a reel's author, so the date only goes after the caption there.
             boolean authorLine = !ReelDeclutter.authorDateMissing();
             reels.addPreference(toggle(context, Settings.SHOW_REEL_POST_DATE, authorLine

@@ -946,8 +946,8 @@ final class L10nTablePl {
                 "D\u0142ugo\u015b\u0107 przerwy");
         table.put("Break settings",
                 "Ustawienia przerw");
-        table.put("Brings back Like, Comment, Share and Save down the side of a long video in the Reels viewer, where Facebook leaves them off. A change shows from the next video.",
-                "Przywraca Lubi\u0119 to!, Komentarz, Udost\u0119pnij i Zapisz z boku d\u0142ugiego filmu w widoku Reels, gdzie Facebook ich nie pokazuje. Zmiana dzia\u0142a od nast\u0119pnego filmu.");
+        table.put("Brings back Like, Comment, Share and Save on long videos, and shows them from the start on the first reel you open from Saved, where Facebook can hold them back until it ends. A change shows from the next video.",
+                "Przywraca Lubi\u0119 to!, Komentarz, Udost\u0119pnij i Zapisz na d\u0142ugich filmach i pokazuje je od pocz\u0105tku na pierwszej rolce otwartej z Zapisanych, gdzie Facebook potrafi je ukrywa\u0107 a\u017c do jej ko\u0144ca. Zmiana dzia\u0142a od nast\u0119pnego filmu.");
         table.put("Brings back the switches and choices you had before the last reset.",
                 "Przywraca prze\u0142\u0105czniki i wybory sprzed ostatniego resetu.");
         table.put("Build %1$s",

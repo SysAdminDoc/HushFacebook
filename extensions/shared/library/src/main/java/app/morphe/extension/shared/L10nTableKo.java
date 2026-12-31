@@ -886,8 +886,8 @@ final class L10nTableKo {
                 "\ud734\uc2dd \uc2dc\uac04");
         table.put("Break settings",
                 "\ud734\uc2dd \uc124\uc815");
-        table.put("Brings back Like, Comment, Share and Save down the side of a long video in the Reels viewer, where Facebook leaves them off. A change shows from the next video.",
-                "Facebook\uc774 \ud45c\uc2dc\ud558\uc9c0 \uc54a\ub294 \ub9b4\uc2a4 \ubdf0\uc5b4\uc758 \uae34 \ub3d9\uc601\uc0c1 \uc606\ucabd\uc5d0 \uc88b\uc544\uc694, \ub313\uae00 \ub2ec\uae30, \uacf5\uc720\ud558\uae30, \uc800\uc7a5 \ubc84\ud2bc\uc744 \ub2e4\uc2dc \ud45c\uc2dc\ud574\uc694. \ubcc0\uacbd \uc0ac\ud56d\uc740 \ub2e4\uc74c \ub3d9\uc601\uc0c1\ubd80\ud130 \uc801\uc6a9\ub3fc\uc694.");
+        table.put("Brings back Like, Comment, Share and Save on long videos, and shows them from the start on the first reel you open from Saved, where Facebook can hold them back until it ends. A change shows from the next video.",
+                "\uae34 \ub3d9\uc601\uc0c1\uc5d0 \uc88b\uc544\uc694, \ub313\uae00 \ub2ec\uae30, \uacf5\uc720\ud558\uae30, \uc800\uc7a5 \ubc84\ud2bc\uc744 \ub2e4\uc2dc \ud45c\uc2dc\ud558\uace0, \uc800\uc7a5\ub428\uc5d0\uc11c \ucc98\uc74c \uc5f0 \ub9b4\uc2a4\uc5d0\ub3c4 \ucc98\uc74c\ubd80\ud130 \ud45c\uc2dc\ud574\uc694. Facebook\uc740 \uc774 \ub9b4\uc2a4\uac00 \ub05d\ub0a0 \ub54c\uae4c\uc9c0 \ubc84\ud2bc\uc744 \uc228\uae30\uae30\ub3c4 \ud574\uc694. \ubcc0\uacbd \uc0ac\ud56d\uc740 \ub2e4\uc74c \ub3d9\uc601\uc0c1\ubd80\ud130 \uc801\uc6a9\ub3fc\uc694.");
         table.put("Brings back the switches and choices you had before the last reset.",
                 "\ub9c8\uc9c0\ub9c9 \ucd08\uae30\ud654 \uc804\uc5d0 \uc0ac\uc6a9\ud558\ub358 \uc2a4\uc704\uce58\uc640 \uc120\ud0dd \ud56d\ubaa9\uc744 \ub418\ub3cc\ub824\uc694.");
         table.put("Build %1$s",

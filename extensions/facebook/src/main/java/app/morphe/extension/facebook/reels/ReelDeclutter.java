@@ -1216,6 +1216,40 @@ public final class ReelDeclutter {
         }
     }
 
+    /** Hook status: a first reel that would have waited until its end for its overlay, given it from the start (#525). */
+    static final String FIRST_OVERLAY_SHOWN = "First reel's name and buttons shown from the start";
+
+    /**
+     * Hook status: a first reel whose overlay Facebook holds back until it ends, left that way because
+     * the switch is off. A report of a missing overlay without this line has another cause (#525).
+     */
+    static final String FIRST_OVERLAY_HELD = "First reel's name and buttons held back by Facebook until it ends";
+
+    /**
+     * Injection point, as Facebook makes the player plugin that draws the first reel of a viewer with
+     * nothing over it, no name, caption or buttons, until the reel ends or loops (#525). It makes one
+     * only for accounts in a server test, for a reel opened from Saved or a link. While the switch is
+     * on the answer is null, which Facebook's own factory gives for a reel that shouldn't wait, and
+     * the reel gets the overlay every other reel has. Otherwise the plugin goes back as it came, and
+     * is counted so a report says this is why the overlay was missing. Never throws.
+     */
+    @Nullable
+    public static Object firstReelOverlay(@Nullable Object plugin) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            if (plugin == null || !Utils.settingsReady()) return plugin;
+            boolean shown = Settings.LONG_VIDEO_BUTTONS.get();
+            String outcome = shown ? FIRST_OVERLAY_SHOWN : FIRST_OVERLAY_HELD;
+            HookStatus.counted(FamilyNames.REEL_DECLUTTER, outcome);
+            logOnce(outcome, () -> "First reel overlay: Facebook's plugin that waits for the reel to end was "
+                    + (shown ? "set aside for its usual one" : "kept, Side buttons on long videos is off"));
+            return shown ? null : plugin;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "first reel overlay", failure);
+            return plugin;
+        }
+    }
+
     /** Hook status: a reel's side column first drawn with its feedback (UFI) state in hand (#525). */
     static final String COLUMN_WITH_FEEDBACK = "Side column drawn with its feedback state";
 
