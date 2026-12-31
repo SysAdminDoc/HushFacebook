@@ -176,6 +176,33 @@ public class StoryListsForEachAccountTest {
         assertEquals("the update lost them", ALL, holding());
     }
 
+    /** View stories anonymously off empties its four lists for every account, read this run or not, each time it goes off. */
+    @Test
+    public void turningTheSwitchOffForgetsEveryAccounts() {
+        ViewerAccountForTests.signIn(FIRST);
+        fill();
+        ViewerAccountForTests.signIn(SECOND);
+        fill();
+        for (int turn = 0; turn < 2; turn++) {
+            restart();
+            ViewerAccountForTests.signIn(SECOND);
+            Settings.VIEW_STORIES_ANONYMOUSLY.save(false);
+            StorySeen.bucketMade(FRIEND);
+            StorySeen.bucketMade(FRIEND);
+            Settings.VIEW_STORIES_ANONYMOUSLY.save(true);
+            assertEquals(List.of("passed"), holding());
+            ViewerAccountForTests.signIn(FIRST);
+            assertEquals("the other account's stayed", List.of("passed"), holding());
+            // On again, off again in the same run.
+            fill();
+            assertEquals(ALL, holding());
+            Settings.VIEW_STORIES_ANONYMOUSLY.save(false);
+            StorySeen.bucketMade(FRIEND);
+            Settings.VIEW_STORIES_ANONYMOUSLY.save(true);
+            assertEquals("the second time off kept them", List.of("passed"), holding());
+        }
+    }
+
     @Test
     public void whatsWatchedBeforeTheAccountIsKnownWaitsForIt() {
         fill();

@@ -471,14 +471,6 @@ public final class StorySeen {
         }
     }
 
-    /** Empties [kept] and answers how many it held. */
-    private static int forget(@Nullable SeenBuckets kept, long now) {
-        if (kept == null) return 0;
-        int held = kept.size(now);
-        if (held > 0) kept.clear();
-        return held;
-    }
-
     /** Hands a viewed card to Recently watched, which asks its own switch first. Never throws. */
     private static void remember(Object bucket, Object card) {
         try {
@@ -493,7 +485,7 @@ public final class StorySeen {
     /**
      * Injection point, last thing in the constructor of Facebook's story bucket. One kept here as
      * watched is checked on the main thread, once it's built. With the switch off, and not just
-     * paused, everything kept here is forgotten. Never throws.
+     * paused, everything kept here is forgotten, every account's. Never throws.
      */
     public static void bucketMade(Object bucket) {
         try {
@@ -502,8 +494,8 @@ public final class StorySeen {
             if (seen == null) return;
             long now = System.currentTimeMillis();
             if (!Settings.VIEW_STORIES_ANONYMOUSLY.savedValue()) {
-                int forgotten = forget(seen, now) + forget(cardStore(), now) + forget(trayStore(), now)
-                        + forget(ownerStore(), now);
+                int forgotten = store.clearAll(now) + cardStore.clearAll(now) + trayStore.clearAll(now)
+                        + ownerStore.clearAll(now);
                 if (forgotten > 0) {
                     Logger.printDebug(() -> "Story views: the switch is off, so " + forgotten + " watched buckets and stories were forgotten");
                 }

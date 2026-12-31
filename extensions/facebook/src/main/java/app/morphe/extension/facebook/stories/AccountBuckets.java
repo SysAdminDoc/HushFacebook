@@ -24,6 +24,8 @@ final class AccountBuckets {
     private final long keepMs;
     /** By the ending of the account's file name. Guarded by this. */
     private final Map<String, SeenBuckets> byAccount = new HashMap<>();
+    /** Set while {@link #clearAll} has nothing to do: no account's got anything since. */
+    private volatile boolean cleared;
     /** Stands in while no account is known: it answers nothing, and what it's told waits for the account. */
     private final SeenBuckets waiting = new SeenBuckets(null) {
         @Nullable @Override String newestWatched(String bucketId, long now) {
@@ -73,14 +75,35 @@ final class AccountBuckets {
     private synchronized SeenBuckets of(String account) {
         SeenBuckets kept = byAccount.get(account);
         if (kept == null) {
-            kept = new SeenBuckets(Utils.getContext().getSharedPreferences(file + account, Context.MODE_PRIVATE), max, keepMs);
+            kept = new SeenBuckets(Utils.getContext().getSharedPreferences(file + account, Context.MODE_PRIVATE), max, keepMs) {
+                @Override void watched(String bucketId, String newestStory, long now) {
+                    cleared = false;
+                    super.watched(bucketId, newestStory, now);
+                }
+            };
             byAccount.put(account, kept);
         }
         return kept;
     }
 
+    /** Empties every account's, and answers how many buckets they held. Don't call it under a lock. */
+    int clearAll(long now) {
+        if (cleared || Utils.getContext() == null) return 0;
+        // First, so a bucket that lands meanwhile has the next call empty them again.
+        cleared = true;
+        int held = 0;
+        for (String account : ViewerAccount.all()) {
+            SeenBuckets kept = of(account);
+            int size = kept.size(now);
+            if (size > 0) kept.clear();
+            held += size;
+        }
+        return held;
+    }
+
     /** Forgets what was read, as a fresh start of the app would. For tests. */
     synchronized void reset() {
+        cleared = false;
         byAccount.clear();
     }
 }
