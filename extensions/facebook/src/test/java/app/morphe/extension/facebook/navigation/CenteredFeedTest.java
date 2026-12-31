@@ -12,6 +12,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -289,6 +290,70 @@ public class CenteredFeedTest {
         FrameLayout page = put(parent, new FrameLayout(activity), ViewGroup.LayoutParams.MATCH_PARENT);
         page.setId(android.R.id.content);
         return page;
+    }
+
+    /** [action] at [x],[y] on the window, as Android hands a screen its touches. */
+    private boolean touch(int action, float x, float y) {
+        MotionEvent event = MotionEvent.obtain(0, 0, action, x, y, 0);
+        boolean taken = window.dispatchTouchEvent(event);
+        event.recycle();
+        return taken;
+    }
+
+    /**
+     * #531: a swipe in the blank side of the centered feed scrolls it. The frame's padding kept the
+     * touch, as nothing in the frame takes one there, so the list never moved. Now the list gets it
+     * where it came down, left of every row, so a tap there can't press one. A touch in the column
+     * is the list's own as before, and with the switch off the sides keep their touches.
+     */
+    @Test
+    public void aSwipeBesideTheCenteredFeedGoesToTheList() {
+        FrameLayout page = contentFrame(window);
+        java.util.List<String> got = new java.util.ArrayList<>();
+        RecyclerView feed = new RecyclerView(activity, true) {
+            @Override
+            public boolean dispatchTouchEvent(MotionEvent event) {
+                got.add(event.getActionMasked() + " at " + Math.round(event.getX()) + "," + Math.round(event.getY()));
+                return true;
+            }
+        };
+        put(page, feed, ViewGroup.LayoutParams.MATCH_PARENT);
+        for (int i = 0; i < 20; i++) {
+            put(feed, new View(activity), 200);
+        }
+        layOut();
+        CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
+        columns.check(0);
+        layOut();
+        assertPadding("the frame holding the feed", page, 167, 0, 167, 0);
+
+        assertTrue(touch(MotionEvent.ACTION_DOWN, 50, 900));
+        touch(MotionEvent.ACTION_MOVE, 50, 600);
+        touch(MotionEvent.ACTION_UP, 50, 600);
+        assertEquals("the swipe up the left side, where the feed starts 167 in",
+                java.util.Arrays.asList("0 at -117,900", "2 at -117,600", "1 at -117,600"), got);
+        assertTrue(statusLine(), statusLine().contains(CenteredFeed.GUTTER_TOUCHES + " 1"));
+
+        got.clear();
+        touch(MotionEvent.ACTION_DOWN, 950, 900);
+        touch(MotionEvent.ACTION_UP, 950, 900);
+        assertEquals("the right side", java.util.Arrays.asList("0 at 783,900", "1 at 783,900"), got);
+
+        got.clear();
+        touch(MotionEvent.ACTION_DOWN, 500, 900);
+        touch(MotionEvent.ACTION_UP, 500, 900);
+        assertEquals("a touch in the column", java.util.Arrays.asList("0 at 333,900", "1 at 333,900"), got);
+        assertTrue(statusLine(), statusLine().contains(CenteredFeed.GUTTER_TOUCHES + " 2"));
+
+        Settings.CENTER_FEED_ON_BIG_SCREENS.save(false);
+        columns.check(100);
+        layOut();
+        got.clear();
+        touch(MotionEvent.ACTION_DOWN, 50, 900);
+        touch(MotionEvent.ACTION_UP, 50, 900);
+        assertEquals("off, the feed fills the window and takes the touch itself",
+                java.util.Arrays.asList("0 at 50,900", "1 at 50,900"), got);
+        assertTrue(statusLine(), statusLine().contains(CenteredFeed.GUTTER_TOUCHES + " 2"));
     }
 
     @Test

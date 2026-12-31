@@ -15,6 +15,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.view.Display;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -126,6 +127,8 @@ public final class CenteredFeed {
     static final String LEFT_ALONE = "Centered list left as Facebook has it";
     /** Counted each time a list padded itself and its rows ran past the padding, so it was left wide. */
     static final String ROWS_STAY_WIDE = "Centered list left wide, its rows ignore padding";
+    /** Counted each time a finger coming down beside a centered list is handed to the list. */
+    static final String GUTTER_TOUCHES = "Touch beside a centered list handed to it";
     /** Counted each time the Home feed's Reels shelf is sized from a phone's width. */
     static final String SHELF_AS_ON_A_PHONE = "Reels shelf cards sized as on a phone";
 
@@ -560,6 +563,73 @@ public final class CenteredFeed {
         }
     }
 
+    /**
+     * Hands a finger that comes down in a centered list's blank side, its frame's padding, on to the
+     * list, so the feed scrolls from either side of a big screen (#531). Nothing in the frame takes a
+     * touch there, so the frame kept it and the list never moved. The list gets it where it came down,
+     * outside every row, so a swipe scrolls it and a tap presses nothing. Only while the padding is
+     * still the one {@link #center} set; otherwise every touch stays the frame's own.
+     */
+    static final class Gutters implements View.OnTouchListener {
+        private WeakReference<View> list = new WeakReference<>(null);
+        private Column column;
+        private boolean forwarding;
+
+        /** The list the frame holds now and the padding that keeps it in the column, as each check finds them. */
+        void to(View list, Column column) {
+            if (this.list.get() != list) this.list = new WeakReference<>(list);
+            this.column = column;
+        }
+
+        @Override
+        public boolean onTouch(View host, MotionEvent event) {
+            try {
+                View target = list.get();
+                Column column = this.column;
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    forwarding = target != null && column != null && on() && column.left >= 0 && column.ours(host)
+                            && holds(host, target)
+                            && inGutter(host, event.getX());
+                    if (forwarding) HookStatus.counted(FAMILY, GUTTER_TOUCHES);
+                }
+                if (!forwarding || target == null) return false;
+                float[] at = offsetIn(host, target);
+                MotionEvent copy = MotionEvent.obtain(event);
+                copy.offsetLocation(-at[0], -at[1]);
+                target.dispatchTouchEvent(copy);
+                copy.recycle();
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) forwarding = false;
+                return true;
+            } catch (Throwable failure) {
+                forwarding = false;
+                HookStatus.threw(FAMILY, "gutter touches", failure);
+                return false;
+            }
+        }
+    }
+
+    /** Where [view]'s top left corner sits in [outer]'s own coordinates, [outer] holding it. */
+    static float[] offsetIn(View outer, View view) {
+        float x = 0;
+        float y = 0;
+        for (View at = view; at != outer; ) {
+            x += at.getLeft() + at.getTranslationX();
+            y += at.getTop() + at.getTranslationY();
+            ViewParent parent = at.getParent();
+            if (!(parent instanceof View)) break;
+            at = (View) parent;
+            x -= at.getScrollX();
+            y -= at.getScrollY();
+        }
+        return new float[] {x, y};
+    }
+
+    /** Whether [x], across [host], falls in its side padding. */
+    static boolean inGutter(View host, float x) {
+        return x < host.getPaddingLeft() || x >= host.getWidth() - host.getPaddingRight();
+    }
+
     /** One main or page screen's lists, the frames that keep them in the column, and their padding. */
     static final class Columns implements ViewTreeObserver.OnGlobalLayoutListener,
             ViewTreeObserver.OnWindowFocusChangeListener, ViewTreeObserver.OnPreDrawListener {
@@ -568,6 +638,8 @@ public final class CenteredFeed {
         final Map<View, Column> padded = new WeakHashMap<>();
         /** Each list's frame as last used, so it only moves up. Weak both ways: the frame holds the list. */
         final Map<View, WeakReference<View>> hosts = new WeakHashMap<>();
+        /** Each padded frame's gutter touches, handed to its list ({@link Gutters}). */
+        final Map<View, Gutters> gutters = new WeakHashMap<>();
         /** The lists the last check found with no rows running down them yet, asked again before each frame. */
         final List<WeakReference<View>> waiting = new ArrayList<>();
         /** When the last check ran, on the uptime clock or the time a test hands {@link #check(long)}. */
@@ -671,6 +743,15 @@ public final class CenteredFeed {
                         continue;
                     }
                     center(host, column, width, now);
+                    if (host != list) {
+                        Gutters forward = gutters.get(host);
+                        if (forward == null) {
+                            forward = new Gutters();
+                            gutters.put(host, forward);
+                            host.setOnTouchListener(forward);
+                        }
+                        forward.to(list, column);
+                    }
                 }
             } catch (Throwable failure) {
                 fail(failure);
