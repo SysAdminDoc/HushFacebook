@@ -4211,3 +4211,7 @@ Photo not sent. Its metadata couldn't be removed.	Foto no enviada. No se quitaro
 Watch live videos without being counted	Ver videos en vivo sin que te cuenten
 # context: summary of Watch live videos without being counted; the host is the person whose live it is
 Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Deja los videos en vivo fuera del mensaje con el que Facebook cuenta a los espectadores, así que el número de espectadores puede faltar en los que veas. Si comentas o reaccionas, se te sigue viendo. La lista de espectadores de quien transmite aún no se ha comprobado, así que puede que sigas en ella.
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	Recordar los filtros de Marketplace
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	El precio, el orden, el estado, la fecha de publicación y la disponibilidad que elijas en los Filtros de Marketplace siguen activos en tu próxima búsqueda. Si restableces todo allí, se borran.

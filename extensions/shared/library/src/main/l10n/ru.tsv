@@ -4271,3 +4271,7 @@ Photo not sent. Its metadata couldn't be removed.	Фото не отправле
 Watch live videos without being counted	Смотреть прямые эфиры без учета в зрителях
 # context: summary of Watch live videos without being counted; the host is the person whose live it is
 Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Исключает прямые эфиры из сообщения, по которому Facebook считает зрителей, поэтому в эфирах, которые вы смотрите, число зрителей может не показываться. Комментарии и реакции по-прежнему показывают, что это вы. Список зрителей у ведущего еще не проверен, поэтому вы можете в нем остаться.
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	Запоминать фильтры Marketplace
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	Цена, сортировка, состояние, дата размещения и наличие, выбранные в фильтрах Marketplace, остаются включенными для следующего поиска. Сброс всех фильтров там их очищает.

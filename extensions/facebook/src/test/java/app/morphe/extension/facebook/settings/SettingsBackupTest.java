@@ -168,6 +168,9 @@ public class SettingsBackupTest {
                         + "file can't carry the font itself, and the name alone would point at nothing on another phone.");
         out.put("hushfacebook_emoji_font_source",
                 "it names the emoji font file, whose copy only this install holds, the same way the text font's does.");
+        out.put("hushfacebook_marketplace_filters_kept",
+                "it's the price, condition and other filters last picked in Marketplace on this phone, not a choice made "
+                        + "in Hushfacebook settings.");
         out.put("hushfacebook_translate_to",
                 "it's a language pick for the person on this phone, and left empty it follows the phone's own language.");
         out.put("hushfacebook_translate_leave_alone",
@@ -2050,6 +2053,26 @@ public class SettingsBackupTest {
             JSONObject fine = new JSONObject(file);
             fine.getJSONObject("settings").put(Settings.AUDIO_DELAY_MS.key, kept);
             assertEquals(kept, SettingsBackup.parse(fine.toString()).numbers.get(SettingsBackup.SOUND_DELAY));
+        }
+    }
+
+    /** The switch goes with a file. What it remembers of one phone's searches doesn't, and an import leaves it. */
+    @Test
+    public void rememberedMarketplaceFiltersStayOnThisPhone() throws Exception {
+        Settings.REMEMBER_MARKETPLACE_FILTERS.save(true);
+        Settings.MARKETPLACE_FILTERS_KEPT.save("max_price=4000");
+        try {
+            String file = SettingsBackup.create();
+            JSONObject written = new JSONObject(file).getJSONObject("settings");
+            assertEquals(Boolean.TRUE, written.get(Settings.REMEMBER_MARKETPLACE_FILTERS.key));
+            assertFalse(written.has(Settings.MARKETPLACE_FILTERS_KEPT.key));
+            Settings.REMEMBER_MARKETPLACE_FILTERS.save(false);
+            assertEquals(1, SettingsBackup.apply(SettingsBackup.parse(file)));
+            assertTrue(Settings.REMEMBER_MARKETPLACE_FILTERS.get());
+            assertEquals("max_price=4000", Settings.MARKETPLACE_FILTERS_KEPT.savedValue());
+        } finally {
+            Settings.REMEMBER_MARKETPLACE_FILTERS.resetToDefault();
+            Settings.MARKETPLACE_FILTERS_KEPT.resetToDefault();
         }
     }
 

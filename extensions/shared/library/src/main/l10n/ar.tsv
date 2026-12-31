@@ -3309,3 +3309,7 @@ Photo not sent. Its metadata couldn't be removed.	لم تُرسَل الصورة
 Watch live videos without being counted	مشاهدة الفيديوهات المباشرة دون احتسابك
 # context: summary of Watch live videos without being counted; the host is the person whose live it is
 Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	يستبعد الفيديوهات المباشرة من الرسالة التي يعدّ بها فيسبوك المشاهدين، لذلك قد لا يظهر عدد المشاهدين في البث المباشر الذي تشاهده. التعليق أو التفاعل ما زال يُظهرك. لم يتم التحقق بعد من قائمة المشاهدين لدى صاحب البث، لذلك قد تظل ظاهرًا فيها.
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	تذكّر فلاتر Marketplace
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	يبقى السعر والترتيب والحالة وتاريخ النشر والتوفر التي تختارها في فلاتر Marketplace مفعّلة في بحثك التالي. إعادة تعيين الكل هناك تمسحها.

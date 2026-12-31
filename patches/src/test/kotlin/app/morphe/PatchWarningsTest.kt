@@ -30,7 +30,7 @@ class PatchWarningsTest {
      */
     private val listed = mapOf(
         "facebook/ads/affiliate/HideAffiliateLinksPatch.kt" to 1,
-        "facebook/ads/sponsoredmarketplace/HideSponsoredMarketplaceListingsPatch.kt" to 4,
+        "facebook/ads/sponsoredmarketplace/HideSponsoredMarketplaceListingsPatch.kt" to 5,
         "facebook/ads/sponsoredposts/HideSponsoredPostsPatch.kt" to 3,
         "facebook/ads/sponsoredreels/HideSponsoredReelsPatch.kt" to 3,
         "facebook/chats/OpenMessengerFromTopBarPatch.kt" to 8,
@@ -167,6 +167,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(388, listed.values.sum())
+        assertEquals(389, listed.values.sum())
     }
 }

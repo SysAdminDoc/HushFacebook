@@ -4211,3 +4211,7 @@ Photo not sent. Its metadata couldn't be removed.	Снимката не е из�
 Watch live videos without being counted	Гледане на видеа на живо, без да те броят
 # context: summary of Watch live videos without being counted; the host is the person whose live it is
 Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Оставя видеата на живо извън съобщението, с което Facebook брои зрителите, така че броят им може да липсва при видеата на живо, които гледаш. Коментарът или реакцията пак те показват. Списъкът със зрители на водещия още не е проверен, така че може пак да си в него.
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	Запомняне на филтрите в Marketplace
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	Цената, подредбата, състоянието, датата на публикуване и наличността, които избереш във „Филтри“ на Marketplace, остават за следващото търсене. Нулирането на всичко там ги изчиства.

@@ -339,6 +339,7 @@ public final class SettingsBackup {
             Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS,
             Settings.MARKETPLACE_ADVANCED_SEARCH,
             Settings.MARKETPLACE_FILTERS_BUTTON,
+            Settings.REMEMBER_MARKETPLACE_FILTERS,
             Settings.MARKETPLACE_LISTING_DATE,
             Settings.HIDE_MARKETPLACE_FEED,
             Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS,

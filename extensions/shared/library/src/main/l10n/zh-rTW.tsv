@@ -4215,3 +4215,7 @@ Photo not sent. Its metadata couldn't be removed.	相片未送出。無法移除
 Watch live videos without being counted	觀看直播影片時不計入人數
 # context: summary of Watch live videos without being counted; the host is the person whose live it is
 Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	將直播影片排除在 Facebook 用來計算觀看人數的訊息之外，因此你觀看的直播可能不會顯示觀看人數。留言或留下心情仍會顯示你的身分。直播主自己的觀眾名單尚未確認，你可能仍在名單上。
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	記住 Marketplace 篩選條件
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	你在 Marketplace 的「篩選」中選擇的價格、排序方式、商品狀況、刊登日期和供應情況，會在下次搜尋時繼續套用。在那裡全部重設即可清除。

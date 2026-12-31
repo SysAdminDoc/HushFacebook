@@ -392,6 +392,10 @@ final class AppPages {
                     L10n.t("Adds an Adv. Filters button under Marketplace's Filters on search results. It opens lists of "
                             + "words to keep, words to hide and places, and writes the rules into the search for you."))
                     .needs(Settings.MARKETPLACE_ADVANCED_SEARCH));
+            // Read as each search goes out, so a change shows on the next search (#805).
+            marketplace.addPreference(toggle(context, Settings.REMEMBER_MARKETPLACE_FILTERS,
+                    L10n.t("The price, sort order, condition, date listed and availability you pick in Marketplace's "
+                            + "Filters stay on for your next search. Reset all there clears them.")));
             marketplace.addPreference(toggle(context, Settings.MARKETPLACE_LISTING_DATE,
                     L10n.t("A listing's page says how long ago it was listed and the date, under its price and next to its place. "
                             + "Facebook only shows it for new listings.")));

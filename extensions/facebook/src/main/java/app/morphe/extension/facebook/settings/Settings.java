@@ -1059,6 +1059,22 @@ public class Settings extends BaseSettings {
                     Setting.parent(MARKETPLACE_ADVANCED_SEARCH));
 
     /**
+     * The price, sort order, condition, date listed and availability picked on one Marketplace search
+     * are on in the next one from the search box ({@link
+     * app.morphe.extension.facebook.ads.MarketplaceFilterMemory}, #805). Read as each search goes out,
+     * so it needs no restart. Off by default.
+     */
+    public static final BooleanSetting REMEMBER_MARKETPLACE_FILTERS =
+            new BooleanSetting("hushfacebook_remember_marketplace_filters", FALSE);
+
+    /**
+     * The filters {@link #REMEMBER_MARKETPLACE_FILTERS} puts back, in the words of a search page's
+     * address. Hushfacebook writes it, never a person, and a settings file leaves it out.
+     */
+    public static final StringSetting MARKETPLACE_FILTERS_KEPT =
+            new StringSetting("hushfacebook_marketplace_filters_kept", "");
+
+    /**
      * A listing's own page says when it was listed, after its place
      * ({@link app.morphe.extension.facebook.ads.MarketplaceListingAge}). Read as each listing page
      * loads, so a change shows on the next one.

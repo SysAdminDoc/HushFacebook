@@ -4211,3 +4211,7 @@ Photo not sent. Its metadata couldn't be removed.	Photo non envoyée. Métadonn�
 Watch live videos without being counted	Regarder les directs sans être compté
 # context: summary of Watch live videos without being counted; the host is the person whose live it is
 Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Laisse les vidéos en direct hors du message avec lequel Facebook compte les spectateurs. Le nombre de spectateurs peut donc manquer sur les directs que vous regardez. Commenter ou réagir vous fait toujours apparaître. La liste de spectateurs de l'hôte n'a pas encore été vérifiée, vous pouvez donc encore y figurer.
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	Mémoriser les filtres Marketplace
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	Le prix, le tri, l'état, la date de mise en vente et la disponibilité choisis dans les Filtres de Marketplace restent actifs pour votre prochaine recherche. Tout réinitialiser à cet endroit les efface.

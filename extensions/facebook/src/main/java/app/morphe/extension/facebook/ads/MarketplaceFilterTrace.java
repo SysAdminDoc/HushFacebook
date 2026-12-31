@@ -23,10 +23,9 @@ import app.morphe.extension.shared.settings.BaseSettings;
  * Debug-only: how a Marketplace search opens and what it asks for (#805), one line for each search
  * page React Native opens and one for each query that brings results.
  *
- * <p>Marketplace keeps a search's filters in the results page alone, so the next search starts
- * without them. The page behind the search box isn't in the APK (Facebook downloads its code), so
- * the APK can't say which of the two comes first for typed words, or where the search says it came
- * from. A line holds the names of the parameters, the surface, the request type and which filters
+ * <p>{@link MarketplaceFilterMemory} depends on which of the two comes first and on where a search
+ * says it came from, and the page behind the search box isn't in the APK (Facebook downloads its
+ * code), so only a phone's log can say when that changes. A line holds the names of the parameters, the surface, the request type and which filters
  * are picked. What was searched for, places, ids and every other value stay out of it.
  *
  * <p>Nothing here changes an address or a request.
@@ -70,10 +69,10 @@ public final class MarketplaceFilterTrace {
     }
 
     /**
-     * Injection point, where React Native's navigation module is handed the address of a page to
-     * open. Never throws.
+     * React Native's navigation module was handed [url] to open. Asked before {@link
+     * MarketplaceFilterMemory} puts any filter in it, so the line says what Facebook wrote. Never throws.
      */
-    public static void routeOpened(@Nullable String url) {
+    static void routeOpened(@Nullable String url) {
         try {
             if (url == null) return;
             int path = url.startsWith(SCHEME) ? SCHEME.length() : 0;
@@ -127,7 +126,7 @@ public final class MarketplaceFilterTrace {
                 String value = url.substring(equals + 1, next);
                 if (name.equals("referralSurface")) surface = word(value);
                 if (name.equals("query_type")) type = word(value);
-                if (contains(ADDRESS_FILTERS, name) && picked(name, value)) filters.add(name);
+                if (pickedInAddress(name, value)) filters.add(name);
             }
             at = next + 1;
         }
@@ -149,8 +148,7 @@ public final class MarketplaceFilterTrace {
             MarketplaceSearchAds.Value custom = member(text, params, "custom_request_params");
             List<String> filters = new ArrayList<>();
             for (String filter : REQUEST_FILTERS) {
-                MarketplaceSearchAds.Value value = member(text, browse, filter);
-                if (value != null && picked(filter, scalar(text, value))) filters.add(filter);
+                if (pickedInRequest(text, browse, filter)) filters.add(filter);
             }
             return summary(tag(text, custom, "referral_surface"), tag(text, custom, "request_type"), filters)
                     + " names=" + names(text, variables) + " browse=" + names(text, browse) + " custom=" + names(text, custom);
@@ -178,14 +176,32 @@ public final class MarketplaceFilterTrace {
     }
 
     /** [value] as the JSON has it, without the quotes of a string. */
-    private static String scalar(String text, MarketplaceSearchAds.Value value) {
+    static String scalar(String text, MarketplaceSearchAds.Value value) {
         return value.kind == '"' ? text.substring(value.start + 1, value.end - 1) : text.substring(value.start, value.end);
     }
 
     /** Whether [value] is one somebody picked for the filter [name]. */
-    private static boolean picked(String name, String value) {
+    static boolean picked(String name, String value) {
         return !value.isEmpty() && !value.equals("null") && !value.equals("[]") && !value.equals("{}")
                 && !value.equalsIgnoreCase(UNPICKED.get(name));
+    }
+
+    /** Whether an address's parameter [name] is a filter, and [value], as the address has it, a picked one. */
+    static boolean pickedInAddress(String name, String value) {
+        return contains(ADDRESS_FILTERS, name) && picked(name, value);
+    }
+
+    /** Whether a request's [browse] has any filter picked. */
+    static boolean pickedInRequest(String text, MarketplaceSearchAds.Value browse) {
+        for (String filter : REQUEST_FILTERS) {
+            if (pickedInRequest(text, browse, filter)) return true;
+        }
+        return false;
+    }
+
+    private static boolean pickedInRequest(String text, @Nullable MarketplaceSearchAds.Value browse, String filter) {
+        MarketplaceSearchAds.Value value = member(text, browse, filter);
+        return value != null && picked(filter, scalar(text, value));
     }
 
     /** The names of [object]'s members, or none. */

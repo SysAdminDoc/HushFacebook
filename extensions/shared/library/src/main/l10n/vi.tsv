@@ -4211,3 +4211,7 @@ Photo not sent. Its metadata couldn't be removed.	Chưa gửi ảnh. Không xóa
 Watch live videos without being counted	Xem video trực tiếp mà không bị tính
 # context: summary of Watch live videos without being counted; the host is the person whose live it is
 Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Bỏ video trực tiếp ra khỏi thông điệp mà Facebook dùng để đếm người xem, nên số người xem có thể không hiện ở video trực tiếp bạn xem. Bình luận hoặc bày tỏ cảm xúc vẫn để lộ bạn. Danh sách người xem của người phát chưa được kiểm tra, nên bạn vẫn có thể có tên trong đó.
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	Nhớ bộ lọc Marketplace
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	Giá, cách sắp xếp, tình trạng, ngày đăng và tình trạng còn hàng bạn chọn trong Bộ lọc của Marketplace vẫn được giữ cho lần tìm kiếm tiếp theo. Đặt lại tất cả ở đó sẽ xóa chúng.

@@ -4211,3 +4211,7 @@ Photo not sent. Its metadata couldn't be removed.	ไม่ได้ส่งร
 Watch live videos without being counted	ดูวิดีโอถ่ายทอดสดโดยไม่ถูกนับ
 # context: summary of Watch live videos without being counted; the host is the person whose live it is
 Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	ไม่รวมวิดีโอถ่ายทอดสดในข้อความที่ Facebook ใช้นับผู้ชม จำนวนผู้ชมจึงอาจไม่แสดงในวิดีโอถ่ายทอดสดที่คุณดู การแสดงความคิดเห็นหรือความรู้สึกจะยังคงแสดงตัวตนของคุณ ยังไม่ได้ตรวจสอบรายชื่อผู้ชมฝั่งผู้ถ่ายทอดสด คุณจึงอาจยังอยู่ในรายชื่อนั้น
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	จำตัวกรองของ Marketplace
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	ราคา การเรียงลำดับ สภาพสินค้า วันที่ลงประกาศ และสถานะสินค้าที่คุณเลือกในตัวกรองของ Marketplace จะยังใช้กับการค้นหาครั้งถัดไป รีเซ็ตทั้งหมดในนั้นเพื่อล้างค่า

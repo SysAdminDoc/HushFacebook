@@ -47,9 +47,10 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * ahead of time (MarketplacePrefetchAnchors.kt), and React Native's storage asks it about each key
  * it reads, so the home Facebook saved last time stays unread (MarketplaceStorageAnchors.kt).
  *
- * With debug logging on, a line says how each Marketplace search opened and what it asked for
- * (#805): React Native's navigation module hands the extension each address it's given
- * (MarketplaceRouteAnchors.kt), and the request hook reads the rest.
+ * Remember Marketplace filters (#805) puts the filters picked on one search into the next one's
+ * request, through the first hook, and into its address, which React Native's navigation module
+ * asks the extension about before it opens it (MarketplaceRouteAnchors.kt, MarketplaceFilterMemory).
+ * With debug logging on, a line says how each search opened and what it asked for.
  */
 @Suppress("unused")
 val hideSponsoredMarketplaceListingsPatch = patch(
@@ -57,8 +58,10 @@ val hideSponsoredMarketplaceListingsPatch = patch(
     description = "Removes ads and boosted listings from Marketplace's feed and search results, so you see more " +
         "of what people are selling. Listings people post stay. It also reads rules typed into Marketplace " +
         "search: \"word\" keeps titles with the word, -word hides titles with it and in:place keeps " +
-        "listings in that place, and an Adv. Filters button writes them for you. The search rules, the " +
-        "button and the switches that hide the whole feed, listings that only ship, eBay listings, " +
+        "listings in that place, and an Adv. Filters button writes them for you. Remember Marketplace " +
+        "filters keeps the price, sort order, condition and other filters you pick for your next search. " +
+        "The search rules, the button, the remembered filters and the switches that hide the whole feed, " +
+        "listings that only ship, eBay listings, " +
         "made-up prices, free listings or titles with your words are off until you turn them on in " +
         "Hushfacebook settings > Marketplace, where you can also pick sellers whose listings you " +
         "don't want to see.",
@@ -129,9 +132,10 @@ val hideSponsoredMarketplaceListingsPatch = patch(
         forgetSavedHomes().forEach { refused ->
             patchLog.warning("$PATCH: $refused, so Today's picks can show the home Facebook saved last time.")
         }
-        // Only a debug line reads these, so a build without them loses nothing anyone sees.
-        watchSearchRoutes().forEach { refused ->
-            patchLog.info("$PATCH: $refused, so the debug log can't say how a Marketplace search opened.")
+        // A search's page shows its filters from its address, so a build where one can't be hooked
+        // sends every search out as it came (MarketplaceRouteAnchors.kt).
+        askAboutSearchRoutes().forEach { refused ->
+            patchLog.warning("$PATCH: $refused, so Remember Marketplace filters does nothing.")
         }
 
         // A listing's date also goes on a line under its price (MarketplacePriceLineAnchors.kt). A

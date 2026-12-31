@@ -13,6 +13,7 @@ import app.morphe.patches.facebook.media.buffer.jumpTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -28,8 +29,9 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * the kinds that open an address ("SearchURL", which Marketplace's search uses, and "URL") read it
  * from the map's "url" entry. Both builds of 591 have the same shape.
  *
- * The address goes to the extension's debug line and nothing else: it isn't changed, and no
- * register is written.
+ * The address goes to the extension, and its answer takes the address's register: a Marketplace
+ * search with the filters Remember Marketplace filters puts back, or the same address. Nothing else
+ * in either method changes.
  */
 internal const val REACT_NAVIGATION = "Lcom/facebook/fbreact/fb4a/navigation/FbReactNavigationJavaModule;"
 
@@ -38,7 +40,11 @@ internal const val OPEN_URL = "openURL"
 internal const val NAVIGATE = "navigate"
 internal const val ADDRESS_KEY = "url"
 
-internal const val ROUTE_OPENED = "$EXTENSION_PACKAGE/ads/MarketplaceFilterTrace;->routeOpened(Ljava/lang/String;)V"
+internal const val FILTER_MEMORY = "$EXTENSION_PACKAGE/ads/MarketplaceFilterMemory;"
+internal const val ROUTE_OPENED = "$FILTER_MEMORY->routeOpened(Ljava/lang/String;)Ljava/lang/String;"
+
+/** The extension's answer to whether every address comes through [ROUTE_OPENED]. */
+internal const val ADDRESSES_IN_BUILD = "inBuild"
 
 /** The method of [methods] named [name] that takes [parameters], answers nothing and has a body. */
 private fun navigationMethod(methods: Iterable<Method>, name: String, parameters: List<String>): Method? = methods.singleOrNull {
@@ -69,19 +75,27 @@ internal fun addressReads(method: Method): List<Int> {
     }
 }
 
-/** Right after each of [reads], the address goes to the extension. */
-internal fun MutableMethod.tellOpenedAddresses(reads: List<Int>) {
+/** At [index], the address in [register] goes to the extension and its answer takes its place. */
+private fun MutableMethod.askAboutTheAddress(index: Int, register: String) = addInstructions(
+    index,
+    """
+        invoke-static/range { $register .. $register }, $ROUTE_OPENED
+        move-result-object $register
+    """,
+)
+
+/** Right after each of [reads], the extension is asked about the address. */
+internal fun MutableMethod.askAboutOpenedAddresses(reads: List<Int>) {
     for (at in reads.sortedDescending()) {
-        val address = (getInstruction(at) as OneRegisterInstruction).registerA
-        addInstructions(at + 1, "invoke-static/range { v$address .. v$address }, $ROUTE_OPENED")
+        askAboutTheAddress(at + 1, "v${(getInstruction(at) as OneRegisterInstruction).registerA}")
     }
 }
 
 /**
- * Tells the extension about each address React Native opens. Answers what couldn't be hooked, one
- * line each.
+ * Asks the extension about each address React Native opens, and tells it so once every one of them
+ * goes through it. Answers what couldn't be hooked, one line each.
  */
-internal fun watchSearchRoutes(): List<String> {
+internal fun askAboutSearchRoutes(): List<String> {
     val module = classDefByOrNull(REACT_NAVIGATION) ?: return listOf("this build has no $REACT_NAVIGATION")
     val refused = mutableListOf<String>()
     val mutable = mutableClassDefBy(REACT_NAVIGATION)
@@ -90,8 +104,7 @@ internal fun watchSearchRoutes(): List<String> {
     if (opens == null) {
         refused += "found no one $OPEN_URL that takes an address"
     } else {
-        val address = opens.parameterRegister(1)
-        mutable.findMutableMethodOf(opens).addInstructions(0, "invoke-static/range { $address .. $address }, $ROUTE_OPENED")
+        mutable.findMutableMethodOf(opens).askAboutTheAddress(0, opens.parameterRegister(1))
     }
 
     val navigates = navigate(module.methods)
@@ -101,7 +114,8 @@ internal fun watchSearchRoutes(): List<String> {
         reads.isEmpty() -> refused += "$NAVIGATE reads no \"$ADDRESS_KEY\" from its map"
         // A branch onto the instruction after a read would bring another value in its register.
         reads.any { it + 1 in jumpTargets(navigates) } -> refused += "$NAVIGATE branches onto the use of its \"$ADDRESS_KEY\""
-        else -> mutable.findMutableMethodOf(navigates).tellOpenedAddresses(reads)
+        else -> mutable.findMutableMethodOf(navigates).askAboutOpenedAddresses(reads)
     }
+    if (refused.isEmpty()) mutableClassDefBy(FILTER_MEMORY).methods.single { it.name == ADDRESSES_IN_BUILD }.returnEarly(true)
     return refused
 }

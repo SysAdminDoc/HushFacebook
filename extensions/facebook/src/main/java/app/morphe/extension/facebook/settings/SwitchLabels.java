@@ -562,6 +562,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS) return L10n.t("Hide sponsored Marketplace listings");
         if (setting == Settings.MARKETPLACE_ADVANCED_SEARCH) return L10n.t("Advanced Marketplace search");
         if (setting == Settings.MARKETPLACE_FILTERS_BUTTON) return L10n.t("Adv. Filters button");
+        if (setting == Settings.REMEMBER_MARKETPLACE_FILTERS) return L10n.t("Remember Marketplace filters");
         if (setting == Settings.MARKETPLACE_LISTING_DATE) return L10n.t("Show when listings went up");
         if (setting == Settings.HIDE_MARKETPLACE_FEED) return L10n.t("Hide the Marketplace feed");
         if (setting == Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS) return L10n.t("Hide listings that only ship");

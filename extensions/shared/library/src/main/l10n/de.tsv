@@ -4211,3 +4211,7 @@ Photo not sent. Its metadata couldn't be removed.	Foto nicht gesendet. Metadaten
 Watch live videos without being counted	Live-Videos ansehen, ohne gezählt zu werden
 # context: summary of Watch live videos without being counted; the host is the person whose live it is
 Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Lässt Live-Videos aus der Nachricht weg, mit der Facebook die Zuschauer zählt. Bei Live-Videos, die du ansiehst, kann deshalb die Zuschauerzahl fehlen. Wenn du kommentierst oder reagierst, sieht man dich trotzdem. Die eigene Zuschauerliste des Hosts ist noch nicht geprüft, du kannst also weiter darauf stehen.
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	Marketplace-Filter merken
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	Preis, Sortierung, Zustand, Einstelldatum und Verfügbarkeit, die du in den Filtern des Marketplace wählst, gelten auch für deine nächste Suche. Wenn du dort alles zurücksetzt, sind sie weg.

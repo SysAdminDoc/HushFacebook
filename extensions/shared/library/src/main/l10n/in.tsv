@@ -4211,3 +4211,7 @@ Photo not sent. Its metadata couldn't be removed.	Foto tidak dikirim. Metadatany
 Watch live videos without being counted	Tonton siaran langsung tanpa dihitung
 # context: summary of Watch live videos without being counted; the host is the person whose live it is
 Leaves live videos out of the message Facebook counts viewers with, so the viewer count may be missing on lives you watch. Commenting or reacting still shows you. The host's own viewer list hasn't been checked yet, so you may still be on it.	Tidak menyertakan video siaran langsung dalam pesan yang dipakai Facebook untuk menghitung penonton, jadi jumlah penonton mungkin tidak muncul di siaran langsung yang kamu tonton. Berkomentar atau memberi reaksi tetap menunjukkan dirimu. Daftar penonton milik penyiar belum diperiksa, jadi kamu mungkin masih ada di sana.
+# context: a switch under Marketplace; the filters are the ones on Marketplace's search results
+Remember Marketplace filters	Ingat filter Marketplace
+# context: summary of Remember Marketplace filters; Reset all is the button on Marketplace's Filters page
+The price, sort order, condition, date listed and availability you pick in Marketplace's Filters stay on for your next search. Reset all there clears them.	Harga, urutan, kondisi, tanggal listing, dan ketersediaan yang kamu pilih di Filter Marketplace tetap aktif untuk pencarian berikutnya. Atur ulang semuanya di sana untuk menghapusnya.

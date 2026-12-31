@@ -4,12 +4,14 @@
  */
 package app.morphe.patches.facebook.ads.sponsoredmarketplace
 
+import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -19,8 +21,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The debug line on how a Marketplace search opens (#805) over a stand-in navigation module: which
- * reads count as an address, and that a module of another shape is said and left as it was.
+ * The addresses Remember Marketplace filters works on (#805) over a stand-in navigation module: which
+ * reads count as an address, that a module of another shape is said and left as it was, and that the
+ * extension only hears its addresses are hooked when all of them are.
  */
 class MarketplaceRouteShapesTest {
     private val opens = method(OPEN_URL, listOf("D", STRING), "return-void")
@@ -58,14 +61,17 @@ class MarketplaceRouteShapesTest {
         REACT_NAVIGATION, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), methods.toList(),
     )
 
-    /** What the patch says it couldn't hook, and how many addresses it hands over. */
+    /** What the patch says it couldn't hook, and how many addresses it asks about. */
     private fun watched(vararg methods: Method): Pair<List<String>, Int> {
-        val context = PatchContexts.of(listOf(module(*methods)))
-        val refused = watchSearchRoutes()
-        val told = context.mutableClassDefBy(REACT_NAVIGATION).methods.sumOf { method ->
+        val context = PatchContexts.of(listOf(module(*methods), ExtensionDex.classDef(FILTER_MEMORY)))
+        val refused = askAboutSearchRoutes()
+        val answer = context.mutableClassDefBy(FILTER_MEMORY).methods.single { it.name == ADDRESSES_IN_BUILD }
+            .implementation!!.instructions.first() as NarrowLiteralInstruction
+        assertEquals("what the extension is told", if (refused.isEmpty()) 1 else 0, answer.narrowLiteral)
+        val asked = context.mutableClassDefBy(REACT_NAVIGATION).methods.sumOf { method ->
             method.implementation!!.instructions.count { (it as? ReferenceInstruction)?.reference?.toString() == ROUTE_OPENED }
         }
-        return refused to told
+        return refused to asked
     }
 
     @Test
@@ -76,12 +82,12 @@ class MarketplaceRouteShapesTest {
     }
 
     @Test
-    fun `both ways in are told`() {
+    fun `both ways in are asked about`() {
         assertEquals(emptyList<String>() to 2, watched(opens, navigates()))
     }
 
     @Test
-    fun `a module of another shape is said and the rest is still told`() {
+    fun `a module of another shape is said and the rest is still asked about`() {
         assertEquals(listOf("found no one $OPEN_URL that takes an address") to 1, watched(navigates()))
         assertEquals(listOf("found no one $NAVIGATE that takes a map") to 1, watched(opens))
         assertEquals(listOf("$NAVIGATE reads no \"$ADDRESS_KEY\" from its map") to 1, watched(opens, navigates(key = "title")))
@@ -94,6 +100,6 @@ class MarketplaceRouteShapesTest {
     @Test
     fun `a build without the module is said and nothing else happens`() {
         PatchContexts.of(emptyList())
-        assertEquals(listOf("this build has no $REACT_NAVIGATION"), watchSearchRoutes())
+        assertEquals(listOf("this build has no $REACT_NAVIGATION"), askAboutSearchRoutes())
     }
 }

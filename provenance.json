@@ -2078,13 +2078,14 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplaceFilterMemory.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplaceFilterTrace.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/ads/sponsoredmarketplace/MarketplaceRouteAnchors.kt"
       ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook. A debug line on how each Marketplace search opens and what it asks for: parameter names, the surface, the request type and the filters picked, never what was searched for."
+      "changes": "Written for Hushfacebook. Remember Marketplace filters: the filters picked on one Marketplace search go into the next one's request and address. And a debug line on how each search opens and what it asks for: parameter names, the surface, the request type and the filters picked, never what was searched for."
     },
     {
       "paths": [
