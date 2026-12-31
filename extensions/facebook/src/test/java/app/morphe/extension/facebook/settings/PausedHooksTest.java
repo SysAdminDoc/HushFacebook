@@ -866,7 +866,8 @@ public class PausedHooksTest {
                 // A profile's Reels tab sends no query for its ads.
                 ReelsAdFilter::holdProfileReelAds,
                 // The feed's Reels row gets no ad tile from its pool.
-                ReelsAdFilter::holdRowAd));
+                ReelsAdFilter::holdRowAd,
+                ReelsAdFilter::holdPromotion));
         // A search results page leaves its SEARCH_ADS module out.
         probes.put(PatchFamily.SPONSORED_SEARCH, Collections.singletonList(SearchAdFilterForTests::dropsAnAd));
         // A timeline story with sponsored data isn't drawn on a profile.

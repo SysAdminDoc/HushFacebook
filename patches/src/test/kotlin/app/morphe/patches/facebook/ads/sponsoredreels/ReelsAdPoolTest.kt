@@ -10,6 +10,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.shared.FEED_STORY_CATEGORY
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -17,7 +18,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -174,6 +177,45 @@ class ReelsAdPoolTest {
                     val before = vend.implementation!!.instructions.size
                     vend.holdPoolAdFirst(HOLD_ROW_AD)
                     vend.assertHeldFirst("${bundle.name}: $pool->${vend.name}", before, holdRow)
+                }
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
+    fun `the promotion pool answers nothing first on every route the loader asks it by`() {
+        val versions = Fixtures.versions()
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val holders = FixtureDex.classesHolding(bundle, PROMOTION_POOL)
+                val context = PatchContexts.of((FixtureDex.classesHolding(bundle, POOL_NO_AD) + holders).distinctBy { it.type })
+                val reelVends = with(context) { reelsAdPoolVends() }
+                val base = context.classDefBy(reelVends.first().definingClass).superclass
+                val vends = with(context) { promotionPoolVends(reelVends) }
+                val pool = vends.map { it.definingClass }.toSet().single()
+                // Others load the pool's name (its loader and its logger); only the pool is one.
+                assertTrue("${bundle.name}: the name alone finds the pool", holders.size > 1)
+                assertEquals("${bundle.name}: the pool's base", base, holders.single { it.type == pool }.superclass)
+                assertEquals("${bundle.name}: one per Reels pool vend", reelVends.map { it.name }, vends.map { it.name })
+                // It takes what Facebook files under PROMOTION: its accept method compares with that constant.
+                val category = FixtureDex.classes(bundle, setOf(FEED_STORY_CATEGORY)).getValue(FEED_STORY_CATEGORY)
+                val promotion = category.methods.single { it.name == "<clinit>" }.implementation!!.instructions.toList().let { code ->
+                    val named = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "PROMOTION" }
+                    (code.drop(named).first { it.opcode == Opcode.SPUT_OBJECT } as ReferenceInstruction).reference as FieldReference
+                }
+                assertTrue("${bundle.name}: $pool takes no promotion", holders.single { it.type == pool }.methods.any { method ->
+                    method.returnType == "Z" && method.implementation?.instructions?.any {
+                        it.opcode == Opcode.SGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).name == promotion.name &&
+                            (it.reference as FieldReference).definingClass == FEED_STORY_CATEGORY
+                    } == true
+                })
+                for (vend in vends) {
+                    val before = vend.implementation!!.instructions.size
+                    vend.holdPoolAdFirst(HOLD_PROMOTION)
+                    vend.assertHeldFirst("${bundle.name}: $pool->${vend.name}", before, HOLD_PROMOTION)
                 }
                 checked += version
             }

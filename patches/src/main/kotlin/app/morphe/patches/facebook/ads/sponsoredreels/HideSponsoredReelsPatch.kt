@@ -93,6 +93,13 @@ val hideSponsoredReelsPatch = patch(
             patchLog.warning("${moved.message}. The patch goes on without holding the ads in the feed's Reels row.")
         }
 
+        // Promotions between reels come from a pool of their own: see ReelsAdPool.kt.
+        try {
+            promotionPoolVends(poolVends).forEach { it.holdPoolAdFirst(HOLD_PROMOTION) }
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. Hide promoted posts goes on without holding the promotions between reels.")
+        }
+
         // A profile's or Page's Reels tab fetches its own ads through a query of its own, outside
         // the pool. Each method sending it returns first: see ProfileReelAds.kt.
         profileReelAdFetches().forEach { it.holdProfileReelAdsFirst() }

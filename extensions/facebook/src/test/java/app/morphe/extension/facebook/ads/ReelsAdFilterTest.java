@@ -400,6 +400,31 @@ public class ReelsAdFilterTest {
         }
     }
 
+    /** Promotions between reels need both switches, and are counted apart from the ad pools. */
+    @Test
+    public void thePromotionPoolIsHeldWhilePromotedPostsAreHiddenToo() {
+        HookStatus.clear();
+        try {
+            assertTrue(ReelsAdFilter.holdPromotion());
+            Settings.HIDE_PROMOTED_POSTS.save(false);
+            assertFalse(ReelsAdFilter.holdPromotion());
+            Settings.HIDE_PROMOTED_POSTS.save(true);
+            Settings.HIDE_SPONSORED_REELS.save(false);
+            assertFalse(ReelsAdFilter.holdPromotion());
+
+            String line = null;
+            for (String candidate : HookStatus.report()) {
+                if (candidate.startsWith("Hide sponsored reels:")) line = candidate;
+            }
+            assertNotNull(String.join("\n", HookStatus.report()), line);
+            assertTrue(line, line.contains("invoked 3"));
+            assertTrue(line, line.contains(ReelsAdFilter.PROMOTIONS_HELD + " 1"));
+            assertFalse(line, line.contains(ReelsAdFilter.POOL_HELD + " "));
+        } finally {
+            HookStatus.clear();
+        }
+    }
+
     /**
      * The feed's Reels row draws its ad tiles from a second pool (#216). Its vends ask on the same
      * switch, counted apart, so a report tells which pool was asked.

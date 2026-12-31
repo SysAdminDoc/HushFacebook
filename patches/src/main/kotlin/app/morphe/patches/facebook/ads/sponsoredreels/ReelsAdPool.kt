@@ -21,6 +21,7 @@ import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -52,6 +53,17 @@ private const val HOLD_POOL_AD = "$EXTENSION_PACKAGE/ads/ReelsAdFilter;->holdPoo
 internal const val FB_SHORTS_POOL = "FBShortsSponsoredPool."
 
 internal const val HOLD_ROW_AD = "$EXTENSION_PACKAGE/ads/ReelsAdFilter;->holdRowAd()Z"
+
+/**
+ * The third pool of the reels loader (591 `LX/0661;`, built beside the FbShorts one): it takes the
+ * items Facebook files under PROMOTION, the category `Hide promoted posts` drops from the News feed,
+ * and deals them out between reels. They carry no sponsored mark, so neither the ad pools nor the
+ * page filters stop them. Its constructor loads this name; the loader that builds it and the pool
+ * logger load it too, so the pool is the holder on the Reels pool's own base class.
+ */
+internal const val PROMOTION_POOL = "FBShortsPromotionPool"
+
+internal const val HOLD_PROMOTION = "$EXTENSION_PACKAGE/ads/ReelsAdFilter;->holdPromotion()Z"
 
 /** A vend: an instance method with a body that hands back an object and logs [POOL_NO_AD]. */
 internal fun isPoolVend(method: Method): Boolean {
@@ -87,12 +99,32 @@ internal fun fbShortsAdPoolVends(reelVends: List<Method>): List<MutableMethod> {
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val pool = pools.singleOrNull()
         ?: throw PatchException("$SPONSORED_REELS_PATCH: expected one FbShorts ad pool loading \"$FB_SHORTS_POOL\", found ${pools.size}")
-    val reelPool = reelVends.map { it.definingClass }.distinct().singleOrNull()
-        ?: throw PatchException("$SPONSORED_REELS_PATCH: the Reels ad pool's vends sit on more than one class")
-    val base = classDefBy(reelPool).superclass
-    if (base == null || pool.superclass != base) {
+    val base = poolBase(reelVends)
+    if (pool.superclass != base) {
         throw PatchException("$SPONSORED_REELS_PATCH: ${pool.type} extends ${pool.superclass}, not the Reels ad pool's base $base")
     }
+    return vendsOf(pool, base, reelVends)
+}
+
+/** The promotion pool's vends, one per vend of the Reels pool, as [fbShortsAdPoolVends] finds the FbShorts pool's. */
+internal fun promotionPoolVends(reelVends: List<Method>): List<MutableMethod> {
+    val base = poolBase(reelVends)
+    val pools = classDefByStrings(PROMOTION_POOL, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.filter { it.superclass == base }
+    val pool = pools.singleOrNull()
+        ?: throw PatchException("$SPONSORED_REELS_PATCH: expected one pool on $base loading \"$PROMOTION_POOL\", found ${pools.size}")
+    return vendsOf(pool, base, reelVends)
+}
+
+/** The class every story pool extends, read from the Reels pool's [reelVends]. */
+private fun poolBase(reelVends: List<Method>): String {
+    val reelPool = reelVends.map { it.definingClass }.distinct().singleOrNull()
+        ?: throw PatchException("$SPONSORED_REELS_PATCH: the Reels ad pool's vends sit on more than one class")
+    return classDefBy(reelPool).superclass ?: throw PatchException("$SPONSORED_REELS_PATCH: $reelPool has no base class")
+}
+
+/** [pool]'s own override of each of [reelVends], or a new one that calls [base]. */
+private fun vendsOf(pool: ClassDef, base: String, reelVends: List<Method>): List<MutableMethod> {
     val mutable = mutableClassDefBy(pool.type)
     return reelVends.map { vend ->
         mutable.methods.firstOrNull { MethodUtil.methodSignaturesMatch(it, vend) }

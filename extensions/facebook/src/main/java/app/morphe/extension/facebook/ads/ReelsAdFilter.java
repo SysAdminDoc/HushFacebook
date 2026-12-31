@@ -91,6 +91,7 @@ public final class ReelsAdFilter {
 
     /** What the diagnostic report counts each time the ad pool of the feed's Reels row is held to no ad. */
     static final String ROW_POOL_HELD = "Feed Reels row ad pool held to no ad";
+    static final String PROMOTIONS_HELD = "Reels promotion pool held to no promotion";
 
     /** What the diagnostic report counts each time a profile's Reels tab is kept from fetching its ads. */
     static final String PROFILE_ADS_HELD = "Profile Reels ad query held";
@@ -352,6 +353,20 @@ public final class ReelsAdFilter {
             Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
                     () -> "the ad pool of the feed's Reels row was asked for an ad and held to none");
         }
+        return true;
+    }
+
+    /**
+     * Injection point, asked first thing in each vend of the pool that deals out what Facebook files
+     * under PROMOTION between reels (FBShortsPromotionPool): true makes the vend answer null, its own
+     * answer when it has nothing to deal. Held while both {@code Hide sponsored reels} and {@code Hide
+     * promoted posts} are on, the switch that drops the same category from the News feed. Never throws.
+     */
+    public static boolean holdPromotion() {
+        HookStatus.invoked(FamilyNames.SPONSORED_REELS);
+        if (!switchedOn() || !Settings.HIDE_PROMOTED_POSTS.get()) return false;
+
+        HookStatus.counted(FamilyNames.SPONSORED_REELS, PROMOTIONS_HELD);
         return true;
     }
 

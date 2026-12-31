@@ -32,7 +32,7 @@ class PatchWarningsTest {
         "facebook/ads/affiliate/HideAffiliateLinksPatch.kt" to 1,
         "facebook/ads/sponsoredmarketplace/HideSponsoredMarketplaceListingsPatch.kt" to 4,
         "facebook/ads/sponsoredposts/HideSponsoredPostsPatch.kt" to 1,
-        "facebook/ads/sponsoredreels/HideSponsoredReelsPatch.kt" to 2,
+        "facebook/ads/sponsoredreels/HideSponsoredReelsPatch.kt" to 3,
         "facebook/chats/OpenMessengerFromTopBarPatch.kt" to 8,
         "facebook/coexist/CloneInstallPatch.kt" to 1,
         "facebook/coexist/ClonedPackage.kt" to 1,
@@ -164,6 +164,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(380, listed.values.sum())
+        assertEquals(381, listed.values.sum())
     }
 }
