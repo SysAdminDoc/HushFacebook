@@ -352,27 +352,42 @@ public final class TapToPlay {
     static final int PAUSES_LOGGED = 12;
     /** How many frames under the hook {@link #notePause} names. */
     static final int PAUSE_FRAMES = 16;
+    /** A BY_USER pause this soon after a tap ended came from that tap, and isn't logged. */
+    static final long USER_PAUSE_TAP_MS = 1_000;
     private static int pausesLogged;
+    private static int userPausesLogged;
 
     /**
-     * A pause Facebook sent a player by itself, any trigger but BY_USER, while diagnostic logging is
-     * on. The first {@link #PAUSES_LOGGED} in a process are logged with the trigger, where the
-     * player stood and the frames that sent it, so a report names what stopped a reel nobody
-     * touched (#800: reels opened from Home stopped a second or two in, and no Hush line came
-     * before Facebook's pause).
+     * A pause Facebook sent a player by itself while diagnostic logging is on. The first
+     * {@link #PAUSES_LOGGED} in a process are logged with the trigger, where the player stood and
+     * the frames that sent it, so a report names what stopped a reel nobody touched (#800: reels
+     * opened from Home stopped a second or two in, and no Hush line came before Facebook's pause).
+     * A BY_USER pause counts too unless a tap ended in the last {@link #USER_PAUSE_TAP_MS}, with
+     * its own {@link #PAUSES_LOGGED}: pass 17 of #800 logged nothing for the stopped reel's player
+     * while the window's hook on the same pause saw it, so Facebook most likely labels that stop
+     * as the person's.
      */
     static void notePause(Object player, @Nullable String trigger, Supplier<StackTraceElement[]> frames) {
-        if ("BY_USER".equals(trigger) || !Utils.settingsReady() || !Settings.DEBUG.get()) return;
+        if (!Utils.settingsReady() || !Settings.DEBUG.get()) return;
+        boolean byUser = BY_USER.equals(trigger);
+        long sinceTap = byUser ? TapClock.msSinceTap(SystemClock.uptimeMillis()) : -1;
+        if (byUser && sinceTap >= 0 && sinceTap <= USER_PAUSE_TAP_MS) return;
         synchronized (LOG_LOCK) {
-            if (pausesLogged >= PAUSES_LOGGED) return;
-            pausesLogged++;
+            if (byUser) {
+                if (userPausesLogged >= PAUSES_LOGGED) return;
+                userPausesLogged++;
+            } else {
+                if (pausesLogged >= PAUSES_LOGGED) return;
+                pausesLogged++;
+            }
         }
         String sent = senders(frames.get(), PAUSE_FRAMES);
         int at = position(player);
         String kind = playsReel(player) ? "reel" : "video";
+        String tap = !byUser ? "" : sinceTap < 0 ? " with no tap before it" : " " + sinceTap + " ms after a tap";
         Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: " + kind + " player "
                 + System.identityHashCode(player) + " got a " + (trigger == null ? "pause" : trigger + " pause")
-                + (at == NO_POSITION ? "" : " " + at + " ms in") + ", sent by " + sent);
+                + tap + (at == NO_POSITION ? "" : " " + at + " ms in") + ", sent by " + sent);
     }
 
     /** The first [limit] of [frames] outside the extension, nearest first, joined with " < ". */
@@ -1257,6 +1272,7 @@ public final class TapToPlay {
             userResumeLogged = false;
             reelPausesLogged = 0;
             pausesLogged = 0;
+            userPausesLogged = 0;
         }
         failNext = null;
         VideoStarts.forget();

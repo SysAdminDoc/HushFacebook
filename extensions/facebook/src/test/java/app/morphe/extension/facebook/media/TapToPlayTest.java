@@ -881,8 +881,8 @@ public class TapToPlayTest {
 
     /**
      * #800: a pause Facebook sends by itself is logged with its trigger and the frames that sent it,
-     * under the patch's own, for the first few in a process. A BY_USER pause, or any pause with
-     * diagnostic logging off, never even builds the frames.
+     * under the patch's own, for the first few in a process. A BY_USER pause right after a tap, or
+     * any pause with diagnostic logging off, never even builds the frames.
      */
     @Test
     public void aPauseFacebookSendsByItselfNamesItsSender() {
@@ -893,6 +893,7 @@ public class TapToPlayTest {
         TapToPlay.notePause(player, "BY_AUTOPLAY", never);
         BaseSettings.DEBUG.save(true);
         LogBufferManager.clearLogBuffer();
+        tapEndedAt(SystemClock.uptimeMillis() - 200);
         TapToPlay.notePause(player, "BY_USER", never);
         StackTraceElement[] frames = {
                 new StackTraceElement("app.morphe.extension.facebook.media.TapToPlay", "allowPause", "TapToPlay.java", 1),
@@ -905,6 +906,41 @@ public class TapToPlayTest {
         assertEquals(log, 1, occurrences(log, "Tap to play: video player " + System.identityHashCode(player)
                 + " got a BY_AUTOPLAY pause, sent by com.facebook.video.player.FbGrootPlayer.pause < X.0Ab1.A02"));
         assertEquals(log, TapToPlay.PAUSES_LOGGED - 1, occurrences(log, " got a pause, sent by "));
+    }
+
+    /**
+     * #800 pass 17: the stopped reel's pause never reached the trace, most likely because Facebook
+     * labels it BY_USER. One with no tap before it, or long after one, is logged with how long ago
+     * the tap was, on a count of its own, so the person's own pauses can't use up the others'.
+     */
+    @Test
+    public void aUserPauseNoTapExplainsIsLogged() {
+        TapClock.forget();
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        Object player = new Object();
+        StackTraceElement[] frames = {
+                new StackTraceElement("com.facebook.video.player.FbGrootPlayer", "pause", null, -1),
+                new StackTraceElement("X.0Cd2", "A07", null, -1),
+        };
+        TapToPlay.notePause(player, "BY_USER", () -> frames);
+        tapEndedAt(SystemClock.uptimeMillis() - 1_800);
+        TapToPlay.notePause(player, "BY_USER", () -> frames);
+        TapClock.forget();
+        for (int pause = 0; pause < TapToPlay.PAUSES_LOGGED + 3; pause++) TapToPlay.notePause(player, "BY_USER", () -> frames);
+        TapToPlay.notePause(player, "BY_AUTOPLAY", () -> frames);
+        String log = LogBufferManager.buildExportText();
+        String head = "Tap to play: video player " + System.identityHashCode(player) + " got a BY_USER pause";
+        String sent = ", sent by com.facebook.video.player.FbGrootPlayer.pause < X.0Cd2.A07";
+        assertEquals(log, 1, occurrences(log, head + " 1800 ms after a tap" + sent));
+        assertEquals(log, TapToPlay.PAUSES_LOGGED - 1, occurrences(log, head + " with no tap before it" + sent));
+        assertEquals(log, 1, occurrences(log, " got a BY_AUTOPLAY pause" + sent));
+    }
+
+    /** A tap that ended at [upAt] on the uptime clock, as TapClock records one. */
+    private static void tapEndedAt(long upAt) {
+        TapClock.record(MotionEvent.ACTION_DOWN, 10f, 10f, upAt - 80, 8);
+        TapClock.record(MotionEvent.ACTION_UP, 10f, 10f, upAt, 8);
     }
 
     /** No answer, an answer that isn't an enum, or an enum with no OFF: Facebook's own answer stands. */
