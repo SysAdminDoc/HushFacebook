@@ -890,9 +890,11 @@ public final class SuggestedStories {
                 // The person asked for these, so the row goes back to its start with them (#764).
                 StoriesRowPlace.refreshAsked();
                 StoryPriorities.forgetOrder();
+                FeedStories.refreshed();
                 break;
             case "INITIALIZATION":
                 StoryPriorities.forgetOrder();
+                FeedStories.refreshed();
                 break;
         }
     }

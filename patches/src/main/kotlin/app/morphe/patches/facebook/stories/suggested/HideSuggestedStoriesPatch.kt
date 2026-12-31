@@ -105,6 +105,10 @@ internal class TrayBuckets(
  *
  * Facebook scrolls Home's tray back to its start on its own when a story closes. Keep my place in the
  * stories row has it ask first (StoriesRowPlace.kt, issue #764).
+ *
+ * A row of stories between posts that mixes several people is drawn by a component of its own. The
+ * same two switches for watched and scrolled past stories reach its people there (MixedStoryRows.kt,
+ * issue #737).
  */
 @Suppress("unused")
 val hideSuggestedStoriesPatch = patch(
@@ -139,6 +143,7 @@ val hideSuggestedStoriesPatch = patch(
         hookPromptCardSkips()
         watchFeedRefresh()
         holdStoriesRow()
+        filterMixedStoryRows()
         hideCreateStoryTile()
         enableStatus("suggestedStories")
     }

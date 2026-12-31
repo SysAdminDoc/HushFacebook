@@ -4,7 +4,10 @@
  */
 package app.morphe.extension.facebook.stories;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -24,6 +27,7 @@ import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import app.morphe.extension.facebook.feed.FeedFilter;
@@ -39,7 +43,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * story_buckets, as Facebook 590 sends one person's Stories in a viewer between posts, and leaves only
  * when every person in it would leave the tray. A unit on screen counts as scrolled past from your
  * next visit. Switches off, Show only watched stories on, a bucket that can't be read and a post keep
- * every unit.
+ * every unit. A row of several people that stays loses the ones who'd leave the tray as it's drawn,
+ * and each of its tiles counts as scrolled past on its own.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -66,6 +71,7 @@ public class FeedStoriesTest {
         StoriesTrayPaging.reset();
         SuggestedStories.resetViewersForTests();
         FeedStories.inBuildForTests = true;
+        FeedStories.refreshed();
         FeedFilterCounters.clear();
         HookStatus.clear();
         home = Robolectric.buildActivity(Screen.class).get();
@@ -75,6 +81,7 @@ public class FeedStoriesTest {
     @After
     public void restore() {
         FeedStories.inBuildForTests = null;
+        FeedStories.refreshed();
         PassedStories.resetForTests();
         StoriesTrayPaging.reset();
         SuggestedStories.resetViewersForTests();
@@ -120,6 +127,26 @@ public class FeedStoriesTest {
     private static TreeJNI row591(TreeJNI... items) {
         return new TreeJNI(ROW).with("content", new TreeJNI("DiscoverFeedUnitContent")
                 .with("item_objects", Arrays.asList(items)));
+    }
+
+    /** The names of a fetch the person asked for, as Facebook's own cause enum has them, and one they didn't. */
+    enum Cause { PULL_TO_REFRESH, SCROLLING }
+
+    /** Reads a row's trees as a patched app does, and builds its list the way the patch's ImmutableList stub would. */
+    private static final SuggestedStories.Buckets ROWS = new SuggestedStories.Buckets() {
+        @Override public boolean isBucket(Object item) { return FeedStories.TREES.isBucket(item); }
+        @Override public Object type(Object bucket) { return FeedStories.TREES.type(bucket); }
+        @Override public Object suggested(Object bucket) { return FeedStories.TREES.suggested(bucket); }
+        @Override public Object label(Object bucket) { return FeedStories.TREES.label(bucket); }
+        @Override public Object copy(List<Object> kept) { return Collections.unmodifiableList(new ArrayList<>(kept)); }
+        @Override public Object seen(Object bucket) { return FeedStories.TREES.seen(bucket); }
+        @Override public Object id(Object bucket) { return FeedStories.TREES.id(bucket); }
+        @Override public Object expires(Object bucket) { return FeedStories.TREES.expires(bucket); }
+    };
+
+    /** The items a row of [items] is drawn with. */
+    private static Object drawn(List<?> items) {
+        return FeedStories.keptInRow(items, ROWS);
     }
 
     private static boolean hidden(Object unit) {
@@ -200,6 +227,91 @@ public class FeedStoriesTest {
         assertFalse(PassedStories.listed("right", (Long) FeedStories.TREES.expires(offscreen)));
         String report = String.join("\n", FeedFilterCounters.report());
         assertTrue("the report says such a row came by (#737)", report.contains(FeedStories.SEVERAL_PEOPLE));
+    }
+
+    /** The people you've watched leave a row that mixes them with others, which the feed guard keeps (#737). */
+    @Test
+    public void aRowLosesThePeopleYouWatchedAndKeepsTheOthers() {
+        TreeJNI watched = item(bucket("m1", 2, true));
+        TreeJNI first = item(bucket("m2", 5, false));
+        TreeJNI second = item(bucket("m3", 1, false));
+        TreeJNI unread = item(null);
+        List<Object> row = Arrays.asList(first, watched, unread, second);
+        assertSame("the switch is off", row, drawn(row));
+
+        Settings.HIDE_SEEN_STORIES.save(true);
+        assertFalse("the guard keeps the row", hidden(row591(first, watched, second)));
+        assertEquals("the one you watched left, and an item with no person stays",
+                Arrays.asList(first, unread, second), drawn(row));
+        List<Object> unwatched = Arrays.asList(first, second);
+        assertSame("nobody to take out: Facebook's own list", unwatched, drawn(unwatched));
+        List<Object> all = Collections.singletonList(watched);
+        assertSame("a row that would lose everyone is drawn whole", all, drawn(all));
+        assertNull(drawn(null));
+        assertSame("no ImmutableList to hand back", row, FeedStories.keptInRow(row));
+
+        Settings.SHOW_ONLY_WATCHED_STORIES.save(true);
+        assertSame("Show only watched stories outranks it", row, drawn(row));
+        Settings.SHOW_ONLY_WATCHED_STORIES.save(false);
+        FeedStories.inBuildForTests = false;
+        assertSame("not in this build", row, drawn(row));
+
+        String report = String.join("\n", FeedFilterCounters.report());
+        assertTrue(report, report.contains(FeedStories.ROW_ROUTE));
+        assertTrue(report, report.contains(FeedStories.WHOLE_ROW));
+    }
+
+    /** A row is drawn again each time it comes back on screen, and it never loses a tile until you refresh Home. */
+    @Test
+    public void aRowYouAreLookingAtKeepsItsPeopleUntilARefresh() {
+        Settings.HIDE_SEEN_STORIES.save(true);
+        TreeJNI other = item(bucket("n2", 5, false));
+        List<Object> before = Arrays.asList(item(bucket("n1", 2, false)), other);
+        assertSame(before, drawn(before));
+
+        // You watch n1 from the row, and Facebook hands the row's next drawing a fresh tree.
+        List<Object> after = Arrays.asList(item(bucket("n1", 2, true)), other);
+        assertSame("the tile you just watched stays put", after, drawn(after));
+        SuggestedStories.feedRequested(Cause.SCROLLING);
+        assertSame("loading more posts isn't a refresh", after, drawn(after));
+        SuggestedStories.feedRequested(Cause.PULL_TO_REFRESH);
+        assertEquals("it leaves once you refresh", Collections.singletonList(other), drawn(after));
+    }
+
+    /** Only the tiles that came into view count, however long the row itself was on screen (#737). */
+    @Test
+    public void aRowsTileCountsAsScrolledPastOnItsOwn() {
+        Settings.HIDE_PASSED_STORIES.save(true);
+        TreeJNI near = bucket("left", 2, false);
+        TreeJNI far = bucket("right", 1, false);
+        TreeJNI nearItem = item(near);
+        TreeJNI farItem = item(far);
+        List<Object> row = Arrays.asList(nearItem, farItem);
+        assertSame(row, drawn(row));
+        SeenPosts.seen(row591(nearItem, farItem));
+        FeedStories.tileInView(near);
+        FeedStories.refreshed();
+        assertSame("it stays for this visit, a refresh included", row, drawn(row));
+
+        nextVisit();
+        FeedStories.refreshed();
+        assertEquals("the tile you saw left, the one off screen stays", Collections.singletonList(farItem), drawn(row));
+        assertTrue("and its tray tile leaves with it", PassedStories.listed("left", (Long) FeedStories.TREES.expires(near)));
+        assertFalse(PassedStories.listed("right", (Long) FeedStories.TREES.expires(far)));
+        List<Object> newer = Arrays.asList(item(bucket("left", 0.25, false)), farItem);
+        FeedStories.refreshed();
+        assertSame("a new story brings the person back", newer, drawn(newer));
+    }
+
+    @Test
+    public void aTileIsOnlyKeptWithTheSwitchOnAndABucketToRead() {
+        TreeJNI friend = bucket("t1", 2, false);
+        FeedStories.tileInView(friend);
+        Settings.HIDE_PASSED_STORIES.save(true);
+        FeedStories.tileInView(null);
+        FeedStories.tileInView("not a tree");
+        nextVisit();
+        assertFalse(PassedStories.listed("t1", (Long) FeedStories.TREES.expires(friend)));
     }
 
     @Test

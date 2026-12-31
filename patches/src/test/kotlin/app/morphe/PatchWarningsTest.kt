@@ -134,6 +134,7 @@ class PatchWarningsTest {
         "facebook/search/history/DontSaveSearchHistoryPatch.kt" to 1,
         "facebook/stories/rings/HideStoryRingsPatch.kt" to 1,
         "facebook/stories/suggested/CreateStoryTiles.kt" to 1,
+        "facebook/stories/suggested/MixedStoryRows.kt" to 1,
         "facebook/stories/suggested/StoriesRowPlace.kt" to 1,
         "facebook/stories/suggested/TrayPaging.kt" to 1,
         "facebook/stories/upload/UploadStoriesInHdPatch.kt" to 1,
@@ -166,6 +167,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(387, listed.values.sum())
+        assertEquals(388, listed.values.sum())
     }
 }
