@@ -214,8 +214,11 @@ class ReelUnderTopBarFixtureTest {
                         it.parameterTypes.takeLast(2) == listOf("Ljava/util/List;", "Ljava/util/List;") }.definingClass
                 val callback = FixtureDex.classes(bundle, setOf(callbackType)).values.single()
                 val checks = FixtureDex.classes(bundle, setOf(callback.superclass!!)).values.single()
+                val sectionContext = FixtureDex.classes(bundle, setOf(children.parameterTypes.single().toString())).values.single()
+                val litho = FixtureDex.classes(bundle, setOf(sectionContext.superclass!!)).values.single()
                 PatchContexts.of(
-                    listOf(holder, owner, helperClass, extension, root, section, state, list, callback, checks).distinctBy { it.type },
+                    listOf(holder, owner, helperClass, extension, root, section, state, list, callback, checks, sectionContext, litho)
+                        .distinctBy { it.type },
                 )
                 hookReelRow { why -> throw AssertionError("$name: $why") }
                 checkReelResize(name, field, list, mutableClassDefBy(list.type), mutableClassDefBy(callback.type),
@@ -291,6 +294,18 @@ class ReelUnderTopBarFixtureTest {
         assertTrue("$name: queue on Facebook's scoped context", request.any { it.ref().toString() == queue.toString() })
         assertTrue("$name: never mutate the displayed root", request.none { it.opcode == Opcode.IPUT })
         assertTrue("$name: respect Pause and phone layouts", request.any { it.ref().toString() == "$TAB_BAR_SCROLL_AWAY->refreshReels(II)Z" })
+
+        // #531: the viewer a reel in the feed opens has the same root, in a screen of its own.
+        val screen = mutableClassDefBy(TAB_BAR_SCROLL_AWAY).methods.single { it.name == SECTION_CONTEXT_STUB }.body()
+        assertEquals("$name: the stub reads the section's Android context",
+            listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT), screen.take(3).opcodes())
+        assertEquals(children.parameterTypes.single().toString(), screen[0].ref().toString())
+        // Its getter unwraps that to the application's context, which belongs to no screen.
+        val held = screen[1].ref() as FieldReference
+        assertEquals("Landroid/content/Context;", held.type)
+        assertTrue("$name: ${held.name} is what the class was made with", mutableClassDefBy(held.definingClass).directMethods.any { made ->
+            made.name == "<init>" && made.body().any { it.opcode == Opcode.IPUT_OBJECT && it.ref().toString() == held.toString() }
+        })
 
         val next = mutableClassDefBy(state.type)
         val pending = next.instanceFields.single { field -> state.fields.none { it.name == field.name } }
@@ -380,6 +395,11 @@ class ReelUnderTopBarFixtureTest {
             it.name == REELS_LIST_ID_STUB && it.returnType == "I" && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty()
         }
         assertNotNull("the extension has no static int $REELS_LIST_ID_STUB() stub", idStub)
+        val contextStub = ExtensionDex.classDef(type).methods.singleOrNull {
+            it.name == SECTION_CONTEXT_STUB && it.returnType == "Landroid/content/Context;" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
+        }
+        assertNotNull("the extension has no static Context $SECTION_CONTEXT_STUB(Object) stub", contextStub)
     }
 
     @Test

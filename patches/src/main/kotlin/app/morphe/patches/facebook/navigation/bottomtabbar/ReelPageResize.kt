@@ -35,6 +35,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 private const val REEL_ITEMS = "watch_items"
 private const val RESIZED = "hushfacebookReelsResized"
 private const val LIST = "Ljava/util/List;"
+private const val CONTEXT = "Landroid/content/Context;"
 
 private fun Instruction.ref() = (this as? ReferenceInstruction)?.reference
 private fun Method.code() = implementation?.instructions?.toList().orEmpty()
@@ -260,6 +261,9 @@ private fun hookReelLayout(height: FieldReference, parent: FieldReference, warn:
             it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;", "I")
     } ?: return warn("no requestReelResize stub")
 
+    if (!fillSectionContext(context)) {
+        warn("no Android context read from $context, reels opened over a tab keep their height as a tablet turns")
+    }
     val request = resizeRequest(height, scope, factory, queue)
     root.methods.add(request)
     root.directMethods.add(request)
@@ -306,6 +310,42 @@ private fun hookReelLayout(height: FieldReference, parent: FieldReference, warn:
             invoke-static { v0, v1 }, $TAB_BAR_SCROLL_AWAY->bindReelSection(Ljava/lang/Object;I)V
         """,
     )
+}
+
+internal const val SECTION_CONTEXT_STUB = "sectionContext"
+
+/**
+ * The one Android context [type] or a parent keeps, which is the screen a list is made for, when the
+ * extension can read it. The class's own getter answers the application's context instead (591:
+ * LX/01To;->A01).
+ */
+internal fun androidContextOf(type: String): FieldReference? {
+    val classes = generateSequence(classDefByOrNull(type)) { made -> made.superclass?.let { classDefByOrNull(it) } }.toList()
+    val field = classes.flatMap { it.instanceFields }.singleOrNull { it.type == CONTEXT } ?: return null
+    val readable = AccessFlags.PUBLIC.isSet(field.accessFlags) &&
+        classes.all { it.type !in listOf(type, field.definingClass) || AccessFlags.PUBLIC.isSet(it.accessFlags) }
+    return field.takeIf { readable }
+}
+
+/**
+ * Reels opened from the feed run in a screen of their own, with the same root section. The context
+ * tells its section from the Reels tab's. False, with nothing changed, when it can't be read.
+ */
+private fun fillSectionContext(type: String): Boolean {
+    val field = androidContextOf(type) ?: return false
+    val stub = mutableClassDefByOrNull(TAB_BAR_SCROLL_AWAY)?.methods?.singleOrNull {
+        it.name == SECTION_CONTEXT_STUB && it.returnType == CONTEXT && AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;")
+    } ?: return false
+    stub.addInstructions(
+        0,
+        """
+            check-cast p0, $type
+            iget-object p0, p0, $field
+            return-object p0
+        """,
+    )
+    return true
 }
 
 /** Reject a stale scope and a duplicate size before allocating an event. */

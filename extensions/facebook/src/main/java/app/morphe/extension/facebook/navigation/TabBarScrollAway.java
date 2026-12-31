@@ -251,19 +251,32 @@ public final class TabBarScrollAway {
      */
     public static void reelListFor(@Nullable Context context) {
         try {
-            Context at = context;
-            while (at instanceof ContextWrapper && !(at instanceof Activity)) at = ((ContextWrapper) at).getBaseContext();
-            if (at instanceof Activity) listScreen.set(new WeakReference<>((Activity) at));
+            Activity screen = activityOf(context);
+            if (screen != null) listScreen.set(new WeakReference<>(screen));
             else listScreen.remove();
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
         }
     }
 
+    /** The screen [context] is or wraps, or null. */
+    @Nullable
+    private static Activity activityOf(@Nullable Context context) {
+        Context at = context;
+        while (at instanceof ContextWrapper && !(at instanceof Activity)) at = ((ContextWrapper) at).getBaseContext();
+        return at instanceof Activity ? (Activity) at : null;
+    }
+
+    /** The screen the Reels list being made on this thread is for, or null when it isn't known. */
+    @Nullable
+    private static Activity listMadeFor() {
+        WeakReference<Activity> made = listScreen.get();
+        return made == null ? null : made.get();
+    }
+
     /** Whether the Reels list being made on this thread is known to be the main screen's own. */
     private static boolean madeForMainScreen() {
-        WeakReference<Activity> made = listScreen.get();
-        Activity screen = made == null ? null : made.get();
+        Activity screen = listMadeFor();
         return screen != null && screen == mainScreen.get();
     }
 
@@ -430,6 +443,10 @@ public final class TabBarScrollAway {
             return height;
         }
         if (behindAnotherScreen() && !madeForMainScreen()) {
+            Activity viewer = listMadeFor();
+            if (viewer == null) viewer = frontScreen.get();
+            int turned = viewerRow(viewer, reelsListIn(viewer), height);
+            if (turned != height) return aboveButtons(turned);
             int fit = aboveButtons(height);
             if (fit > height) {
                 Logger.printDebug(() -> "Top bars: a Reels row of " + height
@@ -443,7 +460,10 @@ public final class TabBarScrollAway {
             return height;
         }
         boolean shown = onReelsTab();
-        if (!shown && reelsOpenedOverTab() != null) {
+        View overTab = shown ? null : reelsOpenedOverTab();
+        if (overTab != null) {
+            int fit = viewerRow(mainScreen.get(), overTab, height);
+            if (fit != height) return fit;
             Logger.printDebug(() -> "Top bars: a Reels row of " + height
                     + " for reels opened from a post over another tab, left as Facebook made it");
             return height;
@@ -486,7 +506,12 @@ public final class TabBarScrollAway {
         try {
             Activity screen = mainScreen.get();
             if (context == null || height <= 0 || screen == null || !Utils.settingsReady() || Setting.isPaused()) return;
-            boolean tablet = screen.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+            Activity viewer = activityOf(sectionScreen.apply(context));
+            if (viewer != null && viewer != screen) {
+                bindViewerSection(viewer, context, height);
+                return;
+            }
+            boolean tablet = tablet(screen);
             boolean windowed = inWindow();
             if (windowed) noteWindowRow(height);
             if (!tablet && !windowed && !windowRows.contains(height) && sectionWatch == null) return;
@@ -496,22 +521,48 @@ public final class TabBarScrollAway {
                 View decor = screen.getWindow().peekDecorView();
                 if (decor == null || scope.get() == null) return;
                 if (sectionWatch == null) {
-                    sectionWatch = new ReelLayout();
+                    sectionWatch = new ReelLayout(null);
                     decor.getViewTreeObserver().addOnGlobalLayoutListener(sectionWatch);
                 }
-                // The last layout can arrive before the section, including during a rebind.
-                ReelLayout watch = sectionWatch;
-                if (watch.scope == null || watch.scope.get() != scope.get() || watch.height != height) {
-                    watch.scope = scope;
-                    watch.height = height;
-                    watch.requested = 0;
-                }
-                watch.onGlobalLayout();
+                sectionWatch.bind(scope, height);
             });
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
         }
     }
+
+    /**
+     * {@link #bindReelSection} for reels opened in a screen of their own, which a tablet can turn
+     * too (#531). Such a screen has its own watch, so the Reels tab's keeps the tab's section.
+     */
+    private static void bindViewerSection(Activity viewer, Object context, int height) {
+        if (!tablet(viewer)) return;
+        WeakReference<Object> scope = new WeakReference<>(context);
+        viewer.runOnUiThread(() -> {
+            try {
+                if (viewer.isDestroyed() || viewer.isFinishing() || scope.get() == null) return;
+                View decor = viewer.getWindow().peekDecorView();
+                if (decor == null) return;
+                ReelLayout watch = viewerWatches.get(viewer);
+                if (watch == null) {
+                    watch = new ReelLayout(viewer);
+                    viewerWatches.put(viewer, watch);
+                    decor.getViewTreeObserver().addOnGlobalLayoutListener(watch);
+                }
+                watch.bind(scope, height);
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
+            }
+        });
+    }
+
+    /** Filled by the patch with the Android context of a Reels section's own, or null. */
+    @Nullable
+    public static Context sectionContext(Object context) {
+        return null;
+    }
+
+    static java.util.function.Function<Object, Context> sectionScreen = TabBarScrollAway::sectionContext;
 
     /** Filled by the patch with Facebook's async state update for the scoped Reels root. */
     public static boolean requestReelResize(Object context, int newHeight) {
@@ -520,25 +571,69 @@ public final class TabBarScrollAway {
 
     static java.util.function.BiPredicate<Object, Integer> resizeRequest = TabBarScrollAway::requestReelResize;
     private static ReelLayout sectionWatch;
+    /** The watches on screens over the main one, touched on the main thread only. */
+    private static final Map<Activity, ReelLayout> viewerWatches = new WeakHashMap<>();
 
-    /** The list can arrive after its rows or be replaced on rotation. Observe the main window. */
+    /** The list can arrive after its rows or be replaced on rotation. Observe the window it's in. */
     private static final class ReelLayout implements android.view.ViewTreeObserver.OnGlobalLayoutListener {
+        /** The screen over the main one this watches, or null for the main screen. */
+        @Nullable final WeakReference<Activity> viewer;
         WeakReference<Object> scope;
         int height;
         int requested;
         int generation;
+
+        ReelLayout(@Nullable Activity viewer) {
+            this.viewer = viewer == null ? null : new WeakReference<>(viewer);
+        }
+
+        void bind(WeakReference<Object> section, int rows) {
+            // The last layout can arrive before the section, including during a rebind.
+            if (scope == null || scope.get() != section.get() || height != rows) {
+                scope = section;
+                height = rows;
+                requested = 0;
+            }
+            onGlobalLayout();
+        }
 
         @Override
         public void onGlobalLayout() {
             measure(true);
         }
 
+        private boolean current() {
+            if (viewer == null) return this == sectionWatch;
+            Activity screen = viewer.get();
+            return screen != null && !screen.isFinishing() && viewerWatches.get(screen) == this;
+        }
+
+        /** The list on screen whose rows this keeps at its height, or null. */
+        @Nullable
+        private View list() {
+            if (viewer != null) return reelsListIn(viewer.get());
+            if (behindAnotherScreen()) return null;
+            View list = reelsListShown();
+            if (list != null && onReelsTabScreen(list)) return list;
+            Activity screen = mainScreen.get();
+            return screen == null || !tablet(screen) || onReelsTab() ? null : reelsOpenedOverTab();
+        }
+
+        /** The height [list]'s rows should have now, or 0 to leave them. */
+        private int fit(View list) {
+            if (viewer != null) {
+                int fit = viewerFit(viewer.get(), list);
+                return fit > 0 ? aboveButtons(fit) : 0;
+            }
+            return onReelsTabScreen(list) ? reelsListHeight() : viewerFit(mainScreen.get(), list);
+        }
+
         private void measure(boolean retry) {
             try {
-                if (this != sectionWatch || scope == null || scope.get() == null) return;
-                View list = reelsListShown();
-                if (list == null || behindAnotherScreen() || !onReelsTabScreen(list)) return;
-                int fit = reelsListHeight();
+                if (!current() || scope == null || scope.get() == null) return;
+                View list = list();
+                if (list == null) return;
+                int fit = fit(list);
                 if (fit == requested || !refreshReels(height, fit)) return;
                 requested = fit;
                 int ticket = ++generation;
@@ -546,10 +641,10 @@ public final class TabBarScrollAway {
                 if (!list.post(() -> {
                     try {
                         Object root = captured.get();
-                        if (this != sectionWatch || scope != captured || root == null || ticket != generation
+                        if (!current() || scope != captured || root == null || ticket != generation
                                 || requested != fit) return;
-                        if (!list.isAttachedToWindow() || !list.isShown() || behindAnotherScreen()
-                                || !onReelsTabScreen(list) || !refreshReels(height, fit) || reelsListHeight() != fit) {
+                        if (!list.isAttachedToWindow() || !list.isShown() || list() != list
+                                || !refreshReels(height, fit) || fit(list) != fit) {
                             requested = 0;
                             return;
                         }
@@ -579,8 +674,87 @@ public final class TabBarScrollAway {
 
     private static boolean tabletRows() {
         Activity screen = mainScreen.get();
-        return screen != null && screen.getResources().getConfiguration().smallestScreenWidthDp >= 600
+        return screen != null && tablet(screen)
                 && Utils.settingsReady() && !Setting.isPaused() && !turnedForFullScreen() && !inWindow();
+    }
+
+    private static boolean tablet(Activity screen) {
+        return screen.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+    }
+
+    /**
+     * The height Facebook gave the rows of reels opened over a tab, in each screen that shows them,
+     * as it stands with the screen upright, and 1 when that was worked out here from a row that fit
+     * the screen on its side. Facebook makes rows off the main thread.
+     */
+    private static final Map<Activity, int[]> uprightRows = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** The most, in dp, a viewer's list may end short of the row worked out for it and still set its height. */
+    static final int VIEWER_SLACK_DP = 64;
+
+    /**
+     * The row [height] Facebook worked out for reels opened from a post or the feed's Reels row, for
+     * the way [screen] is held now. Facebook opens those in a viewer with a comment box under the reel,
+     * in a screen of its own or over the tab, and works its row out as the window's height less
+     * the same room whichever way it's held, but for a tablet held upright. Turned on its side the
+     * reel on screen stayed as narrow as it was, against the left edge, and the ones after it ran
+     * about 1060 px past the bottom with their caption and buttons (#531, a Xiaomi Pad 8 at 3200x2136:
+     * the page ended 168 px above the window's bottom upright and 167 on its side). So the row loses
+     * what the window lost, or takes the list's height where that's a little less.
+     */
+    static int viewerRow(@Nullable Activity screen, @Nullable View list, int height) {
+        if (screen == null || height <= 0 || !tablet(screen) || screen.isInPictureInPictureMode()) return height;
+        Window window = screen.getWindow();
+        View decor = window == null ? null : window.peekDecorView();
+        int across = decor == null ? 0 : decor.getWidth();
+        int down = decor == null ? 0 : decor.getHeight();
+        if (across <= 0 || down <= 0) {
+            uprightRows.put(screen, new int[]{height, 0});
+            return height;
+        }
+        boolean fits = height <= down;
+        uprightRows.put(screen, across > down && fits ? new int[]{height + across - down, 1} : new int[]{height, 0});
+        int fit = across <= down || fits ? 0 : viewerFit(screen, list);
+        if (fit <= 0 || fit == height) return height;
+        Logger.printDebug(() -> "Top bars: a Reels row of " + height + " for reels opened over a tab, worked out upright, made "
+                + fit + " in a window of " + across + "x" + down);
+        HookStatus.bound(FAMILY, "Reels row under the top bar");
+        HookStatus.counted(FAMILY, REEL_ROW_TURNED);
+        return fit;
+    }
+
+    /** {@link #viewerRow} for the row last made in [screen], or 0 where its rows stay as they are. */
+    private static int viewerFit(@Nullable Activity screen, @Nullable View list) {
+        int[] row = screen == null ? null : uprightRows.get(screen);
+        if (row == null || !tablet(screen) || screen.isInPictureInPictureMode() || turnedForFullScreen(screen)) return 0;
+        Window window = screen.getWindow();
+        View decor = window == null ? null : window.peekDecorView();
+        int across = decor == null ? 0 : decor.getWidth();
+        int down = decor == null ? 0 : decor.getHeight();
+        if (across <= 0 || down <= 0) return 0;
+        if (across <= down && row[1] == 0) return row[0];
+        int fit = row[0] - Math.max(0, across - down);
+        // Two apps side by side, say, where the window lost more than the turn took.
+        if (fit > down || fit < down / 2) return 0;
+        int inside = list == null ? 0 : list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
+        float density = decor.getResources().getDisplayMetrics().density;
+        // The keyboard makes the list much shorter for a while, and the reel stays behind it.
+        return inside > 0 && inside < fit && fit - inside <= Math.round(VIEWER_SLACK_DP * density) ? inside : fit;
+    }
+
+    /** The Reels list on screen in [screen], or null. */
+    @Nullable
+    private static View reelsListIn(@Nullable Activity screen) {
+        Window window = screen == null ? null : screen.getWindow();
+        View decor = window == null ? null : window.peekDecorView();
+        int id = reelsListId();
+        if (id == 0) id = listIdForTests;
+        if (decor == null || id == 0) return null;
+        try {
+            return onScreenWithId(decor, id, null);
+        } catch (RuntimeException midChange) {
+            return null;
+        }
     }
 
     /** The same watch items still need new rows after a tablet turns or a floating window expands (#531, #750, #758). */
@@ -602,9 +776,12 @@ public final class TabBarScrollAway {
      * screen does. A tablet or an unfolded phone turned by hand (#531) asks for no side.
      */
     static boolean turnedForFullScreen() {
-        if (!wide()) return false;
         Activity screen = mainScreen.get();
-        if (screen == null) return false;
+        return screen != null && turnedForFullScreen(screen);
+    }
+
+    private static boolean turnedForFullScreen(Activity screen) {
+        if (screen.getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE) return false;
         switch (screen.getRequestedOrientation()) {
             case ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE:
             case ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE:

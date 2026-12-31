@@ -247,8 +247,9 @@ public final class LandscapeFill {
         if (video.getHeight() <= width || !(video.getParent() instanceof View)) return false;
         View frame = (View) video.getParent();
         int height = frame.getHeight();
+        // A viewer opened from the feed has a comment box under the page, 75 dp of a tablet's short side.
         if (width != frame.getWidth() || width < height * ReelFill.SQUARE_SLACK
-                || !ReelFill.fullScreen(false, width, height, screenWidth, screenHeight)) return false;
+                || width < ReelFill.FULL_HEIGHT * screenWidth || height < ReelFill.FULL_HEIGHT * screenHeight) return false;
         for (View page = frame; page.getParent() instanceof View; page = (View) page.getParent()) {
             if (TabBarScrollAway.isReelsList((View) page.getParent())) {
                 return page.getWidth() == width && page.getHeight() == height;

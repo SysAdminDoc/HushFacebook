@@ -169,6 +169,18 @@ public class LandscapeFillTest {
         assertEquals(1f, video.getScaleY(), 0f);
     }
 
+    /** The viewer's comment box leaves the page 1400 of 1600 here, under the tenth a full screen may lose (#531). */
+    @Test
+    @Config(qualifiers = TABLET)
+    public void aPortraitReelFitsThePageAboveACommentBox() {
+        firstPage(2400, 1400);
+        LandscapeFill.laidOut(decor());
+        assertEquals(1400f, video.getHeight() * video.getScaleY(), 0.5f);
+        firstPage(2400, 700);
+        LandscapeFill.laidOut(decor());
+        assertEquals("a page under a half-height comment sheet", 1f, video.getScaleY(), 0f);
+    }
+
     @Test
     @Config(qualifiers = TABLET)
     public void aFeedPlayerAndTheAlreadyFittedNextReelKeepTheirSize() {

@@ -25,6 +25,7 @@ import java.lang.ref.WeakReference;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -99,6 +100,7 @@ public class TabBarScrollAwayTest {
         TabBarScrollAway.frontInsetsForTests = null;
         TabBarScrollAway.listInsetsForTests = null;
         TabBarScrollAway.listIdForTests = 0;
+        TabBarScrollAway.sectionScreen = TabBarScrollAway::sectionContext;
         TabBarScrollAway.topBarsTakenBack();
         TabBarScrollAway.mainScreenCreated(null);
         TabBarScrollAway.forgetBuilt();
@@ -2108,6 +2110,158 @@ public class TabBarScrollAwayTest {
                 .setInsets(WindowInsets.Type.tappableElement(), Insets.of(0, 0, 0, buttons))
                 .build();
         assertEquals("the main screen's row went by the viewer's list", fit - 35, TabBarScrollAway.rowFor(fit - 35, -1, 0));
+    }
+
+    /** A view with the Reels list's id as all of [screen]'s content. */
+    private static View viewerList(Activity screen) throws Exception {
+        View list = new View(screen);
+        list.setId(0x7f0a2358);
+        TabBarScrollAway.listIdForTests = 0x7f0a2358;
+        FrameLayout root = new FrameLayout(screen);
+        root.addView(list);
+        screen.setContentView(root);
+        layOut(screen);
+        ShimmerTitleTest.appVisible(list, true);
+        return list;
+    }
+
+    /** Lays [screen]'s window and its [list] out as a turn leaves them. */
+    private static void turnTo(Activity screen, View list, int width, int height, int listHeight) {
+        screen.getWindow().getDecorView().layout(0, 0, width, height);
+        list.layout(0, 0, width, listHeight);
+        list.getViewTreeObserver().dispatchOnGlobalLayout();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(80));
+    }
+
+    /**
+     * #531, a Xiaomi Pad 8 at 3200x2136: reels opened from the feed's Reels row play in a screen of
+     * their own with a comment box under them. Turned on its side, each row kept the height it had
+     * upright, about 1060 px past the window's bottom.
+     */
+    @Test
+    @Config(sdk = 35, qualifiers = "sw960dp-w1600dp-h960dp-land-mdpi")
+    public void aViewersRowOnATabletOnItsSideLosesWhatTheWindowLost() throws Exception {
+        ActivityController<FbMainTabActivity> main = Robolectric.buildActivity(FbMainTabActivity.class).setup();
+        screen = main.get();
+        TabBarScrollAway.mainScreenCreated(screen);
+        main.pause();
+        Activity viewer = Robolectric.buildActivity(Activity.class).setup().get();
+        layOut(viewer);
+        View decor = viewer.getWindow().getDecorView();
+        assertEquals("the tablet isn't on its side", Arrays.asList(1600, 960), Arrays.asList(decor.getWidth(), decor.getHeight()));
+        assertEquals("before the list is laid out", 885, TabBarScrollAway.reelRow(1525, null));
+        assertTrue(HookStatus.report().toString().contains(TabBarScrollAway.REEL_ROW_TURNED + " 1"));
+
+        View list = viewerList(viewer);
+        list.layout(0, 0, 1600, 885);
+        assertEquals("the page above the comment box", 885, TabBarScrollAway.reelRow(1525, null));
+        list.layout(0, 0, 1600, 870);
+        assertEquals("a list a little shorter shows no more than itself", 870, TabBarScrollAway.reelRow(1525, null));
+        list.layout(0, 0, 1600, 400);
+        assertEquals("the keyboard doesn't squeeze the reel", 885, TabBarScrollAway.reelRow(1525, null));
+        list.layout(0, 0, 1600, 960);
+        assertEquals("a list under the comment box doesn't put the reel there", 885, TabBarScrollAway.reelRow(1525, null));
+        assertEquals("a row that fits is Facebook's", 885, TabBarScrollAway.reelRow(885, null));
+
+        viewer.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        assertEquals("a full-screen video turned it", 1525, TabBarScrollAway.reelRow(1525, null));
+        viewer.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("paused", 1525, TabBarScrollAway.reelRow(1525, null));
+        PauseForTests.resume();
+        decor.layout(0, 0, 960, 1600);
+        assertEquals("upright", 1525, TabBarScrollAway.reelRow(1525, null));
+        decor.layout(0, 0, 1000, 500);
+        assertEquals("beside another app the window isn't the turned screen", 1525, TabBarScrollAway.reelRow(1525, null));
+    }
+
+    @Test
+    @Config(sdk = 35, qualifiers = "sw411dp-w915dp-h411dp-land-mdpi")
+    public void aViewersRowOnAPhoneOnItsSideIsFacebooks() throws Exception {
+        ActivityController<FbMainTabActivity> main = Robolectric.buildActivity(FbMainTabActivity.class).setup();
+        screen = main.get();
+        TabBarScrollAway.mainScreenCreated(screen);
+        main.pause();
+        layOut(Robolectric.buildActivity(Activity.class).setup().get());
+        assertEquals(840, TabBarScrollAway.reelRow(840, null));
+    }
+
+    /** The reel on screen has its row already, so a turn asks its own section for a new one (#531). */
+    @Test
+    @Config(sdk = 35, qualifiers = "sw960dp-w960dp-h1600dp-port-mdpi")
+    public void aTurnResizesTheReelOnScreenInAViewerAndTheTabKeepsItsSection() throws Exception {
+        ActivityController<FbMainTabActivity> main = Robolectric.buildActivity(FbMainTabActivity.class).setup();
+        screen = main.get();
+        View tabList = viewerList(screen);
+        screen.currentTab = new WatchTab();
+        TabBarScrollAway.mainScreenCreated(screen);
+        StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new WatchTab()), null);
+        TabBarScrollAway.reelsList = new WeakReference<>(tabList);
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Object tabSection = new Object();
+        Object viewerSection = new Object();
+        Activity[] viewer = {null};
+        List<String> asked = new ArrayList<>();
+        java.util.function.BiPredicate<Object, Integer> previous = TabBarScrollAway.resizeRequest;
+        try {
+            TabBarScrollAway.sectionScreen = section -> section == viewerSection ? new ContextThemeWrapper(viewer[0], 0) : screen;
+            TabBarScrollAway.resizeRequest = (section, height) -> asked.add((section == viewerSection ? "viewer " : "tab ") + height);
+            TabBarScrollAway.bindReelSection(tabSection, tabList.getHeight());
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(Collections.emptyList(), asked);
+
+            main.pause();
+            ActivityController<Activity> over = Robolectric.buildActivity(Activity.class).setup();
+            viewer[0] = over.get();
+            View list = viewerList(viewer[0]);
+            turnTo(viewer[0], list, 960, 1600, 1525);
+            assertEquals(1525, TabBarScrollAway.reelRow(1525, null));
+            TabBarScrollAway.bindReelSection(viewerSection, 1525);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("upright", Collections.emptyList(), asked);
+
+            turnTo(viewer[0], list, 1600, 960, 885);
+            assertEquals(Collections.singletonList("viewer 885"), asked);
+            TabBarScrollAway.bindReelSection(viewerSection, 885);
+            turnTo(viewer[0], list, 1600, 960, 885);
+            assertEquals("asked again for a row it has", Collections.singletonList("viewer 885"), asked);
+            turnTo(viewer[0], list, 960, 1600, 1525);
+            assertEquals(Arrays.asList("viewer 885", "viewer 1525"), asked);
+
+            over.pause();
+            main.resume();
+            over.stop().destroy();
+            asked.clear();
+            turnTo(screen, tabList, 1600, 960, 900);
+            assertEquals("the tab's section, not the closed viewer's", Collections.singletonList("tab 900"), asked);
+        } finally {
+            TabBarScrollAway.resizeRequest = previous;
+        }
+    }
+
+    /** Some phones and tablets open the viewer over the tab in the main screen itself (#505). */
+    @Test
+    @Config(sdk = 35, qualifiers = "sw960dp-w1600dp-h960dp-land-mdpi")
+    public void aViewerInsideTheMainScreenFitsATurnedTabletToo() throws Exception {
+        screen = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        View scroller = viewerList(screen);
+        screen.currentTab = new FeedTab();
+        TabBarScrollAway.mainScreenCreated(screen);
+        StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new WatchTab()), null);
+        TabBarScrollAway.reelsTabList = new WeakReference<>(new View(screen));
+        TabBarScrollAway.reelsList = new WeakReference<>(scroller);
+        scroller.layout(0, 0, 1600, 885);
+        assertEquals(885, TabBarScrollAway.rowFor(1525, -1, 885, 960));
+        List<Integer> asked = new ArrayList<>();
+        java.util.function.BiPredicate<Object, Integer> previous = TabBarScrollAway.resizeRequest;
+        try {
+            TabBarScrollAway.resizeRequest = (section, height) -> asked.add(height);
+            TabBarScrollAway.bindReelSection(new Object(), 1525);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(Collections.singletonList(885), asked);
+        } finally {
+            TabBarScrollAway.resizeRequest = previous;
+        }
     }
 
     /**
