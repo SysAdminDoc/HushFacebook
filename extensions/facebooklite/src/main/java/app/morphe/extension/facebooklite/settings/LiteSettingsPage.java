@@ -19,6 +19,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import app.morphe.extension.facebooklite.tabs.LiteTabs;
+
 /**
  * Lite's Hushfacebook settings page: one row per {@link LiteSettings.Toggle} this Lite was patched
  * with, each a switch that saves as it's flipped. It's a dialog over Lite in the phone's dark
@@ -32,6 +34,11 @@ public final class LiteSettingsPage {
 
     static final String TITLE = "Hushfacebook for Lite";
     static final String SAVED = "Saved. Lite uses it from the next post, video or link it opens.";
+    static final String SAVED_TABS =
+            "Saved. If the tab bar doesn't change, swipe Lite away from your recent apps and open it again.";
+    /** Under the tab switches until Lite has built its tab bar from the list on this phone. */
+    static final String TABS_NOT_BUILT = "Lite hasn't built its tab bar on this phone yet. If you still see this "
+            + "after using Lite for a while, Facebook sends you a finished tab bar and the two tab switches can't change it.";
     static final String NONE = "This Lite has no Hushfacebook patch with a switch.";
     static final int THEME = android.R.style.Theme_DeviceDefault_Dialog_Alert;
 
@@ -48,6 +55,9 @@ public final class LiteSettingsPage {
             list.setPadding(padding, dp(context, 8), padding, 0);
             for (LiteSettings.Toggle toggle : LiteSettings.Toggle.values()) {
                 if (toggle.patched()) list.addView(row(context, toggle));
+            }
+            if (LiteSettings.Toggle.HIDE_TAB_BADGES.patched() && !LiteTabs.built()) {
+                list.addView(note(context, TABS_NOT_BUILT));
             }
             if (list.getChildCount() == 0) {
                 TextView none = new TextView(context);
@@ -82,17 +92,24 @@ public final class LiteSettingsPage {
         control.setText(toggle.title);
         control.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         control.setChecked(LiteSettings.get(toggle));
-        TextView summary = new TextView(context);
-        summary.setText(toggle.summary);
-        summary.setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium);
-        summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         control.setOnCheckedChangeListener((view, on) -> {
             LiteSettings.set(toggle, on);
-            Toast.makeText(context.getApplicationContext(), SAVED, Toast.LENGTH_SHORT).show();
+            boolean tabs = toggle == LiteSettings.Toggle.HIDE_REELS_TAB || toggle == LiteSettings.Toggle.HIDE_TAB_BADGES;
+            Toast.makeText(context.getApplicationContext(), tabs ? SAVED_TABS : SAVED,
+                    tabs ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
         });
         row.addView(control);
-        row.addView(summary);
+        row.addView(note(context, toggle.summary));
         return row;
+    }
+
+    /** The page's small text, under a switch or on its own. */
+    private static TextView note(Context context, String words) {
+        TextView note = new TextView(context);
+        note.setText(words);
+        note.setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium);
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        return note;
     }
 
     /**

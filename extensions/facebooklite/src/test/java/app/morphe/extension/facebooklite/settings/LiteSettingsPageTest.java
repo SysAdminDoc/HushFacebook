@@ -4,6 +4,8 @@
  */
 package app.morphe.extension.facebooklite.settings;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -13,6 +15,7 @@ import android.graphics.Color;
 import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import org.junit.After;
@@ -23,8 +26,10 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowDialog;
+import org.robolectric.shadows.ShadowToast;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,6 +81,51 @@ public class LiteSettingsPageTest {
             assertTrue("\"" + words + "\" reads on the page's #" + Integer.toHexString(background) + ": #"
                     + Integer.toHexString(shown.get(words)) + " is " + contrast + ":1; all " + hex(shown), contrast >= 4.5);
         }
+    }
+
+    /** TalkBack reads a switch by its own text, and the note under the tab switches goes once they work. */
+    @Test
+    public void eachSwitchCarriesItsNameAndTheTabNoteGoesOnceLiteBuildsItsBar() {
+        LiteSettings.patchAllForTests(true);
+        Map<String, Boolean> values = new HashMap<>();
+        LiteSettings.useForTests(values);
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+        LiteSettingsPage.show(activity);
+        List<TextView> shown = texts(ShadowDialog.getLatestDialog().getWindow().getDecorView(), new ArrayList<>());
+        Map<String, Boolean> switches = new LinkedHashMap<>();
+        boolean noted = false;
+        for (TextView text : shown) {
+            if (text instanceof Switch) switches.put(text.getText().toString(), ((Switch) text).isChecked());
+            noted |= LiteSettingsPage.TABS_NOT_BUILT.contentEquals(text.getText());
+        }
+        Map<String, Boolean> expected = new LinkedHashMap<>();
+        for (LiteSettings.Toggle toggle : LiteSettings.Toggle.values()) expected.put(toggle.title, toggle.defaultValue);
+        assertEquals("a switch per patch, at its default", expected, switches);
+        assertTrue("the note shows until Lite builds its tab bar here", noted);
+
+        values.put("hushfacebook_lite_tabs_built", true);
+        LiteSettingsPage.show(activity);
+        for (TextView text : texts(ShadowDialog.getLatestDialog().getWindow().getDecorView(), new ArrayList<>())) {
+            assertFalse("the note is gone", LiteSettingsPage.TABS_NOT_BUILT.contentEquals(text.getText()));
+        }
+    }
+
+    @Test
+    public void aTabSwitchSaysWhenTheBarChanges() {
+        LiteSettings.patchAllForTests(true);
+        LiteSettings.useForTests(new HashMap<>());
+        LiteSettingsPage.show(Robolectric.buildActivity(Activity.class).setup().get());
+        for (TextView text : texts(ShadowDialog.getLatestDialog().getWindow().getDecorView(), new ArrayList<>())) {
+            if (!(text instanceof Switch)) continue;
+            String title = text.getText().toString();
+            boolean tabs = title.equals(LiteSettings.Toggle.HIDE_REELS_TAB.title) || title.equals(LiteSettings.Toggle.HIDE_TAB_BADGES.title);
+            ((Switch) text).toggle();
+            assertEquals(title, tabs ? LiteSettingsPage.SAVED_TABS : LiteSettingsPage.SAVED, ShadowToast.getTextOfLatestToast());
+        }
+        assertTrue(LiteSettings.get(LiteSettings.Toggle.HIDE_REELS_TAB));
+        assertTrue(LiteSettings.get(LiteSettings.Toggle.HIDE_TAB_BADGES));
+        assertFalse(LiteSettings.get(LiteSettings.Toggle.VIDEO_CONTROLS));
     }
 
     /** The dialog theme's background color, which its window draws behind the page. */

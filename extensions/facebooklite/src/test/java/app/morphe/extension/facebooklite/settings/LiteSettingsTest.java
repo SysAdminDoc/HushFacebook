@@ -11,6 +11,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.After;
 import org.junit.Test;
 
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
@@ -24,10 +25,13 @@ public class LiteSettingsTest {
     }
 
     @Test
-    public void everySwitchStartsOnSoAPatchDoesWhatItDidBeforeItHadOne() {
+    public void theFirstThreeSwitchesStartOnAndTheTabSwitchesOff() {
+        // The first three patches worked before they had a switch. Nobody's tab bar changes unasked.
+        Set<LiteSettings.Toggle> on = EnumSet.of(LiteSettings.Toggle.HIDE_SPONSORED,
+                LiteSettings.Toggle.VIDEO_CONTROLS, LiteSettings.Toggle.LINKS_IN_BROWSER);
         for (LiteSettings.Toggle toggle : LiteSettings.Toggle.values()) {
-            assertTrue(toggle.name(), toggle.defaultValue);
-            assertTrue(toggle.name() + " before Lite hands over a context", LiteSettings.get(toggle));
+            assertEquals(toggle.name(), on.contains(toggle), toggle.defaultValue);
+            assertEquals(toggle.name() + " before Lite hands over a context", on.contains(toggle), LiteSettings.get(toggle));
         }
         assertFalse("nothing is kept before Lite's first screen", LiteSettings.ready());
     }
@@ -58,7 +62,18 @@ public class LiteSettingsTest {
             assertFalse(toggle.name(), toggle.title.isEmpty());
             assertTrue(toggle.name(), toggle.summary.endsWith("."));
         }
-        assertEquals(3, keys.size());
+        assertEquals(5, keys.size());
+    }
+
+    @Test
+    public void aMarkIsKeptOnceThereIsAFileForIt() {
+        assertFalse("no file before Lite's first screen", LiteSettings.mark("a_mark"));
+        assertFalse(LiteSettings.marked("a_mark"));
+        LiteSettings.useForTests(new HashMap<>());
+        assertFalse(LiteSettings.marked("a_mark"));
+        assertTrue(LiteSettings.mark("a_mark"));
+        assertTrue(LiteSettings.marked("a_mark"));
+        assertFalse(LiteSettings.marked("another_mark"));
     }
 
     @Test

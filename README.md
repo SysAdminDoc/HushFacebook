@@ -225,9 +225,10 @@ Along with [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), you ca
 * **Open links in external browser in Lite** opens links to other websites in your own browser. Facebook's own pages stay in Lite.
 * **Video controls in Lite** adds a seek bar to short videos. Double tap the left side to go back or the right side to skip ahead.
 * **Download videos in Lite** works when Lite has a direct MP4 link. Hold the left third of the video and tap **Download video**. The file goes to Downloads. Hold anywhere else for Lite's usual menu.
+* **Hide the Reels tab and tab badges in Lite** can take Reels out of Lite's tab bar and the red counts off its tabs. Both start off. If Facebook sends your account a finished tab bar, neither can change it.
 * **Clone install in Lite** installs a second Lite beside the first, as `com.facebook.lite.hush` called Lite Clone unless you pick another name in Manager. It's left out of Manager's default selection, since push notifications may not reach the copy.
 
-Lite has its own small Hushfacebook settings page. Hold Lite's icon on the home screen and tap **Hushfacebook** to turn `Hide sponsored posts in Lite`, `Open links in external browser in Lite` and `Video controls in Lite` off and on again without patching again. Android 7.0 has no icon shortcuts, so there the first start puts a **Hushfacebook** icon on the home screen instead, which opens the same page.
+Lite has its own small Hushfacebook settings page. Hold Lite's icon on the home screen and tap **Hushfacebook** to turn `Hide sponsored posts in Lite`, `Open links in external browser in Lite` and `Video controls in Lite` off and on again without patching again. `Hide the Reels tab` and `Hide tab badges` are there too, off until you turn them on. Android 7.0 has no icon shortcuts, so there the first start puts a **Hushfacebook** icon on the home screen instead, which opens the same page.
 
 ### Older phones and 32-bit phones
 

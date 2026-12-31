@@ -21,3 +21,8 @@ single-call Lapp/morphe/extension/facebooklite/settings/LiteSettingsEntry;->onNe
 # its onNewIntent, right after each superclass call. Left out, every link opens in Lite's browser.
 single-call Lapp/morphe/extension/facebooklite/links/LiteLinks;->onCreate(Landroid/app/Activity;Landroid/os/Bundle;)Z in onCreate
 single-call Lapp/morphe/extension/facebooklite/links/LiteLinks;->onNewIntent(Landroid/app/Activity;Landroid/content/Intent;)Z in onNewIntent
+# Hide the Reels tab and tab badges in Lite stands in the one method that builds the tab bar's data:
+# the counts go through first thing, the tab list once after Lite reads it. Left out, the switch does
+# nothing; anywhere else, Lite has already drawn the tab or its count.
+start-call Lapp/morphe/extension/facebooklite/tabs/LiteTabs;->badges(Ljava/util/Map;)Ljava/util/Map; in static (Ljava/util/Map;)Ljava/util/Map; holding hasTabsClientData failed-parsing-tabs-client-data-json
+once-call Lapp/morphe/extension/facebooklite/tabs/LiteTabs;->shown([Ljava/lang/String;)[Ljava/lang/String; in static (Ljava/util/Map;)Ljava/util/Map; holding hasTabsClientData failed-parsing-tabs-client-data-json

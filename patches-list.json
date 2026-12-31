@@ -2809,6 +2809,50 @@
       "options": []
     },
     {
+      "name": "Hide the Reels tab and tab badges in Lite",
+      "description": "Two switches for Facebook Lite's tab bar. Hide the Reels tab takes Reels out of it, and Hide tab badges takes the red counts off the tabs. Both start off, and you turn them on from Lite's Hushfacebook settings page: hold Lite's icon and tap Hushfacebook. If Facebook sends your account a finished tab bar, neither can change it, and the page says so.",
+      "category": "Reels",
+      "use": true,
+      "dependencies": [
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.lite": [
+          "545.0.0.8.109",
+          "544.0.0.11.106"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook Lite",
+          "packageName": "com.facebook.lite",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "545.0.0.8.109",
+              "experimental": false,
+              "versionCodes": {
+                "ARMEABI_V7A": 518102752
+              }
+            },
+            {
+              "version": "544.0.0.11.106",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 518102723
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide the Reels tab dot",
       "description": "Takes the new-item dot and count off the Reels tab, called Video on some accounts, so it stops calling for your attention. Other tabs keep theirs. On by default. Turn it off in Hushfacebook settings > Reels and Watch.",
       "category": "Navigation",

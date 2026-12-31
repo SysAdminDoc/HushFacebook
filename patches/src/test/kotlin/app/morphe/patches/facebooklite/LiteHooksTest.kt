@@ -8,6 +8,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebooklite.coexist.LITE_CLONE_PREFERENCES
 import app.morphe.patches.facebooklite.links.LITE_LINKS
+import app.morphe.patches.facebooklite.tabs.LITE_TABS
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
@@ -43,11 +44,13 @@ class LiteHooksTest {
         declares(LITE_LINKS, "onCreate", "(Landroid/app/Activity;Landroid/os/Bundle;)Z")
         declares(LITE_LINKS, "onNewIntent", "(Landroid/app/Activity;Landroid/content/Intent;)Z")
         declares(LITE_CLONE_PREFERENCES, "moveOnce", "(Landroid/content/Context;)V")
+        declares(LITE_TABS, "shown", "([Ljava/lang/String;)[Ljava/lang/String;")
+        declares(LITE_TABS, "badges", "(Ljava/util/Map;)Ljava/util/Map;")
     }
 
     @Test
     fun `each Lite patch turns its own switch's row on and no other`() {
-        val names = listOf("hideSponsoredPatched", "videoControlsPatched", "linksPatched")
+        val names = listOf("hideSponsoredPatched", "videoControlsPatched", "linksPatched", "tabsPatched")
         for (name in names) {
             val context = PatchContexts.of(classes)
             markLitePatched(name)
