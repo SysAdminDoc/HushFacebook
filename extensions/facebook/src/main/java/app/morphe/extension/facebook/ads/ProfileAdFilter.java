@@ -77,7 +77,7 @@ public final class ProfileAdFilter {
         try {
             HookStatus.invoked(FamilyNames.SPONSORED_PROFILE_POSTS);
             FeedFilterCounters.sawList(ROUTE, 1);
-            String kind = kind(unit, reader);
+            String kind = kind(unit, reader, FamilyNames.SPONSORED_PROFILE_POSTS);
             // The counters keep every row's kind. A log line per row would come on each render
             // and push everything else out of the log, so only a hidden row gets one.
             FeedFilterCounters.sawKind(ROUTE, kind);
@@ -102,8 +102,12 @@ public final class ProfileAdFilter {
         return UNPATCHED;
     }
 
-    /** What the row draws: a sponsored story, a story, or another unit by its type. Never throws. */
-    static String kind(Object unit, Reader reader) {
+    /**
+     * What the row draws: a sponsored story, a story, or another unit by its type. What the read
+     * finds is noted under [family], the rule asking: this one's, or the notification feed's
+     * ({@link NotificationFeedAds}). Never throws.
+     */
+    static String kind(Object unit, Reader reader, String family) {
         if (!isStory(unit)) {
             String type = FeedFilter.typeName(unit);
             return type == null ? OTHER_UNIT : type;
@@ -112,14 +116,14 @@ public final class ProfileAdFilter {
         try {
             data = reader.sponsoredData(unit);
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.SPONSORED_PROFILE_POSTS, "sponsored data accessor", failure);
+            HookStatus.threw(family, "sponsored data accessor", failure);
             return READ_FAILED;
         }
         if (data == UNPATCHED) {
-            HookStatus.missingMember(FamilyNames.SPONSORED_PROFILE_POSTS, "method", "GraphQLStory", REASON);
+            HookStatus.missingMember(family, "method", "GraphQLStory", REASON);
             return NOT_PATCHED;
         }
-        HookStatus.bound(FamilyNames.SPONSORED_PROFILE_POSTS, "GraphQLStory#" + REASON);
+        HookStatus.bound(family, "GraphQLStory#" + REASON);
         return data == null ? ORGANIC : SPONSORED;
     }
 

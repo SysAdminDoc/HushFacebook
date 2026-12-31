@@ -52,6 +52,14 @@ val hideSponsoredPostsPatch = patch(
             patchLog.warning("${moved.message}. The patch goes on without holding the ad button on comments.")
         }
 
+        // The page a tapped notification opens lists its posts without the feed's edges, so the
+        // guard never sees the ads between them (#163). Its rows are asked about one by one.
+        try {
+            hookNotificationFeedAds()
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. The patch goes on without hiding the ads under a post opened from a notification.")
+        }
+
         enableStatus("sponsoredPosts")
     }
 }

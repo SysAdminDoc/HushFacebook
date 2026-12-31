@@ -138,7 +138,7 @@ internal fun timelineStory(): TimelineStory {
 }
 
 /** Every interface GraphQLStory implements, through its superclasses and the interfaces' own. */
-private fun storyInterfaces(): Set<String> {
+internal fun storyInterfaces(): Set<String> {
     val found = mutableSetOf<String>()
     val pending = ArrayDeque<String>()
     var type: String? = GRAPHQL_STORY

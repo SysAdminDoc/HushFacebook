@@ -131,7 +131,7 @@ public final class FeedFilter {
      * ad (581's AdValidator.checkValidity vets it), so it goes with the sponsored posts switch by its
      * type name, whatever category the edge carries.
      */
-    static final String MULTI_ADS_TYPE = "FBMultiAdsFeedUnit";
+    public static final String MULTI_ADS_TYPE = "FBMultiAdsFeedUnit";
 
     /**
      * The GraphQL type of the feed's rows of Stories between posts, a literal of the shared showcase
@@ -993,7 +993,7 @@ public final class FeedFilter {
      * while Only friends' posts is on. The switch's saved value doesn't change, so turning Only
      * friends' posts off puts back what was picked.
      */
-    static boolean withFriendsOnly(BooleanSetting setting) {
+    public static boolean withFriendsOnly(BooleanSetting setting) {
         return setting.get() || Settings.ONLY_FRIENDS_POSTS.get();
     }
 

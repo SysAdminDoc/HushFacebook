@@ -1183,6 +1183,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/NotificationFeedAds.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/ads/sponsoredposts/NotificationFeedAds.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: the ads between friends' posts on the page a tapped notification opens. That page has its own query and list, so nothing on it passes the feed's edge guard. Its one row component, which names itself MiniFeedStoryComponent, settles on the unit it draws and answers no component when it has none. The patch asks the extension right there, and a story that carries sponsored_data gets the same answer. The page's first post and the all-ads list under an ad's own page are left alone."
+    },
+    {
+      "paths": [
         "patches/src/main/kotlin/app/morphe/patches/facebook/feed/suggested/NotificationFooter.kt"
       ],
       "origin": "original",
