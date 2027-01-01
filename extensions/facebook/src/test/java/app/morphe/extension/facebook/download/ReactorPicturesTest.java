@@ -132,6 +132,45 @@ public class ReactorPicturesTest {
                 Math.round(16 * density), 4, 4, Math.round(24 * density), Math.round(160 * density)));
     }
 
+    /**
+     * The addresses a phone's log showed on 591: a row that wasn't on the list's first screen is drawn
+     * from a 120 px copy, with the 480 px address the list asked for a step further in. Other people's
+     * can be near too.
+     */
+    @Test
+    public void theBiggestSizeOfThePictureDrawnIsTheOneFetched() {
+        String big = "https://scontent-iad3-1.xx.fbcdn.net/v/t39.30808-1/471_n.jpg?stp=cp0_dst-jpg_e48_fr_q65_tt6"
+                + "&_nc_cat=1&cstp=mx960x958&ctp=s480x480&oh=00_AY&oe=6777";
+        String drawn = big.replace("ctp=s480x480", "ctp=s120x120");
+        String someoneElses = big.replace("471_n", "982_n");
+        assertEquals(big, ReactorPictures.biggest(Arrays.asList(drawn, someoneElses, big)));
+        assertEquals("the one drawn is big already", big, ReactorPictures.biggest(Arrays.asList(big, drawn)));
+        assertEquals("never someone else's", drawn, ReactorPictures.biggest(Arrays.asList(drawn, someoneElses)));
+        assertNull(ReactorPictures.biggest(new ArrayList<>()));
+
+        Picture row = new Picture(new Object[]{android.net.Uri.parse(drawn), new Object[]{someoneElses, new Object[]{big}}});
+        row.setBounds(0, 0, 100, 100);
+        Row view = new Row(RuntimeEnvironment.getApplication(), row);
+        view.layout(0, 0, 1000, 100);
+        assertEquals(big, ReactorPictures.pictureAt(view, 50, 50).url);
+    }
+
+    @Test
+    public void anAddressSaysHowBigItsPictureIs() {
+        assertEquals("the size that's signed", 112, ReactorPictures.sizeOf(AVATAR));
+        assertEquals("the size Facebook draws goes first", 480, ReactorPictures.sizeOf(AVATAR + "&cstp=mx960x958&ctp=s480x480"));
+        assertEquals("the picture's own size isn't the one asked for", 0,
+                ReactorPictures.sizeOf(AVATAR.replace("_s112x112", "") + "&cstp=mx960x958"));
+        assertEquals(0, ReactorPictures.sizeOf(null));
+
+        Bitmap small = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888);
+        assertTrue(ReactorPictures.worthFetching(small, AVATAR.replace("s112x112", "s480x480")));
+        assertTrue("one that doesn't say may be bigger", ReactorPictures.worthFetching(small, AVATAR.replace("_s112x112", "")));
+        assertFalse("the same size again", ReactorPictures.worthFetching(small, AVATAR.replace("s112x112", "s240x240")));
+        assertFalse("big enough already", ReactorPictures.worthFetching(
+                Bitmap.createBitmap(456, 456, Bitmap.Config.ARGB_8888), AVATAR.replace("s112x112", "s720x720")));
+    }
+
     /** The screen Facebook draws, noting every touch that reaches it. */
     static final class Screen extends FrameLayout {
         final List<Integer> taken = new ArrayList<>();

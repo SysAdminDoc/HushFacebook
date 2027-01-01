@@ -56,6 +56,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -114,6 +115,12 @@ public final class ReactorPictures {
     /** A profile picture's crop on Meta's media servers, {@code t39.30808-1} or {@code t1.30497-1}. */
     private static final Pattern AVATAR = Pattern.compile("/t\\d+\\.\\d+-1/");
     private static final Pattern IMAGE_FILE = Pattern.compile("\\.(jpe?g|png|webp)(\\?|$)");
+    /**
+     * The size an address asks its picture in: {@code ctp=s480x480}, which Facebook sets itself to the
+     * size it draws, or in {@code stp=cp0_dst-jpg_s240x240_tt6}, which is part of what's signed.
+     */
+    private static final Pattern DRAWN_SIZE = Pattern.compile("[?&]ctp=s(\\d{2,4})x\\d{2,4}");
+    private static final Pattern SIGNED_SIZE = Pattern.compile("[?&]stp=[^&]*?(?<![a-z])s(\\d{2,4})x\\d{2,4}");
 
     /** The lists on screen, by their root view. */
     private static final Map<View, Boolean> LISTS = Collections.synchronizedMap(new WeakHashMap<>());
@@ -494,14 +501,11 @@ public final class ReactorPictures {
     /** The address and the biggest decoded copy behind [drawable], either or both missing where it doesn't hold them. */
     private static Picture pictureOf(Drawable drawable, int[] left) {
         Picture picture = new Picture();
-        int[] urlDepth = {Integer.MAX_VALUE};
+        List<String> addresses = new ArrayList<>();
         walk(drawable, left, (object, depth) -> {
             if (object instanceof CharSequence || object instanceof Uri) {
                 String text = object.toString();
-                if (depth < urlDepth[0] && isAvatarUrl(text)) {
-                    picture.url = text;
-                    urlDepth[0] = depth;
-                }
+                if (isAvatarUrl(text) && !addresses.contains(text)) addresses.add(text);
             } else if (object instanceof Bitmap) {
                 Bitmap bitmap = (Bitmap) object;
                 if (!bitmap.isRecycled() && bitmap.getWidth() >= 32 && bitmap.getHeight() >= 32
@@ -510,7 +514,49 @@ public final class ReactorPictures {
                 }
             }
         });
+        picture.url = biggest(addresses);
         return picture;
+    }
+
+    /**
+     * The address of the picture drawn: the first of [addresses], nearest the drawable, or a bigger
+     * size of that same picture where there's one among the rest, never another picture's. Facebook
+     * draws a row that wasn't on the list's first screen from a copy cut down to its own size, and
+     * the address the list asked for is a step further in.
+     */
+    @Nullable
+    static String biggest(List<String> addresses) {
+        String best = null;
+        for (String each : addresses) {
+            if (best == null || (fileOf(each).equals(fileOf(best)) && sizeOf(each) > sizeOf(best))) best = each;
+        }
+        return best;
+    }
+
+    /** The picture's own file in [url], the same for each of its sizes. */
+    private static String fileOf(String url) {
+        int end = url.indexOf('?');
+        String path = end < 0 ? url : url.substring(0, end);
+        return path.substring(path.lastIndexOf('/') + 1);
+    }
+
+    /** How big [url] asks for its picture, 0 where it doesn't say. */
+    static int sizeOf(@Nullable String url) {
+        if (url == null) return 0;
+        Matcher size = DRAWN_SIZE.matcher(url);
+        if (size.find() || (size = SIGNED_SIZE.matcher(url)).find()) return Integer.parseInt(size.group(1));
+        return 0;
+    }
+
+    /** Whether [url] can bring a better copy than [shown], which is small. Some pictures come no bigger than that. */
+    static boolean worthFetching(Bitmap shown, String url) {
+        int across = Math.max(shown.getWidth(), shown.getHeight());
+        int asked = sizeOf(url);
+        return across < GOOD_ENOUGH && (asked == 0 || asked > across);
+    }
+
+    private static String sizeText(@Nullable Bitmap bitmap) {
+        return bitmap == null ? "none" : bitmap.getWidth() + "x" + bitmap.getHeight();
     }
 
     private static long pixels(Bitmap bitmap) {
@@ -734,13 +780,16 @@ public final class ReactorPictures {
             showing = picture;
             best = shown;
             image.setImageBitmap(shown);
-            boolean refetch = picture.url != null
-                    && (shown == null || Math.max(shown.getWidth(), shown.getHeight()) < GOOD_ENOUGH);
+            boolean refetch = picture.url != null && (shown == null || worthFetching(shown, picture.url));
             spinner.setVisibility(refetch && shown == null ? View.VISIBLE : View.GONE);
+            // Sizes only: an address says whose picture it is.
+            Logger.printDebug(() -> "Reaction list pictures: the row's copy is " + sizeText(shown) + ", its address "
+                    + (picture.url == null ? "wasn't found" : "asks for " + sizeOf(picture.url)));
             if (!refetch) return;
             fetch(context.getApplicationContext(), picture.url, side, fetched -> {
                 if (mine != turn) return;
                 spinner.setVisibility(View.GONE);
+                Logger.printDebug(() -> "Reaction list pictures: the copy fetched is " + sizeText(fetched));
                 if (fetched == null) return;
                 best = fetched;
                 image.setImageBitmap(fetched);
@@ -787,6 +836,7 @@ public final class ReactorPictures {
                     Downloader.Result result = Downloader.fetch(url, Downloader.Kind.IMAGE, file,
                             MediaDownload.policyFor(application), 8L * 1024L * 1024L, Downloader.SILENT);
                     if (result.ok()) fetched = decode(file, side);
+                    else Logger.printDebug(() -> "Reaction list pictures: the bigger copy wasn't fetched: " + result.reason);
                 }
             } catch (Throwable failure) {
                 Logger.printDebug(() -> "Reaction list pictures: the bigger copy wasn't fetched: " + failure);
