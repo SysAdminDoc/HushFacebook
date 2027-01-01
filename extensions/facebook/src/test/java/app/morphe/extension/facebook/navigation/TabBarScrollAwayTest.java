@@ -77,6 +77,8 @@ public class TabBarScrollAwayTest {
     @Before
     public void start() {
         HookStatus.clear();
+        // Each section stands for a tree of its own, unless a test says otherwise.
+        TabBarScrollAway.sectionTree = section -> new Object[]{section, "root"};
         // Pagers an earlier test gave a listener would be padded again as the Reels tab bar goes.
         synchronized (TabBarScrollAway.CLEARED_PAGERS) {
             TabBarScrollAway.CLEARED_PAGERS.clear();
@@ -101,6 +103,8 @@ public class TabBarScrollAwayTest {
         TabBarScrollAway.listInsetsForTests = null;
         TabBarScrollAway.listIdForTests = 0;
         TabBarScrollAway.sectionScreen = TabBarScrollAway::sectionContext;
+        TabBarScrollAway.sectionTree = TabBarScrollAway::sectionHome;
+        TabBarScrollAway.filledList = TabBarScrollAway::sectionList;
         TabBarScrollAway.fullScreenPlayer = TabBarScrollAway::fullScreenPlayerShows;
         TabBarScrollAway.topBarsTakenBack();
         TabBarScrollAway.mainScreenCreated(null);
@@ -1680,10 +1684,10 @@ public class TabBarScrollAwayTest {
         assertFalse("no rebind between PiP shapes", TabBarScrollAway.refreshReels(278, 436));
 
         Object section = new Object();
-        java.util.function.BiPredicate<Object, Integer> previous = TabBarScrollAway.resizeRequest;
+        TabBarScrollAway.ResizeRequest previous = TabBarScrollAway.resizeRequest;
         java.util.List<Integer> heights = new java.util.ArrayList<>();
         try {
-            TabBarScrollAway.resizeRequest = (scope, height) -> {
+            TabBarScrollAway.resizeRequest = (scope, key, height) -> {
                 heights.add(height);
                 return true;
             };
@@ -1778,10 +1782,10 @@ public class TabBarScrollAwayTest {
         Settings.BOTTOM_TAB_BAR.save(true);
         int initial = list.getHeight();
         Object section = new Object();
-        java.util.function.BiPredicate<Object, Integer> previous = TabBarScrollAway.resizeRequest;
+        TabBarScrollAway.ResizeRequest previous = TabBarScrollAway.resizeRequest;
         java.util.List<Integer> heights = new java.util.ArrayList<>();
         try {
-            TabBarScrollAway.resizeRequest = (scope, height) -> {
+            TabBarScrollAway.resizeRequest = (scope, key, height) -> {
                 assertTrue(scope == section);
                 heights.add(height);
                 return !rejectFirst || heights.size() > 1;
@@ -1817,7 +1821,7 @@ public class TabBarScrollAwayTest {
                         Arrays.asList(initial - 80, initial - 60, initial - 80), heights);
 
                 heights.clear();
-                TabBarScrollAway.resizeRequest = (scope, size) -> {
+                TabBarScrollAway.resizeRequest = (scope, key, size) -> {
                     heights.add(size);
                     return heights.size() > 2;
                 };
@@ -1863,7 +1867,7 @@ public class TabBarScrollAwayTest {
         Object previous = send.get(null);
         java.util.List<Integer> heights = new java.util.ArrayList<>();
         try {
-            send.set(null, (java.util.function.BiPredicate<Object, Integer>) (scope, height) -> {
+            send.set(null, (TabBarScrollAway.ResizeRequest) (scope, key, height) -> {
                 assertTrue(scope == section);
                 heights.add(height);
                 return true;
@@ -2205,10 +2209,10 @@ public class TabBarScrollAwayTest {
         Object viewerSection = new Object();
         Activity[] viewer = {null};
         List<String> asked = new ArrayList<>();
-        java.util.function.BiPredicate<Object, Integer> previous = TabBarScrollAway.resizeRequest;
+        TabBarScrollAway.ResizeRequest previous = TabBarScrollAway.resizeRequest;
         try {
             TabBarScrollAway.sectionScreen = section -> section == viewerSection ? new ContextThemeWrapper(viewer[0], 0) : screen;
-            TabBarScrollAway.resizeRequest = (section, height) -> asked.add((section == viewerSection ? "viewer " : "tab ") + height);
+            TabBarScrollAway.resizeRequest = (section, key, height) -> asked.add((section == viewerSection ? "viewer " : "tab ") + height);
             TabBarScrollAway.bindReelSection(tabSection, tabList.getHeight());
             shadowOf(Looper.getMainLooper()).idle();
             assertEquals(Collections.emptyList(), asked);
@@ -2260,9 +2264,9 @@ public class TabBarScrollAwayTest {
         boolean[] player = {false};
         TabBarScrollAway.fullScreenPlayer = at -> at == screen && player[0];
         List<Integer> asked = new ArrayList<>();
-        java.util.function.BiPredicate<Object, Integer> previous = TabBarScrollAway.resizeRequest;
+        TabBarScrollAway.ResizeRequest previous = TabBarScrollAway.resizeRequest;
         try {
-            TabBarScrollAway.resizeRequest = (section, height) -> asked.add(height);
+            TabBarScrollAway.resizeRequest = (section, key, height) -> asked.add(height);
             turnTo(screen, list, 960, 1600, 1347);
             assertEquals(1347, TabBarScrollAway.rowFor(1347, -1, 1347, 1600));
             TabBarScrollAway.bindReelSection(new Object(), 1347);
@@ -2287,6 +2291,94 @@ public class TabBarScrollAwayTest {
         }
     }
 
+    /**
+     * Facebook's sideways player fills a Reels list of its own in the same screen, with the same root
+     * (#531, S22 as a tablet, 591). Turned with the comments open, that list's rows came last, and the
+     * height for the list on screen went to it once the player was closed: a page of 2147 in a list of
+     * 1347, its caption and buttons past the bottom, until the next swipe.
+     */
+    @Test
+    @Config(sdk = 35, qualifiers = "sw960dp-w960dp-h1600dp-port-mdpi")
+    public void theListOnScreenGetsItsRowsWhenTheSidewaysPlayersCameLast() throws Exception {
+        screen = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        View list = viewerList(screen);
+        View playersList = new View(screen);
+        screen.currentTab = new WatchTab();
+        TabBarScrollAway.mainScreenCreated(screen);
+        StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new WatchTab()), null);
+        TabBarScrollAway.reelsList = new WeakReference<>(list);
+        Settings.BOTTOM_TAB_BAR.save(true);
+        boolean[] player = {false};
+        TabBarScrollAway.fullScreenPlayer = at -> at == screen && player[0];
+        Object tab = new Object();
+        Object players = new Object();
+        View[] playerFills = {null};
+        TabBarScrollAway.filledList = tree -> tree == tab ? list : tree == players ? playerFills[0] : null;
+        List<String> asked = new ArrayList<>();
+        TabBarScrollAway.ResizeRequest previous = TabBarScrollAway.resizeRequest;
+        try {
+            TabBarScrollAway.resizeRequest = (tree, key, height) ->
+                    asked.add((tree == tab ? "tab " : "player ") + key + " " + height);
+            turnTo(screen, list, 960, 1600, 1347);
+            TabBarScrollAway.bindReelSection(tab, 1347);
+
+            player[0] = true;
+            playerFills[0] = playersList;
+            turnTo(screen, list, 1600, 960, 818);
+            TabBarScrollAway.bindReelSection(players, 1347);
+            turnTo(screen, list, 1600, 960, 818);
+            assertEquals("the player covers the list", Collections.emptyList(), asked);
+
+            player[0] = false;
+            playerFills[0] = null;
+            turnTo(screen, list, 1600, 960, 818);
+            assertEquals(Collections.singletonList("tab root 818"), asked);
+            TabBarScrollAway.bindReelSection(tab, 818);
+            TabBarScrollAway.bindReelSection(players, 1347);
+            turnTo(screen, list, 1600, 960, 818);
+            assertEquals("the list on screen has its rows", Collections.singletonList("tab root 818"), asked);
+            turnTo(screen, list, 960, 1600, 1347);
+            assertEquals("upright again", Arrays.asList("tab root 818", "tab root 1347"), asked);
+        } finally {
+            TabBarScrollAway.resizeRequest = previous;
+        }
+    }
+
+    /** Facebook makes a context for each build and can let it go while the list it built still shows (#531). */
+    @Test
+    @Config(sdk = 35, qualifiers = "sw960dp-w960dp-h1600dp-port-mdpi")
+    public void aListStillGetsItsRowsOnceFacebookDropsTheContextItBuiltThemWith() throws Exception {
+        screen = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        View list = viewerList(screen);
+        screen.currentTab = new WatchTab();
+        TabBarScrollAway.mainScreenCreated(screen);
+        StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new WatchTab()), null);
+        TabBarScrollAway.reelsList = new WeakReference<>(list);
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Object tree = new Object();
+        TabBarScrollAway.sectionTree = context -> new Object[]{tree, "root"};
+        List<Integer> asked = new ArrayList<>();
+        TabBarScrollAway.ResizeRequest previous = TabBarScrollAway.resizeRequest;
+        try {
+            TabBarScrollAway.resizeRequest = (section, key, height) -> section == tree && asked.add(height);
+            turnTo(screen, list, 960, 1600, 1347);
+            Object context = new Object();
+            TabBarScrollAway.bindReelSection(context, 1347);
+            shadowOf(Looper.getMainLooper()).idle();
+            WeakReference<Object> dropped = new WeakReference<>(context);
+            context = null;
+            for (int i = 0; i < 50 && dropped.get() != null; i++) {
+                System.gc();
+                Thread.sleep(10);
+            }
+            assertEquals("something still holds the context", null, dropped.get());
+            turnTo(screen, list, 1600, 960, 818);
+            assertEquals(Collections.singletonList(818), asked);
+        } finally {
+            TabBarScrollAway.resizeRequest = previous;
+        }
+    }
+
     @Test
     @Config(sdk = 35, qualifiers = "sw960dp-w960dp-h1600dp-port-mdpi")
     public void facebooksSidewaysPlayerLeavesAViewersRowsAsTheyWere() throws Exception {
@@ -2300,9 +2392,9 @@ public class TabBarScrollAwayTest {
         TabBarScrollAway.fullScreenPlayer = at -> at == viewer && player[0];
         TabBarScrollAway.sectionScreen = section -> viewer;
         List<Integer> asked = new ArrayList<>();
-        java.util.function.BiPredicate<Object, Integer> previous = TabBarScrollAway.resizeRequest;
+        TabBarScrollAway.ResizeRequest previous = TabBarScrollAway.resizeRequest;
         try {
-            TabBarScrollAway.resizeRequest = (section, height) -> asked.add(height);
+            TabBarScrollAway.resizeRequest = (section, key, height) -> asked.add(height);
             turnTo(viewer, list, 960, 1600, 1525);
             assertEquals(1525, TabBarScrollAway.reelRow(1525, null));
             TabBarScrollAway.bindReelSection(new Object(), 1525);
@@ -2343,9 +2435,9 @@ public class TabBarScrollAwayTest {
         scroller.layout(0, 0, 1600, 885);
         assertEquals(885, TabBarScrollAway.rowFor(1525, -1, 885, 960));
         List<Integer> asked = new ArrayList<>();
-        java.util.function.BiPredicate<Object, Integer> previous = TabBarScrollAway.resizeRequest;
+        TabBarScrollAway.ResizeRequest previous = TabBarScrollAway.resizeRequest;
         try {
-            TabBarScrollAway.resizeRequest = (section, height) -> asked.add(height);
+            TabBarScrollAway.resizeRequest = (section, key, height) -> asked.add(height);
             TabBarScrollAway.bindReelSection(new Object(), 1525);
             shadowOf(Looper.getMainLooper()).idle();
             assertEquals(Collections.singletonList(885), asked);

@@ -563,16 +563,17 @@ public final class TabBarScrollAway {
             boolean windowed = inWindow();
             if (windowed) noteWindowRow(height);
             if (!tablet && !windowed && !windowRows.contains(height) && sectionWatch == null) return;
-            WeakReference<Object> scope = new WeakReference<>(context);
+            ReelSection section = ReelSection.of(context, height);
+            if (section == null) return;
             screen.runOnUiThread(() -> {
                 if (screen != mainScreen.get() || screen.isDestroyed() || screen.isFinishing()) return;
                 View decor = screen.getWindow().peekDecorView();
-                if (decor == null || scope.get() == null) return;
+                if (decor == null) return;
                 if (sectionWatch == null) {
                     sectionWatch = new ReelLayout(null);
                     decor.getViewTreeObserver().addOnGlobalLayoutListener(sectionWatch);
                 }
-                sectionWatch.bind(scope, height);
+                sectionWatch.bind(section);
             });
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
@@ -585,10 +586,11 @@ public final class TabBarScrollAway {
      */
     private static void bindViewerSection(Activity viewer, Object context, int height) {
         if (!tablet(viewer)) return;
-        WeakReference<Object> scope = new WeakReference<>(context);
+        ReelSection section = ReelSection.of(context, height);
+        if (section == null) return;
         viewer.runOnUiThread(() -> {
             try {
-                if (viewer.isDestroyed() || viewer.isFinishing() || scope.get() == null) return;
+                if (viewer.isDestroyed() || viewer.isFinishing()) return;
                 View decor = viewer.getWindow().peekDecorView();
                 if (decor == null) return;
                 ReelLayout watch = viewerWatches.get(viewer);
@@ -597,7 +599,7 @@ public final class TabBarScrollAway {
                     viewerWatches.put(viewer, watch);
                     decor.getViewTreeObserver().addOnGlobalLayoutListener(watch);
                 }
-                watch.bind(scope, height);
+                watch.bind(section);
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
             }
@@ -612,12 +614,85 @@ public final class TabBarScrollAway {
 
     static java.util.function.Function<Object, Context> sectionScreen = TabBarScrollAway::sectionContext;
 
-    /** Filled by the patch with Facebook's async state update for the scoped Reels root. */
-    public static boolean requestReelResize(Object context, int newHeight) {
+    /** Filled by the patch with the tree a Reels section was built in and its root's key there, or null. */
+    @Nullable
+    public static Object[] sectionHome(Object context) {
+        return null;
+    }
+
+    static java.util.function.Function<Object, Object[]> sectionTree = TabBarScrollAway::sectionHome;
+
+    /** Filled by the patch with the list on screen a section tree fills, or null while it fills none. */
+    @Nullable
+    public static View sectionList(Object tree) {
+        return null;
+    }
+
+    static java.util.function.Function<Object, View> filledList = TabBarScrollAway::sectionList;
+
+    /** Filled by the patch with Facebook's async state update for the root [key] of a Reels section [tree]. */
+    public static boolean requestReelResize(Object tree, String key, int newHeight) {
         return false;
     }
 
-    static java.util.function.BiPredicate<Object, Integer> resizeRequest = TabBarScrollAway::requestReelResize;
+    interface ResizeRequest {
+        boolean send(Object tree, String key, int newHeight);
+    }
+
+    static ResizeRequest resizeRequest = TabBarScrollAway::requestReelResize;
+
+    /**
+     * One of Facebook's Reels lists on a screen, by its section tree, which lives as long as the list
+     * does. Each build gets a context of its own, and Facebook can drop that one right after.
+     */
+    private static final class ReelSection {
+        private final WeakReference<Object> context;
+        private final WeakReference<Object> tree;
+        private final String key;
+        /** The height its rows were last built at, and the one asked for since, or 0. */
+        final int height;
+        int requested;
+        int generation;
+
+        private ReelSection(Object context, Object tree, String key, int height) {
+            this.context = new WeakReference<>(context);
+            this.tree = new WeakReference<>(tree);
+            this.key = key;
+            this.height = height;
+        }
+
+        @Nullable
+        static ReelSection of(Object context, int height) {
+            Object[] home = sectionTree.apply(context);
+            return home == null ? null : new ReelSection(context, home[0], (String) home[1], height);
+        }
+
+        boolean gone() {
+            return tree.get() == null;
+        }
+
+        boolean sameTree(ReelSection other) {
+            return tree.get() == other.tree.get();
+        }
+
+        /** Whether [other] is this very build, told of again. */
+        boolean sameBuild(ReelSection other) {
+            Object built = context.get();
+            return built != null && built == other.context.get() && height == other.height;
+        }
+
+        @Nullable
+        View list() {
+            Object held = tree.get();
+            return held == null ? null : filledList.apply(held);
+        }
+
+        boolean ask(int fit) {
+            Object held = tree.get();
+            return held != null && resizeRequest.send(held, key, fit);
+        }
+    }
+
     private static ReelLayout sectionWatch;
     /** The watches on screens over the main one, touched on the main thread only. */
     private static final Map<Activity, ReelLayout> viewerWatches = new WeakHashMap<>();
@@ -626,23 +701,43 @@ public final class TabBarScrollAway {
     private static final class ReelLayout implements android.view.ViewTreeObserver.OnGlobalLayoutListener {
         /** The screen over the main one this watches, or null for the main screen. */
         @Nullable final WeakReference<Activity> viewer;
-        WeakReference<Object> scope;
-        int height;
-        int requested;
-        int generation;
+        /**
+         * The Reels lists built for this screen, the last one built at the end. A tablet on its side
+         * has two: Facebook's sideways player fills a list of its own with the same root. Turned with
+         * the comments open, that one came last, and it got the height meant for the list on screen once
+         * the player was closed, so the reel there kept its upright page (#531, S22 as a tablet).
+         */
+        final List<ReelSection> sections = new ArrayList<>();
 
         ReelLayout(@Nullable Activity viewer) {
             this.viewer = viewer == null ? null : new WeakReference<>(viewer);
         }
 
-        void bind(WeakReference<Object> section, int rows) {
-            // The last layout can arrive before the section, including during a rebind.
-            if (scope == null || scope.get() != section.get() || height != rows) {
-                scope = section;
-                height = rows;
-                requested = 0;
+        void bind(ReelSection section) {
+            ReelSection before = null;
+            for (ReelSection known : sections) {
+                if (known.sameTree(section)) before = known;
             }
+            // The last layout can arrive before the section, including during a rebind.
+            if (before == null || !before.sameBuild(section)) {
+                sections.remove(before);
+                sections.add(section);
+            }
+            sections.removeIf(ReelSection::gone);
             onGlobalLayout();
+        }
+
+        /** The section that fills [list], or the last one built that fills no list this can tell. */
+        @Nullable
+        private ReelSection sectionIn(View list) {
+            ReelSection last = null;
+            for (ReelSection section : sections) {
+                if (section.gone()) continue;
+                View filled = section.list();
+                if (filled == list) return section;
+                if (filled == null) last = section;
+            }
+            return last;
         }
 
         @Override
@@ -678,45 +773,47 @@ public final class TabBarScrollAway {
 
         private void measure(boolean retry) {
             try {
-                if (!current() || scope == null || scope.get() == null) return;
+                if (sections.isEmpty() || !current()) return;
                 View list = list();
-                if (list == null) return;
+                ReelSection section = list == null ? null : sectionIn(list);
+                if (section == null) return;
                 int fit = fit(list);
-                if (fit == requested || !refreshReels(height, fit)) return;
-                requested = fit;
-                int ticket = ++generation;
-                WeakReference<Object> captured = scope;
+                if (fit == section.requested || !refreshReels(section.height, fit)) return;
+                section.requested = fit;
+                int ticket = ++section.generation;
                 if (!list.post(() -> {
                     try {
-                        Object root = captured.get();
-                        if (!current() || scope != captured || root == null || ticket != generation
-                                || requested != fit) return;
-                        if (!list.isAttachedToWindow() || !list.isShown() || list() != list
-                                || !refreshReels(height, fit) || fit(list) != fit) {
-                            requested = 0;
+                        if (!current() || !pending(section, fit, ticket)) return;
+                        if (!list.isAttachedToWindow() || !list.isShown() || list() != list || sectionIn(list) != section
+                                || !refreshReels(section.height, fit) || fit(list) != fit) {
+                            section.requested = 0;
                             return;
                         }
-                        boolean queued = resizeRequest.test(root, fit);
-                        if (!queued && scope == captured && requested == fit && ticket == generation) {
+                        boolean queued = section.ask(fit);
+                        if (!queued && pending(section, fit, ticket)) {
                             // Keep this height reserved until the one retry. Another layout can
                             // arrive before the state queue has accepted the new section.
                             if (!retry || !list.postDelayed(() -> {
-                                if (scope != captured || requested != fit || ticket != generation) return;
-                                requested = 0;
+                                if (!pending(section, fit, ticket)) return;
+                                section.requested = 0;
                                 measure(false);
-                            }, 32L)) requested = 0;
+                            }, 32L)) section.requested = 0;
                         }
-                        Logger.printDebug(() -> "Top bars: Reels layout changed from " + height + " to " + fit
+                        Logger.printDebug(() -> "Top bars: Reels layout changed from " + section.height + " to " + fit
                                 + ", requested new rows " + queued);
                     } catch (Throwable failure) {
-                        if (scope == captured && requested == fit && ticket == generation) requested = 0;
+                        if (pending(section, fit, ticket)) section.requested = 0;
                         HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
                     }
-                })) requested = 0;
+                })) section.requested = 0;
             } catch (Throwable failure) {
-                requested = 0;
                 HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
             }
+        }
+
+        /** Whether [section] is still the build that asked for [fit], with nothing asked since. */
+        private boolean pending(ReelSection section, int fit, int ticket) {
+            return sections.contains(section) && !section.gone() && section.requested == fit && section.generation == ticket;
         }
     }
 

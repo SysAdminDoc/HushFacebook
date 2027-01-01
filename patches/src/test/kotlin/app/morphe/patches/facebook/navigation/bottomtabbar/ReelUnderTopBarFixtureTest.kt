@@ -30,6 +30,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * The reel under a top tab bar (#264), and the Reels header kept below it (#390), on every Facebook
@@ -216,10 +217,11 @@ class ReelUnderTopBarFixtureTest {
                 val checks = FixtureDex.classes(bundle, setOf(callback.superclass!!)).values.single()
                 val sectionContext = FixtureDex.classes(bundle, setOf(children.parameterTypes.single().toString())).values.single()
                 val litho = FixtureDex.classes(bundle, setOf(sectionContext.superclass!!)).values.single()
+                val chain = listChain(bundle, sectionContext)
                 val players = FixtureDex.methodsNamed(bundle, PLAYER_SHOWS)
                     .single { AccessFlags.ABSTRACT.isSet(it.accessFlags) }.definingClass
                 PatchContexts.of(
-                    (listOf(holder, owner, helperClass, extension, root, section, state, list, callback, checks, sectionContext, litho) +
+                    (listOf(holder, owner, helperClass, extension, root, section, state, list, callback, checks, sectionContext, litho) + chain +
                         FixtureDex.classes(bundle, setOf(players, "Lcom/facebook/katana/activity/FbMainTabActivity;")).values + FixtureDex.classesNaming(bundle, players))
                         .distinctBy { it.type },
                 )
@@ -227,6 +229,7 @@ class ReelUnderTopBarFixtureTest {
                 checkReelResize(name, field, list, mutableClassDefBy(list.type), mutableClassDefBy(callback.type),
                     checks, mutableClassDefBy(checks.type))
                 checkReelUpdate(name, field, root, children, state)
+                checkListFilled(name, root, chain)
                 checkPlayerAsked(name, players)
                 val after = mutableClassDefBy(owner.type).methods.single { it.name == maker.name &&
                     it.parameterTypes.map(Any::toString) == maker.parameterTypes.map(Any::toString) }
@@ -312,9 +315,23 @@ class ReelUnderTopBarFixtureTest {
         val queue = original[original.indexOfFirst { it.ref().toString() == "updateState:WatchDiscoverRootSection.releasePostChain" } + 1].ref()
         val stub = mutableClassDefBy(TAB_BAR_SCROLL_AWAY).methods.single { it.name == "requestReelResize" }.body()
         val request = patched.directMethods.single { it.toString() == stub.first().ref().toString() }.body()
-        assertTrue("$name: queue on Facebook's scoped context", request.any { it.ref().toString() == queue.toString() })
+        // Facebook's own queue hands the root's key and the update to the section tree. So does this,
+        // by the tree the extension read as the root was built.
+        val scoped = queue as MethodReference
+        val queued = mutableClassDefBy(children.parameterTypes.single().toString()).methods.single { MethodUtil.methodSignaturesMatch(it, scoped) }.body()
+        val update = queued.last { it.opcode == Opcode.INVOKE_VIRTUAL }
+        assertEquals("$name: queue on the section tree", update.ref().toString(), request.single { it.opcode == Opcode.INVOKE_VIRTUAL }.ref().toString())
         assertTrue("$name: never mutate the displayed root", request.none { it.opcode == Opcode.IPUT })
-        assertTrue("$name: respect Pause and phone layouts", request.any { it.ref().toString() == "$TAB_BAR_SCROLL_AWAY->refreshReels(II)Z" })
+        val homeStub = mutableClassDefBy(TAB_BAR_SCROLL_AWAY).methods.single { it.name == SECTION_HOME_STUB }.body()
+        assertEquals("$name: the stub answers with what it's told",
+            listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), homeStub.take(3).opcodes())
+        val home = patched.directMethods.single { it.toString() == homeStub.first().ref().toString() }.body()
+        val read = { from: List<Instruction> ->
+            from.filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.IGET_OBJECT }.map { it.ref().toString() }.toSet()
+        }
+        assertEquals("$name: the tree and key Facebook's queue reads", read(queued) - update.ref().toString(), read(home))
+        assertEquals("$name: the tree, then the key", listOf(2, 1, 0),
+            (home.single { it.opcode == Opcode.FILLED_NEW_ARRAY } as FiveRegisterInstruction).let { listOf(it.registerCount, it.registerC, it.registerD) })
 
         // #531: the viewer a reel in the feed opens has the same root, in a screen of its own.
         val screen = mutableClassDefBy(TAB_BAR_SCROLL_AWAY).methods.single { it.name == SECTION_CONTEXT_STUB }.body()
@@ -339,6 +356,54 @@ class ReelUnderTopBarFixtureTest {
         assertTrue("$name: carry a resize for one layout only", code.take(bind).any {
             it.opcode == Opcode.IPUT && it.ref().toString() == pending.toString()
         })
+    }
+
+    /** A section tree, then the classes that lead from it to the list view it fills. */
+    private fun listChain(bundle: File, sectionContext: ClassDef): List<ClassDef> {
+        val recycler = "Landroidx/recyclerview/widget/RecyclerView;"
+        fun of(type: String) = FixtureDex.classes(bundle, setOf(type)).values.single()
+        // The section tree is what the context answers that takes updates by key.
+        val tree = sectionContext.methods.filter { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") }
+            .map { it.returnType }.distinct().mapNotNull { FixtureDex.classes(bundle, setOf(it)).values.singleOrNull() }
+            .single { type -> type.methods.any { it.parameterTypes.size == 3 && it.parameterTypes[0] == "Ljava/lang/String;" &&
+                it.parameterTypes[2] == "Ljava/lang/String;" && it.returnType == "V" } }
+        // The batcher takes the tree's rows and passes them on to a target of the same kind.
+        val batcher = tree.instanceFields.map { it.type }.distinct().filter { it.startsWith("LX/") }.map(::of)
+            .single { it.interfaces.isNotEmpty() && it.instanceFields.any { field -> field.type in it.interfaces } }
+        val target = batcher.instanceFields.single { it.type in batcher.interfaces }.type
+        val targets = FixtureDex.classesNaming(bundle, target).filter { target in it.interfaces && it.type != batcher.type }
+        val binders = targets.flatMap { it.instanceFields }.map { it.type }.distinct().filter { it.startsWith("LX/") }.map(::of)
+            .filter { binder -> binder.instanceFields.any { it.type == recycler } }
+        assertTrue("no binder behind $target", binders.isNotEmpty())
+        return listOf(tree, batcher, of(target)) + targets + binders
+    }
+
+    /**
+     * #531: a tablet on its side has two Reels lists, the tab's and the one Facebook's sideways player
+     * fills, and the extension tells them apart by the view each section tree fills right now.
+     */
+    private fun checkListFilled(name: String, root: ClassDef, chain: List<ClassDef>) {
+        val stub = mutableClassDefBy(TAB_BAR_SCROLL_AWAY).methods.single { it.name == SECTION_LIST_STUB }.body()
+        assertEquals("$name: the stub answers the list it's told",
+            listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), stub.take(3).opcodes())
+        val code = mutableClassDefBy(root.type).directMethods.single { it.toString() == stub.first().ref().toString() }.body()
+        val steps = code.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.ref() as FieldReference }
+        assertEquals("$name: tree, batcher, target, binder", 4, steps.size)
+        assertEquals("$name: starts at the tree", chain[0].type, steps[0].definingClass)
+        assertEquals("$name: the batcher the tree tells its rows to", chain[1].type, steps[0].type)
+        assertEquals(chain[1].type, steps[1].definingClass)
+        assertEquals("$name: the target that owns the binder", steps[3].definingClass, steps[2].type)
+        // Positive control: the binder clears that field in the method that takes the list away, after it
+        // is done with the view, and sets it in the one that gives it a list.
+        val binder = chain.single { it.type == steps[3].definingClass }
+        val writes = binder.methods.filter { method -> method.parameterTypes == listOf(steps[3].type) &&
+            method.body().any { it.opcode == Opcode.IPUT_OBJECT && it.ref().toString() == steps[3].toString() } }
+        assertEquals("$name: ${steps[3]} is set and cleared", 2, writes.size)
+        val kinds = writes.map { method ->
+            val put = method.body().single { it.opcode == Opcode.IPUT_OBJECT && it.ref().toString() == steps[3].toString() }
+            (put as TwoRegisterInstruction).registerA == method.implementation!!.registerCount - 1
+        }
+        assertEquals("$name: one keeps the view it's given, the other doesn't", setOf(true, false), kinds.toSet())
     }
 
     /** #531. The same reel object can go from 1540 to 2289 pixels. Keep its identity and refresh its content. */
@@ -421,6 +486,16 @@ class ReelUnderTopBarFixtureTest {
                 it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
         }
         assertNotNull("the extension has no static Context $SECTION_CONTEXT_STUB(Object) stub", contextStub)
+        for ((name, returns, takes) in listOf(
+            Triple(SECTION_HOME_STUB, "[Ljava/lang/Object;", listOf("Ljava/lang/Object;")),
+            Triple(SECTION_LIST_STUB, "Landroid/view/View;", listOf("Ljava/lang/Object;")),
+            Triple(REQUEST_STUB, "Z", listOf("Ljava/lang/Object;", "Ljava/lang/String;", "I")),
+        )) {
+            assertNotNull("the extension has no static $returns $name$takes stub", ExtensionDex.classDef(type).methods.singleOrNull {
+                it.name == name && it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.parameterTypes.map(CharSequence::toString) == takes
+            })
+        }
         val playerStub = ExtensionDex.classDef(type).methods.singleOrNull {
             it.name == PLAYER_STUB && it.returnType == "Z" && AccessFlags.STATIC.isSet(it.accessFlags) &&
                 it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;")

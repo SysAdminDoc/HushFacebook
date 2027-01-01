@@ -9,7 +9,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
@@ -19,6 +21,8 @@ import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -198,7 +202,10 @@ private fun resizeGate(type: String, key: FieldReference, parent: FieldReference
 private const val REEL_EVENT = "updateState:WatchDiscoverRootSection.releasePostChain"
 private const val RESIZE_EVENT = 1002
 private const val REQUEST = "hushfacebookRequestReelResize"
+private const val HOME = "hushfacebookReelSectionHome"
+private const val FILLED = "hushfacebookReelListFilled"
 private const val PENDING = "hushfacebookPendingReelHeight"
+private const val RECYCLER = "Landroidx/recyclerview/widget/RecyclerView;"
 
 /**
  * The maker can sleep until the next swipe. Use the Reels section's own scoped update queue to
@@ -257,10 +264,11 @@ private fun hookReelLayout(height: FieldReference, parent: FieldReference, warn:
         body.filterIsInstance<SwitchPayload>().singleOrNull()?.switchElements?.none { it.key == RESIZE_EVENT } != true ||
         state.fields.any { it.name == PENDING } || root.methods.any { it.name == REQUEST }
     ) return warn("cannot reserve a Reels layout update in $apply")
-    val stub = mutableClassDefByOrNull(TAB_BAR_SCROLL_AWAY)?.methods?.singleOrNull {
-        it.name == "requestReelResize" && it.returnType == "Z" && AccessFlags.STATIC.isSet(it.accessFlags) &&
-            it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;", "I")
-    } ?: return warn("no requestReelResize stub")
+    val tree = sectionTree(scope, queue) ?: return warn("no section tree behind $queue")
+    val stub = sectionStub(REQUEST_STUB, "Z", "Ljava/lang/Object;", "Ljava/lang/String;", "I")
+        ?: return warn("no $REQUEST_STUB stub")
+    val homeStub = sectionStub(SECTION_HOME_STUB, "[Ljava/lang/Object;", "Ljava/lang/Object;")
+        ?: return warn("no $SECTION_HOME_STUB stub")
 
     if (!fillSectionContext(context)) {
         warn("no Android context read from $context, reels opened over a tab keep their height as a tablet turns")
@@ -268,18 +276,28 @@ private fun hookReelLayout(height: FieldReference, parent: FieldReference, warn:
     if (!fillPlayerCheck()) {
         warn("no check for Facebook's full-screen player, a reel's page can come out short once a tablet is turned back upright")
     }
-    val request = resizeRequest(height, scope, factory, queue)
-    root.methods.add(request)
-    root.directMethods.add(request)
+    val list = sectionList(root.type, tree.owner)
+    val listStub = sectionStub(SECTION_LIST_STUB, "Landroid/view/View;", "Ljava/lang/Object;")
+    if (list == null || listStub == null) {
+        warn("no list read from ${tree.owner}, a reel can keep its upright page once Facebook's sideways player is closed")
+    } else {
+        root.addStatic(list)
+        listStub.addInstructions(0, "invoke-static { p0 }, $list\nmove-result-object p0\nreturn-object p0")
+    }
+    val home = sectionHome(root.type, scope, tree)
+    root.addStatic(home)
+    homeStub.addInstructions(0, "invoke-static { p0 }, $home\nmove-result-object p0\nreturn-object p0")
+    val request = resizeRequest(root.type, factory, tree)
+    root.addStatic(request)
     val pending = ImmutableField(state.type, PENDING, "I", AccessFlags.PUBLIC.value, null, null, null).toMutable()
     state.fields.add(pending)
     state.instanceFields.add(pending)
     stub.addInstructions(
         0,
         """
-            invoke-static/range { p0 .. p1 }, $request
-            move-result p1
-            return p1
+            invoke-static/range { p0 .. p2 }, $request
+            move-result p2
+            return p2
         """,
     )
     apply.addInstructions(
@@ -407,28 +425,153 @@ private fun fillPlayerCheck(): Boolean {
     return true
 }
 
-/** Reject a stale scope and a duplicate size before allocating an event. */
-private fun resizeRequest(height: FieldReference, scope: MethodReference, factory: MethodReference, queue: MethodReference) =
+internal const val REQUEST_STUB = "requestReelResize"
+internal const val SECTION_HOME_STUB = "sectionHome"
+internal const val SECTION_LIST_STUB = "sectionList"
+
+private fun sectionStub(name: String, returns: String, vararg takes: String) =
+    mutableClassDefByOrNull(TAB_BAR_SCROLL_AWAY)?.methods?.singleOrNull {
+        it.name == name && it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.parameterTypes.map(Any::toString) == takes.toList()
+    }
+
+private fun MutableClass.addStatic(method: MutableMethod) {
+    methods.add(method)
+    directMethods.add(method)
+}
+
+/** How a section's context finds its tree, the root's key there, and how the tree takes an update. */
+private class SectionTree(val find: MethodReference, val key: FieldReference, val update: MethodReference) {
+    val owner get() = find.returnType
+}
+
+/**
+ * What the context's own update queue works with (591: LX/01lC;->A0O): the scoped section, its tree
+ * and key, and the call that hands all three to the tree. The tree lives as long as the list, where
+ * the context is made anew for each build.
+ */
+private fun sectionTree(scope: MethodReference, queue: MethodReference): SectionTree? {
+    // Every component context has the call, and a section's answers it its own way.
+    val code = generateSequence(classDefByOrNull(scope.definingClass)) { made -> made.superclass?.let { classDefByOrNull(it) } }
+        .flatMap { it.methods }.firstOrNull { it.name == queue.name && it.returnType == queue.returnType &&
+            it.parameterTypes.map(Any::toString) == queue.parameterTypes.map(Any::toString) }?.code() ?: return null
+    val calls = code.mapNotNull { it.ref() as? MethodReference }
+    val key = code.mapNotNull { it.ref() as? FieldReference }.singleOrNull {
+        it.definingClass == scope.returnType && it.type == "Ljava/lang/String;"
+    } ?: return null
+    val find = calls.singleOrNull { it != scope && it.definingClass == scope.definingClass && it.parameterTypes.isEmpty() } ?: return null
+    val update = calls.singleOrNull {
+        it.definingClass == find.returnType && it.returnType == "V" && it.parameterTypes.map(Any::toString) ==
+            listOf("Ljava/lang/String;", queue.parameterTypes[0].toString(), "Ljava/lang/String;")
+    } ?: return null
+    return SectionTree(find, key, update).takeIf { calls.size == 3 && scope in calls }
+}
+
+private fun ClassDef.openField(wanted: (Field) -> Boolean) = instanceFields.singleOrNull(wanted)
+    ?.takeIf { AccessFlags.PUBLIC.isSet(accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
+
+/**
+ * The list view [type], a section tree, fills right now. The tree tells its rows to a batcher, which
+ * passes them on to the target that owns the list's binder, and the binder keeps the view it's
+ * mounted in (591: LX/01vm;->A09, LX/01vy;->A05, LX/01vR;->A00, LX/01h5;->A0A).
+ */
+private fun sectionList(holder: String, type: String): MutableMethod? {
+    val tree = classDefByOrNull(type) ?: return null
+    fun ClassDef.passesOnTo() = instanceFields.map { it.type }.singleOrNull { it in interfaces }
+    val batches = tree.openField { classDefByOrNull(it.type)?.passesOnTo() != null } ?: return null
+    val batcher = classDefByOrNull(batches.type) ?: return null
+    val target = batcher.passesOnTo() ?: return null
+    val passes = batcher.openField { it.type == target } ?: return null
+    /** The one view field both of a binder's own mount and unmount write. */
+    fun ClassDef.mounted(): Field? {
+        val written = methods.filter {
+            !AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) && it.returnType == "V" &&
+                it.parameterTypes.map(Any::toString) == listOf(RECYCLER)
+        }.mapNotNull { method ->
+            method.code().filter { it.opcode == Opcode.IPUT_OBJECT }.map { it.ref().toString() }
+                .filter { it.startsWith("${this.type}->") && it.endsWith(":$RECYCLER") }.distinct().singleOrNull()
+        }
+        return if (written.size == 2 && written.distinct().size == 1) openField { it.toString() == written[0] } else null
+    }
+    val ends = mutableListOf<Pair<Field, Field>>()
+    classDefForEachReferencing(types = listOf(target)) { owner ->
+        if (target !in owner.interfaces || owner.type == batcher.type) return@classDefForEachReferencing
+        val binder = owner.openField { classDefByOrNull(it.type)?.mounted() != null } ?: return@classDefForEachReferencing
+        ends += binder to classDefByOrNull(binder.type)!!.mounted()!!
+    }
+    val (binder, mounted) = ends.singleOrNull() ?: return null
+    return ImmutableMethod(
+        holder, FILLED, listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)), "Landroid/view/View;",
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(2),
+    ).toMutable().apply {
+        addInstructions(
+            0,
+            """
+                instance-of v0, p0, $type
+                if-eqz v0, :none
+                check-cast p0, $type
+                iget-object p0, p0, $batches
+                if-eqz p0, :none
+                iget-object p0, p0, $passes
+                instance-of v0, p0, ${binder.definingClass}
+                if-eqz v0, :none
+                check-cast p0, ${binder.definingClass}
+                iget-object p0, p0, $binder
+                if-eqz p0, :none
+                iget-object p0, p0, $mounted
+                return-object p0
+                :none
+                const/4 p0, 0x0
+                return-object p0
+            """,
+        )
+    }
+}
+
+/** The tree and the root's key there, read while the root builds and its scope still holds. */
+private fun sectionHome(holder: String, scope: MethodReference, tree: SectionTree) =
     ImmutableMethod(
-        height.definingClass, REQUEST, listOf("Ljava/lang/Object;", "I").map { ImmutableMethodParameter(it, null, null) },
-        "Z", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(5),
+        holder, HOME, listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)), "[Ljava/lang/Object;",
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(3),
     ).toMutable().apply {
         addInstructions(
             0,
             """
                 instance-of v0, p0, ${scope.definingClass}
-                if-eqz v0, :no
+                if-eqz v0, :none
                 check-cast p0, ${scope.definingClass}
                 invoke-virtual { p0 }, $scope
                 move-result-object v0
-                instance-of v1, v0, ${height.definingClass}
-                if-eqz v1, :no
-                check-cast v0, ${height.definingClass}
-                iget v0, v0, $height
-                invoke-static { v0, p1 }, $TAB_BAR_SCROLL_AWAY->refreshReels(II)Z
-                move-result v0
+                if-eqz v0, :none
+                invoke-virtual { p0 }, ${tree.find}
+                move-result-object v1
+                if-eqz v1, :none
+                iget-object v0, v0, ${tree.key}
+                if-eqz v0, :none
+                filled-new-array { v1, v0 }, [Ljava/lang/Object;
+                move-result-object v0
+                return-object v0
+                :none
+                const/4 v0, 0x0
+                return-object v0
+            """,
+        )
+    }
+
+/** Queue the height on the tree itself. It takes no update once Facebook lets go of the list. */
+private fun resizeRequest(holder: String, factory: MethodReference, tree: SectionTree) =
+    ImmutableMethod(
+        holder, REQUEST, listOf("Ljava/lang/Object;", "Ljava/lang/String;", "I").map { ImmutableMethodParameter(it, null, null) },
+        "Z", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(6),
+    ).toMutable().apply {
+        addInstructions(
+            0,
+            """
+                instance-of v0, p0, ${tree.owner}
                 if-eqz v0, :no
-                invoke-static { p1 }, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+                if-eqz p1, :no
+                check-cast p0, ${tree.owner}
+                invoke-static { p2 }, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
                 move-result-object v1
                 filled-new-array { v1 }, [Ljava/lang/Object;
                 move-result-object v1
@@ -436,7 +579,7 @@ private fun resizeRequest(height: FieldReference, scope: MethodReference, factor
                 new-instance v0, ${factory.definingClass}
                 invoke-direct { v0, v1, v2 }, $factory
                 const-string v1, "updateState:WatchDiscoverRootSection.hushfacebookResize"
-                invoke-virtual { p0, v0, v1 }, $queue
+                invoke-virtual { p0, p1, v0, v1 }, ${tree.update}
                 const/4 v0, 0x1
                 return v0
                 :no
