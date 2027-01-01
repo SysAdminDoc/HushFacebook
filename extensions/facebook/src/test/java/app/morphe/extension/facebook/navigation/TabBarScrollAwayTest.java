@@ -101,6 +101,7 @@ public class TabBarScrollAwayTest {
         TabBarScrollAway.listInsetsForTests = null;
         TabBarScrollAway.listIdForTests = 0;
         TabBarScrollAway.sectionScreen = TabBarScrollAway::sectionContext;
+        TabBarScrollAway.fullScreenPlayer = TabBarScrollAway::fullScreenPlayerShows;
         TabBarScrollAway.topBarsTakenBack();
         TabBarScrollAway.mainScreenCreated(null);
         TabBarScrollAway.forgetBuilt();
@@ -2184,6 +2185,8 @@ public class TabBarScrollAwayTest {
         main.pause();
         layOut(Robolectric.buildActivity(Activity.class).setup().get());
         assertEquals(840, TabBarScrollAway.reelRow(840, null));
+        TabBarScrollAway.fullScreenPlayer = at -> true;
+        assertEquals("a phone's rows don't go by the player", 336, TabBarScrollAway.reelRow(336, null));
     }
 
     /** The reel on screen has its row already, so a turn asks its own section for a new one (#531). */
@@ -2234,6 +2237,93 @@ public class TabBarScrollAwayTest {
             asked.clear();
             turnTo(screen, tabList, 1600, 960, 900);
             assertEquals("the tab's section, not the closed viewer's", Collections.singletonList("tab 900"), asked);
+        } finally {
+            TabBarScrollAway.resizeRequest = previous;
+        }
+    }
+
+    /**
+     * Facebook 591 opens the reel in its own sideways player as a tablet turns, over the list (#531,
+     * S22 as a tablet). Rows fitted to the list under it kept that height once upright again: pages
+     * of 1458 in a list of 2147, the next reel's top under each. They keep the height from before.
+     */
+    @Test
+    @Config(sdk = 35, qualifiers = "sw960dp-w960dp-h1600dp-port-mdpi")
+    public void facebooksSidewaysPlayerLeavesTheReelsTabsRowsAsTheyWere() throws Exception {
+        screen = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        View list = viewerList(screen);
+        screen.currentTab = new WatchTab();
+        TabBarScrollAway.mainScreenCreated(screen);
+        StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new WatchTab()), null);
+        TabBarScrollAway.reelsList = new WeakReference<>(list);
+        Settings.BOTTOM_TAB_BAR.save(true);
+        boolean[] player = {false};
+        TabBarScrollAway.fullScreenPlayer = at -> at == screen && player[0];
+        List<Integer> asked = new ArrayList<>();
+        java.util.function.BiPredicate<Object, Integer> previous = TabBarScrollAway.resizeRequest;
+        try {
+            TabBarScrollAway.resizeRequest = (section, height) -> asked.add(height);
+            turnTo(screen, list, 960, 1600, 1347);
+            assertEquals(1347, TabBarScrollAway.rowFor(1347, -1, 1347, 1600));
+            TabBarScrollAway.bindReelSection(new Object(), 1347);
+
+            player[0] = true;
+            turnTo(screen, list, 1600, 960, 818);
+            assertEquals("sideways", 1347, TabBarScrollAway.rowFor(1600, -1, 818, 960));
+            assertEquals("turning back", 1347, TabBarScrollAway.rowFor(960, -1, 818, 960));
+            assertEquals("upright, the player still closing", 1347, TabBarScrollAway.rowFor(1600, -1, 1458, 1600));
+            assertFalse("the page under the player isn't made again", TabBarScrollAway.refreshReels(1347, 818));
+            player[0] = false;
+            turnTo(screen, list, 960, 1600, 1347);
+            assertEquals("the reel has the row it needs", Collections.emptyList(), asked);
+
+            player[0] = true;
+            turnTo(screen, list, 1600, 960, 818);
+            player[0] = false;
+            turnTo(screen, list, 1600, 960, 818);
+            assertEquals("closed while on its side, the list shows", Collections.singletonList(818), asked);
+        } finally {
+            TabBarScrollAway.resizeRequest = previous;
+        }
+    }
+
+    @Test
+    @Config(sdk = 35, qualifiers = "sw960dp-w960dp-h1600dp-port-mdpi")
+    public void facebooksSidewaysPlayerLeavesAViewersRowsAsTheyWere() throws Exception {
+        ActivityController<FbMainTabActivity> main = Robolectric.buildActivity(FbMainTabActivity.class).setup();
+        screen = main.get();
+        TabBarScrollAway.mainScreenCreated(screen);
+        main.pause();
+        Activity viewer = Robolectric.buildActivity(Activity.class).setup().get();
+        View list = viewerList(viewer);
+        boolean[] player = {false};
+        TabBarScrollAway.fullScreenPlayer = at -> at == viewer && player[0];
+        TabBarScrollAway.sectionScreen = section -> viewer;
+        List<Integer> asked = new ArrayList<>();
+        java.util.function.BiPredicate<Object, Integer> previous = TabBarScrollAway.resizeRequest;
+        try {
+            TabBarScrollAway.resizeRequest = (section, height) -> asked.add(height);
+            turnTo(viewer, list, 960, 1600, 1525);
+            assertEquals(1525, TabBarScrollAway.reelRow(1525, null));
+            TabBarScrollAway.bindReelSection(new Object(), 1525);
+
+            player[0] = true;
+            turnTo(viewer, list, 1600, 960, 885);
+            assertEquals("turning back", 1525, TabBarScrollAway.reelRow(960, null));
+            turnTo(viewer, list, 960, 1600, 1525);
+            assertEquals("upright, the player still closing", 1525, TabBarScrollAway.reelRow(1600, null));
+            player[0] = false;
+            turnTo(viewer, list, 960, 1600, 1525);
+            assertEquals("the reel has the row it needs", Collections.emptyList(), asked);
+
+            assertEquals("made before the list had its room", 1600, TabBarScrollAway.reelRow(1600, null));
+            Object section = new Object();
+            TabBarScrollAway.bindReelSection(section, 1600);
+            turnTo(viewer, list, 960, 1600, 1525);
+            assertEquals("the comment box gets its room", Collections.singletonList(1525), asked);
+            TabBarScrollAway.bindReelSection(section, 1525);
+            turnTo(viewer, list, 960, 1600, 1100);
+            assertEquals("the keyboard doesn't squeeze the reel", Collections.singletonList(1525), asked);
         } finally {
             TabBarScrollAway.resizeRequest = previous;
         }

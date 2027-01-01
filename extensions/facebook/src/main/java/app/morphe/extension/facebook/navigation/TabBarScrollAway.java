@@ -445,9 +445,11 @@ public final class TabBarScrollAway {
         if (behindAnotherScreen() && !madeForMainScreen()) {
             Activity viewer = listMadeFor();
             if (viewer == null) viewer = frontScreen.get();
+            int kept = rowUnderPlayer(viewer, height);
+            if (kept > 0) return kept;
             int turned = viewerRow(viewer, reelsListIn(viewer), height);
-            if (turned != height) return aboveButtons(turned);
-            int fit = aboveButtons(height);
+            if (turned != height) return shownRow(viewer, aboveButtons(turned));
+            int fit = shownRow(viewer, aboveButtons(height));
             if (fit > height) {
                 Logger.printDebug(() -> "Top bars: a Reels row of " + height
                         + " for a screen over the main one, made " + fit + ", its list's height above the navigation buttons");
@@ -462,17 +464,22 @@ public final class TabBarScrollAway {
         boolean shown = onReelsTab();
         View overTab = shown ? null : reelsOpenedOverTab();
         if (overTab != null) {
-            int fit = viewerRow(mainScreen.get(), overTab, height);
+            Activity screen = mainScreen.get();
+            int kept = rowUnderPlayer(screen, height);
+            if (kept > 0) return kept;
+            int fit = shownRow(screen, viewerRow(screen, overTab, height));
             if (fit != height) return fit;
             Logger.printDebug(() -> "Top bars: a Reels row of " + height
                     + " for reels opened from a post over another tab, left as Facebook made it");
             return height;
         }
-        boolean turned = turnedForFullScreen();
+        boolean covered = underPlayer(mainScreen.get());
+        boolean turned = covered || turnedForFullScreen();
         int resting = restingRow;
         if (turned && resting > 0) {
-            Logger.printDebug(() -> "Top bars: a Reels row of " + height + " made while a full-screen video holds the screen on its side, made "
-                    + resting + " as upright");
+            Logger.printDebug(() -> "Top bars: a Reels row of " + height
+                    + (covered ? " made under Facebook's sideways player, made " + resting + " as before it"
+                    : " made while a full-screen video holds the screen on its side, made " + resting + " as upright"));
             HookStatus.bound(FAMILY, "Reels row under the top bar");
             HookStatus.counted(FAMILY, REEL_ROW_KEPT);
             return resting;
@@ -488,6 +495,47 @@ public final class TabBarScrollAway {
      * the rows it made in between, so those get this one (#621).
      */
     private static volatile int restingRow;
+
+    /** Filled by the patch: whether Facebook's full-screen player shows in the screen [context] belongs to. */
+    public static boolean fullScreenPlayerShows(Context context) {
+        return false;
+    }
+
+    static java.util.function.Predicate<Context> fullScreenPlayer = TabBarScrollAway::fullScreenPlayerShows;
+
+    /**
+     * Whether Facebook's own player covers the reels in [screen], a tablet. Turned on its side in the
+     * Reels tab or in a viewer, Facebook 591 opens the reel in its sideways player, and the list waits
+     * under it in its turned size. Rows fitted to that list stayed that short once the tablet was
+     * upright again, so the next reel's top showed under the reel until a swipe (#531, S22 as a tablet:
+     * pages of 1458 in a list of 2147). Nobody sees the rows under the player, so they stay as they were.
+     */
+    private static boolean underPlayer(@Nullable Activity screen) {
+        try {
+            return screen != null && tablet(screen) && fullScreenPlayer.test(screen);
+        } catch (RuntimeException midChange) {
+            return false;
+        }
+    }
+
+    /** The row last made for the reels in each screen that shows them over a tab, its player aside. */
+    private static final Map<Activity, Integer> shownRows = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static int shownRow(@Nullable Activity screen, int row) {
+        if (screen != null && row > 0 && !underPlayer(screen)) shownRows.put(screen, row);
+        return row;
+    }
+
+    /** The row [screen]'s reels had before Facebook's player covered them, or 0 with no player over them or none seen. */
+    private static int rowUnderPlayer(@Nullable Activity screen, int height) {
+        Integer before = underPlayer(screen) ? shownRows.get(screen) : null;
+        if (before == null) return 0;
+        Logger.printDebug(() -> "Top bars: a Reels row of " + height + " for reels opened over a tab, made under Facebook's sideways player, made "
+                + before + " as before it");
+        HookStatus.bound(FAMILY, "Reels row under the top bar");
+        HookStatus.counted(FAMILY, REEL_ROW_KEPT);
+        return before;
+    }
 
     /**
      * Row heights Facebook built while the main screen sat in a picture-in-picture window (#750, #758).
@@ -674,8 +722,8 @@ public final class TabBarScrollAway {
 
     private static boolean tabletRows() {
         Activity screen = mainScreen.get();
-        return screen != null && tablet(screen)
-                && Utils.settingsReady() && !Setting.isPaused() && !turnedForFullScreen() && !inWindow();
+        return screen != null && tablet(screen) && Utils.settingsReady() && !Setting.isPaused()
+                && !turnedForFullScreen() && !inWindow() && !underPlayer(frontScreen.get());
     }
 
     private static boolean tablet(Activity screen) {
@@ -691,6 +739,9 @@ public final class TabBarScrollAway {
 
     /** The most, in dp, a viewer's list may end short of the row worked out for it and still set its height. */
     static final int VIEWER_SLACK_DP = 64;
+
+    /** The most, in dp, a viewer's comment box takes off an upright window: the S22's and the Xiaomi Pad 8's are 75. */
+    static final int COMMENT_BOX_DP = 96;
 
     /**
      * The row [height] Facebook worked out for reels opened from a post or the feed's Reels row, for
@@ -732,12 +783,20 @@ public final class TabBarScrollAway {
         int across = decor == null ? 0 : decor.getWidth();
         int down = decor == null ? 0 : decor.getHeight();
         if (across <= 0 || down <= 0) return 0;
-        if (across <= down && row[1] == 0) return row[0];
+        int inside = list == null ? 0 : list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
+        float density = decor.getResources().getDisplayMetrics().density;
+        if (across <= down && row[1] == 0) {
+            // As a tablet turns back upright, Facebook can make the row the whole window, before the
+            // list has given the comment box its room. Kept, so the keyboard doesn't bring that row back.
+            if (row[0] == down && inside > 0 && inside < down && down - inside <= Math.round(COMMENT_BOX_DP * density)) {
+                uprightRows.put(screen, new int[]{inside, 0});
+                return inside;
+            }
+            return row[0];
+        }
         int fit = row[0] - Math.max(0, across - down);
         // Two apps side by side, say, where the window lost more than the turn took.
         if (fit > down || fit < down / 2) return 0;
-        int inside = list == null ? 0 : list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
-        float density = decor.getResources().getDisplayMetrics().density;
         // The keyboard makes the list much shorter for a while, and the reel stays behind it.
         return inside > 0 && inside < fit && fit - inside <= Math.round(VIEWER_SLACK_DP * density) ? inside : fit;
     }
