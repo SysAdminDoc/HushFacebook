@@ -23,6 +23,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -218,6 +219,19 @@ public class ReactorPicturesTest {
         assertEquals("off, the tap is Facebook's", Arrays.asList(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP),
                 tap(activity, screen, onPicture, y));
         assertEquals(0, ShadowDialog.getShownDialogs().size());
+
+        // Past the platform's long press and short of our own timer, a hold opened the profile on the S22.
+        int shortHold = ViewConfiguration.getLongPressTimeout() + 50;
+        assertEquals("a short hold on the name is Facebook's", Arrays.asList(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP),
+                press(activity, screen, onName, y, shortHold));
+        assertEquals(0, ShadowDialog.getShownDialogs().size());
+        assertEquals("a short hold opens no profile", Arrays.asList(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_CANCEL),
+                press(activity, screen, onPicture, y, shortHold));
+        Dialog afterHold = ShadowDialog.getLatestDialog();
+        assertNotNull("a short hold opened the picture", afterHold);
+        afterHold.dismiss();
+        waitFor(50);
+        ShadowDialog.reset();
 
         Settings.TAP_REACTOR_PICTURE.save(true);
         assertEquals("on, the row hears a cancel and opens no profile",
@@ -482,6 +496,10 @@ public class ReactorPicturesTest {
 
     /** A quick tap at ([x], [y]) through the window's callback, as Android sends one; what the screen heard. */
     private static List<Integer> tap(Activity activity, Screen screen, int x, int y) {
+        return press(activity, screen, x, y, 20);
+    }
+
+    private static List<Integer> press(Activity activity, Screen screen, int x, int y, long held) {
         screen.taken.clear();
         long down = SystemClock.uptimeMillis();
         for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
@@ -491,7 +509,7 @@ public class ReactorPicturesTest {
             } finally {
                 event.recycle();
             }
-            waitFor(20);
+            waitFor(action == MotionEvent.ACTION_DOWN ? held : 20);
         }
         return new ArrayList<>(screen.taken);
     }

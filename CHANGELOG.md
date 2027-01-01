@@ -86,6 +86,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With `Tap the bar to seek` on, the video goes right where TalkBack sets its progress bar. Facebook only moves the bar for that. 0.29.0's fix played a drag along the bar, which could land somewhere else on accounts where Facebook counts how far a drag moves and not where it ends, and it could cut into a drag of your own. Checked in tests, not yet on a phone. (#125)
 * With `Tap a reel above its comments` on, a swipe above the comments no longer brings in the next reel under the last one's comments. The reel stays put until you close them, the way it does with the switch off. Taps on the reel and on its buttons, dragging along the video bar and a pinch still work. (#731)
 * With `Hold a profile picture to see it bigger` on, people further down the list of reactions open sharp too. Past the first screen Facebook keeps only a small copy of each picture, and that copy opened big and blurred. Some pictures come no bigger than 240 pixels from Facebook, and those stay a little soft. (#796)
+* With `Hold a profile picture to see it bigger` on, a short hold opens the picture too. Letting go a moment early used to open the person's profile. Checked in tests, not yet on a phone. (#796)
 
 ## 0.30.0 (2026-12-29)
 

@@ -307,12 +307,14 @@ public final class ReactorPictures {
                     return false;
                 case MotionEvent.ACTION_UP:
                     // Still timing means the finger never left the spot and the hold hasn't fired.
-                    boolean tap = timing && tapOpens()
-                            && isTap(downTime, event.getEventTime(), ViewConfiguration.getLongPressTimeout());
+                    // A hold that ends just before it does counts too: Facebook has no menu on these
+                    // rows, so it took one of 0.7 seconds for a tap and opened the profile (#796).
+                    boolean lifted = timing && (tapOpens()
+                            || !isTap(downTime, event.getEventTime(), ViewConfiguration.getLongPressTimeout()));
                     stop();
                     boolean held = keep;
                     keep = false;
-                    return held || (tap && tapped());
+                    return held || (lifted && opened());
                 case MotionEvent.ACTION_CANCEL:
                     stop();
                     boolean kept = keep;
@@ -340,11 +342,11 @@ public final class ReactorPictures {
         }
 
         /**
-         * A tap with Open the picture with a tap on: true when it landed on a picture, which then
-         * opens big while the row hears a cancel instead of the lift, so it opens no profile. A tap
-         * on the name or anywhere else on the row is left to Facebook whole.
+         * The finger lifted, from a hold or from a tap with Open the picture with a tap on: true when
+         * it was on a picture, which then opens big while the row hears a cancel instead of the lift,
+         * so it opens no profile. On the name or anywhere else on the row, it's left to Facebook whole.
          */
-        private boolean tapped() {
+        private boolean opened() {
             try {
                 return open();
             } catch (Throwable failure) {
