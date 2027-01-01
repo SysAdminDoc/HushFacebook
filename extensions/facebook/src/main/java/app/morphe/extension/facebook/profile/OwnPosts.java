@@ -92,10 +92,11 @@ public final class OwnPosts {
     private static final int ICON_IMAGE = "icon_image".hashCode();
     private static final int NAME = "name".hashCode();
     /**
-     * The way from the answer to Facebook's audience save down to the post in it. The middle field
-     * is known by its number only: 591's own code reads it by that, and its name isn't in the app.
+     * The two fields down to the post in the answer to Facebook's audience save, as a Galaxy S22 got
+     * it. The number 591's own code uses between them names a type to read the first as, not a field.
      */
-    private static final int[] ANSWERED_POST = {"privacy_scope_edit".hashCode(), 0x385e4756, "node".hashCode()};
+    private static final int AUDIENCE_EDIT = "privacy_scope_edit".hashCode();
+    private static final int NODE = "node".hashCode();
 
     /** Reads one story into an item when it's [viewer]'s own, or null. Tests hand in a stand-in. */
     interface Reader {
@@ -417,9 +418,7 @@ public final class OwnPosts {
     /** Who [answer], Facebook's reply to the save, says can see the post now, or null when it doesn't say. */
     @Nullable
     static String answeredAudience(@Nullable Object answer) {
-        Object at = answer;
-        for (int field : ANSWERED_POST) at = PostDetails.tree(at, field);
-        return audienceOf(at);
+        return audienceOf(PostDetails.tree(PostDetails.tree(answer, AUDIENCE_EDIT), NODE));
     }
 
     // ------------------------------------------------------------------ the scheduled delete

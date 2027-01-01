@@ -448,10 +448,8 @@ public class OwnPostsTest {
 
     /** Facebook's answer to its audience save: the post in it, seen by [icon]. */
     private static TreeJNI answer(String icon) {
-        TreeJNI answer = new TreeJNI();
-        TreeJNI edit = new TreeJNI().with(0x385e4756, new TreeJNI()
-                .with("node", OwnPostsForTests.seenBy(new GraphQLStory(), icon)));
-        return answer.with("privacy_scope_edit", edit);
+        return new TreeJNI().with("privacy_scope_edit",
+                new TreeJNI().with("node", OwnPostsForTests.seenBy(new GraphQLStory(), icon)));
     }
 
     /** Stands in for Facebook's save: remembers what it was asked and gives [answer]. */
