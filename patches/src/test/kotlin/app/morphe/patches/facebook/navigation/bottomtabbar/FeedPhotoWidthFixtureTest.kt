@@ -51,6 +51,16 @@ class FeedPhotoWidthFixtureTest {
         }
     }
 
+    /** Center the feed knows Facebook's page screens by class name (#531: a Page on the upright one stayed wide). */
+    @Test
+    fun `each declared build has the page screens whose lists are centered`() = bundles { bundle ->
+        val page = "Lcom/facebook/katana/immersiveactivity/ImmersiveActivity;"
+        val others = setOf("ImmersivePortraitActivity", "ImmersiveDeeplinkingActivity").map { page.replace("ImmersiveActivity", it) }
+        val classes = FixtureDex.classes(bundle, others.toSet() + page)
+        assertEquals("${bundle.name}: its page screens", others.toSet() + page, classes.keys)
+        for (other in others) assertEquals("${bundle.name}: $other is a page screen", page, classes.getValue(other).superclass)
+    }
+
     @Test
     fun `each declared build's feed photo box is worked out from the extension's width`() = bundles { bundle ->
         // Read on 589 and 591, arm64, armeabi-v7a and Android 9 (2026-12-25): 591's LX/044N;->A00

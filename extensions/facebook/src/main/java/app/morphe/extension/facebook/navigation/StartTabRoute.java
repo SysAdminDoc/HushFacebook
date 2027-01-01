@@ -125,6 +125,15 @@ public final class StartTabRoute {
     /** Facebook's screen for a page that isn't a tab, the one the Menu's Feeds row opens the page on. */
     static final String PAGE_SCREEN = "com.facebook.katana.immersiveactivity.ImmersiveActivity";
 
+    /**
+     * {@link #PAGE_SCREEN} and its two subclasses that show the same pages and reels: one that asks to
+     * stay upright, where a Page opened on the S22 (591), and the one links from outside Facebook open.
+     */
+    static final Set<String> PAGE_SCREENS = Set.of(
+            PAGE_SCREEN,
+            "com.facebook.katana.immersiveactivity.ImmersivePortraitActivity",
+            "com.facebook.katana.immersiveactivity.ImmersiveDeeplinkingActivity");
+
     /** The fragment Facebook's link map gives the Feeds page ({@code fb://recent_feed}) on that screen. */
     static final int FEEDS_FRAGMENT = 1055;
 

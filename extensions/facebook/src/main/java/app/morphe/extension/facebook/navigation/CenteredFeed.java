@@ -43,8 +43,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * web of rollout flags read in 588's {@code LX/01Bu;}), so this works on the lists themselves: a
  * list that scrolls up and down, or whose rows all fit and are stacked down it, and is wider than
  * {@link #COLUMN_DP} is kept in a column down the middle. That's on the main screen and on the
- * screen Facebook opens Menu, Notifications from a link, profiles, groups and Pages in
- * ({@link #PAGE_SCREEN}).
+ * screens Facebook opens Menu, Notifications from a link, profiles, groups and Pages in
+ * ({@link StartTabRoute#PAGE_SCREENS}).
  *
  * <p>The side padding goes on the frame that holds the list and nothing else ({@link #hostOf}), not
  * on the list: Menu's, Notifications' and a profile's rows are sized from the width Facebook's
@@ -91,11 +91,6 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 public final class CenteredFeed {
     /** Facebook's main screen, a manifest component, the one screen with the feed and the tab bar. */
     static final String MAIN_SCREEN = TranslucentBars.MAIN_SCREEN;
-    /**
-     * The screen Facebook opens over the main one for Menu, Notifications from a link, profiles,
-     * groups, Pages and reels from a post. Its reels page, so they keep the whole screen.
-     */
-    static final String PAGE_SCREEN = StartTabRoute.PAGE_SCREEN;
     /** The column's narrowest width, in dp: a small tablet's, and about what Facebook's web feed keeps to. */
     public static final int COLUMN_DP = 600;
     /**
@@ -483,9 +478,13 @@ public final class CenteredFeed {
         }
     }
 
-    /** Whether a screen of class [name] gets its lists centered: the main screen or the page screen. */
+    /**
+     * Whether a screen of class [name] gets its lists centered: the main screen, or one Facebook opens
+     * over it for Menu, Notifications from a link, profiles, groups, Pages and reels from a post. Reels
+     * page there, so they keep the whole screen.
+     */
     static boolean watches(String name) {
-        return MAIN_SCREEN.equals(name) || PAGE_SCREEN.equals(name);
+        return MAIN_SCREEN.equals(name) || StartTabRoute.PAGE_SCREENS.contains(name);
     }
 
     /**

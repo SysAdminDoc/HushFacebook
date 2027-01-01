@@ -21,6 +21,7 @@ import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.facebook.katana.immersiveactivity.ImmersiveActivity;
+import com.facebook.katana.immersiveactivity.ImmersivePortraitActivity;
 
 import org.junit.After;
 import org.junit.Before;
@@ -206,6 +207,17 @@ public class ImmersiveEdgeTest {
         viewer.frame();
         assertEquals("See-through bars off keeps the band", BAR, viewer.frame());
         assertEquals(0f, viewer.upNext.getTranslationY(), 0f);
+    }
+
+    /** Facebook also opens the viewer on a screen of its own that stays upright, a subclass of the player's. */
+    @Test
+    public void aViewerOnTheUprightPlayerScreenRunsUnderTheGestureBarToo() {
+        switchesOn();
+        Viewer viewer = new Viewer(ImmersivePortraitActivity.class, MATCH);
+        viewer.made();
+        assertNotNull(viewer.edge());
+        assertEquals(0, viewer.frame());
+        assertEquals(HEIGHT, viewer.row.getHeight());
     }
 
     /**

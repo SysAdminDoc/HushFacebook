@@ -48,9 +48,6 @@ import app.morphe.extension.shared.settings.Setting;
  * Facebook has it.
  */
 public final class ImmersiveEdge {
-    /** Facebook's full-screen player screen, a manifest component. */
-    static final String PAGE_SCREEN = StartTabRoute.PAGE_SCREEN;
-
     private static final String FAMILY = FamilyNames.BOTTOM_TAB_BAR;
     static final String HOOK = "Videos under the gesture bar";
     /** Counted each time Facebook's band under a video viewer is answered 0. */
@@ -122,7 +119,7 @@ public final class ImmersiveEdge {
             if (header == null) return;
             Activity screen = screenOf(header.getContext());
             Window window = screen == null ? null : screen.getWindow();
-            if (window == null || !PAGE_SCREEN.equals(screen.getClass().getName())) return;
+            if (window == null || !StartTabRoute.PAGE_SCREENS.contains(screen.getClass().getName())) return;
             View decor = window.peekDecorView();
             View content = decor == null ? null : decor.findViewById(android.R.id.content);
             if (content == null) return;

@@ -24,6 +24,7 @@ import androidx.viewpager.widget.ViewPager;
 
 import com.facebook.katana.activity.FbMainTabActivity;
 import com.facebook.katana.immersiveactivity.ImmersiveActivity;
+import com.facebook.katana.immersiveactivity.ImmersivePortraitActivity;
 
 import org.junit.After;
 import org.junit.Before;
@@ -634,6 +635,14 @@ public class CenteredFeedTest {
         Activity page = Robolectric.buildActivity(ImmersiveActivity.class).setup().get();
         new CenteredFeed.Screens().onActivityResumed(page);
         assertNotNull(CenteredFeed.WINDOWS.get(page.getWindow().getDecorView()));
+
+        // NASA's Page opened on this one on the S22 set to a tablet's size, and stayed edge to edge (#531).
+        Activity upright = Robolectric.buildActivity(ImmersivePortraitActivity.class).setup().get();
+        new CenteredFeed.Screens().onActivityResumed(upright);
+        assertNotNull(CenteredFeed.WINDOWS.get(upright.getWindow().getDecorView()));
+        assertTrue(CenteredFeed.watches("com.facebook.katana.immersiveactivity.ImmersiveDeeplinkingActivity"));
+        assertFalse("see-through, over the screen under it",
+                CenteredFeed.watches("com.facebook.katana.immersiveactivity.ImmersiveTransparentActivity"));
         assertFalse(statusLine(), statusLine().contains("threw"));
     }
 
