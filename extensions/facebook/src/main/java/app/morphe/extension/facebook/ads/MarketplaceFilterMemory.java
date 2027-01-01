@@ -48,6 +48,10 @@ import app.morphe.extension.shared.settings.HushfacebookPause;
  * any of this, so they follow the same lists. A page searches again on its own once somebody picks
  * or clears a filter, with the surface {@link #PAGE}, and that's where the picks are learned.
  *
+ * <p>A recent search with new listings since the last time opens a page that leaves the filters in
+ * its address alone: no chip, an empty Filters page. Asked for with filters it showed fewer listings
+ * than its row promised, or none, with nothing saying why, so it goes out as it came ({@link #row}).
+ *
  * <p>The place, the distance and the delivery choice are left to Facebook, which keeps those itself.
  */
 public final class MarketplaceFilterMemory {
@@ -73,6 +77,9 @@ public final class MarketplaceFilterMemory {
     /** The two kinds of request that go out ahead of an address, by how the kind's name starts. */
     private static final String PREFETCH = "prefetch";
     private static final String PRELOAD = "preload";
+    /** The kinds a recent search is asked for with from its row: while the rows show, and under the finger. */
+    private static final String ROWS = "prefetch_nullstate";
+    private static final String PRESSED = "preload_onpressin";
     /** The kind an address has when its answer is already there. */
     static final String FROM_CACHE = "preload_cache";
 
@@ -219,6 +226,11 @@ public final class MarketplaceFilterMemory {
         return TYPED.equals(surface) || BADGED.equals(surface);
     }
 
+    /** Whether a request of [kind] is for a recent search's row with a badge, whose page shows no filters. */
+    private static boolean row(String surface, String kind) {
+        return BADGED.equals(surface) && (kind.startsWith(ROWS) || kind.equals(PRESSED));
+    }
+
     /** The list a request or an address of [kind] belongs to, or null when nothing goes out ahead of it. */
     @Nullable
     private static Map<String, Filters> asked(@Nullable String kind) {
@@ -276,7 +288,7 @@ public final class MarketplaceFilterMemory {
         Map<String, Filters> list = asked(kind);
         if (words == null || list == null || !fromSearchBox(surface)) return body;
         String key = key(surface, words);
-        if (first && !on) {
+        if (first && (!on || row(surface, kind))) {
             // This answer comes without them, whatever an earlier one for the text had.
             list.remove(key);
             return body;

@@ -227,9 +227,31 @@ public class MarketplaceFilterMemoryTest {
         assertOpensPlain(opened(address("lamp", TYPED, "preload_cache")));
 
         Settings.MARKETPLACE_FILTERS_KEPT.save(KEPT);
-        sent(HEAD, body("lamp", BADGED, "prefetch_nullstate_recentsearch", PLAIN));
-        assertOpensWithKept(opened(address("lamp", BADGED, "prefetch_nullstate_recentsearch")));
-        assertOpensPlain(opened(address("lamp", TYPED, "prefetch_nullstate_recentsearch")));
+        sent(HEAD, body("lamp", BADGED, "prefetch_typing", PLAIN));
+        assertOpensWithKept(opened(address("lamp", BADGED, "prefetch_typing")));
+        assertOpensPlain(opened(address("lamp", TYPED, "prefetch_typing")));
+    }
+
+    /**
+     * A recent search with new listings since the last time. Its page shows no chip and an empty
+     * Filters page whatever its address says, so the results come without the filters too.
+     */
+    @Test
+    public void aRecentSearchWithABadgeOpensAsItCame() throws Exception {
+        Settings.MARKETPLACE_FILTERS_KEPT.save(KEPT);
+        for (String kind : new String[]{"prefetch_nullstate_recentsearch", "preload_onpressin"}) {
+            String asked = body("lamp", BADGED, kind, PLAIN);
+            assertEquals(asked, sent(HEAD, asked));
+            assertOpensPlain(opened(address("lamp", BADGED, kind)));
+            assertOpensPlain(opened(address("lamp", BADGED, "preload_cache")));
+            String next = body("lamp", BADGED, kind, PLAIN);
+            assertEquals(next, sent(NEXT_PAGE, next));
+        }
+        assertEquals(KEPT, Settings.MARKETPLACE_FILTERS_KEPT.savedValue());
+        // The same words typed still get them, and so does a recent search without a badge.
+        assertTrue(browse(sent(HEAD, body("lamp", TYPED, "preload", PLAIN))).has("commerce_search_sort_by"));
+        assertTrue(browse(sent(HEAD, body("rug", TYPED, "prefetch_nullstate_recentsearch", PLAIN)))
+                .has("commerce_search_sort_by"));
     }
 
     /**
